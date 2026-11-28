@@ -11,18 +11,24 @@ const WD=2800,HD=2000,FT=5;   // tablero sin fondo (el doble que antes) y pies p
 const COL={pj:'#2e6fd8',criatura:'#c0392b',npc:'#27ae60'};
 const EMO={pj:['🧙','🛡️','🏹','🗡️','🧝'],criatura:['🐺','👹','🐲','💀','🕷️'],npc:['🧑']};
 // Agregados: [clave, nombre, color, ayuda]
-const ATOOLS=[['cob_media','Cobertura media','#f1c40f','+2 a la CA y a las salvaciones de Destreza'],['cob_34','Cobertura 3/4','#e67e22','+5 a la CA y a las salvaciones de Destreza'],['cob_total','Cobertura total','#c0392b','no se puede apuntar directamente'],['dificil','Terreno difícil','#8d5a2b','cada pie cuesta un pie extra de movimiento'],['altura','Altura','#9e9e9e','terreno elevado (pies sobre el suelo)'],['profundidad','Profundidad','#1e66c8','terreno hundido (pies bajo el suelo)'],['goma','🧽 Goma','#666','borra todo lo que haya en la celda']];
-const AICO={cob_media:'🟨',cob_34:'🟧',cob_total:'🟥',dificil:'🟫',altura:'⬜',profundidad:'🟦',goma:''};
+const ATOOLS=[['cob_media','Cobertura media','#f1c40f','+2 a la CA y a las salvaciones de Destreza'],['cob_34','Cobertura 3/4','#e67e22','+5 a la CA y a las salvaciones de Destreza'],['cob_total','Cobertura total','#c0392b','no se puede apuntar directamente'],['dificil','Terreno difícil','#8d5a2b','cada pie cuesta un pie extra de movimiento'],['altura','Altura','#9e9e9e','terreno elevado (pies sobre el suelo)'],['profundidad','Profundidad','#1e66c8','terreno hundido (pies bajo el suelo)'],['trampa','Trampa','#b71c1c','con icono y nombre (se puede dejar oculta)'],['goma','🧽 Goma','#666','borra todo lo que haya en la celda']];
+const AICO={cob_media:'🟨',cob_34:'🟧',cob_total:'🟥',dificil:'🟫',altura:'⬜',profundidad:'🟦',trampa:'🪤',goma:''};
+// niebla (solo el DM): pintar y quitar
+const FTOOLS=[['niebla','🌫 Pintar niebla','#90a4ae','celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ'],['niebla_x','☀ Quitar niebla','#ffb300','despeja las celdas que toques']];
+const ALLT=ATOOLS.concat(FTOOLS);
+const TRAMPAS=[['💣','Bomba'],['🪤','Atrapa osos'],['🔥','Fuego'],['🗡️','Pinchos'],['☠️','Veneno'],['⚡','Descarga'],['🕸️','Red'],['🕳️','Foso'],['🪨','Derrumbe'],['❄️','Hielo'],['🔔','Alarma'],['🌀','Glifo mágico'],['💧','Ácido'],['⚙️','Mecanismo'],['🪓','Hoja oscilante'],['❓','Otra']];
+const trapNombre=i=>(TRAMPAS.find(x=>x[0]===i)||[0,'Trampa'])[1];
 const NPCS=[['👨‍🌾','Aldeano','h'],['👨‍🍳','Cocinero','h'],['💂‍♂️','Guardia','h'],['🧔','Viajero','h'],['👴','Anciano','h'],['🤴','Noble','h'],['👩‍🌾','Aldeana','m'],['👩‍🍳','Cocinera','m'],['💂‍♀️','Guardiana','m'],['👩‍🦰','Viajera','m'],['👵','Anciana','m'],['👸','Dama noble','m']];
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
-const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],deleg:false,delegado:null,
+const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',tam:1,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',tam:1,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',tam:2,a:7,b:5,jugador:null,cid:null,vis:true}]});
 const normFicha=f=>({tipo:'criatura',nombre:'?',em:'❓',imagen:'',a:0,b:0,jugador:null,cid:null,...f,tam:f.tam==2?2:1,vis:f.vis!==false});
 let S=DEF(),V={x:0,y:0,k:1},sel=null,G=null,blobUrl='',tG=null;
 let modo='local';        // 'local' (sin SQL) · 'dm' (dirige la mesa: edita) · 'jug' (mira y, si se permite, mueve la suya)
 let pend=0,tmC=null,ULT='',primera=true,CRS=[],PJS=[],ultPJ=0,REG_ON=false,RG=null;
 let HIST=[],LGK=-1,HIST_OK=false;
-let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
+let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];
+let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map();   // niebla y trampas: ¿hay SQL?, versión vista, vista de jugador, espesor, icono   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
 function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -31,7 +37,8 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   S.fichas=S.fichas.filter(f=>f&&f.id).map(normFicha);
   S.size=clamp(+S.size||56,24,140);S.ox=clamp(+S.ox||0,-140,140);S.oy=clamp(+S.oy||0,-140,140);S.alpha=clamp(+S.alpha||.45,.05,1);
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
-  S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true}));
+  S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30)}));
+  S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
   S.W=WD;S.H=HD;S.activo=false;S.mover=false;S.yo=null;S.deleg=false;S.delegado=null}}catch(e){S=DEF()}}
 
 const aviso=(t,ok)=>{const m=$('msg');m.className=ok?'ok':'err';m.textContent=t||''};
@@ -83,10 +90,10 @@ function dibujarGrid(){
     const r0=Math.floor(-oy/(s*R3)-q/2)-1,r1=Math.ceil((H-oy)/(s*R3)-q/2)+1;
     for(let r=r0;r<=r1;r++)d+=cel(q,r)}}}
  const svg=$('svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
- svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><path d="'+d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5" vector-effect="non-scaling-stroke" style="display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g>'+
+ svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><path d="'+d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5" vector-effect="non-scaling-stroke" style="display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g><g id="nieb"></g>'+
   '<polygon id="hs" points="" fill="rgba(255,213,74,.22)" stroke="#ffd54a" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
   '<polygon id="hh" points="" fill="rgba(255,255,255,.2)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></g><g id="reg"></g><g id="area"></g>';
- pintarHl();dibujarAgr();dibujarRegla();recalcArea()}
+ pintarHl();dibujarAgr();dibujarNiebla();dibujarRegla();recalcArea()}
 /* ---------- agregados: coberturas, terreno difícil, altura y profundidad ---------- */
 const nLados=()=>S.forma==='hex'?6:4;
 const todosLados=()=>(1<<nLados())-1;
@@ -107,7 +114,39 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
    h+='<g'+(x.vis===false?' opacity=".5"':'')+'>'+ln('#000',w+3)+ln(col(x.t),w,x.t==='cob_media'?' stroke-dasharray="'+(w*1.6)+' '+(w*.9)+'"':'')+'</g>'}});
  A.forEach(x=>{if(x.t!=='altura'&&x.t!=='profundidad')return;const c=centroLocal(x.a,x.b);
   h+='<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.1).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.28)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(S.size*.07)+'" paint-order="stroke" stroke-linejoin="round"'+(x.vis===false?' opacity=".6"':'')+'>'+(x.t==='altura'?'▲ +':'▼ −')+valTxt(x.v)+'</text>'});
+ A.forEach(x=>{if(x.t!=='trampa')return;const c=centroLocal(x.a,x.b),op=x.vis===false?' opacity=".55"':'';
+  h+='<polygon points="'+poligono(x.a,x.b)+'" fill="#b71c1c" fill-opacity=".16" stroke="#b71c1c" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"'+op+'/>'+
+   '<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.12).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.46)+'"'+op+'>'+esc(x.i)+'</text>'+
+   (x.n?'<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.42).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.19)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(S.size*.05)+'" paint-order="stroke" stroke-linejoin="round"'+op+'>'+esc(x.n)+'</text>':'')});
  g.innerHTML=h}
+/* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
+// Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
+function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
+const nbOk=c=>S.fichas.some(f=>f.tipo==='pj'&&f.vis!==false&&distancia({a:f.a,b:f.b},c)*FT<=c.v);
+const verComoJug=()=>modo==='jug'||NB_PREV;
+const celdaTapada=c=>modo==='jug'?c.ok===false:!nbOk(c);
+const fogOcultaFicha=f=>{const c=NBM.get(f.a+','+f.b);return !!c&&celdaTapada(c)};
+function dibujarNiebla(){const g=$('nieb');if(!g)return;if(!S.nb.length){g.innerHTML='';return}
+ const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
+ if(!verComoJug()){const gr={};S.nb.forEach(c=>{(gr[c.v]=gr[c.v]||[]).push(cel(c))});
+  Object.keys(gr).forEach(v=>{h+='<path d="'+gr[v].join('')+'" fill="#90a4ae" fill-opacity="'+(.6-.35*Math.min(+v,60)/60).toFixed(2)+'" stroke="none"/>'})}
+ else{const tap=[],ver=[];S.nb.forEach(c=>(celdaTapada(c)?tap:ver).push(cel(c)));
+  if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
+  if(tap.length)h+='<path d="'+tap.join('')+'" fill="#8d98a5" fill-opacity="1" stroke="none"/>'}
+ g.innerHTML=h}
+async function cargarNiebla(){const r=await sb.rpc('tablero_niebla');if(r.error||!Array.isArray(r.data))return;
+ setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
+// todas las celdas que cubren el mapa (para "cubrir todo")
+function celdasMundo(){const s=S.size,W=S.W,H=S.H,ox=S.ox,oy=S.oy,out=[],ok=(a,b)=>{const c=centroCelda(a,b);return c.x>=-s/2&&c.x<=W+s/2&&c.y>=-s/2&&c.y<=H+s/2};
+ if(S.forma==='cuad'){for(let a=Math.floor(-ox/s)-1;a<=Math.ceil((W-ox)/s)+1;a++)for(let b=Math.floor(-oy/s)-1;b<=Math.ceil((H-oy)/s)+1;b++)if(ok(a,b))out.push({a,b});return out}
+ if(S.orient==='punta'){for(let r=Math.floor(-oy/(1.5*s))-1;r<=Math.ceil((H-oy)/(1.5*s))+1;r++){const q0=Math.floor(-ox/(s*R3)-r/2)-1,q1=Math.ceil((W-ox)/(s*R3)-r/2)+1;for(let q=q0;q<=q1;q++)if(ok(q,r))out.push({a:q,b:r})}}
+ else{for(let q=Math.floor(-ox/(1.5*s))-1;q<=Math.ceil((W-ox)/(1.5*s))+1;q++){const r0=Math.floor(-oy/(s*R3)-q/2)-1,r1=Math.ceil((H-oy)/(s*R3)-q/2)+1;for(let r=r0;r<=r1;r++)if(ok(q,r))out.push({a:q,b:r})}}
+ return out}
+// manda toda la niebla a la base (quita lo anterior y pone lo nuevo, agrupado por espesor)
+function enviarNb(){if(modo!=='dm')return;
+ op((async()=>{let r=await sb.rpc('tablero_niebla_limpiar');if(r.error)return r;const gr={};S.nb.forEach(c=>(gr[c.v]=gr[c.v]||[]).push({a:c.a,b:c.b}));
+  for(const v of Object.keys(gr))for(let i=0;i<gr[v].length;i+=500){r=await sb.rpc('tablero_niebla_poner',{p_cells:gr[v].slice(i,i+500),p_vis:+v});if(r.error)return r}
+  return r})())}
 /* ---------- áreas de efecto: radio, cubo, cono y línea (solo en tu pantalla, como la regla) ---------- */
 const AMODOS=[['medir','📏','Medir'],['radio','⚪','Radio'],['cubo','▢','Cubo'],['cono','🔺','Cono'],['linea','➖','Línea']];
 const ADEF={radio:20,cubo:30,cono:15,linea:30};
@@ -178,7 +217,7 @@ function pintarFichas(){
   el.style.setProperty('--c',COL[f.tipo]||'#888');
   const em=el.firstChild,nm=el.lastChild;em.textContent=f.em;em.style.fontSize=(w*.55)+'px';
   nm.textContent=(f.vis===false?'🙈 ':'')+f.nombre;nm.style.fontSize=Math.max(9,S.size*.22)+'px';
-  el.classList.toggle('sel',f.id===sel);el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('mia',modo==='jug'&&puedeMover(f));
+  el.classList.toggle('sel',f.id===sel);el.style.visibility=(NB_PREV&&modo!=='jug'&&fogOcultaFicha(f))?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('mia',modo==='jug'&&puedeMover(f));
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
@@ -194,7 +233,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg:S.bg,fichas:S.fichas,agr:S.agr}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v}))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -226,20 +265,19 @@ function moverRemoto(f,c0,d){
  const h={id:'t'+Date.now(),t:new Date().toISOString(),n:f.nombre,ty:f.tipo,p:modo==='local'?'':'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,c:d};
  if(modo==='local'){guardarLocal();HIST.unshift(h);HIST=HIST.slice(0,100);guardarLog();pintarHist()}
  else if(modo==='dm'){
-  op((async()=>{const r=await sb.from('tablero_fichas').update({a:f.a,b:f.b}).eq('id',f.id);if(r.error||!HIST_OK)return r;
-   const l=await sb.from('tablero_log').insert({ficha_id:f.id,nombre:f.nombre,tipo:f.tipo,por:'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,celdas:d,oculta:f.vis===false});
-   if(!l.error)cargarLog();return l})());
+  op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()});
   if(HIST_OK){HIST.unshift(h);pintarHist()}}
  else op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()})}
 function todo(g){dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg()}
 // cambia forma u orientación sin que las fichas salten de lugar: pasan de celda vieja a celda nueva según su posición real
 function cambiarGrid(fn){
- if(S.agr.length&&!confirm('Cambiar la forma o la orientación reubica los agregados, y las coberturas quedan en todos los lados de su celda. ¿Seguir?'))return;
- const antes=S.fichas.map(f=>({f,c:centroFicha(f)})),antesAg=S.agr.map(g=>({g,c:centroCelda(g.a,g.b)}));
+ if((S.agr.length||S.nb.length)&&!confirm('Cambiar la forma o la orientación reubica los agregados y la niebla, y las coberturas quedan en todos los lados de su celda. ¿Seguir?'))return;
+ const antes=S.fichas.map(f=>({f,c:centroFicha(f)})),antesAg=S.agr.map(g=>({g,c:centroCelda(g.a,g.b)})),antesNb=S.nb.map(c=>({c,p:centroCelda(c.a,c.b)}));
  fn();antes.forEach(o=>{const c=celdaEn(o.c.x,o.c.y,o.f);o.f.a=c.a;o.f.b=c.b});
  if(antesAg.length){const vistos=new Set();S.agr=[];antesAg.forEach(o=>{const c=celdaEn(o.c.x,o.c.y),k=c.a+','+c.b+','+o.g.t;if(vistos.has(k))return;vistos.add(k);S.agr.push({...o.g,a:c.a,b:c.b,l:esCob(o.g.t)?todosLados():0})})}
- AG_LADOS=1;todo();persistirF(S.fichas);pintarAgr();
- if(antesAg.length){if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis}))}))}}
+ if(antesNb.length){const m=new Map();antesNb.forEach(o=>{const c=celdaEn(o.p.x,o.p.y),k=c.a+','+c.b;if(!m.has(k))m.set(k,{a:c.a,b:c.b,v:o.c.v,ok:true})});setNb([...m.values()])}
+ AG_LADOS=1;todo();persistirF(S.fichas);pintarAgr();if(antesNb.length)enviarNb();
+ if(antesAg.length){if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n}))}))}}
 
 /* ---------- vista: zoom y arrastre del mapa ---------- */
 const rect=()=>$('vista').getBoundingClientRect();
@@ -381,6 +419,8 @@ function aplicar(d){
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
+ NB_OK=d.nb!==undefined;
+ if(NB_OK&&d.nb!==NBK){NBK=d.nb;cargarNiebla();if(modo==='jug')cargarAgr()}
  if(modo==='dm')pintarDeleg();
  HIST_OK=d.lg!==undefined;
  if(HIST_OK&&d.lg!==LGK){LGK=d.lg;cargarLog()}else if(!HIST_OK)pintarHist();
@@ -395,7 +435,7 @@ async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
  const r=await sb.rpc('tablero_ver');if(r.error||!r.data)return;
- const k=JSON.stringify(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar)AGK=-1;
+ const k=JSON.stringify(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null}
  const antes=$('vista').style.display==='none';aplicar(r.data);
  if(antes&&$('vista').style.display!=='none')encajar()}
 
@@ -492,10 +532,18 @@ $('bCrB').onclick=()=>{const c=CRS.find(x=>String(x.id)===$('crSel').value);if(!
 // aplicar un agregado (o la goma) a la celda bajo el dedo; al soltar se manda todo junto
 const agDisponible=()=>modo==='local'||AG_OK;
 function itemAg(c){const T=AG_TOOL,cob=esCob(T),v=Math.max(5,Math.min(500,parseInt($('agrVal').value)||10));
- return{a:c.a,b:c.b,t:T,l:cob?AG_LADOS:0,v:(T==='altura'||T==='profundidad')?v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true}}
+ return{a:c.a,b:c.b,t:T,l:cob?AG_LADOS:0,v:(T==='altura'||T==='profundidad')?v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,
+  i:T==='trampa'?TRAP_IC:'',n:T==='trampa'?($('trapNom').value.trim().slice(0,30)||trapNombre(TRAP_IC)):''}}
 function pintarEn(cx,cy,g){
  const w=aMundo(cx,cy);if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
  const c=celdaEn(w.x,w.y);c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);const k=c.a+','+c.b;if(g.ult===k)return;g.ult=k;
+ if(g.mode==='niebla'){
+  if(S.nb.length>=3000&&!NBM.has(k)){aviso('Máximo 3000 celdas de niebla.');return}
+  const o={a:c.a,b:c.b,v:FOG_VIS,ok:true},i=S.nb.findIndex(x=>x.a===c.a&&x.b===c.b);if(i>=0)S.nb[i]=o;else S.nb.push(o);NBM.set(k,o);g.cells.set(k,{a:c.a,b:c.b});
+  aviso('',true);dibujarNiebla();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' con niebla (se ve '+valTxt(FOG_VIS)+' adentro).');return}
+ if(g.mode==='niebla_x'){
+  if(!NBM.has(k))return;S.nb=S.nb.filter(x=>!(x.a===c.a&&x.b===c.b));NBM.delete(k);g.cells.set(k,{a:c.a,b:c.b});
+  dibujarNiebla();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' despejada'+(g.cells.size==1?'':'s')+'.');return}
  if(g.mode==='goma'){
   if(!S.agr.some(x=>x.a===c.a&&x.b===c.b&&(modo!=='jug'||x.vis!==false)))return;
   S.agr=S.agr.filter(x=>!(x.a===c.a&&x.b===c.b&&(modo!=='jug'||x.vis!==false)));g.cells.set(k,{a:c.a,b:c.b})}
@@ -503,15 +551,19 @@ function pintarEn(cx,cy,g){
   if(esCob(g.mode)&&!AG_LADOS){aviso('Elegí al menos un lado de la cobertura.');return}
   if(S.agr.length>=2000&&!S.agr.some(x=>x.a===c.a&&x.b===c.b&&x.t===g.mode)){aviso('Máximo 2000 agregados.');return}
   const it=itemAg(c),i=S.agr.findIndex(x=>x.a===c.a&&x.b===c.b&&x.t===g.mode);
-  const o={a:it.a,b:it.b,t:it.t,l:it.l,v:it.v,vis:it.vis};if(i>=0)S.agr[i]=o;else S.agr.push(o);g.cells.set(k,it)}
- aviso('',true);dibujarAgr();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='goma'?' borrada'+(g.cells.size==1?'':'s'):' con '+(ATOOLS.find(x=>x[0]===g.mode)||[])[1].toLowerCase())+'.')}
+  const o={a:it.a,b:it.b,t:it.t,l:it.l,v:it.v,vis:it.vis,i:it.i||'',n:it.n||''};if(i>=0)S.agr[i]=o;else S.agr.push(o);g.cells.set(k,it)}
+ aviso('',true);dibujarAgr();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='goma'?' borrada'+(g.cells.size==1?'':'s'):' con '+(ALLT.find(x=>x[0]===g.mode)||[])[1].toLowerCase())+'.')}
 function flushAg(g){
  const arr=[...g.cells.values()];g.cells=new Map();if(!arr.length)return;
+ if(g.mode==='niebla'||g.mode==='niebla_x'){
+  if(modo==='local'){guardarLocal();return}
+  for(let i=0;i<arr.length;i+=500){const parte=arr.slice(i,i+500);op(g.mode==='niebla'?sb.rpc('tablero_niebla_poner',{p_cells:parte,p_vis:FOG_VIS}):sb.rpc('tablero_niebla_borrar',{p_cells:parte}))}
+  return}
  if(modo==='local'){guardarLocal();return}
  for(let i=0;i<arr.length;i+=200){const parte=arr.slice(i,i+200);
-  op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis}))}))}}
+  op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n}))}))}}
 async function cargarAgr(){const r=await sb.rpc('tablero_agregados');if(r.error||!Array.isArray(r.data))return;
- S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o}));dibujarAgr()}
+ S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||''}));dibujarAgr()}
 // panel de Agregados: botones, lados de la cobertura y opciones
 function pintarLados(){const box=$('agrLados');
  if(!AG_TOOL||!esCob(AG_TOOL)){box.innerHTML='';return}
@@ -525,18 +577,38 @@ $('agrLados').onclick=e=>{const l=e.target.closest('[data-i]');
  if(e.target.id==='lAll'){AG_LADOS=todosLados();pintarLados()}else if(e.target.id==='lNone'){AG_LADOS=0;pintarLados()}};
 function pintarAgr(){
  document.querySelectorAll('.agt').forEach(b=>b.classList.toggle('on',b.dataset.t===AG_TOOL));
- const T=ATOOLS.find(x=>x[0]===AG_TOOL);
+ const T=ALLT.find(x=>x[0]===AG_TOOL);
+ $('trapOpts').style.display=AG_TOOL==='trampa'?'':'none';
  $('agrVal').parentNode.style.display=(AG_TOOL==='altura'||AG_TOOL==='profundidad')?'':'none';
  $('agrVal').parentNode.firstChild.textContent=AG_TOOL==='profundidad'?'Profundidad: ':'Altura: ';
  $('agrAyuda').textContent=T?(T[1]+': '+T[3]+'. Tocá o arrastrá sobre las celdas. Con dos dedos movés el mapa. Tocá el botón de nuevo para dejar de usarlo.'):'Elegí un agregado y después tocá (o arrastrá sobre) las celdas del tablero.';
  $('vista').classList.toggle('reg',!!AG_TOOL||REG_ON);pintarLados()}
 function elegirAg(t){
- if(!agDisponible()){aviso('Para usar Agregados corré setup_tablero4.sql en Supabase.');return}
+ const nuevo=t==='trampa'||t.indexOf('niebla')===0;
+ if(modo!=='local'&&!(nuevo?NB_OK:AG_OK)){aviso(nuevo?'Para usar trampas y niebla corré setup_tablero5.sql en Supabase.':'Para usar Agregados corré setup_tablero4.sql en Supabase.');return}
  AG_TOOL=AG_TOOL===t?null:t;if(AG_TOOL){REG_ON=false;RG=null;dibujarRegla();pintarReg()}
  if(AG_TOOL&&esCob(AG_TOOL)&&!AG_LADOS)AG_LADOS=1;
- pintarAgr();estado(AG_TOOL?(ATOOLS.find(x=>x[0]===AG_TOOL)[1])+': tocá o arrastrá sobre las celdas.':ayuda())}
+ pintarAgr();estado(AG_TOOL?(ALLT.find(x=>x[0]===AG_TOOL)[1])+': tocá o arrastrá sobre las celdas.':ayuda())}
 $('agrTools').innerHTML=ATOOLS.map(x=>'<button class="agt" data-t="'+x[0]+'" style="border-left:6px solid '+x[2]+'">'+(AICO[x[0]]?AICO[x[0]]+' ':'')+x[1].replace(/^🧽 /,'🧽 ')+'</button>').join('');
 $('agrTools').onclick=e=>{const b=e.target.closest('.agt');if(b)elegirAg(b.dataset.t)};
+$('fogTools').innerHTML=FTOOLS.map(x=>'<button class="agt" data-t="'+x[0]+'" style="border-left:6px solid '+x[2]+'">'+x[1]+'</button>').join('');
+$('fogTools').onclick=e=>{const b=e.target.closest('.agt');if(b)elegirAg(b.dataset.t)};
+// trampas: icono y nombre
+function pintarIconos(){$('trapIcons').innerHTML=TRAMPAS.map(([i,n])=>'<button class="trapic'+(i===TRAP_IC?' on':'')+'" data-i="'+i+'" title="'+n+'">'+i+'</button>').join('');$('trapNom').placeholder='Nombre (si lo dejás vacío: '+trapNombre(TRAP_IC)+')'}
+$('trapIcons').onclick=e=>{const b=e.target.closest('.trapic');if(b){TRAP_IC=b.dataset.i;pintarIconos()}};
+pintarIconos();
+// niebla: espesor, vista de jugador, cubrir todo y quitar todo
+$('fogVis').oninput=e=>{FOG_VIS=clamp(parseInt(e.target.value)||0,0,60);$('fogVisL').textContent=valTxt(FOG_VIS)};
+$('fogPrev').onchange=e=>{NB_PREV=e.target.checked;dibujarNiebla();pintarFichas();estado(NB_PREV?'Vista de jugador: ves la niebla como la ven ellos (solo lo que un PJ alcanza a ver).':'Vista del DM: ves todo.')};
+$('bFogAll').onclick=()=>{
+ if(modo!=='local'&&!NB_OK){aviso('Para usar niebla corré setup_tablero5.sql en Supabase.');return}
+ const cs=celdasMundo(),m=new Map(NBM);cs.forEach(c=>m.set(c.a+','+c.b,{a:c.a,b:c.b,v:FOG_VIS,ok:true}));
+ if(m.size>3000){aviso('Serían '+m.size+' celdas y el máximo es 3000. Agrandá el tamaño de celda o pintá por partes.');return}
+ if(!confirm('¿Cubrir todo el mapa con niebla ('+cs.length+' celdas, se ve '+valTxt(FOG_VIS)+' adentro)?'))return;
+ aviso('',true);setNb([...m.values()]);dibujarNiebla();pintarFichas();if(modo==='dm')enviarNb();else guardarLocal();estado('Mapa cubierto de niebla.')};
+$('bFogClr').onclick=()=>{if(!S.nb.length){aviso('No hay niebla.',true);return}
+ if(!confirm('¿Quitar TODA la niebla ('+S.nb.length+' celdas)?'))return;
+ aviso('',true);setNb([]);dibujarNiebla();pintarFichas();if(modo==='dm')op(sb.rpc('tablero_niebla_limpiar'));else guardarLocal();estado('Niebla quitada.')};
 async function cargarCuentas(){
  const r=await sb.from('profiles').select('cuenta_id,username,is_dm,borrado_en');if(r.error)return;
  const m={};(r.data||[]).filter(p=>!p.is_dm&&!p.borrado_en).forEach(p=>{if(!m[p.cuenta_id])m[p.cuenta_id]=p.username});
@@ -580,7 +652,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
  const p=await cabecera('Tablero');if(!p)return;
  const r=await sb.rpc('tablero_ver');
  if(r.error){
-  if(/tablero_ver|PGRST202|could not find|does not exist/i.test(r.error.message||'')){modo='local';cargarLocal();aviso('Modo local: para compartir el tablero con los jugadores corré setup_tablero.sql en Supabase.',true)}
+  if(/tablero_ver|PGRST202|could not find|does not exist/i.test(r.error.message||'')){modo='local';cargarLocal();setNb(S.nb);aviso('Modo local: para compartir el tablero con los jugadores corré setup_tablero.sql en Supabase.',true)}
   else{aviso(r.error.message);return}}
  else modo=r.data.dir?'dm':'jug';
  document.body.classList.add('m-'+modo);
