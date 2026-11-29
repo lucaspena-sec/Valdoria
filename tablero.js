@@ -122,7 +122,13 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
 // Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
 function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
-const nbOk=c=>S.fichas.some(f=>f.tipo==='pj'&&f.vis!==false&&distancia({a:f.a,b:f.b},c)*FT<=c.v);
+let PREV_J='',PREV_KEY='';   // vista previa: '' = todos los PJ juntos; si no, el id del jugador
+const nbOk=c=>S.fichas.some(f=>f.tipo==='pj'&&f.vis!==false&&(!PREV_J||f.jugador===PREV_J)&&distancia({a:f.a,b:f.b},c)*FT<=c.v);
+// lista de jugadores para la vista previa (solo se rehace si cambian, para no cerrar el desplegable)
+function pintarPrevSel(){const js=S.fichas.filter(f=>f.tipo==='pj'&&f.jugador),key=js.map(f=>f.jugador+':'+f.nombre).join('|');
+ if(key===PREV_KEY)return;PREV_KEY=key;const sel=$('fogPrevSel'),v=sel.value;
+ sel.innerHTML='<option value="">Todos los PJ juntos</option>'+js.map(f=>'<option value="'+esc(f.jugador)+'">'+esc(f.nombre)+'</option>').join('');
+ if([...sel.options].some(o=>o.value===v))sel.value=v;else{sel.value='';PREV_J=''}}
 const verComoJug=()=>modo==='jug'||NB_PREV;
 const celdaTapada=c=>modo==='jug'?c.ok===false:!nbOk(c);
 const fogOcultaFicha=f=>{const c=NBM.get(f.a+','+f.b);return !!c&&celdaTapada(c)};
@@ -221,7 +227,7 @@ function pintarFichas(){
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});recalcArea()}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();recalcArea()}
 function syncUI(){
  $('bForma').textContent=S.forma==='hex'?'⬡ Hexágonos (tocá para cuadrados)':'▦ Cuadrados (tocá para hexágonos)';
  $('bOri').style.display=S.forma==='hex'?'':'none';
@@ -267,7 +273,7 @@ function moverRemoto(f,c0,d){
  else if(modo==='dm'){
   op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()});
   if(HIST_OK){HIST.unshift(h);pintarHist()}}
- else op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()})}
+ else op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog();ver(true)})}
 function todo(g){dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg()}
 // cambia forma u orientación sin que las fichas salten de lugar: pasan de celda vieja a celda nueva según su posición real
 function cambiarGrid(fn){
@@ -599,7 +605,8 @@ $('trapIcons').onclick=e=>{const b=e.target.closest('.trapic');if(b){TRAP_IC=b.d
 pintarIconos();
 // niebla: espesor, vista de jugador, cubrir todo y quitar todo
 $('fogVis').oninput=e=>{FOG_VIS=clamp(parseInt(e.target.value)||0,0,60);$('fogVisL').textContent=valTxt(FOG_VIS)};
-$('fogPrev').onchange=e=>{NB_PREV=e.target.checked;dibujarNiebla();pintarFichas();estado(NB_PREV?'Vista de jugador: ves la niebla como la ven ellos (solo lo que un PJ alcanza a ver).':'Vista del DM: ves todo.')};
+$('fogPrev').onchange=e=>{NB_PREV=e.target.checked;$('fogPrevSel').style.display=NB_PREV?'':'none';dibujarNiebla();pintarFichas();estado(NB_PREV?'Vista de jugador: ves la niebla como la ve el jugador elegido (cada uno ve solo lo que alcanza su propio personaje).':'Vista del DM: ves todo.')};
+$('fogPrevSel').onchange=e=>{PREV_J=e.target.value;dibujarNiebla();pintarFichas()};
 $('bFogAll').onclick=()=>{
  if(modo!=='local'&&!NB_OK){aviso('Para usar niebla corré setup_tablero5.sql en Supabase.');return}
  const cs=celdasMundo(),m=new Map(NBM);cs.forEach(c=>m.set(c.a+','+c.b,{a:c.a,b:c.b,v:FOG_VIS,ok:true}));

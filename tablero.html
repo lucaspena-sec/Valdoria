@@ -86,8 +86,8 @@ body.m-dm .sdm{display:flex!important}
   <div id="fogTools" class="trow sfog"></div>
   <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
   <div class="trow sfog"><button id="bFogAll">🌫 Cubrir todo el mapa</button><button id="bFogClr">☀ Quitar toda la niebla</button></div>
-  <div class="trow sfog"><label><input type="checkbox" id="fogPrev" style="width:auto;margin:0"> 👁 Ver como los jugadores</label></div>
-  <small class="sfog">Un PJ que esté cerca o adentro de la niebla ve hasta ese espesor. Lo tapado no les llega a los jugadores.</small>
+  <div class="trow sfog"><label><input type="checkbox" id="fogPrev" style="width:auto;margin:0"> 👁 Ver como un jugador</label><select id="fogPrevSel" style="flex:1 1 150px;width:auto;display:none"></select></div>
+  <small class="sfog">Cada jugador ve dentro de la niebla hasta ese espesor, medido desde su propio personaje. Lo tapado no le llega.</small>
   <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.</small>
  </details>
 </details>
@@ -111,4 +111,4 @@ body.m-dm .sdm{display:flex!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=7"></script></body></html>
+<script src="tablero.js?v=8"></script></body></html>
