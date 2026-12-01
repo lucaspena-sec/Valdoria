@@ -33,6 +33,8 @@ body.m-dm #bPJ{display:none}
 .agt{margin:0;padding:6px 10px}
 .trapic{margin:0;padding:4px 8px;font-size:20px}
 .trapic.on{background:#ffd54a;border-style:inset}
+.smap{display:none!important}
+body.m-dm .smap{display:block!important}
 .sfog{display:none!important}
 body.m-dm .sfog,body.m-local .sfog{display:flex!important}
 .agt.on{background:#ffd54a;border-style:inset;font-weight:bold}
@@ -51,6 +53,12 @@ body.m-dm .sdm{display:flex!important}
 <div id="msg" class="err"></div>
 <div id="vacio" class="box" style="display:none;text-align:center"><div style="font-size:42px">🗺</div><b>El DM todavía no mostró el tablero.</b><br><small>Cuando lo muestre, aparece acá solo.</small></div>
 <details class="box" id="panel"><summary><b>⚙ Ajustes del tablero</b></summary>
+ <div id="mapBox" class="smap box"><details id="mapDet"><summary><b>📚 Mapas</b> <small id="mapActual"></small></summary>
+  <div class="trow"><button id="bMapGuardar">💾 Guardar</button><button id="bMapNuevoG">📄 Guardar como nuevo…</button><button id="bMapVacio">＋ Mapa vacío…</button></div>
+  <div class="trow"><label><input type="checkbox" id="mapAuto" style="width:auto;margin:0"> 🎬 Al mostrar una escena, abrir su mapa</label></div>
+  <div id="mapLista"></div>
+  <small>Cada mapa guarda su fondo, cuadrícula, fichas, agregados, niebla e historial. El que está en pantalla se guarda solo al abrir otro. Quién ve el tablero y la delegación no cambian.</small>
+ </details></div>
  <div class="trow"><button id="bForma"></button><button id="bOri"></button>
   <label><input type="checkbox" id="verC" style="width:auto;margin:0"> Mostrar cuadrícula</label>
   <label>Color <input type="color" id="colC" style="width:48px;height:34px;padding:0;margin:0"></label></div>
@@ -111,4 +119,4 @@ body.m-dm .sdm{display:flex!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=8"></script></body></html>
+<script src="tablero.js?v=9"></script></body></html>

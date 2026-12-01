@@ -153,6 +153,49 @@ function enviarNb(){if(modo!=='dm')return;
  op((async()=>{let r=await sb.rpc('tablero_niebla_limpiar');if(r.error)return r;const gr={};S.nb.forEach(c=>(gr[c.v]=gr[c.v]||[]).push({a:c.a,b:c.b}));
   for(const v of Object.keys(gr))for(let i=0;i<gr[v].length;i+=500){r=await sb.rpc('tablero_niebla_poner',{p_cells:gr[v].slice(i,i+500),p_vis:+v});if(r.error)return r}
   return r})())}
+/* ---------- mapas: copias guardadas del tablero, y vínculo con las escenas (solo DM) ---------- */
+let MAPS=[],MAPA=null,MAPS_OK=false,ESC_OPT='';
+async function cargarMapas(){if(modo!=='dm')return;
+ const r=await sb.rpc('tablero_mapas_lista');
+ if(r.error||!r.data){MAPS_OK=false;$('mapActual').textContent='';$('mapLista').innerHTML='<small><i>Para usar mapas corré setup_tablero7.sql en Supabase.</i></small>';return}
+ MAPS_OK=true;MAPS=r.data.maps||[];MAPA=r.data.actual;$('mapAuto').checked=r.data.auto!==false;
+ if(!ESC_OPT)await cargarEscenas();pintarMapas()}
+// lista de escenas para vincular (agrupadas por escenario)
+async function cargarEscenas(){
+ const[es,ec]=await Promise.all([sb.from('escenas').select('id,escenario_id,orden,titulo').order('orden'),sb.from('escenarios').select('id,nombre').order('nombre')]);
+ if(es.error||ec.error){ESC_OPT='';return}
+ ESC_OPT=(ec.data||[]).map(e=>{const l=(es.data||[]).filter(x=>x.escenario_id===e.id);
+  return l.length?'<optgroup label="'+esc(e.nombre)+'">'+l.map(x=>'<option value="'+x.id+'">'+(x.orden+1)+'. '+esc(x.titulo||'(sin título)')+'</option>').join('')+'</optgroup>':''}).join('')}
+function pintarMapas(){
+ const m=MAPS.find(x=>x.id===MAPA);
+ $('mapActual').textContent=m?'· en pantalla: '+m.n:'· en pantalla: sin guardar';
+ $('mapLista').innerHTML=MAPS.length?MAPS.map(x=>'<div class="box"><b>'+esc(x.n)+'</b>'+(x.id===MAPA?' <span class="pto">✅ en pantalla</span>':'')+' <small>'+fechaHora(x.u)+'</small><br>'+
+  (x.id===MAPA?'':'<button data-a="abrir" data-id="'+x.id+'">▶ Abrir</button> ')+'<button data-a="dup" data-id="'+x.id+'" title="Duplicar">📋</button> <button data-a="ren" data-id="'+x.id+'" title="Renombrar">✏</button> <button data-a="del" data-id="'+x.id+'" title="Borrar">🗑</button>'+
+  '<br><label>🎬 Escena: <select data-a="esc" data-id="'+x.id+'" style="width:auto;max-width:100%"><option value="">(ninguna)</option>'+ESC_OPT+'</select></label></div>').join(''):'<small><i>Todavía no hay mapas guardados.</i></small>';
+ MAPS.forEach(x=>{const sel=$('mapLista').querySelector('select[data-id="'+x.id+'"]');if(sel)sel.value=x.e==null?'':String(x.e)})}
+const nomMapa=id=>(MAPS.find(x=>x.id===+id)||{}).n||'';
+async function mapaOp(p,msg,recargarTablero){const e=await op(p);await cargarMapas();if(recargarTablero)await ver(true);if(msg)estado(msg)}
+$('mapLista').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=+b.dataset.id,a=b.dataset.a;
+ if(a==='abrir'){if(!confirm('Se guardan los cambios del mapa en pantalla y se abre «'+nomMapa(id)+'». Los jugadores ven el cambio al instante. ¿Seguir?'))return;
+  mapaOp(sb.rpc('tablero_mapa_abrir',{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.',true)}
+ else if(a==='dup')mapaOp(sb.rpc('tablero_mapa_duplicar',{p_id:id}),'Mapa duplicado.')
+ else if(a==='ren'){const n=prompt('Nuevo nombre del mapa',nomMapa(id));if(n&&n.trim())mapaOp(sb.rpc('tablero_mapa_renombrar',{p_id:id,p_nombre:n.trim().slice(0,40)}))}
+ else if(a==='del'){if(confirm('¿Borrar el mapa «'+nomMapa(id)+'»? No se puede deshacer.'))mapaOp(sb.rpc('tablero_mapa_borrar',{p_id:id}),'Mapa borrado.')}};
+$('mapLista').onchange=e=>{const s=e.target.closest('select[data-a="esc"]');if(!s)return;
+ mapaOp(sb.rpc('tablero_mapa_escena',{p_id:+s.dataset.id,p_escena:s.value?+s.value:null}),s.value?'Mapa vinculado a la escena.':'Mapa desvinculado.')};
+$('mapAuto').onchange=e=>{op(sb.rpc('tablero_auto_mapa_set',{p_on:e.target.checked}));estado(e.target.checked?'Al mostrar una escena se abre su mapa.':'Mostrar una escena ya no cambia el mapa.')};
+$('bMapGuardar').onclick=()=>{
+ if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
+ let n=null;if(MAPA==null){n=prompt('Nombre para guardar este tablero como mapa');if(!n||!n.trim())return;n=n.trim().slice(0,40)}
+ mapaOp(sb.rpc('tablero_mapa_guardar',{p_nombre:n,p_nuevo:false}),'Mapa guardado.')};
+$('bMapNuevoG').onclick=()=>{
+ if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
+ const n=prompt('Nombre del mapa nuevo (copia de lo que ves ahora)');if(!n||!n.trim())return;
+ mapaOp(sb.rpc('tablero_mapa_guardar',{p_nombre:n.trim().slice(0,40),p_nuevo:true}),'Guardado como mapa nuevo.')};
+$('bMapVacio').onclick=()=>{
+ if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
+ const n=prompt('Nombre del mapa vacío (se guarda el actual y se abre este)');if(!n||!n.trim())return;
+ mapaOp(sb.rpc('tablero_mapa_nuevo',{p_nombre:n.trim().slice(0,40)}),'Mapa vacío abierto.',true)};
 /* ---------- áreas de efecto: radio, cubo, cono y línea (solo en tu pantalla, como la regla) ---------- */
 const AMODOS=[['medir','📏','Medir'],['radio','⚪','Radio'],['cubo','▢','Cubo'],['cono','🔺','Cono'],['linea','➖','Línea']];
 const ADEF={radio:20,cubo:30,cono:15,linea:30};
@@ -393,7 +436,9 @@ async function comprimir(file,max){
  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('no se pudo achicar la foto')),'image/jpeg',.85))}
 const MB=n=>(n/1048576).toFixed(1).replace('.',',')+' MB';
 const bgBorrable=u=>{const m=/\/storage\/v1\/object\/public\/tablero\/([^?#]+)/.exec(u||'');return m?decodeURIComponent(m[1]):''};
-function borrarArchivoBg(u){const n=bgBorrable(u);if(n)sb.storage.from('tablero').remove([n]).catch(()=>{})}
+async function borrarArchivoBg(u){const n=bgBorrable(u);if(!n)return;
+ if(modo==='dm'&&MAPS_OK){const r=await sb.rpc('tablero_bg_usos',{p_url:u});if(!r.error&&r.data>0)return}   // otro mapa lo usa: no se borra
+ sb.storage.from('tablero').remove([n]).catch(()=>{})}
 async function desdeArchivo(file){
  const esV=file.type.indexOf('video/')===0,esI=file.type.indexOf('image/')===0;
  if(!esV&&!esI){aviso('Elegí una foto, un GIF o un video.');return}
@@ -665,7 +710,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
  document.body.classList.add('m-'+modo);
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
-  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();sb.from('criaturas').select('id,nombre,tipo,imagen').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()})}}
+  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();cargarMapas();sb.from('criaturas').select('id,nombre,tipo,imagen').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()})}}
  else $('panel').style.display='none';
  if(modo==='local'){
   estado(ayuda());pintarAgr();
@@ -676,6 +721,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
  pintarHist();pintarAgr();ULT=JSON.stringify(r.data);aplicar(r.data);estado(ayuda());
  if($('vista').style.display!=='none')encajar();
  rtIniciar('tablero',()=>ver());
+ rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver(true)});
 })();
