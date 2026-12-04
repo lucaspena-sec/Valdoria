@@ -73,13 +73,13 @@ body.m-dm .sdm{display:flex!important}
  <div class="trow"><input type="file" id="fileIn" accept="image/*,video/*"></div>
  <div class="trow"><input id="urlIn" placeholder="O pegá la URL de una foto, GIF o video (mp4/webm)" style="flex:1 1 220px;width:auto"><button id="bUrl">Usar URL</button><button id="bQuitarBg">Quitar fondo</button></div>
  <h4>Fichas</h4>
- <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bTam">⇔ Tamaño de la elegida</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
+ <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bTam">⇔ Tamaño de la elegida</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
  <div class="trow"><b>＋ NPC:</b><select id="npcSel" style="flex:0 1 190px;width:auto"></select><input id="npcNom" maxlength="30" placeholder="Nombre (opcional)" style="flex:1 1 130px;width:auto"><button id="bNpc" title="Agregar el NPC al tablero">＋</button></div>
  <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
  <h4 class="sdm">Para la mesa</h4>
  <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
  <div class="trow sdm"><small id="live"></small></div>
- <div class="trow sdm"><button id="bJugs">＋ Fichas de los jugadores</button><button id="bVis">👁 Mostrar / ocultar la elegida</button></div>
+ <div class="trow sdm"><button id="bVelSync">🔄 Velocidades desde las fichas y el bestiario</button><button id="bJugs">＋ Fichas de los jugadores</button><button id="bVis">👁 Mostrar / ocultar la elegida</button></div>
  <div class="trow sdm"><input id="crQ" placeholder="Buscar criatura del bestiario" style="flex:1 1 160px;width:auto"><select id="crSel" style="flex:1 1 160px;width:auto"></select><button id="bCrB">＋ Criatura del bestiario</button></div>
 <details id="agrDet" class="box"><summary><b>🧱 Agregados</b> <small>(coberturas, terreno, altura…)</small></summary>
   <div id="agrTools" class="trow"></div>
@@ -103,6 +103,9 @@ body.m-dm .sdm{display:flex!important}
  <div id="mundo"><div id="bgBox"></div><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="fichasEl"></div></div>
  <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bFs" title="Pantalla completa">⛶</button></div>
 </div>
+<div id="cmbBar" class="box"><div id="cmbTurno"></div>
+ <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
+ <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
 <div id="areaBar" class="box" style="display:none">
  <div id="areaModos" class="trow"></div>
  <div id="areaMed" class="trow" style="display:none">
@@ -119,4 +122,4 @@ body.m-dm .sdm{display:flex!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=9"></script></body></html>
+<script src="tablero.js?v=10"></script></body></html>
