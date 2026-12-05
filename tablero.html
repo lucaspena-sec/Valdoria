@@ -46,6 +46,13 @@ body.m-jug #panel>*:not(summary):not(#agrDet){display:none!important}
 .sdm{display:none!important}
 body.m-dm .sdm{display:flex!important}
 #panel{display:none}
+.ficha.efx{box-shadow:0 0 0 3px #e91e63,0 0 14px 5px #e91e63}
+.efz{animation:efp 1.8s ease-in-out infinite alternate}
+@keyframes efp{from{opacity:.7}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.efz{animation:none}}
+#efBox .hl{font-size:13px}
+#efBox button{padding:2px 8px;margin:2px 0 2px 6px}
+#habOpts .trow input,#habOpts .trow select{margin:0}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -114,12 +121,19 @@ body.m-dm .sdm{display:flex!important}
   <label id="areaOriL" style="display:none">Origen <select id="areaOri" style="width:auto"><option value="celda">centro de la celda</option><option value="esquina">esquina de la cuadrícula</option></select></label>
   <button id="bAreaX">✖ Quitar</button>
  </div>
+ <div id="habRow" class="trow" style="display:none"><label><input type="checkbox" id="habOn" style="width:auto;margin:0"> 📣 Habilidad: lanzarla y que la vean todos</label></div>
+ <div id="habOpts" style="display:none">
+  <div class="trow"><input id="habNom" maxlength="40" placeholder="Nombre (ej. Bola de fuego)" style="flex:1 1 160px;width:auto"><select id="habDur" style="width:auto"><option value="turno">Hasta que pase el turno</option><option value="seg">15 segundos</option><option value="fija">Fija hasta quitarla</option></select><button id="bHabLanzar">📣 Lanzar</button></div>
+  <div id="habFav" class="trow"></div>
+  <small>Ubicá el área en el mapa (tocá o arrastrá) y tocá Lanzar. Antes de lanzar, solo la ves vos.</small>
+ </div>
  <small id="areaAyuda"></small><div id="areaInfo" style="margin-top:4px;font-size:13px"></div>
 </div>
+<div id="efBox" class="box" style="display:none"></div>
 <div id="estado" class="box"></div>
 <div id="histBox" class="box"><b>📜 Historial de movimientos</b>
  <div id="histUlt"></div>
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=10"></script></body></html>
+<script src="tablero.js?v=11"></script></body></html>

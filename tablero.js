@@ -31,6 +31,7 @@ let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];
 let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map();   // niebla y trampas: ¿hay SQL?, versión vista, vista de jugador, espesor, icono   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
+let EF=[],EFAF={},EFSET=new Set(),EF_OK=false,HAB_ON=false,HABS=[],efTm=null,LOCID=0;const EFCOL=['#ff5722','#e91e63','#9c27b0','#00bcd4','#4caf50','#ffc107','#3f51b5','#795548'];   // habilidades compartidas (📣)
 function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
  if(j&&typeof j==='object'){const d=DEF();S={...d,...j,bg:{...d.bg,...(j.bg||{})}};
   if(!Array.isArray(S.fichas))S.fichas=d.fichas;
@@ -94,8 +95,8 @@ function dibujarGrid(){
  const svg=$('svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
  svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><path d="'+d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5" vector-effect="non-scaling-stroke" style="display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g><g id="alc"></g><g id="nieb"></g>'+
   '<polygon id="hs" points="" fill="rgba(255,213,74,.22)" stroke="#ffd54a" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
-  '<polygon id="hh" points="" fill="rgba(255,255,255,.2)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></g><g id="reg"></g><g id="area"></g>';
- pintarHl();dibujarAgr();dibujarNiebla();dibujarRegla();recalcArea()}
+  '<polygon id="hh" points="" fill="rgba(255,255,255,.2)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></g><g id="efc"></g><g id="reg"></g><g id="area"></g>';
+ pintarHl();dibujarAgr();dibujarNiebla();dibujarRegla();recalcArea();recalcEf()}
 /* ---------- agregados: coberturas, terreno difícil, altura y profundidad ---------- */
 const nLados=()=>S.forma==='hex'?6:4;
 const todosLados=()=>(1<<nLados())-1;
@@ -250,12 +251,13 @@ const ANOM={radio:'Radio',cubo:'Cubo',cono:'Cono',linea:'Línea'};
 let AREA_M='medir',AREA_L=20,AREA_W=5,AREA_O='celda',AREA=null,ACELDAS=[],AFEC=new Set();
 const pxFt=()=>(S.forma==='hex'?R3*S.size:S.size)/FT;
 // ¿el punto (x,y) del mundo está dentro del área? (se usa con el centro de cada celda y de cada ficha)
-function enArea(x,y){const A=AREA,dx=x-A.x,dy=y-A.y,k=pxFt(),L=AREA_L*k,e=Math.max(1,S.size*.02);
+function enArea(x,y){return enEf(AREA,AREA_L,AREA_W,x,y)}
+function enEf(A,LF,WF,x,y){const dx=x-A.x,dy=y-A.y,k=pxFt(),L=LF*k,e=Math.max(1,S.size*.02);
  if(A.m==='radio')return Math.hypot(dx,dy)<=L+e;
  if(A.m==='cubo')return Math.abs(dx)<=L/2+e&&Math.abs(dy)<=L/2+e;
  const ca=Math.cos(A.ang),sa=Math.sin(A.ang),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;
  if(A.m==='cono')return u>e&&u<=L+e&&Math.abs(v)<=u/2+e;
- return u>e&&u<=L+e&&Math.abs(v)<=AREA_W*k/2+e}
+ return u>e&&u<=L+e&&Math.abs(v)<=WF*k/2+e}
 function celdasArea(){const A=AREA,c0=celdaEn(A.x,A.y),R=Math.ceil((A.m==='cubo'?AREA_L*.75:Math.max(AREA_L,A.m==='linea'?AREA_W:0))/FT*1.25)+3,out=[];
  for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enArea(c.x,c.y))out.push({a,b})}
  return out}
@@ -270,7 +272,7 @@ function areaMover(w,ini){
  else{const dx=w.x-AREA.x,dy=w.y-AREA.y;
   if(Math.hypot(dx,dy)>pxFt()*FT*.5){let ang=Math.atan2(dy,dx);const q=Math.PI/12,n=Math.round(ang/q);if(Math.abs(ang-n*q)<.087)ang=n*q;AREA.ang=ang}}   // imán: cada 15° si estás a menos de 5°
  recalcArea()}
-function marcarAfec(){document.querySelectorAll('#fichasEl .ficha').forEach(el=>el.classList.toggle('afec',AFEC.has(el.dataset.id)))}
+function marcarAfec(){document.querySelectorAll('#fichasEl .ficha').forEach(el=>{el.classList.toggle('afec',AFEC.has(el.dataset.id));el.classList.toggle('efx',EFSET.has(el.dataset.id))})}
 function recalcArea(){
  const info=$('areaInfo');
  if(!AREA){AFEC=new Set();ACELDAS=[];dibujarArea();marcarAfec();if(info)info.textContent='';return}
@@ -290,6 +292,86 @@ function dibujarArea(){const g=$('area');if(!g)return;if(!AREA){g.innerHTML='';r
  const dir=(A.m==='cono'||A.m==='linea')?'<line x1="'+A.x+'" y1="'+A.y+'" x2="'+tip[0]+'" y2="'+tip[1]+'" stroke="#ff5722" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>':'';
  const cel=ACELDAS.length<=1500?'<g transform="translate('+S.ox+' '+S.oy+')">'+ACELDAS.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="rgba(255,87,34,.28)" stroke="none"/>').join('')+'</g>':'';
  g.innerHTML=cel+sh+dir+'<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(S.size*.12)+'" fill="#ff5722" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>'}
+/* ---------- habilidades compartidas (📣): un área lanzada que ven todos ---------- */
+// El servidor guarda la posición en "tamaños de celda" desde el origen de la cuadrícula: si cambia el tamaño, el efecto sigue en su lugar.
+const claveEf=d=>JSON.stringify(d&&Array.isArray(d.ef)?{...d,ef:d.ef.map(x=>({...x,vs:x.vs==null?null:0}))}:d);
+const efGeom=g=>({id:g.id,n:g.n,m:g.m,x:(+g.xs)*S.size+S.ox,y:(+g.ys)*S.size+S.oy,ang:+g.ang||0,L:+g.L,W:+g.W});
+const efCol=x=>EFCOL[((x.id%8)+8)%8];
+function celdasEf(E){const c0=celdaEn(E.x,E.y),R=Math.ceil((E.m==='cubo'?E.L*.75:Math.max(E.L,E.m==='linea'?E.W:0))/FT*1.25)+3,out=[];
+ for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enEf(E,E.L,E.W,c.x,c.y))out.push({a,b})}
+ return out}
+// guarda los efectos que mandó el servidor; el reloj de cada uno arranca la primera vez que lo vemos
+function setEf(arr){const ant=new Map(EF.map(x=>[x.id,x])),t=Date.now();
+ EF=(Array.isArray(arr)?arr:[]).map(g=>{const o=ant.get(g.id);return{...g,fin:g.vs==null?null:(o&&o.fin?o.fin:t+g.vs*1000)}}).filter(x=>!x.fin||x.fin>t);
+ programarEf()}
+function programarEf(){clearTimeout(efTm);const f=EF.filter(x=>x.fin).map(x=>x.fin);if(!f.length)return;
+ efTm=setTimeout(()=>{const t=Date.now();EF=EF.filter(x=>!x.fin||x.fin>t);recalcEf();programarEf();if(modo!=='local')ver()},Math.max(100,Math.min(...f)-Date.now()+50))}
+function recalcEf(){
+ EFAF={};const set=new Set();
+ EF.forEach(g=>{const E=efGeom(g);EFAF[g.id]=S.fichas.filter(f=>{const c=centroFicha(f);return enEf(E,E.L,E.W,c.x,c.y)});EFAF[g.id].forEach(f=>set.add(f.id))});
+ EFSET=set;dibujarEf();marcarAfec();pintarEfBox();pintarHab()}
+function dibujarEf(){const g=$('efc');if(!g)return;
+ g.innerHTML=EF.map(x=>{
+  const E=efGeom(x),k=pxFt(),L=E.L*k,W=E.W*k,ca=Math.cos(E.ang),sa=Math.sin(E.ang),col=efCol(x),
+   P=(u,v)=>(E.x+u*ca-v*sa).toFixed(1)+','+(E.y+u*sa+v*ca).toFixed(1),
+   st='fill="'+col+'" fill-opacity=".22" stroke="'+col+'" stroke-width="3" vector-effect="non-scaling-stroke"';
+  let sh='',cx=E.x,cy=E.y;
+  if(E.m==='radio')sh='<circle cx="'+E.x+'" cy="'+E.y+'" r="'+L+'" '+st+'/>';
+  else if(E.m==='cubo')sh='<rect x="'+(E.x-L/2)+'" y="'+(E.y-L/2)+'" width="'+L+'" height="'+L+'" '+st+'/>';
+  else if(E.m==='cono'){sh='<polygon points="'+[P(0,0),P(L,-L/2),P(L,L/2)].join(' ')+'" '+st+'/>';cx=E.x+L*.55*ca;cy=E.y+L*.55*sa}
+  else{sh='<polygon points="'+[P(0,-W/2),P(L,-W/2),P(L,W/2),P(0,W/2)].join(' ')+'" '+st+'/>';cx=E.x+L/2*ca;cy=E.y+L/2*sa}
+  const cs=celdasEf(E),cel=cs.length<=1500?'<g transform="translate('+S.ox+' '+S.oy+')">'+cs.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="'+col+'" fill-opacity=".25" stroke="none"/>').join('')+'</g>':'',
+   fs=Math.max(14,S.size*.3),
+   t=(txt,y,s)=>'<text x="'+cx.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+s+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(s*.22)+'" paint-order="stroke" stroke-linejoin="round">'+esc(txt)+'</text>';
+  return '<g class="efz">'+cel+sh+t('📣 '+x.n,cy,fs)+(x.por?t(x.por,cy+fs*.95,fs*.7):'')+'</g>'}).join('')}
+function pintarEfBox(){const b=$('efBox');if(!b)return;
+ if(!EF.length){b.style.display='none';b.innerHTML='';return}
+ b.style.display='';
+ b.innerHTML='<b>📣 Habilidades en el tablero</b>'+EF.map(x=>{const af=EFAF[x.id]||[];
+  return '<div class="hl" style="border-left:6px solid '+efCol(x)+';padding-left:6px">📣 <b>'+esc(x.n)+'</b>'+(x.por?' · '+esc(x.por):'')+' <small>'+ANOM[x.m]+' de '+valTxt(x.L)+(x.m==='linea'?' × '+valTxt(x.W):'')+(x.dur==='fija'?' · fija':x.vs!=null?' · 15 s':' · hasta que pase el turno')+'</small><br>'+
+   (af.length?'Alcanza a: '+af.map(f=>(f.vis===false?'🙈 ':'')+esc(f.nombre)).join(', '):'No alcanza a ninguna ficha')+
+   ((x.mio||modo==='dm')?' <button data-a="q" data-id="'+x.id+'">✖ Quitar</button>':'')+'</div>'}).join('')+
+  (modo==='dm'&&EF.length>1?'<button data-a="todos">🧹 Quitar todas</button>':'')}
+$('efBox').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+ if(b.dataset.a==='todos'){EF=[];recalcEf();op(sb.rpc('tablero_efectos_limpiar')).then(()=>ver());return}
+ const id=+b.dataset.id;EF=EF.filter(x=>x.id!==id);recalcEf();
+ if(modo!=='local'&&id>0)op(sb.rpc('tablero_efecto_quitar',{p_id:id})).then(()=>ver())};
+// quién ve el casillero de habilidad
+function puedeLanzar(){if(modo==='local'||modo==='dm'||S.deleg)return true;
+ return S.fichas.some(f=>f.tipo==='pj'&&f.vis!==false&&f.jugador&&f.jugador===S.yo)}
+function pintarHab(){const r=$('habRow');if(!r)return;
+ const m=AREA_M!=='medir',vis=m&&(modo==='local'||modo==='dm'||(EF_OK&&puedeLanzar()));
+ r.style.display=vis?'':'none';$('habOn').checked=HAB_ON&&vis;$('habOpts').style.display=(vis&&HAB_ON)?'':'none'}
+$('habOn').onchange=e=>{
+ if(modo!=='local'&&!EF_OK&&e.target.checked){e.target.checked=false;aviso('Para compartir habilidades corré setup_tablero9.sql en Supabase.');return}
+ HAB_ON=e.target.checked;pintarHab()};
+// habilidades recientes de este dispositivo
+function cargarHabs(){try{HABS=JSON.parse(localStorage.getItem('valdoriaHabs1')||'[]').filter(x=>x&&x.n&&ANOM[x.m]).slice(0,6)}catch(e){HABS=[]}}
+function pintarFavs(){$('habFav').innerHTML=HABS.map((f,i)=>'<button class="arb" data-i="'+i+'" title="Cargar esta habilidad">'+esc(f.n)+' · '+ANOM[f.m].toLowerCase()+' '+f.L+(f.m==='linea'?'×'+f.W:'')+'</button>').join('')}
+function guardarHab(n){const o={n,m:AREA.m,L:AREA_L,W:AREA_W};
+ HABS=[o].concat(HABS.filter(x=>!(x.n===n&&x.m===o.m&&x.L===o.L&&x.W===o.W))).slice(0,6);
+ try{localStorage.setItem('valdoriaHabs1',JSON.stringify(HABS))}catch(e){}pintarFavs()}
+$('habFav').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=HABS[+b.dataset.i];if(!f)return;
+ AREA_M=f.m;AREA_L=f.L;AREA_W=f.W;RG=null;$('areaL').value=AREA_L;$('areaW').value=AREA_W;$('habNom').value=f.n;
+ if(AREA)AREA.m=f.m;pintarAreaUI();recalcArea();estado('«'+f.n+'» cargada: ubicá el área en el mapa y tocá 📣 Lanzar.')};
+async function lanzarHab(){
+ if(!AREA||AREA.m==='medir'){aviso('Primero ubicá el área en el mapa: tocá donde querés lanzarla.');return}
+ const nom=$('habNom').value.trim().slice(0,40);
+ if(!nom){aviso('Escribí el nombre de la habilidad.');$('habNom').focus();return}
+ if(modo==='jug'&&!S.deleg&&S.cmb&&!(S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo)){aviso('⚔ Todavía no es tu turno.');return}
+ const dur=$('habDur').value,c=celdaEn(AREA.x,AREA.y),
+  g={m:AREA.m,xs:(AREA.x-S.ox)/S.size,ys:(AREA.y-S.oy)/S.size,ang:AREA.ang||0,L:AREA_L,W:AREA_W};
+ aviso('',true);guardarHab(nom);
+ if(modo==='local'){setEf([{id:--LOCID,n:nom,por:'',mio:true,dur,vs:dur==='fija'?null:15,...g}]);AREA=null;recalcArea();recalcEf();estado('📣 '+nom+' lanzada (en modo local dura 15 segundos).');return}
+ pend++;let r;
+ try{r=await sb.rpc('tablero_efecto_lanzar',{p_nombre:nom,p_forma:g.m,p_xs:g.xs,p_ys:g.ys,p_ang:g.ang,p_largo:g.L,p_ancho:g.W,p_dur:dur,p_a:clamp(c.a,-500,500),p_b:clamp(c.b,-500,500)})}
+ catch(e){r={error:e}}
+ finally{pend--}
+ if(r.error){const t=r.error.message||String(r.error);aviso(/tablero_efecto|PGRST202|could not find/i.test(t)?'Para compartir habilidades corré setup_tablero9.sql en Supabase.':t);ver(true);return}
+ AREA=null;recalcArea();rtPing('tablero');estado('📣 '+nom+' lanzada.');ver()}
+$('bHabLanzar').onclick=lanzarHab;
+$('habNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lanzarHab()}};
+cargarHabs();pintarFavs();
 // regla de medición: se arrastra de una celda a otra y muestra celdas y pies (solo en tu pantalla)
 function dibujarRegla(){const g=$('reg');if(!g)return;
  if(!RG){g.innerHTML='';return}
@@ -316,7 +398,7 @@ function pintarFichas(){
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarAlcance();pintarCmb();recalcArea()}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarAlcance();pintarCmb();recalcArea();recalcEf()}
 function syncUI(){
  $('bForma').textContent=S.forma==='hex'?'⬡ Hexágonos (tocá para cuadrados)':'▦ Cuadrados (tocá para hexágonos)';
  $('bOri').style.display=S.forma==='hex'?'':'none';
@@ -334,7 +416,7 @@ const ocupado=()=>pend>0||!!tmC;
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
  return d.toDateString()===new Date().toDateString()?hh:d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hh}
 function pintarHist(){
- const fila=h=>'<div class="hl">'+(ICO[h.ty]||'⚪')+' <b>'+esc(h.n)+'</b> ('+h.a0+','+h.b0+') → ('+h.a1+','+h.b1+') · '+h.c+' celda'+(h.c==1?'':'s')+' · '+fmt(h.c)+(h.p?' · '+esc(h.p):'')+' <small>'+fechaHora(h.t)+'</small></div>';
+ const fila=h=>h.ty==='hab'?'<div class="hl">📣 <b>'+esc(h.p)+'</b> lanzó <b>'+esc(h.n)+'</b> ('+valTxt(h.c)+') <small>'+fechaHora(h.t)+'</small></div>':'<div class="hl">'+(ICO[h.ty]||'⚪')+' <b>'+esc(h.n)+'</b> ('+h.a0+','+h.b0+') → ('+h.a1+','+h.b1+') · '+h.c+' celda'+(h.c==1?'':'s')+' · '+fmt(h.c)+(h.p?' · '+esc(h.p):'')+' <small>'+fechaHora(h.t)+'</small></div>';
  $('histUlt').innerHTML=(modo==='dm'&&!HIST_OK)?'<i>Para guardar el historial corré setup_tablero3.sql en Supabase.</i>':!HIST.length?'<i>Todavía no hubo movimientos.</i>':HIST.slice(0,5).map(fila).join('');
  $('histN').textContent=HIST.length;$('histTodo').innerHTML=HIST.map(fila).join('')}
 function guardarLog(){try{localStorage.setItem(KEYLOG,JSON.stringify(HIST.slice(0,100)))}catch(e){}}
@@ -516,9 +598,9 @@ const tipoUrl=u=>/\.(mp4|webm|ogv|m4v|mov)(\?|#|$)/i.test(u)?'video':'image';
 function aplicar(d){
  const mostrar=modo!=='jug'||d.activo;
  $('vista').style.display=mostrar?'':'none';$('estado').style.display=mostrar?'':'none';$('histBox').style.display=mostrar?'':'none';$('cmbBar').style.display=mostrar?'':'none';$('vacio').style.display=mostrar?'none':'block';
- if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;return}
+ if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length){EF=[];recalcEf()}return}
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
- S.cmb=d.cmb||null;CMB_OK=d.cmb!==undefined;
+ S.cmb=d.cmb||null;CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
@@ -530,7 +612,7 @@ function aplicar(d){
  const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
  S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel}));
- if(sel&&!ficha(sel))sel=null;
+ if(sel&&!ficha(sel))sel=null;setEf(d.ef);
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}todo(false)}
  primera=false}
@@ -538,7 +620,7 @@ async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
  const r=await sb.rpc('tablero_ver');if(r.error||!r.data)return;
- const k=JSON.stringify(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null}
+ const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null}
  const antes=$('vista').style.display==='none';aplicar(r.data);
  if(antes&&$('vista').style.display!=='none')encajar()}
 
@@ -729,7 +811,7 @@ $('bAgrLimp').onclick=()=>{if(!S.agr.length){aviso('No hay agregados.',true);ret
  aviso('',true);S.agr=[];dibujarAgr();if(modo==='dm')op(sb.rpc('tablero_agr_limpiar'));else guardarLocal();estado('Agregados quitados.')};
 function pintarAreaUI(){document.querySelectorAll('.arb').forEach(b=>b.classList.toggle('on',b.dataset.m===AREA_M));
  const m=AREA_M!=='medir';$('areaMed').style.display=m?'':'none';$('areaWl').style.display=AREA_M==='linea'?'':'none';
- $('areaOriL').style.display=(m&&S.forma==='cuad'&&(AREA_M==='radio'||AREA_M==='cubo'))?'':'none';$('areaAyuda').textContent=AAYUDA[AREA_M]||''}
+ $('areaOriL').style.display=(m&&S.forma==='cuad'&&(AREA_M==='radio'||AREA_M==='cubo'))?'':'none';$('areaAyuda').textContent=AAYUDA[AREA_M]||'';pintarHab()}
 function elegirArea(m){AREA_M=m;RG=null;dibujarRegla();
  if(m==='medir')AREA=null;else{AREA_L=ADEF[m];$('areaL').value=AREA_L;if(AREA)AREA.m=m}
  pintarAreaUI();recalcArea();estado(AAYUDA[m])}
@@ -770,7 +852,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
   if(S.bg.tipo&&S.bg.url)ponerBg(S.bg.tipo,S.bg.url,{save:false});
   else{S.bg={tipo:'',url:''};despuesDelFondo(false)}
   return}
- pintarHist();pintarAgr();ULT=JSON.stringify(r.data);aplicar(r.data);estado(ayuda());
+ pintarHist();pintarAgr();ULT=claveEf(r.data);aplicar(r.data);estado(ayuda());
  if($('vista').style.display!=='none')encajar();
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
