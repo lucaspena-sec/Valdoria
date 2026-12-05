@@ -46,6 +46,13 @@ body.m-jug #panel>*:not(summary):not(#agrDet){display:none!important}
 .sdm{display:none!important}
 body.m-dm .sdm{display:flex!important}
 #panel{display:none}
+.sdmb{display:none!important}
+body.m-dm .sdmb:not([hidden]){display:block!important}
+.ficha.parcial{opacity:.75;border-style:dashed}
+.ficha.nuevo{animation:fnuevo .7s ease-out 3}
+@keyframes fnuevo{0%{transform:translate(-50%,-50%) scale(2.2);box-shadow:0 0 30px 14px #fff}100%{transform:translate(-50%,-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.ficha.nuevo{animation:none}}
+#visJug label{display:flex;align-items:center;gap:4px;margin-right:8px}
 .ficha.efx{box-shadow:0 0 0 3px #e91e63,0 0 14px 5px #e91e63}
 .efz{animation:efp 1.8s ease-in-out infinite alternate}
 @keyframes efp{from{opacity:.7}to{opacity:1}}
@@ -88,6 +95,15 @@ body.m-dm .sdm{display:flex!important}
  <div class="trow sdm"><small id="live"></small></div>
  <div class="trow sdm"><button id="bVelSync">🔄 Velocidades desde las fichas y el bestiario</button><button id="bJugs">＋ Fichas de los jugadores</button><button id="bVis">👁 Mostrar / ocultar la elegida</button></div>
  <div class="trow sdm"><input id="crQ" placeholder="Buscar criatura del bestiario" style="flex:1 1 160px;width:auto"><select id="crSel" style="flex:1 1 160px;width:auto"></select><button id="bCrB">＋ Criatura del bestiario</button></div>
+<div id="visBox" class="box sdmb" hidden>
+ <b>👁 Visibilidad de <span id="visNom"></span></b>
+ <div class="trow"><label><input type="radio" name="visM" value="todos" style="width:auto;margin:0"> Todos la ven</label>
+  <label><input type="radio" name="visM" value="nadie" style="width:auto;margin:0"> Nadie (solo el DM)</label>
+  <label><input type="radio" name="visM" value="algunos" style="width:auto;margin:0"> Oculta para…</label></div>
+ <div id="visJug" class="trow"></div>
+ <div class="trow"><button id="bVisRev">✨ Revelar a todos</button></div>
+ <small>Se combina con la niebla: la niebla tapa por zona; esto, por ficha y por jugador. Con 👁 ves en el mapa a cuántos jugadores les llega (ej. 👁 2/4).</small>
+</div>
 <details id="agrDet" class="box"><summary><b>🧱 Agregados</b> <small>(coberturas, terreno, altura…)</small></summary>
   <div id="agrTools" class="trow"></div>
   <div class="trow"><label>Altura: <input type="number" id="agrVal" min="5" max="500" step="5" value="10" style="width:80px"> pies</label></div>
@@ -136,4 +152,4 @@ body.m-dm .sdm{display:flex!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=11"></script></body></html>
+<script src="tablero.js?v=12"></script></body></html>

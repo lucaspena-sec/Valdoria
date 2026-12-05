@@ -22,7 +22,7 @@ const NPCS=[['👨‍🌾','Aldeano','h'],['👨‍🍳','Cocinero','h'],['💂�
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
 const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',tam:1,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',tam:1,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',tam:2,a:7,b:5,jugador:null,cid:null,vis:true}]});
-const normFicha=f=>({tipo:'criatura',nombre:'?',em:'❓',imagen:'',a:0,b:0,jugador:null,cid:null,...f,tam:f.tam==2?2:1,vis:f.vis!==false,vel:f.vel==null?30:clamp(+f.vel||0,0,600)});
+const normFicha=f=>({tipo:'criatura',nombre:'?',em:'❓',imagen:'',a:0,b:0,jugador:null,cid:null,...f,tam:f.tam==2?2:1,vis:f.vis!==false,vel:f.vel==null?30:clamp(+f.vel||0,0,600),oc:Array.isArray(f.oc)?f.oc:[]});
 let S=DEF(),V={x:0,y:0,k:1},sel=null,G=null,blobUrl='',tG=null;
 let modo='local';        // 'local' (sin SQL) · 'dm' (dirige la mesa: edita) · 'jug' (mira y, si se permite, mueve la suya)
 let pend=0,tmC=null,ULT='',primera=true,CRS=[],PJS=[],ultPJ=0,REG_ON=false,RG=null;
@@ -31,7 +31,7 @@ let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];
 let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map();   // niebla y trampas: ¿hay SQL?, versión vista, vista de jugador, espesor, icono   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
-let EF=[],EFAF={},EFSET=new Set(),EF_OK=false,HAB_ON=false,HABS=[],efTm=null,LOCID=0;const EFCOL=['#ff5722','#e91e63','#9c27b0','#00bcd4','#4caf50','#ffc107','#3f51b5','#795548'];   // habilidades compartidas (📣)
+let EF=[],EFAF={},EFSET=new Set(),EF_OK=false,HAB_ON=false,HABS=[],efTm=null,LOCID=0,VIS_OK=false,VISFORCE=null,visSig='';const EFCOL=['#ff5722','#e91e63','#9c27b0','#00bcd4','#4caf50','#ffc107','#3f51b5','#795548'];   // habilidades compartidas (📣)
 function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
  if(j&&typeof j==='object'){const d=DEF();S={...d,...j,bg:{...d.bg,...(j.bg||{})}};
   if(!Array.isArray(S.fichas))S.fichas=d.fichas;
@@ -309,7 +309,7 @@ function programarEf(){clearTimeout(efTm);const f=EF.filter(x=>x.fin).map(x=>x.f
 function recalcEf(){
  EFAF={};const set=new Set();
  EF.forEach(g=>{const E=efGeom(g);EFAF[g.id]=S.fichas.filter(f=>{const c=centroFicha(f);return enEf(E,E.L,E.W,c.x,c.y)});EFAF[g.id].forEach(f=>set.add(f.id))});
- EFSET=set;dibujarEf();marcarAfec();pintarEfBox();pintarHab()}
+ EFSET=set;dibujarEf();marcarAfec();pintarEfBox();pintarHab();pintarVis()}
 function dibujarEf(){const g=$('efc');if(!g)return;
  g.innerHTML=EF.map(x=>{
   const E=efGeom(x),k=pxFt(),L=E.L*k,W=E.W*k,ca=Math.cos(E.ang),sa=Math.sin(E.ang),col=efCol(x),
@@ -329,7 +329,7 @@ function pintarEfBox(){const b=$('efBox');if(!b)return;
  b.style.display='';
  b.innerHTML='<b>📣 Habilidades en el tablero</b>'+EF.map(x=>{const af=EFAF[x.id]||[];
   return '<div class="hl" style="border-left:6px solid '+efCol(x)+';padding-left:6px">📣 <b>'+esc(x.n)+'</b>'+(x.por?' · '+esc(x.por):'')+' <small>'+ANOM[x.m]+' de '+valTxt(x.L)+(x.m==='linea'?' × '+valTxt(x.W):'')+(x.dur==='fija'?' · fija':x.vs!=null?' · 15 s':' · hasta que pase el turno')+'</small><br>'+
-   (af.length?'Alcanza a: '+af.map(f=>(f.vis===false?'🙈 ':'')+esc(f.nombre)).join(', '):'No alcanza a ninguna ficha')+
+   (af.length?'Alcanza a: '+af.map(f=>(f.vis===false?'🙈 ':f.oc&&f.oc.length?'👁 ':'')+esc(f.nombre)).join(', '):'No alcanza a ninguna ficha')+
    ((x.mio||modo==='dm')?' <button data-a="q" data-id="'+x.id+'">✖ Quitar</button>':'')+'</div>'}).join('')+
   (modo==='dm'&&EF.length>1?'<button data-a="todos">🧹 Quitar todas</button>':'')}
 $('efBox').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;
@@ -372,6 +372,33 @@ async function lanzarHab(){
 $('bHabLanzar').onclick=lanzarHab;
 $('habNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lanzarHab()}};
 cargarHabs();pintarFavs();
+/* ---------- visibilidad por ficha: oculta para todos o para ciertos jugadores (solo DM) ---------- */
+// f.vis=false -> nadie la ve; f.oc = ids de personajes que NO la ven (aunque sea visible para el resto). Lo oculto no sale del servidor.
+function marcaVis(f){if(f.vis===false)return '🙈 ';
+ if(modo==='dm'&&f.oc&&f.oc.length){const t=PJS.length;return '👁 '+(t?Math.max(0,t-f.oc.length)+'/'+t+' ':'')}
+ return ''}
+// vista previa del DM ("Ver como un jugador"): también esconde lo que ese jugador no ve
+const ocultaPrev=f=>f.vis===false||!!(PREV_J&&f.oc&&f.oc.includes(PREV_J));
+function pintarVis(){const b=$('visBox');if(!b||modo!=='dm')return;const f=ficha(sel);
+ if(!f||!VIS_OK){b.hidden=true;return}
+ b.hidden=false;
+ const nad=f.vis===false,alg=!nad&&(f.oc.length>0||VISFORCE===f.id),
+  lista=PJS.length?PJS:S.fichas.filter(x=>x.tipo==='pj'&&x.jugador).map(x=>({id:x.jugador,nombre:x.nombre})),
+  sig=[f.id,f.nombre,nad,alg,f.oc.join(','),lista.map(p=>p.id+p.nombre).join(',')].join('|');
+ if(sig===visSig)return;visSig=sig;
+ $('visNom').textContent=f.nombre;
+ b.querySelectorAll('input[name=visM]').forEach(r=>{r.checked=r.value===(nad?'nadie':alg?'algunos':'todos')});
+ $('visJug').innerHTML=alg?(lista.map(p=>'<label><input type="checkbox" style="width:auto;margin:0" data-j="'+esc(p.id)+'"'+(f.oc.includes(p.id)?' checked':'')+'> '+esc(p.nombre)+'</label>').join('')||'<small><i>No hay jugadores.</i></small>')+'<small style="flex-basis:100%">Tildá a los que NO la ven.</small>':''}
+$('visBox').onchange=e=>{const f=ficha(sel);if(!f)return;const t=e.target;
+ if(t.matches('input[name=visM]')){
+  if(t.value==='todos'){f.vis=true;f.oc=[];VISFORCE=null}
+  else if(t.value==='nadie'){f.vis=false;VISFORCE=null}
+  else{f.vis=true;VISFORCE=f.id}}
+ else if(t.matches('input[data-j]')){const j=t.dataset.j;f.oc=t.checked?Array.from(new Set(f.oc.concat(j))):f.oc.filter(x=>x!==j);f.vis=true}
+ else return;
+ pintarFichas();persistirF([f]);
+ estado(f.vis===false?f.nombre+' quedó oculta para todos los jugadores.':f.oc.length?f.nombre+': la ocultás a '+f.oc.length+' jugador'+(f.oc.length==1?'':'es')+'.':f.nombre+' la ven todos.')};
+$('bVisRev').onclick=()=>{const f=elegida();if(!f)return;f.vis=true;f.oc=[];VISFORCE=null;pintarFichas();persistirF([f]);estado(f.nombre+' revelada a todos los jugadores.')};
 // regla de medición: se arrastra de una celda a otra y muestra celdas y pies (solo en tu pantalla)
 function dibujarRegla(){const g=$('reg');if(!g)return;
  if(!RG){g.innerHTML='';return}
@@ -388,13 +415,14 @@ function pintarFichas(){
  const box=$('fichasEl'),vivas=new Set();
  S.fichas.forEach(f=>{vivas.add(f.id);let el=elF(f.id);
   if(!el){el=document.createElement('div');el.className='ficha';el.dataset.id=f.id;
-   el.innerHTML='<span class="em"></span><span class="nm"></span>';box.appendChild(el)}
+   el.innerHTML='<span class="em"></span><span class="nm"></span>';box.appendChild(el);
+   if(!primera&&modo==='jug'){el.classList.add('nuevo');setTimeout(()=>el.classList.remove('nuevo'),2200)}}   // destello al aparecer (revelada o fuera de la niebla)
   const c=centroFicha(f),w=(S.forma==='hex'?R3*S.size:S.size)*.9*f.tam;
   el.style.left=c.x+'px';el.style.top=c.y+'px';el.style.width=w+'px';el.style.height=w+'px';
   el.style.setProperty('--c',COL[f.tipo]||'#888');
   const em=el.firstChild,nm=el.lastChild;em.textContent=f.em;em.style.fontSize=(w*.55)+'px';
-  nm.textContent=(f.vis===false?'🙈 ':'')+f.nombre;nm.style.fontSize=Math.max(9,S.size*.22)+'px';
-  el.classList.toggle('sel',f.id===sel);el.style.visibility=(NB_PREV&&modo!=='jug'&&fogOcultaFicha(f))?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('mia',modo==='jug'&&puedeMover(f));
+  nm.textContent=marcaVis(f)+f.nombre;nm.style.fontSize=Math.max(9,S.size*.22)+'px';
+  el.classList.toggle('sel',f.id===sel);el.style.visibility=(NB_PREV&&modo!=='jug'&&(fogOcultaFicha(f)||ocultaPrev(f)))?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('parcial',f.vis!==false&&!!(f.oc&&f.oc.length));el.classList.toggle('mia',modo==='jug'&&puedeMover(f));
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
@@ -436,7 +464,7 @@ async function op(p,resync){pend++;let rs=!!resync;
 function flushCfg(){tmC=null;
  op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
-const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.tam,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f)});
+const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.tam,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
 function moverRemoto(f,c0,d){
  const h={id:'t'+Date.now(),t:new Date().toISOString(),n:f.nombre,ty:f.tipo,p:modo==='local'?'':'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,c:d};
@@ -600,7 +628,7 @@ function aplicar(d){
  $('vista').style.display=mostrar?'':'none';$('estado').style.display=mostrar?'':'none';$('histBox').style.display=mostrar?'':'none';$('cmbBar').style.display=mostrar?'':'none';$('vacio').style.display=mostrar?'none':'block';
  if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length){EF=[];recalcEf()}return}
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
- S.cmb=d.cmb||null;CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;
+ S.cmb=d.cmb||null;CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
@@ -611,7 +639,7 @@ function aplicar(d){
  if(HIST_OK&&d.lg!==LGK){LGK=d.lg;cargarLog()}else if(!HIST_OK)pintarHist();
  const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
- S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel}));
+ S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc}));
  if(sel&&!ficha(sel))sel=null;setEf(d.ef);
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}todo(false)}
