@@ -51,12 +51,12 @@
   <input id="bib_q" placeholder="Buscar por nombre o clase" oninput="pintarBib()"> <select id="bib_nv" onchange="pintarBib()"></select> <select id="bib_esc" onchange="pintarBib()"></select>
   <div id="bib_lista"></div>
   <small>Los conjuros que creás o pegás se comparten acá (podés dejarlos privados al guardar). Al agregar uno a tu ficha se guarda una copia tuya: si el original cambia, te aparece 🔄 Actualizar y vos decidís. Solo su creador y el DM pueden editarlos.</small></details>
- <h4>Idiomas y competencias</h4><textarea rows="3" data-k="idiomas" placeholder="Idiomas, armas, armaduras, herramientas"></textarea>
- <h4>Rasgos de especie</h4><div id="ft_rasgosEsp"></div><button onclick="fa('rasgosEsp')">+ Agregar</button>
- <h4>Dotes</h4><div id="ft_dotes"></div><button onclick="fa('dotes')">+ Agregar</button>
- <h4>Rasgos de clase</h4><div id="ft_rasgosClase"></div><button onclick="fa('rasgosClase')">+ Agregar</button>
- <h4>Rasgos de subclase</h4><div id="ft_rasgosSub"></div><button onclick="fa('rasgosSub')">+ Agregar</button>
- <h4>Trasfondo y notas</h4><textarea rows="5" data-k="notas"></textarea>
+ <h4>Idiomas y competencias</h4><div id="tx_idiomas"></div><div id="ted_idiomas" class="box" style="display:none"></div>
+ <h4>Rasgos de especie</h4><div id="ft_rasgosEsp"></div><div id="fed_rasgosEsp" class="box" style="display:none"></div><button onclick="fa('rasgosEsp')">+ Agregar</button>
+ <h4>Dotes</h4><div id="ft_dotes"></div><div id="fed_dotes" class="box" style="display:none"></div><button onclick="fa('dotes')">+ Agregar</button>
+ <h4>Rasgos de clase</h4><div id="ft_rasgosClase"></div><div id="fed_rasgosClase" class="box" style="display:none"></div><button onclick="fa('rasgosClase')">+ Agregar</button>
+ <h4>Rasgos de subclase</h4><div id="ft_rasgosSub"></div><div id="fed_rasgosSub" class="box" style="display:none"></div><button onclick="fa('rasgosSub')">+ Agregar</button>
+ <h4>Trasfondo y notas</h4><div id="tx_notas"></div><div id="ted_notas" class="box" style="display:none"></div>
 </div>
 </div></div>
 <script>
@@ -121,18 +121,43 @@ function armar(){
   el.oninput=()=>{S.datos[k]=el.type=='number'?(parseInt(el.value)||0):el.value;calc();guardarD();if(k=='nombre')sincNombre()}});
  fhm.value=S.hpmax;
  fhm.oninput=()=>{S.hpmax=Math.max(1,parseInt(fhm.value)||1);S.hp=Math.min(S.hp,S.hpmax);pintarHp();guardarH()};
- ocv.checked=!!S.datos.ocultarVacias;calc();pintarHp();pintarMuerte();pintarCmb();pintarIns();FEAT.forEach(k=>pintarFeat(k));pintarCj();
+ ocv.checked=!!S.datos.ocultarVacias;calc();pintarHp();pintarMuerte();pintarCmb();pintarIns();FEAT.forEach(k=>pintarFeat(k));TXT.forEach(k=>pintarTxt(k));pintarCj();
  if(RO){document.querySelectorAll('.win input,.win textarea,.win select,.win button').forEach(e=>e.disabled=true);cj_eye.disabled=false}}
 
 const OJOA='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#222"/></svg>';
 const OJOC='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M2 11c3 5 7 7 10 7s7-2 10-7" fill="none" stroke="#222" stroke-width="2"/><path d="M5 16l-2 3M12 18v3M19 16l2 3" stroke="#222" stroke-width="2"/></svg>';
 // rasgos de especie, dotes, clase y subclase
 const lockRO=el=>{if(RO)el.querySelectorAll('input,textarea,select,button').forEach(x=>x.disabled=true)};
-const FEAT=['rasgosEsp','dotes','rasgosClase','rasgosSub'];
-function pintarFeat(k,abrir){const a=S.datos[k];document.getElementById('ft_'+k).innerHTML=a.map((e,i)=>'<details'+(i===abrir?' open':'')+'><summary><b id="fn_'+k+i+'">'+esc(e.n||'(sin nombre)')+'</b></summary><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="fe(\''+k+'\','+i+',\'n\',this.value)"><textarea rows="4" placeholder="Descripción" oninput="fe(\''+k+'\','+i+',\'t\',this.value)">'+esc(e.t)+'</textarea><button onclick="fq(\''+k+'\','+i+')">Quitar</button></details>').join('')||'<small><i>Sin entradas.</i></small>';lockRO(document.getElementById('ft_'+k))}
-function fe(k,i,f,v){S.datos[k][i][f]=v;if(f=='n')document.getElementById('fn_'+k+i).textContent=v||'(sin nombre)';guardarD()}
-const fa=k=>{S.datos[k].push({n:'',t:''});pintarFeat(k,S.datos[k].length-1);guardarD()};
-const fq=(k,i)=>{if(!confirm('¿Quitar esta entrada?'))return;S.datos[k].splice(i,1);pintarFeat(k);guardarD()};
+const FEAT=['rasgosEsp','dotes','rasgosClase','rasgosSub'],TXT=['idiomas','notas'],FED={},TED={};
+function pintarFeat(k,abrir){
+ const box=document.getElementById('ft_'+k),ab=[...box.querySelectorAll('details[open]')].map(d=>d.id),a=S.datos[k];
+ box.innerHTML=a.map((e,i)=>'<details id="fd_'+k+i+'"'+(i===abrir?' open':'')+'><summary><b>'+esc(e.n||'(sin nombre)')+'</b></summary><p style="white-space:pre-wrap">'+(e.t?esc(uni(e.t)):'<i>Sin descripción.</i>')+'</p><button onclick="fedit(\''+k+'\','+i+')">✏ Editar</button> <button onclick="fq(\''+k+'\','+i+')">🗑 Eliminar</button></details>').join('')||'<small><i>Sin entradas.</i></small>';
+ ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box)}
+function fedAbrir(k,i){
+ const d=document.getElementById('fed_'+k),e=i>=0?S.datos[k][i]:{n:'',t:''};FED[k]=i;d.style.display='block';
+ d.innerHTML='<input id="fen_'+k+'" maxlength="80" placeholder="Nombre" value="'+esc(e.n)+'"><textarea id="fet_'+k+'" rows="6" placeholder="Descripción">'+esc(e.t)+'</textarea><button onclick="fedGuardar(\''+k+'\')">Guardar</button> <button onclick="fedCerrar(\''+k+'\')">Cancelar</button>';
+ d.scrollIntoView({block:'nearest'});document.getElementById('fen_'+k).focus()}
+function fedCerrar(k){const d=document.getElementById('fed_'+k);d.style.display='none';d.innerHTML='';delete FED[k]}
+const fa=k=>fedAbrir(k,-1),fedit=(k,i)=>fedAbrir(k,i);
+function fedGuardar(k){
+ const n=document.getElementById('fen_'+k).value.trim(),t=document.getElementById('fet_'+k).value;
+ if(!n&&!t.trim())return aviso({message:'Poné al menos un nombre o una descripción.'});
+ aviso(null);const i=FED[k],a=S.datos[k];let ab;
+ if(i>=0&&a[i]){a[i].n=n;a[i].t=t;ab=i}else{a.push({n,t});ab=a.length-1}
+ fedCerrar(k);pintarFeat(k,ab);guardarD()}
+const fq=(k,i)=>{if(!confirm('¿Quitar esta entrada?'))return;S.datos[k].splice(i,1);if(k in FED)fedCerrar(k);pintarFeat(k);guardarD()};
+// idiomas y competencias, trasfondo y notas (un solo texto cada uno)
+function pintarTxt(k){
+ const box=document.getElementById('tx_'+k),v=String(S.datos[k]??''),tv=v.trim(),ab=!!box.querySelector('details[open]');
+ box.innerHTML='<details'+(ab?' open':'')+'><summary><b>'+(tv?esc(tv.slice(0,50))+(tv.length>50?'…':''):'<i>Sin completar</i>')+'</b></summary><p style="white-space:pre-wrap">'+(tv?esc(uni(v)):'<i>Sin completar.</i>')+'</p><button onclick="txEd(\''+k+'\')">'+(tv?'✏ Editar':'＋ Agregar')+'</button>'+(tv?' <button onclick="txBorrar(\''+k+'\')">🗑 Borrar texto</button>':'')+'</details>';lockRO(box)}
+function txEd(k){
+ const d=document.getElementById('ted_'+k);TED[k]=1;d.style.display='block';
+ d.innerHTML='<textarea id="txt_'+k+'" rows="8" placeholder="'+(k=='idiomas'?'Idiomas, armas, armaduras, herramientas':'Trasfondo y notas')+'">'+esc(S.datos[k]||'')+'</textarea><button onclick="txGuardar(\''+k+'\')">Guardar</button> <button onclick="txCerrar(\''+k+'\')">Cancelar</button>';
+ d.scrollIntoView({block:'nearest'});document.getElementById('txt_'+k).focus()}
+function txCerrar(k){const d=document.getElementById('ted_'+k);d.style.display='none';d.innerHTML='';delete TED[k]}
+function txGuardar(k){S.datos[k]=document.getElementById('txt_'+k).value;txCerrar(k);pintarTxt(k);const d=document.querySelector('#tx_'+k+' details');if(d)d.open=true;guardarD()}
+function txBorrar(k){if(!confirm('¿Borrar todo el texto de «'+TXTN[k]+'»?'))return;S.datos[k]='';pintarTxt(k);guardarD()}
+const TXTN={idiomas:'Idiomas y competencias',notas:'Trasfondo y notas'};
 // conjuros
 const ESCUELAS=['Abjuración','Conjuración','Adivinación','Encantamiento','Evocación','Ilusión','Nigromancia','Transmutación'];
 const NVN=n=>n==0?'Truco':'Nivel '+n;
