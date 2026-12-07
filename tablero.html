@@ -87,7 +87,8 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
  <div class="trow"><input type="file" id="fileIn" accept="image/*,video/*"></div>
  <div class="trow"><input id="urlIn" placeholder="O pegá la URL de una foto, GIF o video (mp4/webm)" style="flex:1 1 220px;width:auto"><button id="bUrl">Usar URL</button><button id="bQuitarBg">Quitar fondo</button></div>
  <h4>Fichas</h4>
- <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bTam">⇔ Tamaño de la elegida</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
+ <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
+ <div class="trow"><label>📐 Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
  <div class="trow"><b>＋ NPC:</b><select id="npcSel" style="flex:0 1 190px;width:auto"></select><input id="npcNom" maxlength="30" placeholder="Nombre (opcional)" style="flex:1 1 130px;width:auto"><button id="bNpc" title="Agregar el NPC al tablero">＋</button></div>
  <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
  <h4 class="sdm">Para la mesa</h4>
@@ -152,4 +153,4 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=12"></script></body></html>
+<script src="tablero.js?v=13"></script></body></html>
