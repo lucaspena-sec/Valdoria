@@ -1,5 +1,17 @@
 <!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=17"></script><script src="parsers.js?v=1"></script>
-<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
+.eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
+.eqh{font-size:14px}.eqch{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}
+.eqch span{background:#f6f0dc;border:1px solid #9a8f6a;padding:0 6px;font-size:11px;border-radius:8px}
+.eqs{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:4px}
+.eqs label{font-size:12px;display:flex;flex-direction:column}
+.eqs input.eqin{width:100px;font-size:17px;font-weight:bold;text-align:center;padding:5px;margin:0}
+.eqin.ov{background:#fff4c2}.eqs button{padding:2px 8px;margin:0}
+.eqo{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin-top:4px}
+.eqo select{width:auto;padding:3px;margin:0}.eqo label{white-space:nowrap}
+.eqn{width:100%;font-size:12px;margin-top:4px}.eqw{color:#8b1a1a;font-size:12px}.eqv{font-size:12px;color:#444;margin-top:2px}.eqp{font-size:12px;margin-top:2px}
+</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div id="msg" class="err"></div><div id="banner"></div>
 <div class="pj1">
@@ -13,7 +25,7 @@
   <small><a href="equipo.html">Cambiar la foto en Equipamiento</a></small>
  </div>
 </div>
-<div class="box"><h3>⚔ Combate</h3><label><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
+<div class="box"><h3>⚔ Combate</h3><label><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
 <button onclick="descanso()">🌙 Descanso largo</button>
 <div class="insp"><div class="t">✦ INSPIRACIÓN SAGRADA ✦</div><div id="ins"></div><small>Solo el DM puede otorgarla.</small></div>
 <div class="box"><h3>📜 Ficha de personaje</h3>
@@ -61,7 +73,7 @@
 </div></div>
 <script>
 const PERC=11,SIM=['○','●','◆'];
-const DEF=()=>({ocultarVacias:false,rasgosEsp:[],dotes:[],rasgosClase:[],rasgosSub:[],conjuros:[],verLista:true,nombre:'',clase:'',sub:'',esp:'',tras:'',ali:'',nivel:1,xp:0,ca:'',vel:'',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),conj:'',cmb:Array.from({length:15},()=>({n:'',max:0,act:0})),muerte:{ok:0,fail:0},idiomas:'',rasgos:'',notas:''});
+const DEF=()=>({ocultarVacias:false,rasgosEsp:[],dotes:[],rasgosClase:[],rasgosSub:[],conjuros:[],verLista:true,nombre:'',clase:'',sub:'',esp:'',tras:'',ali:'',nivel:1,xp:0,ca:'',vel:'',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),conj:'',cmb:Array.from({length:15},()=>({n:'',max:0,act:0})),muerte:{ok:0,fail:0},idiomas:'',rasgos:'',notas:'',equipo:{}});
 let S={hp:10,hpmax:10,tmp:0,insp:0,datos:DEF()},RO=false,UID=null;
 const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,parseInt(v)||a));
@@ -108,7 +120,7 @@ function calc(){const d=S.datos,pb=Math.ceil(cl(d.nivel,1,20)/4)+1;
  AB.forEach(([k])=>{set('m_'+k,sgn(md(d.car[k])));set('sv_'+k,sgn(md(d.car[k])+(d.salv[k]?pb:0)))});
  HAB.forEach(([n,a],i)=>{const v=d.hab[i]||0;set('hb'+i,SIM[v]);set('hv'+i,sgn(md(d.car[a])+pb*v))});
  set('c_pb','+'+pb);set('c_ini',sgn(md(d.car.des)));set('c_pp',10+md(d.car.sab)+pb*(d.hab[PERC]||0));
- set('c_cd',d.conj?8+pb+md(d.car[d.conj]):'—');set('c_atk',d.conj?sgn(pb+md(d.car[d.conj])):'—')}
+ set('c_cd',d.conj?8+pb+md(d.car[d.conj]):'—');set('c_atk',d.conj?sgn(pb+md(d.car[d.conj])):'—');if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
 const hs=i=>{if(RO)return;S.datos.hab[i]=((S.datos.hab[i]||0)+1)%3;calc();guardarD()};
@@ -121,7 +133,7 @@ function armar(){
   el.oninput=()=>{S.datos[k]=el.type=='number'?(parseInt(el.value)||0):el.value;calc();guardarD();if(k=='nombre')sincNombre()}});
  fhm.value=S.hpmax;
  fhm.oninput=()=>{S.hpmax=Math.max(1,parseInt(fhm.value)||1);S.hp=Math.min(S.hp,S.hpmax);pintarHp();guardarH()};
- ocv.checked=!!S.datos.ocultarVacias;calc();pintarHp();pintarMuerte();pintarCmb();pintarIns();FEAT.forEach(k=>pintarFeat(k));TXT.forEach(k=>pintarTxt(k));pintarCj();
+ ocv.checked=!!S.datos.ocultarVacias;calc();pintarHp();pintarMuerte();pintarCmb();pintarIns();FEAT.forEach(k=>pintarFeat(k));TXT.forEach(k=>pintarTxt(k));pintarCj();pintarEq(true);
  if(RO){document.querySelectorAll('.win input,.win textarea,.win select,.win button').forEach(e=>e.disabled=true);cj_eye.disabled=false}}
 
 const OJOA='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#222"/></svg>';
@@ -287,12 +299,132 @@ async function cjFin(o){
 function cargarFila(f){S.hp=f.hp;S.hpmax=f.hp_max;S.tmp=f.hp_temp;const x=f.datos||{},d=DEF();
  FEAT.forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});if(!Array.isArray(x.conjuros))x.conjuros=[];
  const migra=typeof x.rasgos=='string'&&x.rasgos.trim();if(migra){x.rasgosClase=[...x.rasgosClase,{n:'Rasgos y talentos (texto anterior)',t:x.rasgos}];x.rasgos=''}
+ if(!x.equipo||typeof x.equipo!='object'||Array.isArray(x.equipo))x.equipo={};
  S.datos={...d,...x,car:{...d.car,...x.car},salv:{...x.salv},hab:Array.from({length:18},(_,i)=>(x.hab||[])[i]||0),muerte:{...d.muerte,...x.muerte},cmb:d.cmb.map((c,i)=>({...c,...((x.cmb||[])[i]||{})}))}}
-async function refrescar(){if(!UID)return;
+async function refrescar(){if(!UID)return;cargarEq();
  const{data:f}=await sb.from('fichas').select('hp,hp_max,hp_temp').eq('user_id',UID).maybeSingle();
  if(f&&(f.hp!=S.hp||f.hp_max!=S.hpmax||f.hp_temp!=S.tmp)){S.hp=f.hp;S.hpmax=f.hp_max;S.tmp=f.hp_temp;fhm.value=S.hpmax;pintarHp()}
  const{data:p}=await sb.from('profiles').select('inspiracion').eq('id',UID).maybeSingle();
  if(p&&p.inspiracion!=S.insp){S.insp=p.inspiracion;pintarIns()}}
+
+// ---- Equipo en combate: manos, armadura, cabeza, pies y extras (se lee de Equipamiento) ----
+let EQ,EQSIG='';   // EQ: undefined = cargando · null = no se pudo leer · [] = nada equipado
+const SLOTN=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4'];
+const SLOTO=[3,4,1,0,2,5,6,7,8];   // orden en pantalla: manos, cuerpo, cabeza, pies, extras
+const GRN={pasivas:'Pasiva',accion:'Acción',adicional:'Acción adicional',reaccion:'Reacción',multi:'Multiataque'};
+const pbf=()=>Math.ceil(cl(S.datos.nivel,1,20)/4)+1;
+const mc=k=>md(S.datos.car[k]);
+const eqAt=p=>(EQ||[]).find(x=>x.pos===p);
+const eqD=it=>it.datos||{};
+const esArma=it=>{const d=eqD(it);return d.cat==='armas'||!!d.dano};
+const esEsc=it=>{const d=eqD(it);return d.cat==='escudos'||d.armTipo==='Escudo'};
+const esArm=it=>eqD(it).cat==='armaduras';
+const eqOv=id=>S.datos.equipo[id]||{};
+const nInt=s=>{const n=parseInt(String(s).replace('−','-'));return isNaN(n)?0:n};
+const pasTxt=it=>(eqD(it).pasivas||[]).map(e=>(e.n||'')+' '+(e.t||'')).join('\n');
+function eqBon(it){const t=pasTxt(it),a=/([+\-−]\d+)[^.\n]{0,40}?ataque/i.exec(t),d=/([+\-−]\d+)[^.\n]{0,40}?da[ñn]o/i.exec(t);
+ const ba=a?nInt(a[1]):0;let bd=d?nInt(d[1]):0;if(a&&!d&&/ataque\s*y\s*(?:de\s*)?da[ñn]o/i.test(t))bd=ba;return{ba,bd}}
+function eqCAbon(it){const m=/([+\-−]\d+)\s+(?:a la\s+)?(?:CA|clase de armadura)/i.exec(pasTxt(it));return m?nInt(m[1]):0}
+function eqCAarm(it){const d=eqD(it),s=String(d.armCA||''),m=/\d+/.exec(s);if(!m)return null;let v=+m[0];
+ if(/des/i.test(s)){const x=mc('des'),c=/m[aá]x\.?\s*(\d)/i.exec(s),lim=c?+c[1]:(d.armTipo==='Media'?2:null);v+=lim!=null?Math.min(x,lim):x}
+ return v+eqCAbon(it)}
+function eqCA(){const eq=EQ||[],body=eqAt(1),ar=body&&esArm(body)?eqCAarm(body):null;
+ let tot=ar!=null?ar:10+mc('des');const esc1=eq.find(esEsc);
+ if(esc1){const m=/\d+/.exec(String(eqD(esc1).armCA||''));tot+=(m?+m[0]:2)+eqCAbon(esc1)}
+ eq.forEach(it=>{if(it===esc1||(it===body&&ar!=null))return;tot+=eqCAbon(it)});
+ return{tot,sinArm:ar==null,esc:!!esc1}}
+const fmtF=f=>f>0?'+'+f:f<0?'-'+(-f):'';
+const dmgTxt=(dice,flat)=>dice?dice+(flat?fmtF(flat):''):String(flat);
+const crit=s=>String(s).replace(/(\d+)\s*d\s*(\d+)/gi,(m,n,c)=>(2*n)+'d'+c);
+
+function eqEfectos(it){const d=eqD(it);let h='';
+ Object.keys(GRN).forEach(g=>(d[g]||[]).forEach(e=>{if(!(e.n||e.t))return;h+='<div class="eqp"><b>'+esc(e.n||GRN[g])+'</b> <small>('+GRN[g]+')</small> '+esc(uni(e.t||''))+'</div>'}));return h}
+// parte común de cada tarjeta: opciones, notas y descripción completa
+function eqPie(it,extra){const d=eqD(it),o=eqOv(it.id),id=esc(it.id);let opt=extra||'';
+ if(d.sint)opt+='<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="sint"'+(o.sint?' checked':'')+'> 🔮 Sintonizado</label>';
+ return (opt?'<div class="eqo">'+opt+'</div>':'')+
+  '<textarea class="eqn" rows="2" data-id="'+id+'" data-f="notas" placeholder="Notas de este objeto…">'+esc(o.notas||'')+'</textarea>'+
+  '<details id="eqd'+id+'"><summary><small>Ver descripción completa</small></summary>'+tarjetaItem({...it,precio:null,datos:d})+'</details>'}
+const eqCab=(it,pos,ch,warn)=>'<div class="eqh"><b>'+SLOTN[pos]+'</b> · '+esc(it.nombre)+' <small>'+esc(RARN[it.rareza]||'')+'</small></div>'+
+ (ch.length?'<div class="eqch">'+ch.filter(Boolean).map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':'')+(warn?'<div class="eqw">'+warn+'</div>':'');
+
+function eqArma(it,pos){
+ const d=eqD(it),o=eqOv(it.id),pr=d.props||[],pb=pbf(),id=esc(it.id);
+ const dist=d.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición');
+ let k=o.car;if(k!=='fue'&&k!=='des')k=pr.includes('Sutil')?(mc('des')>mc('fue')?'des':'fue'):(dist?'des':'fue');
+ const m=mc(k),B=eqBon(it),comp=o.comp!==false,atkA=m+(comp?pb:0)+B.ba;
+ const otro=eqAt(pos===3?4:3),libre=!otro;
+ const sec=pos===4&&otro&&esArma(otro)&&(eqD(otro).props||[]).includes('Ligera')&&pr.includes('Ligera');
+ const flat=(sec&&!o.dos?0:m)+B.bd;
+ const vers=d.versatil&&libre?d.versatil:null,dice=vers||d.dano||'';
+ const dmgA=dmgTxt(dice,flat),atk=o.atk!=null?o.atk:sgn(atkA),dmg=o.dmg!=null?o.dmg:dmgA;
+ const tipo=d.tipoDano||'';
+ let w='';
+ if(pr.includes('Dos manos')&&!libre)w+='⚠ Es de dos manos y la otra mano está ocupada. ';
+ if(d.versatil&&!libre)w+='Versátil: '+esc(d.versatil)+' si la otra mano queda libre. ';
+ if(sec)w+=o.dos?'Mano secundaria (Ligera): con Estilo de dos armas el daño suma el modificador. ':'Mano secundaria (Ligera): el daño NO suma el modificador. ';
+ if(pr.includes('Arrojadiza')&&d.alcance)w+='Arrojadiza. ';
+ const ch=[d.tipoArma,d.comp,...pr,d.maestria?'Maestría: '+d.maestria:'',d.alcance?uni('Alcance '+d.alcance):''];
+ const inp=(f,val,auto,t)=>'<label>'+t+'<input class="eqin'+(o[f]!=null?' ov':'')+'" data-id="'+id+'" data-f="'+f+'" data-auto="'+esc(auto)+'" value="'+esc(val)+'"></label>'+(o[f]!=null?'<button data-r="'+f+'" data-id="'+id+'" title="Volver al cálculo automático">↺ auto</button>':'');
+ let h=eqCab(it,pos,ch,w)+'<div class="eqs">'+inp('atk',atk,sgn(atkA),'Ataque')+inp('dmg',dmg,dmgA,'Daño')+'<span><b>'+esc(tipo)+'</b></span></div>';
+ const l2=[];
+ if(/\d+\s*d\s*\d+/.test(dmg))l2.push('Crítico: <b>'+esc(crit(dmg))+'</b>');
+ if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(d.dano,flat))+'</b>');
+ l2.push('Usa '+(k==='fue'?'Fuerza':'Destreza')+' '+sgn(m)+(comp?' + comp. '+sgn(pb):' (sin competencia)')+(B.ba?' '+sgn(B.ba)+' mágico':''));
+ h+='<div class="eqv">'+l2.join(' · ')+'</div>';
+ const opt='<label>Característica <select data-id="'+id+'" data-f="car"><option value="auto">Auto</option><option value="fue"'+(o.car==='fue'?' selected':'')+'>Fuerza</option><option value="des"'+(o.car==='des'?' selected':'')+'>Destreza</option></select></label>'+
+  '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
+  (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'');
+ return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
+
+function eqGen(it,pos){
+ const d=eqD(it),ch=[];let w='',ex='';
+ if(esArm(it)||esEsc(it)){ch.push(esEsc(it)?'Escudo':d.armTipo);if(d.armCA)ch.push('CA '+d.armCA)}
+ if(esArm(it)){const v=eqCAarm(it);if(v!=null)ex='<div class="eqv">CA con esta armadura: <b>'+v+'</b></div>';
+  if(d.armFue&&(+S.datos.car.fue||10)<+d.armFue)w+='⚠ Requiere Fuerza '+esc(d.armFue)+': velocidad −10 pies. ';
+  if(d.armSig)w+='⚠ Desventaja en Sigilo. '}
+ else if(esEsc(it))ex='<div class="eqv">Escudo: <b>+'+(nInt((/\d+/.exec(String(d.armCA||''))||['2'])[0])||2)+' CA</b></div>';
+ if(d.peso)ch.push(d.peso);
+ return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+eqCab(it,pos,ch,w)+ex+(it.descripcion?'<div class="eqv">'+esc(uni(String(it.descripcion).slice(0,160)))+(String(it.descripcion).length>160?'…':'')+'</div>':'')+eqEfectos(it)+eqPie(it)+'</div>'}
+
+function pintarEq(forzar){
+ const box=document.getElementById('eqBox');if(!box)return;
+ const a=document.activeElement;if(!forzar&&a&&box.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+ if(EQ===undefined){box.innerHTML='<small><i>Cargando equipo…</i></small>';return}
+ if(EQ===null){box.innerHTML='<small><i>No se pudo leer el equipo.</i></small>';return}
+ const ab=[...box.querySelectorAll('details[open]')].map(d=>d.id),pb=pbf(),d=S.datos;
+ const ca=eqCA(),sint=EQ.filter(it=>eqD(it).sint),ns=sint.filter(it=>eqOv(it.id).sint).length;
+ let h='<div class="eqtop"><div class="calc">CA calculada<b>'+ca.tot+'</b><small>'+(ca.sinArm?'sin armadura (10 + Des)':'con armadura')+(ca.esc?' + escudo':'')+'</small>'+(RO?'':'<br><button data-ca="'+ca.tot+'" title="Copia este valor a tu Clase de armadura">Usar como mi CA</button>')+'</div>';
+ if(d.conj)h+='<div class="calc">Conjuros<b>CD '+(8+pb+mc(d.conj))+'</b><small>Ataque de conjuro '+sgn(pb+mc(d.conj))+'</small></div>';
+ if(sint.length)h+='<div class="calc">Sintonía<b'+(ns>3?' style="color:#b00020"':'')+'>'+ns+' / 3</b><small>'+(ns>3?'⚠ máximo 3':'objetos sintonizados')+'</small></div>';
+ h+='</div><small>Si tenés Defensa sin armadura u otro rasgo que cambie la CA, ajustala a mano en la ficha.</small>';
+ const vac=[];
+ SLOTO.forEach(p=>{const it=eqAt(p);
+  if(!it){
+   if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(mc('fue')+pb)+'</b> · <b>'+(1+mc('fue'))+'</b> contundente</div>';
+   else vac.push(SLOTN[p]);return}
+  h+=(p===3||p===4)&&esArma(it)?eqArma(it,p):eqGen(it,p)});
+ if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
+ box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box)}
+async function cargarEq(){
+ const{data,error}=await sb.from('inventario').select('id,nombre,descripcion,imagen,rareza,datos,pos').eq('user_id',UID).eq('lugar','equipo');
+ const s=error?'x':JSON.stringify(data);if(EQ!==undefined&&s===EQSIG)return;EQSIG=s;EQ=error?null:(data||[]);pintarEq()}
+// ediciones del cuadro (se guardan en fichas.datos.equipo, por id de objeto)
+function eqLimpia(id){const o=S.datos.equipo[id];if(o&&!Object.keys(o).length)delete S.datos.equipo[id]}
+(function(){const box=document.getElementById('eqBox');
+ box.addEventListener('change',e=>{const t=e.target,id=t.dataset.id,f=t.dataset.f;if(RO||!id||!f||f==='notas')return;
+  const o=S.datos.equipo[id]||(S.datos.equipo[id]={});
+  if(f==='atk'||f==='dmg'){const v=t.value.trim();if(!v||v===t.dataset.auto)delete o[f];else o[f]=v}
+  else if(f==='car'){if(t.value==='auto')delete o.car;else o.car=t.value}
+  else if(f==='comp'){if(t.checked)delete o.comp;else o.comp=false}
+  else{if(t.checked)o[f]=true;else delete o[f]}
+  eqLimpia(id);guardarD();pintarEq(true)});
+ box.addEventListener('input',e=>{const t=e.target,id=t.dataset.id;if(RO||!id||t.dataset.f!=='notas')return;
+  const o=S.datos.equipo[id]||(S.datos.equipo[id]={});if(t.value.trim())o.notas=t.value;else delete o.notas;eqLimpia(id);guardarD()});
+ box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||RO)return;
+  if(b.dataset.r){const o=S.datos.equipo[b.dataset.id];if(o){delete o[b.dataset.r];eqLimpia(b.dataset.id)}guardarD();pintarEq(true)}
+  else if(b.dataset.ca){S.datos.ca=b.dataset.ca;const el=document.querySelector('[data-k=ca]');if(el)el.value=S.datos.ca;guardarD();aviso(null)}});
+})();
 
 (async()=>{
  const me=await cabecera('Ficha PJ');if(!me)return;
@@ -308,6 +440,6 @@ async function refrescar(){if(!UID)return;
   S.insp=p?p.inspiracion:0;banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else S.insp=me.inspiracion||0;
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
- armar();YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();setInterval(refrescar,15000);
+ armar();cargarEq();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();setInterval(refrescar,15000);
 })();
 </script></body></html>
