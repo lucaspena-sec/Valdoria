@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -96,7 +96,7 @@ const elegidos=()=>destinos().filter(x=>DSEL.has(x.id));
 async function aCada(L,fn){/* corre fn(personaje) para cada uno, en orden, y junta resultados */
  const ok=[],mal=[];for(const x of L){const{error}=await fn(x);(error?mal:ok).push([x,error]);delete INVC[x.id]}
  dOut.innerHTML='<div class="box">'+(ok.length?'<div class="ok">✅ '+ok.map(([x])=>esc(nomPJ(x))).join(', ')+'</div>':'')+mal.map(([x,e])=>'<div class="err">❌ '+esc(nomPJ(x))+': '+esc(e.message)+'</div>').join('')+'</div>';
- msg.textContent='';await cargar();return ok.length}
+ msg.textContent='';if(ok.length)avPing();await cargar();return ok.length}
 function pedir(){msg.className='err';const L=elegidos();if(!L.length){msg.textContent='Elegí al menos un personaje en "¿A quién?".';return null}return L}
 const listaN=L=>L.length>4?L.length+' personajes':L.map(nomPJ).join(', ');
 async function darItem(){const L=pedir();if(!L)return;const it=IT.find(i=>i.id==DIT);if(!it){msg.textContent='Elegí un ítem del catálogo (buscalo arriba).';return}
@@ -225,7 +225,7 @@ async function restaurarCopia(inp){
 function resumenRS(res){return '<div class="box">'+res.map(r=>'<div>'+esc(r[0])+': <b>'+r[1]+' agregadas</b>'+(r[2]?' · '+r[2]+' omitidas (ya existían o les falta algo)':'')+(r[3]?'<br><small>Primer motivo: '+esc(r[3])+'</small>':'')+'</div>').join('')+'</div>'}
 function val(id){const v=parseInt(g('m'+id));if(!(v>=0)){msg.textContent='Escribí una cantidad válida.';return null}msg.textContent='';return v}
 async function fin(error){msg.textContent=error?error.message:'';cargar()}
-async function oro(id,s){const v=val(id);if(v===null)return;fin((await sb.rpc('dm_oro',{p_user:id,p_delta:s*v})).error)}
+async function oro(id,s){const v=val(id);if(v===null)return;const{error}=await sb.rpc('dm_oro',{p_user:id,p_delta:s*v});if(!error&&s>0)avPing();fin(error)}
 async function fijar(id){const v=val(id);if(v===null)return;fin((await sb.rpc('dm_fijar_oro',{p_user:id,p_oro:v})).error)}
 async function hp(id,s){const v=parseInt(g('h'+id));if(!(v>0)){msg.textContent='Escribí un número mayor a 0.';return}fin((await sb.rpc('dm_hp',{p_user:id,p_delta:s*v})).error)}
 async function restaurar(id){fin((await sb.rpc('restaurar_personaje',{p_id:id})).error)}

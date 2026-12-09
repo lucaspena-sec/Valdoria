@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="rt.js?v=1"></script><script src="comun.js?v=19"></script><script src="parsers.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=19"></script><script src="parsers.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🎬 Escenarios</h2>
 <a href="dm.html">← Volver al panel</a>
@@ -208,7 +208,7 @@ async function ltDar(){const s=scn(),P=LT.pre;if(!s||!P||LT.sid!=s.id)return;
  if(!entregas.length){msg.textContent='No hay nada para entregar.';return}
  const{data,error}=await sb.rpc('repartir_loot',{p_plan:{entregas}});
  if(error){msg.textContent=error.message;return}
- msg.textContent='';LT.pre=null;
+ msg.textContent='';LT.pre=null;avPing();
  let h='<div class="ltpre"><b>✅ Loot entregado</b>';
  ((data&&data.informe)||[]).forEach(r=>{
   h+='<div class="ltrow"><b class="pn">'+esc(nomJ(r.user))+'</b>'+(r.error?'<span>⚠ '+esc(r.error)+'</span>':'')+(r.oro?'<span>🪙 +'+r.oro+'</span>':'')+
