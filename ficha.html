@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=17"></script><script src="parsers.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=17"></script><script src="parsers.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -215,7 +215,7 @@ const bibNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').t
 const libDatos=c=>{const d={};CJK.forEach(k=>d[k]=c[k]??(k=='nv'?1:(k=='conc'||k=='rit')?false:''));d.nv=+d.nv||0;return d};
 const bibDifiere=(a,b)=>CJK.some(k=>String(a[k]??'')!==String((b||{})[k]??''));
 const bibEsMio=b=>!!CUE&&b.creador===CUE;
-const bibPuede=b=>bibEsMio(b)||!!(YOU&&YOU.is_dm);
+const bibPuede=b=>bibEsMio(b)||!!(YOU&&YOU.is_dm)||(!!b.oficial&&!!(YOU&&YOU.master));
 const bibNueva=(b,id,prep)=>({...clonar(b.datos),id,prep:!!prep,bib:b.id,bv:b.ver});
 const nuevoCid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function bibIniciar(){bib_nv.innerHTML=cj_nv.innerHTML;bib_esc.innerHTML='<option value="">Todas las escuelas</option>'+ESCUELAS.map(e=>'<option>'+e+'</option>').join('');bibCargar()}
@@ -223,14 +223,14 @@ async function bibCargar(){
  const{data,error}=await sb.from('conjuros_biblioteca').select('*').order('nombre');
  BIB=error?null:(data||[]);pintarBib();pintarCj()}
 function bibMarca(c){if(!c.bib||!BIB)return '';const b=BIB.find(x=>x.id==c.bib);if(!b)return '';
- return ' <small title="Viene de la biblioteca (por '+esc(b.autor)+')">📚</small>'+(b.ver>(c.bv||0)?' <small><b>🔄 actualización</b></small>':'')}
+ return ' <small title="Viene de la biblioteca (por '+esc(b.autor)+')">'+(b.oficial?'⭐':'📚')+'</small>'+(b.ver>(c.bv||0)?' <small><b>🔄 actualización</b></small>':'')}
 function bibBtns(c){if(BIB===null)return '';const b=c.bib?BIB.find(x=>x.id==c.bib):null;
  if(b)return b.ver>(c.bv||0)?' <button onclick="bibActualizar(\''+c.id+'\')">🔄 Actualizar</button>':'';
  return ' <button onclick="bibCompartir(\''+c.id+'\')">📤 Compartir</button>'}
 function bibNAct(){if(!BIB)return '';const n=cjs().filter(c=>c.bib&&BIB.some(b=>b.id==c.bib&&b.ver>(c.bv||0))).length;return n?', 🔄 '+n+' para actualizar':''}
 function bibFiltro(k){BF=k;try{localStorage.setItem('bibF',k)}catch(e){}pintarBib()}
 function filaBib(b){const d=b.datos||{},t=cjs().find(c=>c.bib==b.id);
- let h='<details id="bb'+b.id+'"><summary><b>'+esc(b.nombre)+'</b> <small>'+NVN(d.nv)+(d.esc?' · '+esc(d.esc):'')+' · por '+(bibEsMio(b)?'vos':esc(b.autor||'?'))+'</small>'+(t?' <small>✅</small>':'')+(t&&b.ver>(t.bv||0)?' <small><b>🔄</b></small>':'')+'</summary>'+cartaCj(d);
+ let h='<details id="bb'+b.id+'"><summary>'+(b.oficial?'⭐ ':'')+'<b>'+esc(b.nombre)+'</b> <small>'+NVN(d.nv)+(d.esc?' · '+esc(d.esc):'')+' · por '+(bibEsMio(b)?'vos':esc(b.autor||'?'))+'</small>'+(t?' <small>✅</small>':'')+(t&&b.ver>(t.bv||0)?' <small><b>🔄</b></small>':'')+'</summary>'+cartaCj(d);
  if(t)h+=b.ver>(t.bv||0)?'<button onclick="bibActualizar(\''+t.id+'\')">🔄 Actualizar mi copia</button> ':'<small>✅ Ya está en tu ficha. </small>';
  else h+='<button onclick="bibAdd('+b.id+',false)">➕ Agregar a mi listado</button> <button onclick="bibAdd('+b.id+',true)">⭐ Agregar y preparar</button> ';
  if(bibPuede(b))h+='<button onclick="bibEd('+b.id+')">✏ Editar</button> <button onclick="bibDel('+b.id+')">🗑 Quitar de la biblioteca</button>';
@@ -238,10 +238,10 @@ function filaBib(b){const d=b.datos||{},t=cjs().find(c=>c.bib==b.id);
 function pintarBib(){
  if(RO){bib_det.style.display='none';return}
  const ab=[...bib_lista.querySelectorAll('details[open]')].map(d=>d.id);
- bib_f.innerHTML=[['todos','🌐 Todos'],['mios','🙋 Míos'],['otros','🎭 De otros']].map(([k,t])=>'<label><input type="radio" name="bf" style="width:auto" '+(BF==k?'checked':'')+' onchange="bibFiltro(\''+k+'\')"> '+t+'</label>').join('');
+ bib_f.innerHTML=[['todos','🌐 Todos'],['of','⭐ Oficiales'],['mios','🙋 Míos'],['otros','🎭 De otros']].map(([k,t])=>'<label><input type="radio" name="bf" style="width:auto" '+(BF==k?'checked':'')+' onchange="bibFiltro(\''+k+'\')"> '+t+'</label>').join('');
  if(BIB===null){bib_cnt.textContent='';bib_lista.innerHTML='<small><i>Para usar la biblioteca corré setup_conjuros.sql en Supabase.</i></small>';return}
  const q=bibNorm(bib_q.value),nv=bib_nv.value,es=bib_esc.value;
- const l=BIB.filter(b=>{const d=b.datos||{},m=bibEsMio(b);return(BF=='todos'||(BF=='mios'?m:!m))&&(!q||bibNorm(b.nombre+' '+(d.cl||'')).includes(q))&&(nv===''||d.nv==nv)&&(!es||d.esc==es)})
+ const l=BIB.filter(b=>{const d=b.datos||{},m=bibEsMio(b);return(BF=='todos'||(BF=='of'?!!b.oficial:BF=='mios'?m:!m))&&(!q||bibNorm(b.nombre+' '+(d.cl||'')).includes(q))&&(nv===''||d.nv==nv)&&(!es||d.esc==es)})
   .sort((a,b)=>((a.datos||{}).nv||0)-((b.datos||{}).nv||0)||a.nombre.localeCompare(b.nombre,'es'));
  bib_cnt.textContent='('+l.length+' de '+BIB.length+')';
  bib_lista.innerHTML=l.map(filaBib).join('')||'<small><i>'+(BIB.length?'No hay conjuros con esos filtros.':'Todavía no hay conjuros en la biblioteca.')+'</i></small>';

@@ -1,0 +1,195 @@
+<!doctype html><html lang="es"><head><title>Valdoria - Conjuros DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=17"></script><script src="parsers.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.cjtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.cjtop input,.cjtop select{width:auto;flex:1 1 140px;min-width:0;margin:0}
+.cjtop label{white-space:nowrap}
+#lista h4{margin:12px 0 4px;border-bottom:2px solid #9a8f6a;color:#7a1f1f}
+.cjof{color:#b8860b}
+</style></head><body>
+<div class="win"><div id="cab"></div><div class="body">
+<h2>📜 Conjuros</h2>
+<a href="dm.html">← Volver al panel de jugadores</a>
+<div id="msg" class="err"></div>
+<div id="warn" class="ltadv"></div>
+<p><small>Lo que creás acá queda <b class="cjof">⭐ oficial</b>: lo ven todos los jugadores en la biblioteca común de su ficha y lo pueden agregar, pero no lo pueden editar ni borrar. El DM y los sub-DM sí pueden editar cualquier conjuro oficial.</small></p>
+<button onclick="editar(0)">+ Nuevo conjuro</button> <button onclick="abrirPF()">📋 Pegar conjuro(s)</button>
+
+<div id="pf" class="box" style="display:none">
+ <textarea id="pf_t" rows="9" placeholder="Pegá acá el texto de uno o de VARIOS conjuros juntos (en español o inglés)"></textarea>
+ <button onclick="leerPegado()">Leer</button> <button onclick="cerrarPF()">Cancelar</button><br>
+ <small>Si es uno solo, se abre el editor con los datos cargados para revisar. Si pegás varios, te los muestro en una lista: ves cuáles ya existen y elegís qué hacer con cada uno (crear, omitir o actualizar el existente).</small>
+ <div id="pf_l"></div>
+</div>
+
+<div id="ed" class="box" style="display:none">
+ <div id="e_modo" style="font-weight:bold"></div>
+ <input id="e_n" placeholder="Nombre del conjuro" maxlength="80">
+ <div class="fg">
+  <label>Nivel<select id="e_nv"></select></label><label>Escuela<select id="e_esc"></select></label>
+  <label>Tiempo de lanzamiento<input id="e_tc" placeholder="Acción"></label><label>Alcance<input id="e_al" placeholder="60 pies"></label>
+  <label>Componentes<input id="e_cm" placeholder="V, S, M (...)"></label><label>Duración<input id="e_du" placeholder="Instantánea"></label>
+  <label>Clases<input id="e_cl" placeholder="Mago, Hechicero"></label>
+  <label><input type="checkbox" id="e_conc" style="width:auto"> Concentración</label><label><input type="checkbox" id="e_rit" style="width:auto"> Ritual</label>
+ </div>
+ <textarea id="e_desc" rows="6" placeholder="Descripción"></textarea>
+ <textarea id="e_sup" rows="3" placeholder="A niveles superiores (opcional)"></textarea>
+ <button onclick="guardar()">Guardar</button> <button onclick="cerrarEd()">Cancelar</button>
+</div>
+
+<div class="box">
+ <div class="cjtop"><input id="fb" placeholder="Buscar por nombre o clase" oninput="pintar()"><select id="fnv" onchange="pintar()"></select><select id="fes" onchange="pintar()"></select><select id="fcl" onchange="pintar()"></select></div>
+ <div class="cjtop"><select id="fty" onchange="pintar()"><option value="">Todos</option><option value="of">⭐ Oficiales</option><option value="mios">🙋 Los que creé yo</option><option value="jug">🧑 De jugadores (sin adoptar)</option></select>
+  <label><input type="checkbox" id="fco" style="width:auto" onchange="pintar()"> Concentración</label><label><input type="checkbox" id="fri" style="width:auto" onchange="pintar()"> Ritual</label></div>
+ <small id="cnt"></small>
+</div>
+<div id="lista"></div>
+</div></div>
+<script>
+const g=id=>document.getElementById(id).value;
+const ESCUELAS=['Abjuración','Conjuración','Adivinación','Encantamiento','Evocación','Ilusión','Nigromancia','Transmutación'];
+const NVN=n=>n==0?'Truco':'Nivel '+n;
+const NVP=n=>n==0?'Trucos':'Nivel '+n;
+const CJK=['n','nv','esc','tc','al','cm','du','conc','rit','desc','sup','cl'];
+const opts=a=>a.map(v=>'<option>'+v+'</option>').join('');
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const libDatos=c=>{const d={};CJK.forEach(k=>d[k]=c[k]??(k=='nv'?1:(k=='conc'||k=='rit')?false:''));d.nv=+d.nv||0;return d};
+let BIB=[],CUE=null,PFL=[],OF_OK=true,EDIT=null;
+const ofK=()=>OF_OK?{oficial:true}:{};
+const esOf=b=>!!b.oficial;
+const cjPuede=b=>!!YO&&(!!YO.is_dm||b.creador===CUE||(esOf(b)&&!!YO.master));
+const aviso=(t,ok)=>{msg.className=ok?'ok':'err';msg.textContent=t||''};
+
+e_nv.innerHTML=[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'">'+NVN(n)+'</option>').join('');
+e_esc.innerHTML='<option value=""></option>'+opts(ESCUELAS);
+fnv.innerHTML='<option value="">Todos los niveles</option>'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'">'+NVP(n)+'</option>').join('');
+fes.innerHTML='<option value="">Todas las escuelas</option>'+opts(ESCUELAS);
+
+function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
+ return '<div class="sb"><p><i>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
+  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
+
+/* ---------- lista ---------- */
+async function cargar(){
+ const{data,error}=await sb.from('conjuros_biblioteca').select('*').order('nombre');
+ if(error){aviso(error.message+' — ¿corriste setup_conjuros.sql?');lista.innerHTML='';return}
+ BIB=data||[];pintar()}
+function filaCj(b){const d=b.datos||{},of=esOf(b),pu=cjPuede(b);
+ let h='<details id="cj'+b.id+'"><summary>'+(of?'<span class="cjof">⭐</span> ':'')+'<b>'+esc(b.nombre)+'</b> <small>'+NVN(d.nv)+(d.esc?' · '+esc(d.esc):'')+(d.conc?' · C':'')+(d.rit?' · R':'')+' · por '+(b.creador===CUE?'vos':esc(b.autor||'?'))+(of?'':' · 🧑 jugador')+'</small></summary>'+cartaCj(d);
+ if(pu)h+='<button onclick="editar('+b.id+')">✏ Editar</button> ';
+ h+='<button onclick="dup('+b.id+')">📄 Duplicar</button> ';
+ if(OF_OK&&!of)h+='<button onclick="oficial('+b.id+',true)" title="Pasa a ser oficial: los jugadores ya no la pueden editar">⭐ Adoptar como oficial</button> ';
+ if(OF_OK&&of&&YO.is_dm)h+='<button onclick="oficial('+b.id+',false)">☆ Quitar ⭐</button> ';
+ if(pu)h+='<button onclick="borrar('+b.id+')">🗑 Eliminar</button>';
+ return h+'</details>'}
+function pintar(){
+ const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id);
+ const cls=new Map();BIB.forEach(b=>String((b.datos||{}).cl||'').split(/[,;]/).forEach(x=>{x=x.trim();if(x&&!cls.has(norm(x)))cls.set(norm(x),x)}));
+ const v=fcl.value;
+ fcl.innerHTML='<option value="">Todas las clases</option>'+[...cls].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,t])=>'<option value="'+esc(k)+'">'+esc(t)+'</option>').join('');
+ if([...fcl.options].some(o=>o.value===v))fcl.value=v;
+ const q=norm(fb.value),nv=fnv.value,es=fes.value,cl=fcl.value,ty=fty.value;
+ const l=BIB.filter(b=>{const d=b.datos||{};
+  if(q&&!norm(b.nombre+' '+(d.cl||'')).includes(q))return false;
+  if(nv!==''&&d.nv!=nv)return false;
+  if(es&&d.esc!==es)return false;
+  if(cl&&!String(d.cl||'').split(/[,;]/).some(x=>norm(x)===cl))return false;
+  if(fco.checked&&!d.conc)return false;
+  if(fri.checked&&!d.rit)return false;
+  if(ty=='of'&&!esOf(b))return false;
+  if(ty=='mios'&&b.creador!==CUE)return false;
+  if(ty=='jug'&&esOf(b))return false;
+  return true}).sort((a,b)=>((a.datos||{}).nv||0)-((b.datos||{}).nv||0)||a.nombre.localeCompare(b.nombre,'es'));
+ const nof=BIB.filter(esOf).length;
+ cnt.textContent='Mostrando '+l.length+' de '+BIB.length+(OF_OK?' · ⭐ '+nof+' oficial'+(nof==1?'':'es')+' · 🧑 '+(BIB.length-nof)+' de jugadores':'');
+ lista.innerHTML=[...new Set(l.map(b=>(b.datos||{}).nv||0))].map(n=>'<h4>'+NVP(n)+'</h4>'+l.filter(b=>((b.datos||{}).nv||0)==n).map(filaCj).join('')).join('')||'<i>'+(BIB.length?'No hay conjuros con esos filtros.':'Todavía no hay conjuros. Creá el primero con “+ Nuevo conjuro” o pegá uno.')+'</i>';
+ ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true})}
+
+/* ---------- editor ---------- */
+function editar(id,pre){
+ let c;
+ if(pre)c=pre;
+ else if(id){const b=BIB.find(x=>x.id==id);if(!b)return;c={...(b.datos||{}),n:b.nombre}}
+ else c={n:'',nv:1,esc:'',tc:'',al:'',cm:'',du:'',conc:false,rit:false,desc:'',sup:'',cl:''};
+ EDIT=(!pre&&id)?id:null;
+ e_modo.textContent=EDIT?'✏ Editando «'+c.n+'»':'Conjuro nuevo'+(OF_OK?' (se guarda ⭐ oficial)':'');
+ ed.style.display='block';e_n.value=c.n||'';e_nv.value=c.nv??1;e_esc.value=c.esc||'';e_tc.value=c.tc||'';e_al.value=c.al||'';e_cm.value=c.cm||'';e_du.value=c.du||'';e_cl.value=c.cl||'';
+ e_conc.checked=!!c.conc;e_rit.checked=!!c.rit;e_desc.value=c.desc||'';e_sup.value=c.sup||'';ed.scrollIntoView()}
+function cerrarEd(){ed.style.display='none';EDIT=null}
+async function guardar(){
+ const n=g('e_n').trim().slice(0,80);if(!n){aviso('Falta el nombre del conjuro.');return}
+ const o={n,nv:+g('e_nv'),esc:g('e_esc'),tc:g('e_tc').trim(),al:g('e_al').trim(),cm:g('e_cm').trim(),du:g('e_du').trim(),conc:e_conc.checked,rit:e_rit.checked,desc:g('e_desc'),sup:g('e_sup'),cl:g('e_cl').trim()};
+ const ex=BIB.find(b=>norm(b.nombre)==norm(n)&&b.id!=EDIT);
+ if(ex&&!confirm('Ya hay un conjuro llamado «'+ex.nombre+'» (por '+(ex.creador===CUE?'vos':(ex.autor||'?'))+').\n\n¿Guardar este igual, como otro conjuro?'))return;
+ const datos=libDatos(o);
+ const r=EDIT?await sb.from('conjuros_biblioteca').update({nombre:n,datos}).eq('id',EDIT).select('id'):await sb.from('conjuros_biblioteca').insert({nombre:n,datos,...ofK()}).select('id');
+ if(r.error){aviso(r.error.message);return}
+ if(!r.data||!r.data.length){aviso('No se pudo guardar (¿ya no existe o no tenés permiso?).');return}
+ aviso('Guardado.',1);cerrarEd();await cargar()}
+async function dup(id){const b=BIB.find(x=>x.id==id);if(!b)return;
+ const n=(b.nombre+' (copia)').slice(0,80),d={...(b.datos||{}),n};
+ const r=await sb.from('conjuros_biblioteca').insert({nombre:n,datos:libDatos(d),...ofK()}).select('id');
+ if(r.error){aviso(r.error.message);return}aviso('Duplicado como «'+n+'».',1);await cargar()}
+async function borrar(id){const b=BIB.find(x=>x.id==id);
+ if(!b||!confirm('¿Eliminar «'+b.nombre+'» de la biblioteca?\n\nLas copias que ya tienen los jugadores en su ficha NO se borran.'))return;
+ const r=await sb.from('conjuros_biblioteca').delete().eq('id',id).select('id');
+ if(r.error){aviso(r.error.message);return}
+ if(!r.data||!r.data.length){aviso('No se pudo borrar (sin permiso).');return}
+ aviso('Eliminado.',1);await cargar()}
+async function oficial(id,on){
+ const{error}=await sb.rpc('conjuro_oficial',{p_id:id,p_on:on});
+ if(error){aviso(error.message+(/conjuro_oficial|PGRST202|could not find/i.test(error.message)?' — ¿corriste setup_conjuros_dm.sql?':''));return}
+ aviso(on?'Ahora es ⭐ oficial.':'Ya no es oficial.',1);await cargar()}
+
+/* ---------- pegar uno o varios conjuros ---------- */
+function abrirPF(){pf.style.display='block';pf_t.focus()}
+function cerrarPF(){pf.style.display='none';pf_t.value='';pf_l.innerHTML='';PFL=[]}
+function leerPegado(){
+ const t=pf_t.value.trim();if(!t){aviso('Pegá primero el texto del conjuro.');return}
+ const bl=separarConjuros(t).map(leerConjuro).filter(x=>x.n);
+ if(!bl.length){aviso('No encontré ningún conjuro en ese texto.');return}
+ if(bl.length==1){const x=bl[0];cerrarPF();editar(0,x);
+  aviso(x.falta.length?'Revisá estos datos, no pude leerlos: '+x.falta.join(', ')+'.':'Conjuro leído. Revisá todo antes de guardar.',!x.falta.length);return}
+ const vistos=new Set();
+ PFL=bl.map(x=>{const k=norm(x.n),ex=BIB.find(b=>norm(b.nombre)==k),rep=vistos.has(k);vistos.add(k);
+  return{...x,ex:ex?ex.id:null,rep,acc:(rep||ex)?'omitir':'crear'}});
+ pintarPFL();aviso('Encontré '+bl.length+' conjuros. Elegí qué hacer con cada uno y tocá Aplicar.',1)}
+function pintarPFL(){
+ const O=(v,t,a)=>'<option value="'+v+'"'+(a==v?' selected':'')+'>'+t+'</option>';
+ pf_l.innerHTML=PFL.map((x,i)=>{const ex=x.ex?BIB.find(b=>b.id==x.ex):null,
+  op=ex?O('omitir','Omitir (ya existe)',x.acc)+O('actualizar','Actualizar el existente',x.acc)+O('crear','Crear igual',x.acc)
+       :x.rep?O('omitir','Omitir (repetido)',x.acc)+O('crear','Crear igual',x.acc)
+       :O('crear','Crear',x.acc)+O('omitir','Omitir',x.acc);
+  return '<div class="box"><b>'+esc(x.n)+'</b> <small>'+NVN(x.nv)+(x.esc?' · '+esc(x.esc):'')+(ex?' · ⚠ ya existe (por '+esc(ex.autor||'?')+')':x.rep?' · ⚠ repetido en el texto':'')+(x.falta.length?' · ⚠ falta '+esc(x.falta.join(', ')):'')+'</small><br><select onchange="PFL['+i+'].acc=this.value">'+op+'</select> <button onclick="revisarPFL('+i+')">Revisar y editar</button></div>'}).join('')+
+  '<button onclick="aplicarPFL()"><b>💾 Aplicar</b></button> <button onclick="cerrarPF()">Cancelar</button>'}
+function revisarPFL(i){const x=PFL[i];if(!x)return;PFL.splice(i,1);
+ if(PFL.length)pintarPFL();else{pf.style.display='none';pf_t.value='';pf_l.innerHTML=''}
+ editar(0,x);aviso(x.falta.length?'Revisá estos datos, no pude leerlos: '+x.falta.join(', ')+'.':'Revisá todo antes de guardar.',!x.falta.length)}
+async function aplicarPFL(){
+ const nuevos=PFL.filter(x=>x.acc=='crear'),upd=PFL.filter(x=>x.acc=='actualizar'&&x.ex);
+ if(!nuevos.length&&!upd.length){aviso('No hay nada para aplicar: todo está en Omitir.');return}
+ let nC=0,nA=0;const errs=[];
+ if(nuevos.length){
+  const filas=nuevos.map(x=>({nombre:x.n.slice(0,80),datos:libDatos(x),...ofK()}));
+  const r=await sb.from('conjuros_biblioteca').insert(filas).select('id');
+  if(r.error)errs.push(r.error.message);else nC=(r.data||[]).length}
+ for(const x of upd){
+  const ex=BIB.find(b=>b.id==x.ex);if(!ex)continue;
+  if(OF_OK&&!cjPuede(ex)){const a=await sb.rpc('conjuro_oficial',{p_id:ex.id,p_on:true});if(a.error){errs.push('«'+x.n+'»: '+a.error.message);continue}}
+  const r=await sb.from('conjuros_biblioteca').update({nombre:x.n.slice(0,80),datos:libDatos(x),...ofK()}).eq('id',ex.id).select('id');
+  if(r.error)errs.push('«'+x.n+'»: '+r.error.message);
+  else if(!r.data||!r.data.length)errs.push('«'+x.n+'»: sin permiso para actualizarlo');
+  else nA++}
+ const res=(nC?nC+' creado'+(nC==1?'':'s'):'')+(nC&&nA?' · ':'')+(nA?nA+' actualizado'+(nA==1?'':'s'):'');
+ if(errs.length)aviso((res?res+'. ':'')+'Problemas: '+errs.join(' · '));
+ else aviso('Listo: '+res+'.',1);
+ if(!errs.length)cerrarPF();
+ await cargar()}
+
+(async()=>{
+ const p=await cabecera('Conjuros DM');if(!p)return;
+ if(!p.master){location.href='main.html';return}
+ YO=p;CUE=p.cuenta_id||p.id;
+ const pr=await sb.from('conjuros_biblioteca').select('oficial').limit(1);
+ OF_OK=!pr.error;
+ if(!OF_OK)warn.textContent='⚠ Todavía no corriste setup_conjuros_dm.sql: los conjuros se guardan compartidos con todos, pero sin la marca ⭐ oficial y sin permisos especiales para los sub-DM.';
+ await cargar()})();
+</script></body></html>

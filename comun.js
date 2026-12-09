@@ -59,19 +59,19 @@ function bloque(c,o){o=o||{};const R=o.rev||null,d=c.datos||{},car=d.car||{},pb=
   '<p>'+cb('ca')+'<b>CA</b> '+esc(d.ca)+(d.caNota?' ('+esc(d.caNota)+')':'')+' &nbsp; '+cb('ini')+'<b>Iniciativa</b> '+sgn(ini)+' ('+(10+ini)+')</p><p>'+cb('pg')+'<b>PG</b> '+esc(d.pg)+(d.dados?' ('+esc(d.dados)+')':'')+'</p>'+
   ln('Velocidad',d.vel,'vel')+tabla+habs+ln('Vulnerabilidades',d.vul,'vul')+ln('Resistencias',d.res,'res')+ln('Inmunidades a daño',d.inmD,'inmD')+ln('Inmunidades a estados',d.inmE,'inmE')+ln('Sentidos',d.sentidos,'sentidos')+ln('Idiomas',d.idiomas,'idiomas')+
   '<p>'+cb('vd')+'<b>VD</b> '+esc(d.vd)+' (bonificador de competencia +'+pb+')</p>'+
-  gr('Rasgos',d.rasgos,'rasgos')+gr('Acciones',d.acciones,'acciones')+gr('Acciones adicionales',d.adicionales,'adicionales')+gr('Reacciones',d.reacciones,'reacciones')+gr('Acciones legendarias',d.legendarias,'legendarias')+
+  gr('Rasgos',d.rasgos,'rasgos')+cjHtml(d.conjuros,(d.conjuros||[]).length?cjStats(d):null,{cb})+gr('Acciones',d.acciones,'acciones')+gr('Acciones adicionales',d.adicionales,'adicionales')+gr('Reacciones',d.reacciones,'reacciones')+gr('Acciones legendarias',d.legendarias,'legendarias')+
   (d.notas&&notaMia(c)?'<h4>Notas del DM</h4><p style="white-space:pre-wrap">'+esc(uni(d.notas))+'</p>':'')+'<div style="clear:both"></div></div>'}
 
 // ---- Bestiario revelable: qué ve cada jugador de una criatura ----
 // revelado = {u:true (desbloqueada), k:[claves]}. Claves: tipo, desc, ca, ini, pg, vel, vd, vul, res, inmD, inmE, sentidos, idiomas,
 // car.fue…, salv.fue…, hab.<n>, y "rasgos|Nombre" (también acciones, adicionales, reacciones, legendarias).
 // Cada página que usa los casilleros define revGet(id) (devuelve la criatura) y revRedraw(id) (vuelve a dibujar la ficha).
-const REVG=['rasgos','acciones','adicionales','reacciones','legendarias'];
+const REVG=['rasgos','conjuros','acciones','adicionales','reacciones','legendarias'];
 function revSet(c){const r=c.revelado||{},s=new Set(r.k||[]);if(r.u)s.add('u');return s}
 function revClaves(c){const d=c.datos||{},k=['tipo','ca','ini','pg'];if(d.desc)k.push('desc');
  ['vel','vd','vul','res','inmD','inmE','sentidos','idiomas'].forEach(x=>{if(d[x])k.push(x)});
  AB.forEach(([a])=>k.push('car.'+a,'salv.'+a));(d.hab||[]).forEach((v,i)=>{if(v)k.push('hab.'+i)});
- REVG.forEach(g=>(d[g]||[]).forEach(e=>k.push(g+'|'+e.n)));return k}
+ REVG.forEach(g=>(d[g]||[]).forEach(e=>k.push(g+'|'+e.n)));if((d.conjuros||[]).length)k.push('conjcd');return k}
 async function revGuardar(c){const{error}=await sb.from('criaturas').update({revelado:c.revelado}).eq('id',c.id);
  const m=document.getElementById('msg');if(m)m.textContent=error?error.message:'';return error}
 async function revTog(el){const c=revGet(+el.dataset.c);if(!c)return;const k=el.dataset.k,r=c.revelado=c.revelado||{};
@@ -93,7 +93,7 @@ function bloqueJ(f){const Q='<span class="qq">???</span>',has=k=>Object.prototyp
   '<p><b>PG</b> '+(has('pg')?esc(f.pg)+(f.dados?' ('+esc(f.dados)+')':''):Q)+'</p>'+ln('Velocidad','vel')+tabla+
   (hl.length?'<p><b>Habilidades</b> '+hl.join(', ')+'</p>':'')+ln('Vulnerabilidades','vul')+ln('Resistencias','res')+ln('Inmunidades a daño','inmD')+ln('Inmunidades a estados','inmE')+ln('Sentidos','sentidos')+ln('Idiomas','idiomas')+
   '<p><b>VD</b> '+(has('vd')?esc(f.vd)+' (bonificador de competencia +'+pbVD(f.vd)+')':Q)+'</p>'+
-  gr('Rasgos','rasgos')+gr('Acciones','acciones')+gr('Acciones adicionales','adicionales')+gr('Reacciones','reacciones')+gr('Acciones legendarias','legendarias')+'<div style="clear:both"></div></div>'}
+  gr('Rasgos','rasgos')+cjHtml(f.conjuros,f.cj||null,{oc:oc.conjuros||0,hid:!f.cj&&((f.conjuros||[]).length>0||(oc.conjuros||0)>0)})+gr('Acciones','acciones')+gr('Acciones adicionales','adicionales')+gr('Reacciones','reacciones')+gr('Acciones legendarias','legendarias')+'<div style="clear:both"></div></div>'}
 
 // ---- Ficha de jugador, con el mismo formato que la de las criaturas (la usa combate) ----
 function bloquePJ(f,o){o=o||{};
@@ -164,3 +164,41 @@ function chipDM(tab,x){if(!x||!('creador' in x))return '';
  return '<div class="chipdm">'+(x.compartido?'🎭 De <b>'+esc(_NDM[x.creador]||'otro DM')+'</b> (compartido)':'🕵 De <b>'+esc(_NDM[x.creador]||'otro DM')+'</b> · privado (solo lectura)')+'</div>'}
 function selFiltroDM(){const f=filtroDM();return '<select id="fdm" onchange="try{localStorage.setItem(\'fdm\',this.value)}catch(e){}refiltrarDM()">'+[['todos','👥 Todo lo que veo'],['mios','🙋 Solo lo mío'],['otros','🎭 Solo de otros DM']].map(([k,t])=>'<option value="'+k+'"'+(f==k?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
 async function compartirDM(tab,id,on){const{error}=await sb.from(tab).update({compartido:on}).eq('id',id);const m=document.getElementById('msg');if(m)m.textContent=error?error.message:'';recargarDM()}
+
+// ===== Conjuros de criatura (ficha de criatura, combate y bestiario) =====
+// datos.cj = {ab:'sab', cd:null|n, atq:null|n, esp:{"1":4,"2":3}}   (cd y atq vacíos = automáticos)
+// datos.conjuros = [{n,nv,esc,tc,al,cm,du,conc,rit,desc,sup,cl, bid,bv, fr,mx}]  (copia del conjuro de la biblioteca)
+// fr: 'v' a voluntad · 'd' mx veces por día (cada uno) · 'e' con espacios de su nivel (la cantidad por nivel está en cj.esp)
+const cjNv=n=>n==0?'Truco':'Nivel '+n;
+const cjNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function cjStats(d){const cj=d.cj||{},ab=cj.ab||'',mod=ab?md((d.car||{})[ab]??10):0,pb=pbVD(d.vd),num=v=>v!==null&&v!==undefined&&v!==''&&!isNaN(+v)?+v:null;
+ return{ab,cd:num(cj.cd)??8+pb+mod,atq:num(cj.atq)??pb+mod,esp:cj.esp||{}}}
+function cjCarta(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
+ return '<div class="sb"><p><i>'+cjNv(c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
+  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
+// Agrupa como en los bestiarios: a voluntad, N/día cada uno y por nivel de espacio
+function cjGrupos(lst,esp){esp=esp||{};const g=[],v=lst.filter(e=>e.fr!='d'&&e.fr!='e'),mxs=e=>Math.max(1,+e.mx||1);
+ if(v.length)g.push({k:'v',t:'A voluntad',l:v});
+ [...new Set(lst.filter(e=>e.fr=='d').map(mxs))].sort((a,b)=>b-a).forEach(m=>g.push({k:'d',m,t:m+'/día cada uno',l:lst.filter(e=>e.fr=='d'&&mxs(e)==m)}));
+ [...new Set(lst.filter(e=>e.fr=='e').map(e=>Math.max(1,+e.nv||1)))].sort((a,b)=>a-b).forEach(n=>{const c=+esp[n]||0;g.push({k:'e',n,t:'Nivel '+n+' ('+c+' espacio'+(c==1?'':'s')+')',l:lst.filter(e=>e.fr=='e'&&Math.max(1,+e.nv||1)==n)})});
+ return g}
+// Sección "Lanzamiento de conjuros". o.cb(k) = casillero de revelar · st = {ab,cd,atq,esp} o null · o.oc = cuántos siguen ocultos · o.hid = mostrar ??? en CD/ataque
+function cjHtml(lst,st,o){o=o||{};lst=lst||[];const cb=o.cb||(()=>''),Q='<span class="qq">???</span>';
+ if(!lst.length&&!o.oc&&!st&&!o.hid)return '';
+ const sp=e=>'<div style="display:flex;gap:4px;align-items:flex-start">'+cb('conjuros|'+e.n)+'<details class="cjd" style="flex:1"><summary><i>'+esc(e.n)+'</i> <small>'+cjNv(e.nv)+'</small></summary>'+cjCarta(e)+'</details></div>';
+ let h='<h4>Lanzamiento de conjuros</h4>';
+ if(st){const a=AB.find(x=>x[0]==st.ab);h+='<p>'+cb('conjcd')+(a?'<b>Característica</b> '+esc(a[1])+' · ':'')+'<b>CD</b> '+st.cd+' · <b>Ataque</b> '+sgn(st.atq)+'</p>'}
+ else if(o.hid)h+='<p><b>CD</b> '+Q+' · <b>Ataque</b> '+Q+'</p>';
+ cjGrupos(lst,st&&st.esp).forEach(g=>h+='<p><b>'+esc(g.t)+'</b></p>'+g.l.map(sp).join(''));
+ if(o.oc)h+='<p><b>'+Q+'</b> '+Q+(o.oc>1?' <small>(+'+(o.oc-1)+' más)</small>':'')+'</p>';
+ return h}
+// Área de un conjuro (radio, cubo, cono o línea) leída de su descripción, en pies. Devuelve {m,L,W} o null.
+function areaConjuro(e){
+ const raw=(String(e.desc||'')+' '+String(e.al||'')).replace(/\s+/g,' '),t=aPies(raw),N='(\\d+(?:[.,]\\d+)?)',v=s=>Math.round(parseFloat(String(s).replace(',','.')));
+ let r;
+ if(r=t.match(new RegExp('l[ií]nea de '+N+' pies(?: de largo)?(?:,? (?:y|por) '+N+' pies de ancho)?','i')))return{m:'linea',L:v(r[1]),W:r[2]?v(r[2]):5};
+ if(r=raw.match(new RegExp(N+'[- ]f(?:oo|ee)t(?:-long)? line(?:[^.]{0,30}?'+N+'[- ]f(?:oo|ee)t wide)?','i'))||t.match(new RegExp(N+' pies de largo y '+N+' pies de ancho','i')))return{m:'linea',L:v(r[1]),W:r[2]?v(r[2]):5};
+ if(r=t.match(new RegExp('cono de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t cone','i')))return{m:'cono',L:v(r[1]),W:5};
+ if(r=t.match(new RegExp('cubo de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t cube','i')))return{m:'cubo',L:v(r[1]),W:5};
+ if(r=t.match(new RegExp(N+' pies de radio','i'))||t.match(new RegExp('radio de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t[- ]radius','i'))||raw.match(new RegExp('radius of '+N+' f(?:oo|ee)t','i'))||t.match(new RegExp('emanaci[oó]n de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t emanation','i')))return{m:'radio',L:v(r[1]),W:5};
+ return null}

@@ -1,9 +1,9 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=17"></script><script src="parsers.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=18"></script><script src="parsers.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Criaturas</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
 <div id="msg" class="err"></div>
-<button onclick="editar(0)">+ Nueva criatura</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button>
+<button onclick="editar(0)">+ Nueva criatura</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button> <span id="cpBox"></span>
 <div id="pf" class="box" style="display:none"><textarea id="pf_t" rows="8" placeholder="Pegá acá el texto completo de la ficha de la criatura (en español o inglés)"></textarea><button onclick="leerFicha()">Leer ficha</button> <button onclick="pf.style.display='none'">Cancelar</button><br><small>Después de leerla se abre el editor con los datos cargados para que los revises antes de guardar.</small></div>
 <div id="ed" class="box" style="display:none">
  <input type="hidden" id="c_id">
@@ -26,9 +26,28 @@
   <label>Sentidos<input id="c_sent" placeholder="Visión en la oscuridad 60 pies; Percepción pasiva 12"></label><label>Idiomas<input id="c_idi"></label>
  </div>
  <div id="grupos"></div>
+ <h4>✨ Lanzamiento de conjuros</h4>
+ <div class="fg">
+  <label>Característica<select id="cj_ab"><option value="">(sin lanzamiento)</option><option value="int">Inteligencia</option><option value="sab">Sabiduría</option><option value="car">Carisma</option></select></label>
+  <label>CD (vacío = automática)<input type="number" id="cj_cd"></label><label>Ataque con conjuros (vacío = automático)<input type="number" id="cj_atq"></label>
+ </div>
+ <small id="cj_auto"></small>
+ <div id="cj_esp"></div>
+ <div id="cj_lst"></div>
+ <button onclick="pkAbrir()">＋ Agregar de la biblioteca</button>
+ <div id="cj_pk" class="box" style="display:none">
+  <input id="pk_q" placeholder="Buscar conjuro por nombre o clase" oninput="pkPintar()">
+  <select id="pk_nv" onchange="pkPintar()"></select> <select id="pk_es" onchange="pkPintar()"></select>
+  <div id="pk_l"></div>
+  <details><summary>📋 ¿No está? Pegá uno o varios conjuros y los sumo a la biblioteca</summary>
+   <textarea id="pk_t" rows="6" placeholder="Pegá acá el texto de uno o más conjuros (español o inglés)"></textarea>
+   <button onclick="pkPegar()">Leer y agregar</button><br><small id="pk_info">Los que ya existen en la biblioteca no se duplican: se usa el que ya está. Los nuevos quedan ⭐ oficiales y compartidos con todos.</small>
+  </details>
+  <button onclick="cj_pk.style.display='none'">Cerrar</button>
+ </div>
  <h4>Notas privadas del DM</h4><textarea id="c_notas" rows="3"></textarea>
  <h4>Foto</h4><input id="c_img" placeholder="URL de la foto (opcional)">Subir foto: <input type="file" accept="image/*" onchange="subir(this,'c_img')">
- <br><button onclick="guardar()">Guardar</button> <button onclick="ed.style.display='none'">Cancelar</button>
+ <br><small>Las criaturas nuevas se guardan 👥 compartidas con los DM (después podés pasarlas a 🔒 privadas con el chip).</small><br><button onclick="guardar()">Guardar</button> <button onclick="ed.style.display='none'">Cancelar</button>
 </div>
 <div class="box"><input id="fb" placeholder="Buscar por nombre" oninput="pintar()"><select id="ftp" onchange="pintar()"></select> <select id="frz" onchange="pintar()"></select> <span id="fdmBox"></span></div>
 <div id="lista"></div>
@@ -53,6 +72,63 @@ c_car.innerHTML=AB.map(([k,n])=>'<div class="cb"><small>'+n+'</small><input type
 c_salv.innerHTML=AB.map(([k,n])=>'<label><input type="checkbox" style="width:auto" id="cs_'+k+'"> '+n+'</label>').join('');
 grupos.innerHTML=GR.map(([k,t])=>'<h4>'+t+'</h4><div id="gr_'+k+'"></div><button onclick="addE(\''+k+'\')">+ Agregar</button>').join('');
 
+
+/* ---------- conjuros de la criatura (copias de la biblioteca común) ---------- */
+const CJK=['n','nv','esc','tc','al','cm','du','conc','rit','desc','sup','cl'];
+const ESCUELAS=['Abjuración','Conjuración','Adivinación','Encantamiento','Evocación','Ilusión','Nigromancia','Transmutación'];
+let BIB=[],OF_OK=false,CJL=[],CJESP={};
+const libDatos=c=>{const d={};CJK.forEach(k=>d[k]=c[k]??(k=='nv'?1:(k=='conc'||k=='rit')?false:''));d.nv=+d.nv||0;return d};
+const cjDeBib=(b,o)=>({...libDatos({...(b.datos||{}),n:b.nombre}),bid:b.id,bv:b.ver,fr:'v',...(o||{})});
+async function cargarBib(){const{data,error}=await sb.from('conjuros_biblioteca').select('*').order('nombre');BIB=error?[]:(data||[]);
+ const p=await sb.from('conjuros_biblioteca').select('oficial').limit(1);OF_OK=!p.error}
+pk_nv.innerHTML='<option value="">Todos los niveles</option>'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'">'+(n==0?'Trucos':'Nivel '+n)+'</option>').join('');
+pk_es.innerHTML='<option value="">Todas las escuelas</option>'+opts(ESCUELAS);
+function cjResolver(){CJL.forEach((e,i)=>{if(!e.pend)return;const b=BIB.find(x=>cjNorm(x.nombre)==cjNorm(e.n));
+ if(b)CJL[i]=cjDeBib(b,{fr:e.fr,mx:e.mx,...(e.fr=='e'&&!(+b.datos?.nv>0)?{fr:'v'}:{})})
+ else if(e.fr=='e'&&!(+e.nv>0))e.fr='v'})}
+function cjForm(){const car={};AB.forEach(([k])=>car[k]=cl(g('cc_'+k),1,30));
+ return{car,vd:g('c_vd'),cj:{ab:g('cj_ab'),cd:g('cj_cd')===''?null:+g('cj_cd'),atq:g('cj_atq')===''?null:+g('cj_atq'),esp:CJESP}}}
+function cjAuto(){const st=cjStats(cjForm()),a=AB.find(x=>x[0]==st.ab);
+ cj_auto.textContent=st.ab?('Con los datos de la ficha: '+a[1]+' · CD '+st.cd+' · ataque '+sgn(st.atq)):'Elegí la característica para calcular la CD y el ataque.'}
+function pintarCJ(){
+ const dis=new Set(CJL.filter(e=>e.fr=='e').map(e=>Math.max(1,+e.nv||1))),ord=[...dis].sort((a,b)=>a-b);
+ cj_esp.innerHTML=ord.length?'<b>Espacios de conjuro por nivel</b> '+ord.map(n=>'<label>Nivel '+n+' <input type="number" min="0" max="20" style="width:60px" value="'+(CJESP[n]??'')+'" oninput="CJESP['+n+']=Math.max(0,parseInt(this.value)||0)"></label>').join(' '):'';
+ cj_lst.innerHTML=CJL.map((e,i)=>{const b=e.bid?BIB.find(x=>x.id==e.bid):null,nuevo=b&&b.ver>(e.bv||0),fr=e.fr||'v';
+  return '<div class="box"><b>'+esc(e.n)+'</b> <small>'+(e.pend?'':cjNv(e.nv)+(e.esc?' · '+esc(e.esc):''))+'</small>'+
+  (e.pend?' <span style="color:#b00">⚠ No está en la biblioteca: <button onclick="pkBuscar('+i+')">buscar o crear</button></span>':'')+
+  (nuevo?' <button onclick="cjActualizar('+i+')" title="La biblioteca tiene una versión más nueva de este conjuro">🔄 Actualizar</button>':'')+
+  '<br><select onchange="cjFr('+i+',this.value)"><option value="v"'+(fr=='v'?' selected':'')+'>A voluntad</option><option value="d"'+(fr=='d'?' selected':'')+'>Veces por día</option>'+((+e.nv||0)>0?'<option value="e"'+(fr=='e'?' selected':'')+'>Con espacios de nivel '+Math.max(1,+e.nv||1)+'</option>':'')+'</select>'+
+  (fr=='d'?' <input type="number" min="1" max="20" style="width:60px" value="'+Math.max(1,+e.mx||1)+'" oninput="CJL['+i+'].mx=Math.max(1,parseInt(this.value)||1)"> por día':'')+
+  ' <button onclick="cjQuitar('+i+')">Quitar</button></div>'}).join('');
+ cjAuto()}
+function cjFr(i,v){const e=CJL[i];e.fr=v;if(v=='d')e.mx=Math.max(1,+e.mx||1);if(v=='e'){const n=Math.max(1,+e.nv||1);if(CJESP[n]==null)CJESP[n]=1}pintarCJ()}
+const cjQuitar=i=>{CJL.splice(i,1);pintarCJ()};
+function cjActualizar(i){const e=CJL[i],b=BIB.find(x=>x.id==e.bid);if(!b)return;CJL[i]=cjDeBib(b,{fr:e.fr,mx:e.mx});pintarCJ()}
+function cjAgregar(b){if(CJL.some(e=>(e.bid&&e.bid==b.id)||cjNorm(e.n)==cjNorm(b.nombre)))return false;
+ const nv=+(b.datos||{}).nv||0;CJL.push(cjDeBib(b,{fr:nv==0?'v':'d',mx:1}));
+ if(!g('cj_ab')){const m=['int','sab','car'].map(k=>[k,cl(g('cc_'+k),1,30)]).sort((a,b)=>b[1]-a[1])[0][0];cj_ab.value=m}
+ return true}
+/* selector de la biblioteca */
+async function pkAbrir(q){await cargarBib();cj_pk.style.display='block';pk_q.value=q||'';pkPintar();pk_q.focus()}
+function pkBuscar(i){pkAbrir(CJL[i].n)}
+function pkPintar(){
+ const q=cjNorm(pk_q.value),nv=pk_nv.value,es=pk_es.value,usados=new Set(CJL.map(e=>e.bid).filter(Boolean)),nom=new Set(CJL.map(e=>cjNorm(e.n)));
+ const l=BIB.filter(b=>{const d=b.datos||{};return !usados.has(b.id)&&!nom.has(cjNorm(b.nombre))&&(!q||cjNorm(b.nombre+' '+(d.cl||'')).includes(q))&&(nv===''||d.nv==nv)&&(!es||d.esc===es)})
+  .sort((a,b)=>((a.datos||{}).nv||0)-((b.datos||{}).nv||0)||a.nombre.localeCompare(b.nombre,'es'));
+ pk_l.innerHTML=(l.slice(0,40).map(b=>{const d=b.datos||{};return '<div><button onclick="pkAdd('+b.id+')">＋</button> '+(b.oficial?'⭐ ':'')+'<b>'+esc(b.nombre)+'</b> <small>'+cjNv(d.nv)+(d.esc?' · '+esc(d.esc):'')+(d.cl?' · '+esc(d.cl):'')+'</small></div>'}).join('')||'<i>'+(BIB.length?'No hay conjuros con esos filtros (o ya están todos agregados).':'La biblioteca está vacía. Pegá conjuros abajo o creálos en 📜 Conjuros.')+'</i>')+(l.length>40?'<small>…y '+(l.length-40)+' más: afiná la búsqueda.</small>':'')}
+function pkAdd(id){const b=BIB.find(x=>x.id==id);if(b&&cjAgregar(b)){pintarCJ();pkPintar()}}
+async function pkPegar(){
+ const t=pk_t.value.trim();if(!t){pk_info.textContent='Pegá primero el texto.';return}
+ const bl=separarConjuros(t).map(leerConjuro).filter(x=>x.n);if(!bl.length){pk_info.textContent='No encontré ningún conjuro en ese texto.';return}
+ await cargarBib();let usados=0,nuevos=[];
+ for(const x of bl){const b=BIB.find(y=>cjNorm(y.nombre)==cjNorm(x.n));if(b){if(cjAgregar(b))usados++}else if(!nuevos.some(y=>cjNorm(y.n)==cjNorm(x.n)))nuevos.push(x)}
+ let creados=0,err='';
+ if(nuevos.length){const r=await sb.from('conjuros_biblioteca').insert(nuevos.map(x=>({nombre:x.n.slice(0,80),datos:libDatos(x),...(OF_OK?{oficial:true}:{})}))).select('*');
+  if(r.error)err=r.error.message;else{(r.data||[]).forEach(b=>{BIB.push(b);if(cjAgregar(b))creados++})}}
+ pk_info.textContent=err?('No pude crear: '+err):('Listo: '+usados+' ya existían y '+creados+' nuevo'+(creados==1?'':'s')+' creado'+(creados==1?'':'s')+' en la biblioteca.');
+ if(!err)pk_t.value='';pintarCJ();pkPintar()}
+ed.addEventListener('input',cjAuto);ed.addEventListener('change',cjAuto);
+
 const revGet=id=>CR.find(x=>x.id==id),revRedraw=()=>pintar();
 async function cargar(){const{data,error}=await sb.from('criaturas').select('*');if(error){msg.textContent=error.message;return}CR=data||[];pintar()}
 function pintar(){
@@ -60,7 +136,7 @@ function pintar(){
  const l=CR.filter(c=>pasaF(c)&&(!b||c.nombre.toLowerCase().includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
  lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEd(c))?{rev:revSet(c)}:{})+
   chipDM('criaturas',c)+(puedeEd(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>No hay criaturas con esos filtros.</i>';
- ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true})}
+ ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
 function pintarHB(){c_hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button onclick="hb('+i+')">'+SIM[HB[i]||0]+'</button> '+n+' <small>('+a.toUpperCase()+')</small></div>').join('')}
 const hb=i=>{HB[i]=((HB[i]||0)+1)%3;pintarHB()};
 function pintarGr(k){document.getElementById('gr_'+k).innerHTML=LST[k].map((e,i)=>'<div class="box"><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="LST[\''+k+'\']['+i+'].n=this.value"><textarea rows="3" placeholder="Descripción" oninput="LST[\''+k+'\']['+i+'].t=this.value">'+esc(e.t)+'</textarea><button onclick="quitarE(\''+k+'\','+i+')">Quitar</button></div>').join('')}
@@ -74,6 +150,8 @@ function editar(id,pre){
  AB.forEach(([k])=>{document.getElementById('cc_'+k).value=d.car[k];document.getElementById('cs_'+k).checked=!!(d.salv||{})[k]});
  HB=Array.from({length:18},(_,i)=>(d.hab||[])[i]||0);pintarHB();
  LST={};GR.forEach(([k])=>{LST[k]=(d[k]||[]).map(e=>({...e}));pintarGr(k)});
+ cj_ab.value=(d.cj||{}).ab||'';cj_cd.value=(d.cj||{}).cd??'';cj_atq.value=(d.cj||{}).atq??'';CJESP={...((d.cj||{}).esp||{})};CJL=(d.conjuros||[]).map(e=>({...e}));cj_pk.style.display='none';pintarCJ();
+ cargarBib().then(()=>{if(CJL.some(e=>e.pend)){cjResolver();const n=CJL.filter(e=>e.pend).length;if(n)msg.textContent='Hay '+n+' conjuro'+(n==1?'':'s')+' de la ficha que no está'+(n==1?'':'n')+' en la biblioteca: buscalos o creálos en la sección ✨ Lanzamiento de conjuros.'}pintarCJ()});
  ed.scrollIntoView()}
 function leerFicha(){const t=pf_t.value.trim();if(!t){msg.textContent='Pegá primero el texto de la ficha.';return}
  const x=leerCriatura(t);pf.style.display='none';pf_t.value='';
@@ -85,16 +163,32 @@ async function guardar(){
  const d={desc:g('c_desc'),tamano:g('c_tam'),alin:g('c_alin').trim(),vd:g('c_vd'),ca:parseInt(g('c_ca'))||0,caNota:g('c_canota').trim(),pg:parseInt(g('c_pg'))||0,dados:g('c_dados').trim(),ini:g('c_ini')===''?null:parseInt(g('c_ini')),vel:g('c_vel').trim(),car,salv,hab:HB.slice(),
   vul:g('c_vul').trim(),res:g('c_res').trim(),inmD:g('c_inmd').trim(),inmE:g('c_inme').trim(),sentidos:g('c_sent').trim(),idiomas:g('c_idi').trim(),notas:g('c_notas')};
  GR.forEach(([k])=>d[k]=LST[k].filter(e=>e.n.trim()||e.t.trim()));
+ const pend=CJL.filter(e=>e.pend);
+ if(pend.length){if(!confirm('Estos conjuros no están en la biblioteca y no se pueden guardar en la criatura:\n\n'+pend.map(e=>'• '+e.n).join('\n')+'\n\nSi seguís, quedan anotados en las notas del DM. ¿Guardar igual?'))return;
+  d.notas+=(d.notas?'\n':'')+'Conjuros sin cargar: '+pend.map(e=>e.n).join(', ')}
+ const cjs=CJL.filter(e=>!e.pend).map(e=>{const o={...e};if(o.fr=='d')o.mx=Math.max(1,+o.mx||1);else delete o.mx;return o});
+ if(cjs.length||g('cj_ab')){const esp={};cjs.filter(e=>e.fr=='e').forEach(e=>{const n=Math.max(1,+e.nv||1);esp[n]=+CJESP[n]||0});
+  d.cj={ab:g('cj_ab'),cd:g('cj_cd')===''?null:+g('cj_cd'),atq:g('cj_atq')===''?null:+g('cj_atq'),esp};d.conjuros=cjs}
  const fila={nombre:n,tipo:g('c_tipo'),rareza:g('c_rz'),imagen:g('c_img').trim(),datos:d};
- const{error}=g('c_id')?await sb.from('criaturas').update(fila).eq('id',g('c_id')):await sb.from('criaturas').insert(fila);
+ const{error}=g('c_id')?await sb.from('criaturas').update(fila).eq('id',g('c_id')):await sb.from('criaturas').insert(CP_OK?{...fila,compartido:true}:fila);
  msg.textContent=error?error.message:'Guardado.';if(!error)ed.style.display='none';cargar()}
-async function dup(id){const c=CR.find(x=>x.id==id);const{error}=await sb.from('criaturas').insert({nombre:c.nombre+' (copia)',tipo:c.tipo,rareza:c.rareza,imagen:c.imagen,datos:c.datos});msg.textContent=error?error.message:'';cargar()}
+async function dup(id){const c=CR.find(x=>x.id==id);const{error}=await sb.from('criaturas').insert({nombre:c.nombre+' (copia)',tipo:c.tipo,rareza:c.rareza,imagen:c.imagen,datos:c.datos,...(CP_OK?{compartido:true}:{})});msg.textContent=error?error.message:'';cargar()}
 async function borrar(id){if(!confirm('¿Eliminar esta criatura?'))return;const{error}=await sb.from('criaturas').delete().eq('id',id);msg.textContent=error?error.message:'';cargar()}
 async function subir(inp,dest){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.textContent='La foto pesa más de 2 MB.';return}
  const n='cr-'+Date.now()+'-'+a.name.toLowerCase().replace(/[^a-z0-9.]/g,'_'),b=sb.storage.from('items');
  const{error}=await b.upload(n,a,{contentType:a.type});
  if(error){msg.textContent=error.message;return}
  document.getElementById(dest).value=b.getPublicUrl(n).data.publicUrl;msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
+/* criaturas nuevas: compartidas con los DM por defecto (y botón para pasar las privadas que ya tenías) */
+let CP_OK=false;
+async function probarCP(){const{error}=await sb.from('criaturas').select('compartido').limit(1);CP_OK=!error}
+const privadasMias=()=>CR.filter(c=>'compartido' in c&&!c.compartido&&esMio(c));
+function pintarCP(){const n=privadasMias().length;
+ cpBox.innerHTML=n?'<button onclick="compartirTodas()">👥 Compartir todas las mías ('+n+' privada'+(n==1?'':'s')+')</button>':''}
+async function compartirTodas(){const n=privadasMias().length;
+ if(!n||!confirm('Vas a compartir con los DM tus '+n+' criaturas privadas. Después podés volver a hacerlas privadas de a una con el chip. ¿Seguir?'))return;
+ const{data,error}=await sb.from('criaturas').update({compartido:true}).eq('creador',_cuenta()).eq('compartido',false).select('id');
+ msg.textContent=error?error.message:'Listo: '+(data||[]).length+' criatura'+((data||[]).length==1?'':'s')+' compartida'+((data||[]).length==1?'':'s')+'.';cargar()}
 function refiltrarDM(){pintar()}function recargarDM(){cargar()}
-(async()=>{const p=await cabecera('Criaturas');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();cargar()})();
+(async()=>{const p=await cabecera('Criaturas');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();await probarCP();cargar()})();
 </script></body></html>

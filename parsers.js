@@ -1,4 +1,4 @@
-// Lectores de texto pegado (fichas de criatura, conjuros, ítems y escenas). Los usan solo el panel DM y la ficha.
+// Lectores de texto pegado (fichas de criatura, conjuros —uno o varios—, ítems y escenas). Los usan solo el panel DM y la ficha.
 // Necesitan comun.js cargado ANTES (usan aPies, md, HAB, CATN, RARN...).
 // Lee el texto de una ficha de criatura pegado (español o inglés) y devuelve {nombre,tipo,rareza,datos,falta}
 // Limpia el texto pegado (PDF, web, Markdown) y lo devuelve como lista de líneas listas para leer
@@ -95,6 +95,20 @@ function leerCriatura(txt){
  else if(d.ini==md(d.car.des))d.ini=null;
  ['vel','sentidos','res','vul','inmD','inmE','idiomas','notas'].forEach(k=>d[k]=k=='notas'?m(d[k]):m(d[k]).replace(/\.$/,''));
  ['rasgos','acciones','adicionales','reacciones','legendarias'].forEach(k=>d[k].forEach(e=>e.t=m(e.t)));
+ // Lanzamiento de conjuros: pasa a la sección estructurada de la criatura (los nombres se buscan después en la biblioteca común)
+ {const LZ=/^(?:Spellcasting|Innate Spellcasting|Lanzamiento de conjuros|Lanzamiento innato de conjuros|Conjuros innatos)\b/i;
+  ['rasgos','acciones'].forEach(g=>{d[g]=d[g].filter(e=>{
+   if(!LZ.test(e.n))return true;
+   const x=leerLanzamiento(e.n+'. '+e.t);if(!x.items.length)return true;
+   const cj=d.cj=d.cj||{ab:x.ab,cd:null,atq:null,esp:{}};
+   if(!cj.ab)cj.ab=x.ab;
+   const mod=cj.ab?md(d.car[cj.ab]):0;
+   if(x.cd!=null&&x.cd!==8+pb+mod&&cj.cd==null)cj.cd=x.cd;
+   if(x.atq!=null&&x.atq!==pb+mod&&cj.atq==null)cj.atq=x.atq;
+   Object.assign(cj.esp,x.esp);
+   d.conjuros=d.conjuros||[];
+   x.items.forEach(it=>{if(!d.conjuros.some(y=>cjNorm(y.n)==cjNorm(it.n)))d.conjuros.push({...it,pend:true})});
+   return false})})}
  const rareza=nv<=2?'comun':nv<=6?'infrecuente':nv<=11?'rara':nv<=17?'epica':'legendaria';
  const falta=[];if(!d.ca)falta.push('CA');if(!d.pg)falta.push('PG');if(n<6)falta.push('características');if(d.vd==='0'&&!/\b(?:VD|CR|Desaf[ií]o|Challenge)\s*:?\s*0\b/i.test(T))falta.push('valor de desafío');if(!tipoOk)falta.push('tipo de criatura');
  d.notas.split('\n').forEach(l=>{if(/^(?:Vulnerabilidad|Resistencia|Inmunidad|Desaf[ií]o|VD\b|Valor de desaf|Challenge|Damage (?:Vuln|Resist|Immun)|Condition Immun)/i.test(l))falta.push('línea sin leer: "'+l.slice(0,40)+'"')});
@@ -102,6 +116,7 @@ function leerCriatura(txt){
 
 // Lee el texto de un conjuro pegado (español o inglés) y devuelve el conjuro y una lista de lo que no pudo leer
 function leerConjuro(txt){
+ txt=String(txt||'').normalize('NFC').replace(/[\u00a0\u2000-\u200a\u202f]/g,' ').replace(/\*{1,3}([^*\n]+?)\*{1,3}/g,'$1');
  const L=txt.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean);
  const ES=[['abjuraci|abjuration','Abjuración'],['conjuraci|conjuration','Conjuración'],['adivinaci|divination','Adivinación'],['encantamiento|enchantment','Encantamiento'],['evocaci|evocation','Evocación'],['ilusi|illusion','Ilusión'],['nigromanc|necromanc|necromancy','Nigromancia'],['transmutaci|transmutation','Transmutación']];
  const c={n:(L.shift()||'Conjuro sin nombre').replace(/^#+\s*/,''),nv:1,esc:'',tc:'',al:'',cm:'',du:'',conc:false,rit:false,desc:'',sup:'',cl:''};
@@ -122,6 +137,45 @@ function leerConjuro(txt){
  ['tc','al','cm','du'].forEach(k=>c[k]=aPies(c[k]).replace(/\.$/,''));c.desc=aPies(c.desc);c.sup=aPies(c.sup);
  const falta=[];if(!c.tc)falta.push('tiempo de lanzamiento');if(!c.al)falta.push('alcance');if(!c.cm)falta.push('componentes');if(!c.du)falta.push('duración');if(!c.desc)falta.push('descripción');
  return{...c,falta}}
+
+// Separa VARIOS conjuros pegados juntos (un capítulo entero). Cada uno se reconoce por el patrón:
+//   Nombre / línea de nivel y escuela ("Nivel 3 de evocación", "3rd-level evocation", "Truco…") / "Tiempo de lanzamiento: …".
+// Devuelve una lista de textos, uno por conjuro, listos para leerConjuro. Si no encuentra al menos dos, devuelve el texto tal cual.
+const _CJ_ESCRE=/abjuraci|conjuraci|adivinaci|encantamiento|evocaci|ilusi[oó]n|nigromanc|transmutaci|abjuration|conjuration|divination|enchantment|evocation|illusion|necromanc|transmutation/i;
+const _CJ_TC=/^\s*(?:Tiempo de lanzamiento|Casting Time)\s*:/i;
+const _CJ_CLAVE=/^\s*(?:Tiempo de lanzamiento|Casting Time|Alcance|Range|Componentes|Components|Duraci[oó]n|Duration)\s*:/i;
+const _cjNivel=l=>l.length<=110&&!_CJ_CLAVE.test(l)&&(/\b(level|nivel|cantrip|truco)\b/i.test(l)||_CJ_ESCRE.test(l));
+function separarConjuros(txt){
+ const L=String(txt||'').normalize('NFC').replace(/\r\n?/g,'\n').replace(/[  -  ]/g,' ').replace(/\*{1,3}([^*\n]+?)\*{1,3}/g,'$1').split('\n').map(s=>s.trim());
+ const prev=i=>{let j=i-1;while(j>=0&&!L[j])j--;return j};
+ const ini=[];
+ for(let i=0;i<L.length;i++){
+  if(!_CJ_TC.test(L[i]))continue;
+  const k=prev(i);if(k<0||!_cjNivel(L[k]))continue;
+  const n=prev(k);if(n<0||L[n].length>90||_CJ_CLAVE.test(L[n]))continue;
+  if(!ini.length||n>ini[ini.length-1])ini.push(n)}
+ if(ini.length<2)return [String(txt||'')];
+ return ini.map((s,i)=>L.slice(s,i+1<ini.length?ini[i+1]:L.length).join('\n'))}
+
+// Lee un bloque de "Lanzamiento de conjuros" de una ficha de criatura (español o inglés, estilos 2014 y 2024).
+// Devuelve {ab,cd,atq,esp,items:[{n,fr,mx,nv}]}: ab = int|sab|car (o ''), cd/atq = null si no figuran, items = nombres con su frecuencia.
+function leerLanzamiento(txt){
+ const t=String(txt||'').normalize('NFC').replace(/\*{1,3}([^*\n]+?)\*{1,3}/g,'$1').replace(/(^|[\s(])_{1,2}([^_\n]+?)_{1,2}(?=[\s.,;:)]|$)/g,'$1$2').replace(/\s+/g,' ');
+ const AB=[['int',/Intelligence|Inteligencia/i],['sab',/Wisdom|Sabidur[ií]a/i],['car',/Charisma|Carisma/i]];
+ const pr=t.search(/:/),cab=pr>=0?t.slice(0,pr):t;
+ const ab=(AB.find(([,re])=>re.test(cab))||[''])[0];
+ const mcd=t.match(/\b(?:CD|DC)\s*(\d+)/i),mat=t.match(/([+\-−]\d+)\s*(?:to hit|al ataque|para atacar|de ataque)/i);
+ const LB=/(A voluntad|At Will|Trucos?\s*\((?:a voluntad|at will)\)|Cantrips?\s*\((?:at will|a voluntad)\)|(\d+)\s*\/\s*(?:d[ií]a|day)(?:\s+(?:cada\s+(?:uno|una)|each))?|(?:(?:nivel|level)\s*(\d+)|(\d+)\s*(?:st|nd|rd|th|er|º|°)?[\s-]*(?:level|nivel))\s*\(\s*(\d+)\s*(?:slots?|espacios?(?:\s+de\s+conjuro)?)\s*\))\s*:/gi;
+ const ms=[...t.matchAll(LB)],items=[],esp={};
+ ms.forEach((m,i)=>{
+  const fin=i+1<ms.length?ms[i+1].index:t.length,cuerpo=t.slice(m.index+m[0].length,fin);
+  const lvl=+(m[3]||m[4]||0),slots=m[5]!=null?+m[5]:null,dia=m[2]!=null?+m[2]:null,esTr=/^(?:trucos?|cantrips?)/i.test(m[1]);
+  if(lvl&&slots!=null&&!esTr)esp[lvl]=slots;
+  cuerpo.replace(/\.\s*$/,'').split(/[,;]/).map(x=>x.replace(/\([^)]*\)/g,'').replace(/^\s*(?:y|and)\s+/i,'').replace(/[.*_]+/g,'').trim()).filter(x=>x&&x.length<=80).forEach(n=>{
+   if(lvl&&slots!=null&&!esTr)items.push({n,fr:'e',nv:lvl});
+   else if(dia!=null)items.push({n,fr:'d',mx:Math.max(1,dia)});
+   else items.push({n,fr:'v'})})});
+ return{ab,cd:mcd?+mcd[1]:null,atq:mat?+mat[1].replace('−','-'):null,esp,items}}
 
 // ===== Ítems: leer el texto pegado de una ficha de ítem (catálogo del DM) =====
 // Entiende fichas de libro (nombre / tipo, rareza / texto) y fichas tipo carta (ESTADÍSTICAS, ESTILO,

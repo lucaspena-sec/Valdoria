@@ -371,7 +371,14 @@ $('efBox').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;
 // quién ve el casillero de habilidad
 function puedeLanzar(){if(modo==='local'||modo==='dm'||S.deleg)return true;
  return S.fichas.some(f=>f.tipo==='pj'&&f.vis!==false&&f.jugador&&f.jugador===S.yo)}
-function pintarHab(){const r=$('habRow');if(!r)return;
+// habilidad preparada desde el Combate (conjuro de una criatura con área): se carga sola al abrir el Tablero
+var HABPEND=null;
+function tomarHabPend(){try{const o=JSON.parse(localStorage.getItem('valdoriaHabPend')||'null');localStorage.removeItem('valdoriaHabPend');
+ if(o&&o.n&&ANOM[o.m]&&Date.now()-(+o.t||0)<600000)HABPEND=o}catch(e){}}
+function aplicarHabPend(){const f=HABPEND;if(!f||!(modo==='local'||modo==='dm'||(EF_OK&&puedeLanzar())))return;HABPEND=null;
+ AREA_M=f.m;AREA_L=clamp(+f.L||20,5,300);AREA_W=clamp(+f.W||5,5,300);RG=null;$('areaL').value=AREA_L;$('areaW').value=AREA_W;$('habNom').value=String(f.n).slice(0,40);
+ HAB_ON=true;if(AREA)AREA.m=f.m;pintarAreaUI();recalcArea();estado('📣 «'+f.n+'» preparada desde el combate: ubicá el área en el mapa y tocá 📣 Lanzar.')}
+function pintarHab(){const r=$('habRow');if(!r)return;if(HABPEND)setTimeout(aplicarHabPend,0);
  const m=AREA_M!=='medir',vis=m&&(modo==='local'||modo==='dm'||(EF_OK&&puedeLanzar()));
  r.style.display=vis?'':'none';$('habOn').checked=HAB_ON&&vis;$('habOpts').style.display=(vis&&HAB_ON)?'':'none'}
 $('habOn').onchange=e=>{
@@ -403,7 +410,7 @@ async function lanzarHab(){
  AREA=null;recalcArea();rtPing('tablero');estado('📣 '+nom+' lanzada.');ver()}
 $('bHabLanzar').onclick=lanzarHab;
 $('habNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lanzarHab()}};
-cargarHabs();pintarFavs();
+cargarHabs();pintarFavs();tomarHabPend();
 /* ---------- visibilidad por ficha: oculta para todos o para ciertos jugadores (solo DM) ---------- */
 // f.vis=false -> nadie la ve; f.oc = ids de personajes que NO la ven (aunque sea visible para el resto). Lo oculto no sale del servidor.
 function marcaVis(f){if(f.vis===false)return '🙈 ';
@@ -959,7 +966,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
   try{HIST=JSON.parse(localStorage.getItem(KEYLOG)||'[]')||[]}catch(e){HIST=[]}pintarHist();
   if(S.bg.tipo&&S.bg.url)ponerBg(S.bg.tipo,S.bg.url,{save:false});
   else{S.bg={tipo:'',url:''};despuesDelFondo(false)}
-  return}
+  aplicarHabPend();return}
  pintarHist();pintarAgr();ULT=claveEf(r.data);aplicar(r.data);estado(ayuda());
  if($('vista').style.display!=='none')encajar();
  rtIniciar('tablero',()=>ver());
