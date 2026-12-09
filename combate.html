@@ -14,6 +14,7 @@
 .cjp .cjc.cj0 b{color:#fff;background:#c00;border-radius:3px}
 .cjp .cjc button,.cjp .cjt{width:26px;height:26px;padding:0;margin:0;line-height:1;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
 .cjp .cjr .sb{margin:2px 0 4px}
+.cds .tzno{opacity:.35}.ctot .tzlab{display:block;font-size:10px;color:#fff;font-weight:normal;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head><body>
 <div class="win"><div id="cab"></div><div class="body">
@@ -395,6 +396,10 @@ function dadoSvg(c,v,s,solo){
  const fs=v>=100?8:v>=10?10:12,y=(c==4?15:12)+fs*0.35;
  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="position:static;width:'+s+'px;height:'+s+'px;flex:none">'+f+(v==null?'':'<text x="12" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">'+v+'</text>')+'</svg>'}
 function dadoHtml(t,s){
+ const g0=(t.d||[])[0];
+ if(g0&&g0.l!=null&&Array.isArray(g0.v)){   /* tirada desde la ficha: d20 (o 2d20) + modificador */
+  const e=g0.v.length>1?(g0.e|0):0,det=g0.v[e]+(g0.m?(g0.m>0?' + ':' − ')+Math.abs(g0.m):'')+(g0.x?' − '+(-g0.x)+' agot.':'')+(g0.k=='v'?' · ventaja':g0.k=='d'?' · desventaja':'');
+  return '<div class="cds" title="'+esc(g0.l+': '+det)+'">'+g0.v.map((v,i)=>'<span'+(i!==e?' class="tzno"':'')+'>'+dadoSvg(20,v,s,i===e)+'</span>').join('')+'</div><div class="ctot"><small class="tzlab">'+esc(g0.l)+(g0.k=='v'?' ⬆':g0.k=='d'?' ⬇':'')+'</small>= '+t.t+'</div>'}
  const todos=[];(t.d||[]).forEach(g=>(g.v||[]).forEach(v=>todos.push([g.c,v])));
  const solo=todos.length==1,mx=12;
  return '<div class="cds">'+todos.slice(0,mx).map(x=>dadoSvg(x[0],x[1],s,solo)).join('')+(todos.length>mx?'<b class="mas">+'+(todos.length-mx)+'</b>':'')+'</div><div class="ctot">= '+t.t+'</div>'}

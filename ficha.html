@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=19"></script><script src="parsers.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="comun.js?v=19"></script><script src="parsers.js?v=2"></script><script src="rt.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -11,6 +11,22 @@
 .eqo{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;margin-top:4px}
 .eqo select{width:auto;padding:3px;margin:0}.eqo label{white-space:nowrap}
 .eqn{width:100%;font-size:12px;margin-top:4px}.eqw{color:#8b1a1a;font-size:12px}.eqv{font-size:12px;color:#444;margin-top:2px}.eqp{font-size:12px;margin-top:2px}
+/* tiradas desde la ficha */
+body.tzon{padding-bottom:56px}
+button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
+.cb button.tzd{margin:2px 0 0;font-size:13px}.calc button.tzd{margin:2px 0 0;font-size:13px}
+.tzbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:#f6f0dc;border-top:3px outset #fff;padding:5px 6px;box-shadow:0 -2px 6px #0004}
+.tzbar button{margin:0;padding:5px 9px;font-size:13px}
+.tzbar button.on{border-style:inset;background:#ffd54a;font-weight:bold}
+.tzbar button.on.dv{background:#e9a0a0}
+.tzres{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:51;width:min(340px,calc(100% - 32px));background:#1d1830;color:#fff;border:3px outset #ffd54a;padding:8px 10px;text-align:center;display:none;box-shadow:0 4px 14px #000a}
+.tzres.on{display:block}
+.tzres .tzl{font-size:14px;color:#ffd54a}.tzres .tzt{font-size:34px;font-weight:bold;line-height:1.1}
+.tzres .tzx{font-size:12px;color:#ddd}.tzres .tzds{display:flex;justify-content:center;gap:6px;margin:4px 0}
+.tzres .tzds .no{opacity:.35}.tzres .tzc{color:#7ee08a;font-weight:bold}.tzres .tzp{color:#ff8a8a;font-weight:bold}
+.tzhi{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:52;width:min(340px,calc(100% - 32px));max-height:50vh;overflow:auto;background:#fffdf4;border:3px outset #fff;padding:6px 8px;display:none;font-size:13px;box-shadow:0 4px 14px #0008}
+.tzhi.on{display:block}.tzhi div{border-bottom:1px dotted #9a8f6a;padding:3px 0}
+@media (prefers-reduced-motion:reduce){.tzres{transition:none}}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div id="msg" class="err"></div><div id="banner"></div>
@@ -21,7 +37,7 @@
    <div class="ctl"><input type="number" id="hn" min="1" value="1"><button onclick="cambiar('hp',-1)">−</button><button onclick="cambiar('hp',1)">+</button></div></div>
   <div class="hprow"><div class="bar"><div class="fill azul" id="ft"></div><span id="tt"></span></div>
    <div class="ctl"><input type="number" id="tn" min="1" value="1"><button onclick="cambiar('tmp',-1)">−</button><button onclick="cambiar('tmp',1)">+</button></div></div>
-  <div class="muerte">Salvaciones contra muerte — Éxitos: <span id="ms"></span> Fallos: <span id="mf"></span></div>
+  <div class="muerte">Salvaciones contra muerte — Éxitos: <span id="ms"></span> Fallos: <span id="mf"></span> <button class="tzd" id="tzMu" onclick="tzTirar('muerte')" title="Tirar salvación contra muerte">🎲</button></div>
   <small><a href="equipo.html">Cambiar la foto en Equipamiento</a></small>
  </div>
 </div>
@@ -35,14 +51,14 @@
  </div>
  <div class="fg">
   <label>Vida máxima<input type="number" min="1" id="fhm"></label><label>Clase de armadura<input data-k="ca"></label><label>Velocidad<input data-k="vel" placeholder="9 m"></label>
-  <div class="calc">Bonif. competencia<b id="c_pb"></b></div><div class="calc">Iniciativa<b id="c_ini"></b></div><div class="calc">Percepción pasiva<b id="c_pp"></b></div>
+  <div class="calc">Bonif. competencia<b id="c_pb"></b></div><div class="calc">Iniciativa<b id="c_ini"></b><button class="tzd" onclick="tzTirar('ini')" title="Tirar iniciativa">🎲</button></div><div class="calc">Percepción pasiva<b id="c_pp"></b></div>
  </div>
  <h4>Características</h4><div class="car" id="car"></div>
  <h4>Tiradas de salvación <small>(tildá en las que es competente)</small></h4><div id="sal"></div>
  <h4>Habilidades <small>(○ sin competencia · ● competente · ◆ maestría)</small></h4><div id="hab"></div>
  <h4>Lanzamiento de conjuros</h4>
  <div class="fg"><label>Característica<select data-k="conj"><option value="">Sin lanzamiento</option><option value="int">Inteligencia</option><option value="sab">Sabiduría</option><option value="car">Carisma</option></select></label>
-  <div class="calc">CD de salvación<b id="c_cd">—</b></div><div class="calc">Bonif. de ataque<b id="c_atk">—</b></div></div>
+  <div class="calc">CD de salvación<b id="c_cd">—</b></div><div class="calc">Bonif. de ataque<b id="c_atk">—</b><button class="tzd" id="tzCj" onclick="tzTirar('conj')" title="Tirar ataque de conjuro">🎲</button></div></div>
  <h4>Conjuros preparados</h4><div id="cj_prep"></div>
  <h4>Listado de conjuros <button class="eye" id="cj_eye" onclick="verLista()" title="Mostrar u ocultar la lista"></button> <small id="cj_cnt"></small></h4>
  <button onclick="cjEd('')">+ Nuevo conjuro</button> <button onclick="cj_pg.style.display='block'">📋 Pegar conjuro</button>
@@ -71,6 +87,8 @@
  <h4>Trasfondo y notas</h4><div id="tx_notas"></div><div id="ted_notas" class="box" style="display:none"></div>
 </div>
 </div></div>
+<div id="tzRes" class="tzres" onclick="tzCerrar()"></div><div id="tzHi" class="tzhi"></div>
+<div id="tzBar" class="tzbar" style="display:none"><b style="font-size:13px">🎲</b><button data-m="n" onclick="tzModo('n')">Normal</button><button data-m="v" onclick="tzModo('v')">Ventaja</button><button data-m="d" class="dv" onclick="tzModo('d')">Desventaja</button><button onclick="tzHist()" title="Últimas tiradas">📜</button></div>
 <script>
 const PERC=11,SIM=['○','●','◆'];
 const DEF=()=>({ocultarVacias:false,rasgosEsp:[],dotes:[],rasgosClase:[],rasgosSub:[],conjuros:[],verLista:true,nombre:'',clase:'',sub:'',esp:'',tras:'',ali:'',nivel:1,xp:0,ca:'',vel:'',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),conj:'',cmb:Array.from({length:15},()=>({n:'',max:0,act:0})),muerte:{ok:0,fail:0},idiomas:'',rasgos:'',notas:'',equipo:{}});
@@ -120,15 +138,15 @@ function calc(){const d=S.datos,pb=Math.ceil(cl(d.nivel,1,20)/4)+1;
  AB.forEach(([k])=>{set('m_'+k,sgn(md(d.car[k])));set('sv_'+k,sgn(md(d.car[k])+(d.salv[k]?pb:0)))});
  HAB.forEach(([n,a],i)=>{const v=d.hab[i]||0;set('hb'+i,SIM[v]);set('hv'+i,sgn(md(d.car[a])+pb*v))});
  set('c_pb','+'+pb);set('c_ini',sgn(md(d.car.des)));set('c_pp',10+md(d.car.sab)+pb*(d.hab[PERC]||0));
- set('c_cd',d.conj?8+pb+md(d.car[d.conj]):'—');set('c_atk',d.conj?sgn(pb+md(d.car[d.conj])):'—');if(EQ!==undefined)pintarEq()}
+ set('c_cd',d.conj?8+pb+md(d.car[d.conj]):'—');set('c_atk',d.conj?sgn(pb+md(d.car[d.conj])):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
 const hs=i=>{if(RO)return;S.datos.hab[i]=((S.datos.hab[i]||0)+1)%3;calc();guardarD()};
 
 function armar(){
- car.innerHTML=AB.map(([k,n])=>'<div class="cb"><small>'+n+'</small><input type="number" min="1" max="30" value="'+S.datos.car[k]+'" oninput="ab(\''+k+'\',this.value)"><div class="m" id="m_'+k+'"></div></div>').join('');
- sal.innerHTML=AB.map(([k,n])=>'<div class="fila"><input type="checkbox" style="width:auto;margin:0" '+(S.datos.salv[k]?'checked':'')+' onchange="sv(\''+k+'\',this.checked)"> '+n+'<b id="sv_'+k+'"></b></div>').join('');
- hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button id="hb'+i+'" onclick="hs('+i+')"></button> '+n+' <small>('+a.toUpperCase()+')</small><b id="hv'+i+'"></b></div>').join('');
+ car.innerHTML=AB.map(([k,n])=>'<div class="cb"><small>'+n+'</small><input type="number" min="1" max="30" value="'+S.datos.car[k]+'" oninput="ab(\''+k+'\',this.value)"><div class="m" id="m_'+k+'"></div><button class="tzd" onclick="tzTirar(\'car\',\''+k+'\')" title="Prueba de '+n+'">🎲</button></div>').join('');
+ sal.innerHTML=AB.map(([k,n])=>'<div class="fila"><input type="checkbox" style="width:auto;margin:0" '+(S.datos.salv[k]?'checked':'')+' onchange="sv(\''+k+'\',this.checked)"> '+n+'<b id="sv_'+k+'"></b><button class="tzd" onclick="tzTirar(\'sal\',\''+k+'\')" title="Salvación de '+n+'">🎲</button></div>').join('');
+ hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button id="hb'+i+'" onclick="hs('+i+')"></button> '+n+' <small>('+a.toUpperCase()+')</small><b id="hv'+i+'"></b><button class="tzd" onclick="tzTirar(\'hab\','+i+')" title="Tirar '+n+'">🎲</button></div>').join('');
  document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.value=S.datos[k]??'';
   el.oninput=()=>{S.datos[k]=el.type=='number'?(parseInt(el.value)||0):el.value;calc();guardarD();if(k=='nombre')sincNombre()}});
  fhm.value=S.hpmax;
@@ -366,7 +384,7 @@ function eqArma(it,pos){
  if(pr.includes('Arrojadiza')&&d.alcance)w+='Arrojadiza. ';
  const ch=[d.tipoArma,d.comp,...pr,d.maestria?'Maestría: '+d.maestria:'',d.alcance?uni('Alcance '+d.alcance):''];
  const inp=(f,val,auto,t)=>'<label>'+t+'<input class="eqin'+(o[f]!=null?' ov':'')+'" data-id="'+id+'" data-f="'+f+'" data-auto="'+esc(auto)+'" value="'+esc(val)+'"></label>'+(o[f]!=null?'<button data-r="'+f+'" data-id="'+id+'" title="Volver al cálculo automático">↺ auto</button>':'');
- let h=eqCab(it,pos,ch,w)+'<div class="eqs">'+inp('atk',atk,sgn(atkA),'Ataque')+inp('dmg',dmg,dmgA,'Daño')+'<span><b>'+esc(tipo)+'</b></span></div>';
+ let h=eqCab(it,pos,ch,w)+'<div class="eqs">'+inp('atk',atk,sgn(atkA),'Ataque')+'<button class="tzd" data-tz="'+id+'" title="Tirar ataque">🎲</button>'+inp('dmg',dmg,dmgA,'Daño')+'<span><b>'+esc(tipo)+'</b></span></div>';
  const l2=[];
  if(/\d+\s*d\s*\d+/.test(dmg))l2.push('Crítico: <b>'+esc(crit(dmg))+'</b>');
  if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(d.dano,flat))+'</b>');
@@ -401,7 +419,7 @@ function pintarEq(forzar){
  const vac=[];
  SLOTO.forEach(p=>{const it=eqAt(p);
   if(!it){
-   if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(mc('fue')+pb)+'</b> · <b>'+(1+mc('fue'))+'</b> contundente</div>';
+   if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(mc('fue')+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+(1+mc('fue'))+'</b> contundente</div>';
    else vac.push(SLOTN[p]);return}
   h+=(p===3||p===4)&&esArma(it)?eqArma(it,p):eqGen(it,p)});
  if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
@@ -422,9 +440,82 @@ function eqLimpia(id){const o=S.datos.equipo[id];if(o&&!Object.keys(o).length)de
  box.addEventListener('input',e=>{const t=e.target,id=t.dataset.id;if(RO||!id||t.dataset.f!=='notas')return;
   const o=S.datos.equipo[id]||(S.datos.equipo[id]={});if(t.value.trim())o.notas=t.value;else delete o.notas;eqLimpia(id);guardarD()});
  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||RO)return;
+  if(b.dataset.tz||b.dataset.tzu){tzArma(b);return}
   if(b.dataset.r){const o=S.datos.equipo[b.dataset.id];if(o){delete o[b.dataset.r];eqLimpia(b.dataset.id)}guardarD();pintarEq(true)}
   else if(b.dataset.ca){S.datos.ca=b.dataset.ca;const el=document.querySelector('[data-k=ca]');if(el)el.value=S.datos.ca;guardarD();aviso(null)}});
 })();
+
+// ---- Tiradas desde la ficha: d20 + modificador (setup_tiradas2.sql; sin el SQL se tira en el dispositivo) ----
+let TZMODO='n',TZROLL=false,TZOK=true,TZHIST=[],TZT=null;
+const TZMN={n:'',v:'con ventaja',d:'con desventaja'};
+const tzKey=()=>'valdoriaTir1_'+UID;
+function tzCargarHist(){try{const h=JSON.parse(localStorage.getItem(tzKey())||'[]');TZHIST=Array.isArray(h)?h.slice(0,10):[]}catch(e){TZHIST=[]}}
+function tzGuardarHist(){try{localStorage.setItem(tzKey(),JSON.stringify(TZHIST.slice(0,10)))}catch(e){}}
+function tzModo(m){TZMODO=m;document.querySelectorAll('#tzBar [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+const tzD20=(v,s,col)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="display:block"><polygon points="12,1 21,6 21,18 12,23 3,18 3,6" fill="'+(col||'#3a2f5e')+'" stroke="#ffd54a" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="'+(12+(v>=10?3.5:4.2)).toFixed(1)+'" text-anchor="middle" font-size="'+(v>=10?10:12)+'" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">'+v+'</text></svg>';
+function tzDe(t,k){const d=S.datos,pb=pbf();
+ if(t=='car'){const a=AB.find(x=>x[0]==k);return{l:a[1],m:md(d.car[k])}}
+ if(t=='sal'){const a=AB.find(x=>x[0]==k);return{l:'Salv. '+a[1],m:md(d.car[k])+(d.salv[k]?pb:0)}}
+ if(t=='hab'){const[n,a]=HAB[k];return{l:n,m:md(d.car[a])+pb*(d.hab[k]||0)}}
+ if(t=='ini')return{l:'Iniciativa',m:md(d.car.des)};
+ if(t=='conj'){if(!d.conj)return null;return{l:'Ataque de conjuro',m:pb+md(d.car[d.conj]),atq:1}}
+ if(t=='muerte')return{l:'Salv. contra muerte',m:0};
+ return null}
+function tzArma(b){
+ if(b.dataset.tzu){tzTirar('x',null,{l:'Desarmado',m:mc('fue')+pbf(),atq:1});return}
+ const id=b.dataset.tz,it=(EQ||[]).find(x=>String(x.id)===id),inp=b.parentNode.querySelector('input[data-f="atk"]');
+ tzTirar('x',null,{l:'Ataque: '+(it?it.nombre:'arma'),m:nInt(inp?inp.value:0),atq:1})}
+function tzLocal(l,m,modo){   // respaldo sin el SQL: misma forma que devuelve el servidor
+ const r=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%20+1};
+ const a=r(),b=modo=='n'?null:r(),e=b!=null&&((modo=='v'&&b>a)||(modo=='d'&&b<a))?1:0,v=e?b:a;
+ return{d:[{c:20,v:b==null?[a]:[a,b],e,l:l.slice(0,30),m,k:modo}],t:v+m,cmb:false,local:true}}
+function tzFalta(er){return er&&(er.code==='PGRST202'||/tirar_prueba|schema cache|could not find/i.test(er.message||''))}
+function tzCerrar(){tzRes.classList.remove('on');clearTimeout(TZT)}
+function tzHist(){tzCerrar();
+ if(tzHi.classList.toggle('on'))tzHi.innerHTML='<b>📜 Últimas tiradas</b> <small>(en este dispositivo)</small>'+(TZHIST.map(h=>'<div><b>'+esc(h.l)+'</b> = <b>'+h.t+'</b> <small>('+esc(h.det)+(h.k!='n'?' · '+TZMN[h.k]:'')+') · '+esc(h.h)+'</small></div>').join('')||'<div><i>Todavía no tiraste nada.</i></div>')+'<button onclick="tzHi.classList.remove(\'on\')">Cerrar</button>'}
+function tzDetalle(g){const nat=g.v[g.e];let s=String(nat);if(g.m)s+=(g.m>0?' + ':' − ')+Math.abs(g.m);if(g.x)s+=' − '+(-g.x)+' (agotado)';return s}
+function tzMostrar(res,ex){
+ const g=res.d[0],nat=g.v[g.e],dos=g.v.length>1;
+ const col=v=>v==20?'#1e7b34':v==1?'#8b1a1a':null;
+ let h='<div class="tzl">'+esc(g.l)+(g.k!='n'?' <small>('+TZMN[g.k]+')</small>':'')+'</div><div class="tzds">'+g.v.map((v,i)=>'<span'+(dos&&i!==g.e?' class="no"':'')+'>'+tzD20(v,40,i===g.e?col(v):null)+'</span>').join('')+'</div>';
+ h+='<div class="tzt">'+res.t+'</div><div class="tzx">'+esc(tzDetalle(g))+'</div>';
+ if(nat==20)h+='<div class="tzc">'+(ex.atq?'¡CRÍTICO! Duplicá los dados de daño.':'¡20 natural!')+'</div>';
+ else if(nat==1)h+='<div class="tzp">'+(ex.atq?'¡Pifia! El ataque falla.':'1 natural…')+'</div>';
+ if(ex.extra)h+='<div class="tzx" style="color:#ffd54a">'+esc(ex.extra)+'</div>';
+ h+='<div class="tzx">'+(res.local?'🎲 Tirada en tu dispositivo (corré setup_tiradas2.sql para que la vea el DM)':res.cmb?'⚔ Se ve en tu carta del combate':'')+'</div>';
+ tzRes.innerHTML=h;tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,9000)}
+function tzMuerte(g,tot){   // reglas 2024: 20 natural = 1 PG; 1 natural = dos fallos; 10 o más = éxito
+ const m=S.datos.muerte,nat=g.v[g.e];let t;
+ if(nat==20){S.hp=Math.max(S.hp,1);S.datos.muerte={ok:0,fail:0};pintarHp();guardarH();t='¡Recuperás 1 PG y volvés en ti!'}
+ else{if(nat==1)m.fail=Math.min(3,m.fail+2);else if(tot>=10)m.ok=Math.min(3,m.ok+1);else m.fail=Math.min(3,m.fail+1);
+  t=m.fail>=3?'☠ Tres fallos: tu personaje muere.':m.ok>=3?'Tres éxitos: quedás estable (0 PG, inconsciente).':(nat==1?'Dos fallos. ':tot>=10?'Éxito. ':'Fallo. ')+'Éxitos '+m.ok+' · Fallos '+m.fail}
+ pintarMuerte();guardarD();return t}
+async function tzTirar(t,k,dat){
+ if(RO||TZROLL)return;
+ const r=dat||tzDe(t,k);if(!r)return;
+ if(t=='muerte'){const m=S.datos.muerte;
+  if(S.hp>0)return aviso({message:'Las salvaciones contra muerte se tiran con 0 PG.'});
+  if(m.ok>=3||m.fail>=3)return aviso({message:'Ya hay 3 '+(m.ok>=3?'éxitos':'fallos')+'. Tocá las casillas para corregirlas si hace falta.'})}
+ const modo=t=='muerte'?'n':TZMODO;TZROLL=true;tzHi.classList.remove('on');
+ let i=0;const ani=setInterval(()=>{tzRes.innerHTML='<div class="tzl">'+esc(r.l)+'</div><div class="tzds">'+(modo=='n'?[0]:[0,1]).map(()=>tzD20(1+Math.floor(Math.random()*20),40)).join('')+'</div><div class="tzt">…</div>';tzRes.classList.add('on');i++},90);
+ const t0=Date.now();let res=null,er=null;
+ if(TZOK){const x=await sb.rpc('tirar_prueba',{p_etiqueta:r.l,p_mod:r.m,p_modo:modo});
+  if(x.error){if(tzFalta(x.error))TZOK=false;else er=x.error}else res=x.data}
+ if(!res&&!er)res=tzLocal(r.l,r.m,modo);
+ await new Promise(z=>setTimeout(z,Math.max(0,650-(Date.now()-t0))));
+ clearInterval(ani);TZROLL=false;
+ if(er||!res||!res.d||!res.d[0]){tzCerrar();aviso(er||{message:'No se pudo tirar.'});return}
+ aviso(null);const g=res.d[0],nat=g.v[g.e];
+ if(navigator.vibrate)try{navigator.vibrate(nat==20?[60,40,60,40,120]:nat==1?[200]:30)}catch(e){}
+ const extra=t=='muerte'?tzMuerte(g,res.t):'';
+ tzMostrar(res,{atq:r.atq,extra});
+ if(modo!='n')tzModo('n');   // la ventaja o desventaja vale para una sola tirada
+ const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});
+ TZHIST=TZHIST.slice(0,10);tzGuardarHist();
+ if(res.cmb)tzPing()}
+// avisa al combate que hay tirada nueva (se conecta a Realtime recién la primera vez que tirás en combate)
+async function tzPing(){if(typeof rtIniciar!='function')return;
+ try{rtIniciar('ficha',()=>{});for(let i=0;i<30&&!RT.ok;i++)await new Promise(z=>setTimeout(z,100));rtPing('combate')}catch(e){}}
 
 (async()=>{
  const me=await cabecera('Ficha PJ');if(!me)return;
@@ -440,6 +531,6 @@ function eqLimpia(id){const o=S.datos.equipo[id];if(o&&!Object.keys(o).length)de
   S.insp=p?p.inspiracion:0;banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else S.insp=me.inspiracion||0;
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
- armar();cargarEq();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();setInterval(refrescar,15000);
+ armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();setInterval(refrescar,15000);
 })();
 </script></body></html>
