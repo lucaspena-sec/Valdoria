@@ -384,7 +384,7 @@ function eqArma(it,pos){
  if(pr.includes('Arrojadiza')&&d.alcance)w+='Arrojadiza. ';
  const ch=[d.tipoArma,d.comp,...pr,d.maestria?'Maestría: '+d.maestria:'',d.alcance?uni('Alcance '+d.alcance):''];
  const inp=(f,val,auto,t)=>'<label>'+t+'<input class="eqin'+(o[f]!=null?' ov':'')+'" data-id="'+id+'" data-f="'+f+'" data-auto="'+esc(auto)+'" value="'+esc(val)+'"></label>'+(o[f]!=null?'<button data-r="'+f+'" data-id="'+id+'" title="Volver al cálculo automático">↺ auto</button>':'');
- let h=eqCab(it,pos,ch,w)+'<div class="eqs">'+inp('atk',atk,sgn(atkA),'Ataque')+'<button class="tzd" data-tz="'+id+'" title="Tirar ataque">🎲</button>'+inp('dmg',dmg,dmgA,'Daño')+'<span><b>'+esc(tipo)+'</b></span></div>';
+ let h=eqCab(it,pos,ch,w)+'<div class="eqs">'+inp('atk',atk,sgn(atkA),'Ataque')+'<button class="tzd" data-tz="'+id+'" title="Tirar ataque">🎲</button>'+inp('dmg',dmg,dmgA,'Daño')+'<button class="tzd" data-tzd="'+id+'" title="Tirar daño">🎲</button>'+'<span><b>'+esc(tipo)+'</b></span></div>';
  const l2=[];
  if(/\d+\s*d\s*\d+/.test(dmg))l2.push('Crítico: <b>'+esc(crit(dmg))+'</b>');
  if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(d.dano,flat))+'</b>');
@@ -440,13 +440,13 @@ function eqLimpia(id){const o=S.datos.equipo[id];if(o&&!Object.keys(o).length)de
  box.addEventListener('input',e=>{const t=e.target,id=t.dataset.id;if(RO||!id||t.dataset.f!=='notas')return;
   const o=S.datos.equipo[id]||(S.datos.equipo[id]={});if(t.value.trim())o.notas=t.value;else delete o.notas;eqLimpia(id);guardarD()});
  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||RO)return;
-  if(b.dataset.tz||b.dataset.tzu){tzArma(b);return}
+  if(b.dataset.tz||b.dataset.tzu||b.dataset.tzd){tzArma(b);return}
   if(b.dataset.r){const o=S.datos.equipo[b.dataset.id];if(o){delete o[b.dataset.r];eqLimpia(b.dataset.id)}guardarD();pintarEq(true)}
   else if(b.dataset.ca){S.datos.ca=b.dataset.ca;const el=document.querySelector('[data-k=ca]');if(el)el.value=S.datos.ca;guardarD();aviso(null)}});
 })();
 
 // ---- Tiradas desde la ficha: d20 + modificador (setup_tiradas2.sql; sin el SQL se tira en el dispositivo) ----
-let TZMODO='n',TZROLL=false,TZOK=true,TZHIST=[],TZT=null;
+let TZMODO='n',TZROLL=false,TZOK=true,TZDOK=true,TZHIST=[],TZT=null,TZULT=null;
 const TZMN={n:'',v:'con ventaja',d:'con desventaja'};
 const tzKey=()=>'valdoriaTir1_'+UID;
 function tzCargarHist(){try{const h=JSON.parse(localStorage.getItem(tzKey())||'[]');TZHIST=Array.isArray(h)?h.slice(0,10):[]}catch(e){TZHIST=[]}}
@@ -463,8 +463,45 @@ function tzDe(t,k){const d=S.datos,pb=pbf();
  return null}
 function tzArma(b){
  if(b.dataset.tzu){tzTirar('x',null,{l:'Desarmado',m:mc('fue')+pbf(),atq:1});return}
- const id=b.dataset.tz,it=(EQ||[]).find(x=>String(x.id)===id),inp=b.parentNode.querySelector('input[data-f="atk"]');
- tzTirar('x',null,{l:'Ataque: '+(it?it.nombre:'arma'),m:nInt(inp?inp.value:0),atq:1})}
+ const id=b.dataset.tz||b.dataset.tzd,it=(EQ||[]).find(x=>String(x.id)===id),nom=it?it.nombre:'arma',q=f=>b.parentNode.querySelector('input[data-f="'+f+'"]');
+ const dmg=q('dmg')?q('dmg').value:'';
+ if(b.dataset.tzd){tzDano(nom,dmg,false);return}
+ tzTirar('x',null,{l:'Ataque: '+nom,m:nInt(q('atk')?q('atk').value:0),atq:1,dmg,arma:nom})}
+// "1d8+2", "2d6 + 1d4 + 3", "1d10-1" -> {d:{8:1}, m:2}; null si no hay dados válidos
+function tzExpr(s){const d={};let m=0,hay=false;
+ String(s||'').replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{const neg=sg=='-';
+  if(c){c=+c;if(!neg&&[4,6,8,10,12,20,100].includes(c)){d[c]=(d[c]||0)+(+a||1);hay=true}}else if(f)m+=neg?-f:+f;return ''});
+ return hay?{d,m}:null}
+const TZFORMA={4:'12,2 22,21 2,21',6:'3,3 21,3 21,21 3,21',8:'12,1 22,12 12,23 2,12',10:'12,1 22,10 17,23 7,23 2,10',12:'12,1 22,9 18,22 6,22 2,9',20:'12,1 21,6 21,18 12,23 3,18 3,6'};
+const tzDado=(c,v,s)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="display:block">'+(c==100?'<circle cx="12" cy="12" r="11" fill="#3a2f5e" stroke="#ffd54a" stroke-width="1.5"/>':'<polygon points="'+TZFORMA[c]+'" fill="#3a2f5e" stroke="#ffd54a" stroke-width="1.5" stroke-linejoin="round"/>')+'<text x="12" y="'+((c==4?15:12)+(v>=100?2.8:v>=10?3.5:4.2)).toFixed(1)+'" text-anchor="middle" font-size="'+(v>=100?8:v>=10?10:12)+'" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">'+v+'</text></svg>';
+const tzExprTxt=(e,cr)=>Object.keys(e.d).sort((a,b)=>b-a).map(c=>(e.d[c]*(cr?2:1))+'d'+c).join(' + ')+(e.m?(e.m>0?' + ':' − ')+Math.abs(e.m):'');
+function tzDanoUlt(){const u=TZULT;if(u)tzDano(u.nom,u.dmg,u.cr)}
+async function tzDano(nom,expr,cr){
+ if(RO||TZROLL)return;
+ const e=tzExpr(expr);if(!e)return aviso({message:'El daño «'+expr+'» no tiene dados que pueda tirar (por ejemplo 1d8+3).'});
+ const n=Object.values(e.d).reduce((a,b)=>a+b,0);if(n>20||Object.values(e.d).some(x=>x>10))return aviso({message:'Máximo 10 dados de cada tipo y 20 en total.'});
+ TZROLL=true;tzHi.classList.remove('on');const l=(cr?'💥 ':'')+'Daño: '+nom;
+ const caras=[];Object.keys(e.d).forEach(c=>{for(let i=0;i<e.d[c]*(cr?2:1);i++)caras.push(+c)});
+ const ani=setInterval(()=>{tzRes.innerHTML='<div class="tzl">'+esc(l)+'</div><div class="tzds" style="flex-wrap:wrap">'+caras.slice(0,12).map(c=>tzDado(c,1+Math.floor(Math.random()*c),32)).join('')+'</div><div class="tzt">…</div>';tzRes.classList.add('on')},90);
+ const t0=Date.now();let res=null,er=null;
+ if(TZDOK){const x=await sb.rpc('tirar_dano',{p_etiqueta:l,p_dados:e.d,p_mod:e.m,p_crit:!!cr});
+  if(x.error){if(x.error.code==='PGRST202'||/tirar_dano|schema cache|could not find/i.test(x.error.message||''))TZDOK=false;else er=x.error}else res=x.data}
+ if(!res&&!er){const r=c=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%c+1};let t=0;
+  const d=Object.keys(e.d).sort((a,b)=>b-a).map(c=>{const v=[];for(let i=0;i<e.d[c]*(cr?2:1);i++){const x=r(+c);v.push(x);t+=x}return{c:+c,v}});
+  d[0]={...d[0],dl:l,dm:e.m,cr:!!cr};res={d,t:Math.max(0,t+e.m),cmb:false,local:true}}
+ await new Promise(z=>setTimeout(z,Math.max(0,650-(Date.now()-t0))));
+ clearInterval(ani);TZROLL=false;
+ if(er||!res||!res.d){tzCerrar();aviso(er||{message:'No se pudo tirar el daño.'});return}
+ aviso(null);try{if(navigator.vibrate)navigator.vibrate(30)}catch(x){}
+ const todos=[];res.d.forEach(g=>(g.v||[]).forEach(v=>todos.push([g.c,v])));
+ const det=res.d.map(g=>g.v.join('+')).join(' + ')+(e.m?(e.m>0?' + ':' − ')+Math.abs(e.m):'');
+ tzRes.innerHTML='<div class="tzl">'+esc(l)+'</div><div class="tzds" style="flex-wrap:wrap">'+todos.slice(0,16).map(x=>tzDado(x[0],x[1],32)).join('')+(todos.length>16?'<b>+'+(todos.length-16)+'</b>':'')+'</div>'+
+  '<div class="tzt">'+res.t+'</div><div class="tzx">'+esc(tzExprTxt(e,cr))+' → '+esc(det)+'</div>'+(cr?'<div class="tzc">Crítico: dados duplicados</div>':'')+
+  '<div class="tzx">'+(res.local?'🎲 Tirada en tu dispositivo (corré setup_dano.sql para que la vea el DM)':res.cmb?'⚔ Se ve en tu carta del combate':'')+'</div>';
+ tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,9000);
+ const ah=new Date();TZHIST.unshift({l,t:res.t,det:tzExprTxt(e,cr)+' → '+det,k:'n',h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});
+ TZHIST=TZHIST.slice(0,10);tzGuardarHist();
+ if(res.cmb)tzPing()}
 function tzLocal(l,m,modo){   // respaldo sin el SQL: misma forma que devuelve el servidor
  const r=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%20+1};
  const a=r(),b=modo=='n'?null:r(),e=b!=null&&((modo=='v'&&b>a)||(modo=='d'&&b<a))?1:0,v=e?b:a;
@@ -482,8 +519,11 @@ function tzMostrar(res,ex){
  if(nat==20)h+='<div class="tzc">'+(ex.atq?'¡CRÍTICO! Duplicá los dados de daño.':'¡20 natural!')+'</div>';
  else if(nat==1)h+='<div class="tzp">'+(ex.atq?'¡Pifia! El ataque falla.':'1 natural…')+'</div>';
  if(ex.extra)h+='<div class="tzx" style="color:#ffd54a">'+esc(ex.extra)+'</div>';
+ TZULT=null;
+ if(ex.dmg&&nat!=1&&tzExpr(ex.dmg)){TZULT={nom:ex.arma,dmg:ex.dmg,cr:nat==20};
+  h+='<div style="margin:6px 0 2px"><button onclick="event.stopPropagation();tzDanoUlt()" style="margin:0;font-weight:bold">'+(nat==20?'💥 Tirar daño crítico':'🎲 Tirar daño')+' ('+esc(tzExprTxt(tzExpr(ex.dmg),nat==20))+')</button></div>'}
  h+='<div class="tzx">'+(res.local?'🎲 Tirada en tu dispositivo (corré setup_tiradas2.sql para que la vea el DM)':res.cmb?'⚔ Se ve en tu carta del combate':'')+'</div>';
- tzRes.innerHTML=h;tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,9000)}
+ tzRes.innerHTML=h;tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,TZULT?20000:9000)}
 function tzMuerte(g,tot){   // reglas 2024: 20 natural = 1 PG; 1 natural = dos fallos; 10 o más = éxito
  const m=S.datos.muerte,nat=g.v[g.e];let t;
  if(nat==20){S.hp=Math.max(S.hp,1);S.datos.muerte={ok:0,fail:0};pintarHp();guardarH();t='¡Recuperás 1 PG y volvés en ti!'}
@@ -508,7 +548,7 @@ async function tzTirar(t,k,dat){
  aviso(null);const g=res.d[0],nat=g.v[g.e];
  if(navigator.vibrate)try{navigator.vibrate(nat==20?[60,40,60,40,120]:nat==1?[200]:30)}catch(e){}
  const extra=t=='muerte'?tzMuerte(g,res.t):'';
- tzMostrar(res,{atq:r.atq,extra});
+ tzMostrar(res,{atq:r.atq,extra,dmg:r.dmg,arma:r.arma});
  if(modo!='n')tzModo('n');   // la ventaja o desventaja vale para una sola tirada
  const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});
  TZHIST=TZHIST.slice(0,10);tzGuardarHist();

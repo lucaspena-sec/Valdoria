@@ -401,8 +401,9 @@ function dadoHtml(t,s){
   const e=g0.v.length>1?(g0.e|0):0,det=g0.v[e]+(g0.m?(g0.m>0?' + ':' − ')+Math.abs(g0.m):'')+(g0.x?' − '+(-g0.x)+' agot.':'')+(g0.k=='v'?' · ventaja':g0.k=='d'?' · desventaja':'');
   return '<div class="cds" title="'+esc(g0.l+': '+det)+'">'+g0.v.map((v,i)=>'<span'+(i!==e?' class="tzno"':'')+'>'+dadoSvg(20,v,s,i===e)+'</span>').join('')+'</div><div class="ctot"><small class="tzlab">'+esc(g0.l)+(g0.k=='v'?' ⬆':g0.k=='d'?' ⬇':'')+'</small>= '+t.t+'</div>'}
  const todos=[];(t.d||[]).forEach(g=>(g.v||[]).forEach(v=>todos.push([g.c,v])));
- const solo=todos.length==1,mx=12;
- return '<div class="cds">'+todos.slice(0,mx).map(x=>dadoSvg(x[0],x[1],s,solo)).join('')+(todos.length>mx?'<b class="mas">+'+(todos.length-mx)+'</b>':'')+'</div><div class="ctot">= '+t.t+'</div>'}
+ const dl=g0&&g0.dl!=null,solo=todos.length==1&&!dl,mx=12;   /* dl = daño tirado desde la ficha */
+ const tit=dl?' title="'+esc(g0.dl+': '+(t.d||[]).map(g=>(g.v||[]).join('+')).join(' + ')+(g0.dm?(g0.dm>0?' + ':' − ')+Math.abs(g0.dm):''))+'"':'';
+ return '<div class="cds"'+tit+'>'+todos.slice(0,mx).map(x=>dadoSvg(x[0],x[1],s,solo)).join('')+(todos.length>mx?'<b class="mas">+'+(todos.length-mx)+'</b>':'')+'</div><div class="ctot">'+(dl?'<small class="tzlab">'+esc(g0.dl)+'</small>':'')+'= '+t.t+'</div>'}
 async function cargarTir(){
  const{data,error}=await sb.rpc('tiradas_ver');
  if(error||!Array.isArray(data))return true; /* sin el SQL de dados, el combate sigue igual */
