@@ -1,4 +1,15 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
+.dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
+.dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
+.dpjs label.off{opacity:.5}
+.dlist{max-height:220px;overflow-y:auto}
+.dlist button,#dElegido span{border-left:6px solid var(--rc,#9a9a9a)}
+.dlist button.sel{outline:3px solid #c47a00}
+#dElegido{margin:4px 0}
+.inv h5{margin:4px 0 2px}
+.inv span{display:inline-block;border-left:5px solid var(--rc,#9a9a9a);padding:0 6px;margin:2px 4px 2px 0;background:#fff8}
+</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Panel del DM</h2>
 <div class="navdm"><a class="btn" href="dm-catalogo.html">📚 Catálogo</a><a class="btn" href="dm-criaturas.html">🐺 Criaturas</a><a class="btn" href="dm-conjuros.html">📜 Conjuros</a><a class="btn" href="dm-escenarios.html">🎬 Escenarios</a><a class="btn" href="dm-novedades.html">📰 Novedades</a><a class="btn" id="nvReg" href="dm-registro.html">📋 Registro</a><button id="nvResp" onclick="respaldo()">💾 Copia de seguridad</button><button id="nvRest" onclick="rsf.click()">📥 Restaurar copia</button><input type="file" id="rsf" accept=".json,application/json" style="display:none" onchange="restaurarCopia(this)"></div>
@@ -9,13 +20,25 @@
 <div id="accBox" class="box" style="display:none"></div>
 <div id="noDir" class="box" style="display:none">🎬 Ahora dirige la mesa otro DM. Mientras tanto podés crear y preparar tu contenido (catálogo, criaturas, escenarios) desde los botones de arriba.</div>
 <div id="jug"><div class="box"><input id="bj" placeholder="Buscar jugador" oninput="pintar()"><button onclick="ojos(true)">Ocultar todos</button> <button onclick="ojos(false)">Mostrar todos</button></div>
-<details class="box"><summary><b>🔎 Filtros para dar ítems del catálogo</b> <small id="fcnt"></small></summary>
-<input id="bi" placeholder="Buscar ítem por nombre" oninput="filtrarSel()">
-<div class="chk" id="fcat"></div><div class="chk" id="frar"></div></details>
+<details class="box" id="darBox" open><summary><b>🎁 Dar a los jugadores</b></summary>
+<div class="dsec"><b>1. ¿A quién?</b> <button onclick="dSel(1)">Todos</button> <button onclick="dSel(0)">Ninguno</button>
+<div id="dPjs" class="dpjs"></div></div>
+<div class="dsec"><b>2. ¿Qué?</b>
+<div id="dRec"></div>
+<input id="bi" placeholder="🔎 Buscar ítem del catálogo" oninput="filtrarSel()" autocomplete="off">
+<details><summary><small>Filtros <span id="fcnt"></span></small></summary><div class="chk" id="fcat"></div><div class="chk" id="frar"></div></details>
+<div id="dRes" class="dlist"></div>
+<div id="dElegido"></div>
+<label>Cantidad <input type="number" id="dCant" min="1" max="99" value="1" style="width:64px"></label>
+<select id="dLugar" style="width:auto"><option value="cofre">Al cofre</option><option value="mochila">A la mochila</option></select>
+<button onclick="darItem()">🎁 Dar ítem</button>
+<details><summary><small>✏ O un ítem suelto (fuera del catálogo)</small></summary><input id="dNom" placeholder="Nombre"><input id="dDesc" placeholder="Descripción"><button onclick="darSuelto()">Dar ítem suelto</button></details></div>
+<div class="dsec"><b>3. Oro</b> <input type="number" id="dOro" min="1" placeholder="Monto" style="width:100px"> <button onclick="darOro(1)">💰 Dar a cada uno</button> <button onclick="darOro(-1)">Quitar a cada uno</button></div>
+<div id="dOut"></div></details>
 <div id="lista"></div></div>
 </div></div>
 <script>
-let FI=[],US=[],INV=[],IT=[],OC=new Set();
+let FI=[],US=[],IT=[],OC=new Set(),INVC={},DSEL=new Set(),DIT=null;
 const CAT={armas:'Armas',armaduras:'Armaduras',escudos:'Escudos',consumibles:'Consumibles',accesorios:'Accesorios',pergaminos:'Pergaminos',valiosos:'Objetos valiosos'};
 const RAR={comun:'Comunes',infrecuente:'Infrecuentes',rara:'Raras',epica:'Épicas',legendaria:'Legendarias'};
 const PAL=['#c0392b','#2e86c1','#27ae60','#8e44ad','#d68910','#16a085','#b03a6f','#5d6d7e'];
@@ -25,23 +48,60 @@ fcat.innerHTML='<b>Categoría:</b> '+Object.keys(CAT).map(k=>'<label><input type
 frar.innerHTML='<b>Rareza:</b> '+Object.keys(RAR).map(k=>'<label><input type="checkbox" data-t="rar" value="'+k+'" onchange="filtrarSel()" style="width:auto"> '+RAR[k]+'</label>').join('');
 const color=n=>{let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 async function cargar(){
- const[u,i,t,fi,oc]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('inventario').select('*').order('nombre'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp'),sb.from('dm_ocultos').select('jugador')]);
- US=u.data||[];INV=i.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));pintar()}
+ const[u,t,fi,oc]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp'),sb.from('dm_ocultos').select('jugador')]);
+ US=u.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));pintar();pintarDest();pintarRec()}
+/* ---- inventario bajo demanda: se baja recién al abrir "Ítems" de un personaje ---- */
+const LUG=[['equipo','🛡 Equipo'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre']];
+function invHtml(id){const a=INVC[id];if(!a)return '<i>Cargando…</i>';if(!a.length)return '<i>Vacío</i>';
+ return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+'</span>').join(''):''}).join('')}
+async function invAbrir(d,id){if(!d.open)return;const e=document.getElementById('iv'+id);
+ if(INVC[id]){e.innerHTML=invHtml(id);return}
+ const{data,error}=await sb.from('inventario').select('nombre,cantidad,lugar,pos,rareza').eq('user_id',id).order('pos');
+ if(error){e.innerHTML='<i>'+esc(error.message)+'</i>';return}
+ INVC[id]=data||[];const e2=document.getElementById('iv'+id);if(e2)e2.innerHTML=invHtml(id)}
+/* ---- cuadro "Dar a los jugadores" ---- */
+const nomPJ=x=>x.nombre&&x.nombre!==x.username?x.nombre:x.username;
+function destinos(){/* personaje activo de cada cuenta (sin el DM) + los elegidos a mano desde una tarjeta */
+ return US.filter(x=>!x.borrado_en&&((x.es_actual&&!x.is_dm)||DSEL.has(x.id))).sort((p,q)=>p.username.localeCompare(q.username))}
+function pintarDest(){const L=destinos();DSEL.forEach(id=>{if(!L.some(x=>x.id==id))DSEL.delete(id)});
+ dPjs.innerHTML=L.map(x=>{const on=DSEL.has(x.id);return '<label style="--pc:'+color(x.username)+'"'+(on?'':' class="off"')+'><input type="checkbox" style="width:auto" '+(on?'checked ':'')+'onchange="dTog(\''+x.id+'\',this.checked)"> 🧙 '+esc(nomPJ(x))+(nomPJ(x)!==x.username?' <small>· '+esc(x.username)+'</small>':'')+(x.es_actual?'':' <small>💤</small>')+'</label>'}).join('')||'<i>No hay personajes activos.</i>'}
+function dTog(id,on){on?DSEL.add(id):DSEL.delete(id);pintarDest()}
+function dSel(on){DSEL=new Set(on?destinos().filter(x=>x.es_actual).map(x=>x.id):[]);pintarDest()}
+function darA(id){DSEL=new Set([id]);pintarDest();darBox.open=true;darBox.scrollIntoView({behavior:'smooth'})}
+function dElegir(id){DIT=id;filtrarSel()}
+function recGet(){try{return JSON.parse(localStorage.getItem('dmDarRec')||'[]')}catch(e){return[]}}
+function recPush(id,q){try{localStorage.setItem('dmDarRec',JSON.stringify([{id,q}].concat(recGet().filter(r=>r.id!=id)).slice(0,5)))}catch(e){}pintarRec()}
+function pintarRec(){const r=recGet().filter(x=>IT.some(i=>i.id==x.id));
+ dRec.innerHTML=r.length?'<small>Últimos dados:</small> '+r.map(x=>{const i=IT.find(y=>y.id==x.id);return '<button class="r-'+esc(i.rareza)+'" style="border-left:6px solid var(--rc)" onclick="dCant.value='+x.q+';dElegir('+x.id+')">↺ '+esc(i.nombre)+(x.q>1?' ×'+x.q:'')+'</button>'}).join(''):''}
+const elegidos=()=>destinos().filter(x=>DSEL.has(x.id));
+async function aCada(L,fn){/* corre fn(personaje) para cada uno, en orden, y junta resultados */
+ const ok=[],mal=[];for(const x of L){const{error}=await fn(x);(error?mal:ok).push([x,error]);delete INVC[x.id]}
+ dOut.innerHTML='<div class="box">'+(ok.length?'<div class="ok">✅ '+ok.map(([x])=>esc(nomPJ(x))).join(', ')+'</div>':'')+mal.map(([x,e])=>'<div class="err">❌ '+esc(nomPJ(x))+': '+esc(e.message)+'</div>').join('')+'</div>';
+ msg.textContent='';await cargar();return ok.length}
+function pedir(){const L=elegidos();if(!L.length){msg.textContent='Elegí al menos un personaje en "¿A quién?".';return null}return L}
+const listaN=L=>L.length>4?L.length+' personajes':L.map(nomPJ).join(', ');
+async function darItem(){const L=pedir();if(!L)return;const it=IT.find(i=>i.id==DIT);if(!it){msg.textContent='Elegí un ítem del catálogo (buscalo arriba).';return}
+ const q=Math.min(99,Math.max(1,parseInt(dCant.value)||1)),lug=dLugar.value;
+ if(!confirm('¿Dar '+(q>1?q+'× ':'')+it.nombre+' ('+lug+') a '+listaN(L)+'?'+(L.length>1?'\n\nCada uno recibe '+(q>1?q:'uno')+'.':'')))return;
+ if(await aCada(L,x=>{const a={p_user:x.id,p_item:it.id,p_lugar:lug};if(q>1)a.p_cant=q;return sb.rpc('dm_dar_catalogo',a)}))recPush(it.id,q)}
+async function darSuelto(){const L=pedir();if(!L)return;const n=dNom.value.trim();if(!n){msg.textContent='Escribí el nombre del ítem suelto.';return}
+ if(!confirm('¿Dar "'+n+'" ('+dLugar.value+') a '+listaN(L)+'?'))return;
+ if(await aCada(L,x=>sb.rpc('dm_dar_item',{p_user:x.id,p_nombre:n,p_desc:dDesc.value.trim(),p_lugar:dLugar.value}))){dNom.value='';dDesc.value=''}}
+async function darOro(s){const L=pedir();if(!L)return;const v=parseInt(dOro.value);if(!(v>0)){msg.textContent='Escribí un monto de oro mayor a 0.';return}
+ if(!confirm('¿'+(s>0?'Dar':'Quitar')+' '+v+' po '+(s>0?'a':'de')+' '+listaN(L)+'?'+(L.length>1?'\n\nEs a cada uno ('+v*L.length+' po en total).':'')))return;
+ if(await aCada(L,x=>sb.rpc('dm_oro',{p_user:x.id,p_delta:s*v})))dOro.value=''}
 function fichaHtml(x){const f=FI.find(z=>z.user_id==x.id);
  return '<div>'+(f?'❤ HP '+f.hp+'/'+f.hp_max+(f.hp_temp?' (+'+f.hp_temp+' temp)':''):'<i>Sin ficha todavía</i>')+' · ✦ Inspiración: <b>'+(x.inspiracion||0)+'</b> <button onclick="insp(\''+x.id+'\',-1)">−</button><button onclick="insp(\''+x.id+'\',1)">+</button><br>'+
   '<input type="number" id="h'+x.id+'" min="1" placeholder="Puntos de vida"><button onclick="hp(\''+x.id+'\',-1)">Daño</button> <button onclick="hp(\''+x.id+'\',1)">Curar</button> <a href="ficha.html?u='+x.id+'">Ver ficha</a></div>'}
 function tarjeta(x,m){const id=x.id,col=color(x.username),ocu=OC.has(id);
  const cab='<div class="pcab"><span class="pname" style="background:'+col+'">'+esc(x.username)+(x.nombre&&x.nombre!==x.username&&!x.is_dm?' · 🧙 '+esc(x.nombre):'')+(x.is_dm?' (DM)':'')+'</span>'+(m?(x.es_actual?' <span class="pto">✅ activo</span>':' <span class="pto">💤 inactivo</span>'):'')+'<button class="eye" title="'+(ocu?'Mostrar datos':'Ocultar datos')+'" onclick="ojo(\''+id+'\')">'+(ocu?OJOC:OJOA)+'</button><b>💰 '+x.gold+' po</b></div>';
  if(ocu)return '<div class="pcard ocu" style="--pc:'+col+'">'+cab+'</div>';
- const its=INV.filter(y=>y.user_id==id);
  return '<div class="pcard" style="--pc:'+col+'">'+cab+
   '<input type="number" id="m'+id+'" placeholder="Cantidad de oro" min="0">'+
   '<button onclick="oro(\''+id+'\',1)">Dar</button> <button onclick="oro(\''+id+'\',-1)">Quitar</button> <button onclick="fijar(\''+id+'\')">Fijar total</button>'+
   fichaHtml(x)+
-  '<details id="it'+id+'"><summary>Ítems ('+its.length+')</summary>'+(its.map(y=>esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+' ('+y.lugar+')').join('<br>')||'<i>Vacío</i>')+'</details>'+
-  '<select id="l'+id+'"><option value="cofre">Al cofre</option><option value="mochila">A la mochila</option></select><br>'+
-  '<select class="cat" id="c'+id+'"></select> <input type="number" id="q'+id+'" min="1" max="99" value="1" title="Cantidad" style="width:64px"> <button onclick="regalarCat(\''+id+'\')">Dar del catálogo</button><br>'+
-  '<input id="n'+id+'" placeholder="O un ítem suelto: nombre"><input id="d'+id+'" placeholder="Descripción"><button onclick="regalar(\''+id+'\')">Dar ítem suelto</button></div>'}
+  '<details id="it'+id+'" ontoggle="invAbrir(this,\''+id+'\')"><summary>🎒 Ítems</summary><div class="inv" id="iv'+id+'">'+invHtml(id)+'</div></details>'+
+  '<button onclick="darA(\''+id+'\')">🎁 Darle algo</button></div>'}
 function grupoHtml(g){
  const m=g.vivos.length>1||g.bor.length>0,col=color(g.u);
  let h=g.vivos.length?tarjeta(g.vivos[0],m):'<div class="pcard ocu" style="--pc:'+col+'"><div class="pcab"><span class="pname" style="background:'+col+'">'+esc(g.u)+'</span> <i>sin personaje activo</i></div></div>';
@@ -51,7 +111,7 @@ function grupoHtml(g){
  return h}
 function pintar(){
  const gd={},ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id);
- document.querySelectorAll('#lista input,#lista select:not(.cat)').forEach(e=>{if(e.id)gd[e.id]=e.value});
+ document.querySelectorAll('#lista input').forEach(e=>{if(e.id)gd[e.id]=e.value});
  const b=bj.value.trim().toLowerCase(),G={};
  US.forEach(x=>{(G[x.cuenta_id]=G[x.cuenta_id]||[]).push(x)});
  const gr=Object.entries(G).map(([cid,a])=>{
@@ -64,11 +124,15 @@ function pintar(){
  Object.keys(gd).forEach(k=>{const e=document.getElementById(k);if(e)e.value=gd[k]});
  ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});
  filtrarSel()}
+const RAR1={comun:'común',infrecuente:'infrecuente',rara:'rara',epica:'épica',legendaria:'legendaria'};
+const itTxt=i=>esc(i.nombre)+' <small>['+(CAT[i.categoria]||i.categoria)+' / '+(RAR1[i.rareza]||i.rareza)+']</small>';
 function filtrarSel(){
  const c=[...document.querySelectorAll('[data-t=cat]:checked')].map(e=>e.value),r=[...document.querySelectorAll('[data-t=rar]:checked')].map(e=>e.value),b=bi.value.trim().toLowerCase();
  const f=IT.filter(i=>(!c.length||c.includes(i.categoria))&&(!r.length||r.includes(i.rareza))&&(!b||i.nombre.toLowerCase().includes(b)));
- const o=f.map(i=>'<option value="'+i.id+'">'+esc(i.nombre)+' ['+CAT[i.categoria]+' / '+i.rareza+']</option>').join('')||'<option value="">(sin resultados)</option>';
- document.querySelectorAll('select.cat').forEach(s=>{const v=s.value;s.innerHTML=o;if([...s.options].some(x=>x.value==v))s.value=v});
+ const hay=b||c.length||r.length;
+ dRes.innerHTML=!hay?'<small>Escribí para buscar entre '+IT.length+' ítems, o usá los filtros.</small>':(f.slice(0,40).map(i=>'<button class="r-'+esc(i.rareza)+(i.id==DIT?' sel':'')+'" onclick="dElegir('+i.id+')">'+itTxt(i)+'</button>').join('')+(f.length>40?'<br><small>…y '+(f.length-40)+' más: afiná la búsqueda.</small>':'')||'<i>Sin resultados.</i>');
+ const it=IT.find(i=>i.id==DIT);
+ dElegido.innerHTML=it?'Elegido: <span class="r-'+esc(it.rareza)+'" style="padding-left:6px">'+itTxt(it)+'</span> <button onclick="DIT=null;filtrarSel()" title="Quitar">✖</button>':'<small>Todavía no elegiste un ítem.</small>';
  fcnt.textContent='('+f.length+' coinciden)'}
 async function ojo(id){const ocu=OC.has(id);
  const{error}=ocu?await sb.from('dm_ocultos').delete().eq('jugador',id):await sb.from('dm_ocultos').insert({jugador:id});
@@ -111,10 +175,6 @@ function val(id){const v=parseInt(g('m'+id));if(!(v>=0)){msg.textContent='Escrib
 async function fin(error){msg.textContent=error?error.message:'';cargar()}
 async function oro(id,s){const v=val(id);if(v===null)return;fin((await sb.rpc('dm_oro',{p_user:id,p_delta:s*v})).error)}
 async function fijar(id){const v=val(id);if(v===null)return;fin((await sb.rpc('dm_fijar_oro',{p_user:id,p_oro:v})).error)}
-async function regalar(id){const n=g('n'+id).trim();if(!n){msg.textContent='Escribí el nombre del ítem.';return}
- fin((await sb.rpc('dm_dar_item',{p_user:id,p_nombre:n,p_desc:g('d'+id).trim(),p_lugar:g('l'+id)})).error)}
-async function regalarCat(id){const it=parseInt(g('c'+id));if(!it){msg.textContent='Elegí un ítem de la lista.';return}
- const q=Math.min(99,Math.max(1,parseInt(g('q'+id))||1)),a={p_user:id,p_item:it,p_lugar:g('l'+id)};if(q>1)a.p_cant=q;fin((await sb.rpc('dm_dar_catalogo',a)).error)}
 async function hp(id,s){const v=parseInt(g('h'+id));if(!(v>0)){msg.textContent='Escribí un número mayor a 0.';return}fin((await sb.rpc('dm_hp',{p_user:id,p_delta:s*v})).error)}
 async function restaurar(id){fin((await sb.rpc('restaurar_personaje',{p_id:id})).error)}
 async function eliminar(id){const x=US.find(u=>u.id==id);if(!x||!confirm('¿Eliminar DEFINITIVAMENTE a “'+(x.nombre||x.username)+'” con su ficha, ítems y oro? No se puede deshacer.'))return;fin((await sb.rpc('eliminar_personaje',{p_id:id})).error)}

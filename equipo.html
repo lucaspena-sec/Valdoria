@@ -11,9 +11,9 @@
   <div class="celda zona" id="zonaEl" onclick="aZona()"></div>
   <label id="zq" style="display:none">Cantidad: <input id="zcant" type="number" min="1" max="99" style="width:70px"> <small id="zmax"></small></label><br>
   <button onclick="descartar()">Descartar</button><br>
-  <input id="para" placeholder="Usuario que lo recibe"><select id="dest"><option value="cofre">Enviar a su cofre</option><option value="mochila">Enviar a su mochila</option></select> <button onclick="dar()">Dar</button></div>
+  <select id="para"><option value="">Cargando personajes…</option></select><select id="dest"><option value="cofre">Enviar a su cofre</option><option value="mochila">Enviar a su mochila</option></select> <button onclick="dar()">Dar</button></div>
  <div class="box"><h3>Oro</h3>
-  <input id="pj" placeholder="Usuario"><input id="monto" type="number" min="1" placeholder="Monto">
+  <select id="pj"><option value="">Cargando personajes…</option></select><input id="monto" type="number" min="1" placeholder="Monto">
   <button onclick="oroDar()">Dar oro</button> <button onclick="oroTirar()">Tirar oro</button></div>
 </div>
 <div class="der"><h3>Mochila <button onclick="apilar()" title="Junta los objetos iguales en pilas de hasta 99">📚 Apilar</button></h3><div id="mo" class="grid"></div><div class="box" id="desc">Tocá un objeto para ver su descripción. Después tocá el casillero donde querés ponerlo (si hay otro objeto, se intercambian). Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.</div><h3>Cofre</h3><div id="co" class="grid"></div></div>
@@ -56,17 +56,27 @@ async function descartar(){const z=zi();if(!z)return aviso({message:'Primero pon
  if(!confirm('¿Seguro que querés descartar '+(q>1?q+'× ':'')+z.nombre+'? No se puede deshacer.'))return;
  const args={p_id:z.id};if(q<cant(z))args.p_cant=q;
  const{error}=await sb.rpc('descartar_item',args);zona=null;aviso(error);cargar()}
+/* destinatarios: desplegable con los personajes activos (setup_dar.sql); sin el SQL vuelve el campo de texto */
+let DEST=[];
+const nomDest=u=>{const d=DEST.find(x=>x.u==u);return d?d.n+(d.n!=d.u?' ('+d.u+')':''):u};
+async function cargarDest(){
+ const{data,error}=await sb.rpc('personajes_activos');
+ if(error){['para','pj'].forEach(id=>{document.getElementById(id).outerHTML='<input id="'+id+'" placeholder="Usuario que lo recibe">'});return}
+ DEST=data||[];
+ const o='<option value="">'+(DEST.length?'— Elegí a quién —':'(no hay otros personajes)')+'</option>'+DEST.map(d=>'<option value="'+esc(d.u)+'">🧙 '+esc(d.n)+(d.n!=d.u?' · '+esc(d.u):'')+'</option>').join('');
+ ['para','pj'].forEach(id=>{const s=document.getElementById(id),v=s.value;s.innerHTML=o;s.value=v})}
 async function dar(){const z=zi(),u=para.value.trim();
- if(!z||!u)return aviso({message:'Poné un objeto en la zona y escribí el usuario.'});
+ if(!z||!u)return aviso({message:'Poné un objeto en la zona y elegí a quién dárselo.'});
  const q=zQ(z);
- if(!confirm('¿Dar '+(q>1?q+'× ':'')+z.nombre+' a '+u+'?'))return;
+ if(!confirm('¿Dar '+(q>1?q+'× ':'')+z.nombre+' a '+nomDest(u)+'?'))return;
  const args={p_id:z.id,p_usuario:u,p_lugar:dest.value};if(q<cant(z))args.p_cant=q;
  const{error}=await sb.rpc('dar_item',args);if(!error)zona=null;aviso(error);cargar()}
 async function apilar(){const{data,error}=await sb.rpc('apilar_inventario');
  aviso(error,data>0?'Listo: se liberaron '+data+' casillero'+(data==1?'':'s')+'.':'No había nada para apilar.');cargar()}
 async function oroOp(fn,args){const{data,error}=await sb.rpc(fn,args);if(!error)oro.textContent=data;aviso(error)}
-function oroDar(){const m=parseInt(monto.value);if(!(m>0)||!pj.value.trim())return aviso({message:'Poné usuario y un monto mayor a 0.'});
- oroOp('dar_oro',{p_usuario:pj.value.trim(),p_monto:m})}
+function oroDar(){const m=parseInt(monto.value),u=pj.value.trim();if(!(m>0)||!u)return aviso({message:'Elegí a quién y poné un monto mayor a 0.'});
+ if(!confirm('¿Dar '+m+' po a '+nomDest(u)+'?'))return;
+ oroOp('dar_oro',{p_usuario:u,p_monto:m})}
 function oroTirar(){const m=parseInt(monto.value);if(!(m>0))return aviso({message:'Poné un monto mayor a 0.'});
  if(confirm('¿Seguro que querés tirar '+m+' po? No se recuperan.'))oroOp('tirar_oro',{p_monto:m})}
 function mostrarRet(){ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(P.id+'.jpg').data.publicUrl+'?t='+Date.now()}
@@ -85,5 +95,5 @@ async function subir(){const a=f.files[0];if(!a)return;
   aviso(null,'Foto actualizada.');mostrarRet()}
  catch(e){aviso({message:'No se pudo subir la foto: '+(e.message||e)})}
  f.value=''}
-(async()=>{P=await cabecera('Equipamiento');if(!P)return;mostrarRet();cargar()})();
+(async()=>{P=await cabecera('Equipamiento');if(!P)return;mostrarRet();cargar();cargarDest()})();
 </script></body></html>
