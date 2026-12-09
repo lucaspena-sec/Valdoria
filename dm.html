@@ -9,6 +9,9 @@
 #dElegido{margin:4px 0}
 .inv h5{margin:4px 0 2px}
 .inv span{display:inline-block;border-left:5px solid var(--rc,#9a9a9a);padding:0 0 0 6px;margin:2px 4px 2px 0;background:#fff8}
+.dfoto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+.dfoto label{flex:1 1 180px;min-width:0}.dfoto input{max-width:100%;box-sizing:border-box}
+#dFotoV{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border:2px solid #9a8f6a;background:#14110b center/cover no-repeat;font-size:24px}
 .inv span button{padding:0 5px;margin:0 0 0 4px;min-height:0;font-size:12px}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
@@ -34,8 +37,9 @@
 <select id="dLugar" style="width:auto"><option value="cofre">Al cofre</option><option value="mochila">A la mochila</option></select>
 <button onclick="darItem()">🎁 Dar ítem</button>
 <details><summary><small>✏ O un ítem suelto (fuera del catálogo)</small></summary><input id="dNom" placeholder="Nombre"><input id="dDesc" placeholder="Descripción">
-<select id="dCat" style="width:auto"><option value="">Sin categoría (no se apila)</option><option value="consumibles">Consumible</option><option value="accesorios">Accesorio</option><option value="pergaminos">Pergamino</option><option value="valiosos">Objeto valioso</option><option value="armas">Arma</option><option value="armaduras">Armadura</option><option value="escudos">Escudo</option></select>
+<select id="dCat" style="width:auto"><option value="">Sin categoría (no se apila)</option><option value="varios">Varios</option><option value="consumibles">Consumible</option><option value="accesorios">Accesorio</option><option value="pergaminos">Pergamino</option><option value="valiosos">Objeto valioso</option><option value="armas">Arma</option><option value="armaduras">Armadura</option><option value="escudos">Escudo</option></select>
 <select id="dRar" style="width:auto"><option value="comun">Común</option><option value="infrecuente">Infrecuente</option><option value="rara">Rara</option><option value="epica">Épica</option><option value="legendaria">Legendaria</option></select><br>
+<div class="dfoto"><span id="dFotoV">📷</span> <label>Foto (opcional): <input type="file" id="dFoto" accept="image/*" onchange="fotoVer()" style="width:auto"></label> <button id="dFotoX" onclick="fotoQuitar()" style="display:none">✖ Quitar foto</button></div>
 <label><input type="checkbox" id="dGuardar" style="width:auto"> 📚 Guardarlo también en el catálogo (precio 0, después lo editás en 📚 Catálogo)</label><br>
 <small>Usa la cantidad y el destino de arriba.</small> <button onclick="darSuelto()">Dar ítem suelto</button></details></div>
 <div class="dsec"><b>3. Oro</b> <input type="number" id="dOro" min="1" placeholder="Monto" style="width:100px"> <button onclick="darOro(1)">💰 Dar a cada uno</button> <button onclick="darOro(-1)">Quitar a cada uno</button></div>
@@ -44,7 +48,7 @@
 </div></div>
 <script>
 let FI=[],US=[],IT=[],OC=new Set(),INVC={},DSEL=new Set(),DIT=null;
-const CAT={armas:'Armas',armaduras:'Armaduras',escudos:'Escudos',consumibles:'Consumibles',accesorios:'Accesorios',pergaminos:'Pergaminos',valiosos:'Objetos valiosos'};
+const CAT={armas:'Armas',armaduras:'Armaduras',escudos:'Escudos',consumibles:'Consumibles',accesorios:'Accesorios',pergaminos:'Pergaminos',valiosos:'Objetos valiosos',varios:'Varios'};
 const RAR={comun:'Comunes',infrecuente:'Infrecuentes',rara:'Raras',epica:'Épicas',legendaria:'Legendarias'};
 const PAL=['#c0392b','#2e86c1','#27ae60','#8e44ad','#d68910','#16a085','#b03a6f','#5d6d7e'];
 const OJOA='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#222"/></svg>';
@@ -99,23 +103,42 @@ async function darItem(){const L=pedir();if(!L)return;const it=IT.find(i=>i.id==
  const q=Math.min(99,Math.max(1,parseInt(dCant.value)||1)),lug=dLugar.value;
  if(!confirm('¿Dar '+(q>1?q+'× ':'')+it.nombre+' ('+lug+') a '+listaN(L)+'?'+(L.length>1?'\n\nCada uno recibe '+(q>1?q:'uno')+'.':'')))return;
  if(await aCada(L,x=>{const a={p_user:x.id,p_item:it.id,p_lugar:lug};if(q>1)a.p_cant=q;return sb.rpc('dm_dar_catalogo',a)}))recPush(it.id,q)}
-let SU_OK=true;/* false si falta setup_dar2.sql: se usa dm_dar_item (sin categoría, rareza ni cantidad) */
+/* foto del ítem suelto: vista previa al elegirla; se achica (800 px, JPEG) y se sube al bucket items recién al dar */
+let FOTO_URL=null;
+function fotoVer(){const a=dFoto.files[0];if(FOTO_URL)URL.revokeObjectURL(FOTO_URL);FOTO_URL=a?URL.createObjectURL(a):null;
+ dFotoV.style.backgroundImage=FOTO_URL?'url('+FOTO_URL+')':'';dFotoV.textContent=FOTO_URL?'':'📷';dFotoX.style.display=FOTO_URL?'':'none'}
+function fotoQuitar(){dFoto.value='';fotoVer()}
+async function achicarFoto(file,max){
+ let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('formato de imagen no válido'));i.src=URL.createObjectURL(file)})}
+ const W=bmp.width||bmp.naturalWidth,H=bmp.height||bmp.naturalHeight,r=Math.min(1,max/Math.max(W,H)),w=Math.max(1,Math.round(W*r)),h=Math.max(1,Math.round(H*r));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,w,h);x.drawImage(bmp,0,0,w,h);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('no se pudo achicar la foto')),'image/jpeg',.85))}
+async function subirFoto(){const a=dFoto.files[0];if(!a)return '';
+ msg.className='ok';msg.textContent='Subiendo foto…';
+ const blob=await achicarFoto(a,800),n='suelto-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg',b=sb.storage.from('items');
+ const{error}=await b.upload(n,blob,{contentType:'image/jpeg'});if(error)throw error;
+ msg.className='err';msg.textContent='';return b.getPublicUrl(n).data.publicUrl}
+let SU_V=3;/* 3 = setup_dar3 (con foto) · 2 = setup_dar2 (sin foto) · 1 = sin SQL: dm_dar_item (sin categoría, rareza ni cantidad) */
 async function darSuelto(){const L=pedir();if(!L)return;const n=dNom.value.trim();if(!n){msg.textContent='Escribí el nombre del ítem suelto.';return}
  const q=Math.min(99,Math.max(1,parseInt(dCant.value)||1)),lug=dLugar.value,cat=dCat.value,rar=dRar.value,desc=dDesc.value.trim(),guardar=dGuardar.checked;
  if(guardar&&!cat){msg.textContent='Para guardarlo en el catálogo elegí una categoría.';return}
- if(!confirm('¿Dar '+(q>1?q+'× ':'')+'"'+n+'" ('+lug+') a '+listaN(L)+'?'+(guardar?'\n\nTambién se guarda en el catálogo con precio 0.':'')))return;
+ if(!confirm('¿Dar '+(q>1?q+'× ':'')+'"'+n+'"'+(dFoto.files[0]?' (con foto)':'')+' ('+lug+') a '+listaN(L)+'?'+(guardar?'\n\nTambién se guarda en el catálogo con precio 0.':'')))return;
+ let img='';try{img=await subirFoto()}catch(e){msg.className='err';msg.textContent='No se pudo subir la foto: '+(e.message||e);return}
+ const limpiar=()=>{dNom.value='';dDesc.value='';dGuardar.checked=false;fotoQuitar()};
  if(guardar){/* se crea en el catálogo y se da como cualquier ítem del catálogo */
-  const r=await sb.from('items').insert({nombre:n,descripcion:desc||null,precio:0,categoria:cat,rareza:rar,datos:{}}).select('id').single();
-  if(r.error){msg.textContent='No se pudo guardar en el catálogo: '+r.error.message;return}
+  const r=await sb.from('items').insert({nombre:n,descripcion:desc||null,precio:0,categoria:cat,rareza:rar,imagen:img,datos:{}}).select('id').single();
+  if(r.error){msg.textContent='No se pudo guardar en el catálogo: '+r.error.message+(cat=='varios'?' (¿corriste setup_dar3.sql?)':'');return}
   const id=r.data.id;IT.push({id,nombre:n,categoria:cat,rareza:rar});
-  if(await aCada(L,x=>{const a={p_user:x.id,p_item:id,p_lugar:lug};if(q>1)a.p_cant=q;return sb.rpc('dm_dar_catalogo',a)})){recPush(id,q);dNom.value='';dDesc.value='';dGuardar.checked=false}
+  if(await aCada(L,x=>{const a={p_user:x.id,p_item:id,p_lugar:lug};if(q>1)a.p_cant=q;return sb.rpc('dm_dar_catalogo',a)})){recPush(id,q);limpiar()}
   return}
- let viejo=false;
+ let aviso='';
  const ok=await aCada(L,async x=>{
-  if(SU_OK){const r=await sb.rpc('dm_dar_suelto',{p_user:x.id,p_nombre:n,p_desc:desc,p_lugar:lug,p_cat:cat||null,p_rareza:rar,p_cant:q});if(!faltaFn(r.error))return r;SU_OK=false}
-  viejo=true;return sb.rpc('dm_dar_item',{p_user:x.id,p_nombre:n,p_desc:desc,p_lugar:lug})});
- if(viejo)dOut.insertAdjacentHTML('beforeend','<div class="err">⚠ Se dio sin categoría, rareza ni cantidad (1 de cada uno): corré setup_dar2.sql.</div>');
- if(ok){dNom.value='';dDesc.value=''}}
+  const a={p_user:x.id,p_nombre:n,p_desc:desc,p_lugar:lug,p_cat:cat||null,p_rareza:rar,p_cant:q};
+  if(SU_V>=3&&img){const r=await sb.rpc('dm_dar_suelto',Object.assign({p_imagen:img},a));if(!faltaFn(r.error))return r;SU_V=2}
+  if(SU_V>=2){const r=await sb.rpc('dm_dar_suelto',a);if(!faltaFn(r.error)){if(img)aviso='⚠ Se dio sin la foto: corré setup_dar3.sql.';return r}SU_V=1}
+  aviso='⚠ Se dio sin foto, categoría, rareza ni cantidad (1 de cada uno): corré setup_dar3.sql.';return sb.rpc('dm_dar_item',{p_user:x.id,p_nombre:n,p_desc:desc,p_lugar:lug})});
+ if(aviso)dOut.insertAdjacentHTML('beforeend','<div class="err">'+aviso+'</div>');
+ if(ok)limpiar()}
 async function darOro(s){const L=pedir();if(!L)return;const v=parseInt(dOro.value);if(!(v>0)){msg.textContent='Escribí un monto de oro mayor a 0.';return}
  if(!confirm('¿'+(s>0?'Dar':'Quitar')+' '+v+' po '+(s>0?'a':'de')+' '+listaN(L)+'?'+(L.length>1?'\n\nEs a cada uno ('+v*L.length+' po en total).':'')))return;
  if(await aCada(L,x=>sb.rpc('dm_oro',{p_user:x.id,p_delta:s*v})))dOro.value=''}
