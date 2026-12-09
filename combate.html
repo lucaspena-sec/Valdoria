@@ -1,5 +1,21 @@
 <!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=14"></script><script src="rt.js?v=1"></script><script src="comun.js?v=18"></script>
-<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style><style>
+/* conjuros de criatura en ⚙ Controles: nombre a la izquierda (se parte en líneas si es largo) y controles de ancho fijo a la derecha */
+.cjp .cjg{margin-top:4px}
+.cjp .cjh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
+.cjp .cjr{margin:1px 0;border-bottom:1px dotted #bbb}
+.cjp .cjr>summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-height:26px;cursor:pointer;list-style:none}
+.cjp .cjr>summary::-webkit-details-marker{display:none}
+.cjp .cjn{flex:1 1 96px;min-width:0;overflow-wrap:anywhere;line-height:1.15}
+.cjp .cjr[open]>summary .cjn{font-weight:bold}
+.cjp .cjk{flex:0 0 auto;display:flex;align-items:center;gap:4px;margin-left:auto}
+.cjp .cjc{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
+.cjp .cjc b{display:inline-block;min-width:36px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cjp .cjc.cj0 b{color:#fff;background:#c00;border-radius:3px}
+.cjp .cjc button,.cjp .cjt{width:26px;height:26px;padding:0;margin:0;line-height:1;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.cjp .cjr .sb{margin:2px 0 4px}
+</style>
+</head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div id="msg" class="err"></div>
 <div id="dados" class="box" style="display:none"></div>
@@ -235,14 +251,18 @@ function cjAlTablero(cid,ix){const d=cjDeCr(cid),e=d&&(d.conjuros||[])[ix],a=e&&
 function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
  const d=cjDeCr(it.cid);if(!d)return '';const ls=d.conjuros||[];if(!ls.length)return '';
  const id=it.id,cid=it.cid,u=cjUsos(id),st=cjStats(d),a=AB.find(x=>x[0]==st.ab);
- const ctr=(r,mx,fn)=>'<button onclick="'+fn+',1)">−</button> <b style="color:'+(r<=0?'#c00':'inherit')+'">'+r+'/'+mx+'</b>'+(r<=0?' ⚠':'')+' <button onclick="'+fn+',-1)">+</button>';
- const sp=e=>{const ix=ls.indexOf(e),ar=areaConjuro(e),dd=e.fr=='d',mx=Math.max(1,+e.mx||1),r=mx-(+u['d|'+e.n]||0);
-  return '<div><details class="cjd" id="cj'+id+'_'+ix+'" style="display:inline-block;vertical-align:top"><summary>'+esc(e.n)+'</summary>'+cjCarta(e)+'</details> '+
-   (dd?ctr(r,mx,'cjUsarD('+id+','+cid+','+ix):'')+(ar?' <button title="Preparar '+esc(ar.m)+' de '+ar.L+' pies en el Tablero" onclick="cjAlTablero('+cid+','+ix+')">📣</button>':'')+'</div>'};
- let h='<div class="estp"><b>✨ Conjuros</b>'+(st.ab?' <small>'+esc(a?a[1]:'')+' · CD '+st.cd+' · '+sgn(st.atq)+'</small>':'');
- cjGrupos(ls,st.esp).forEach(gr=>{h+='<div><i>'+esc(gr.t)+'</i>';
-  if(gr.k=='e'){const tot=+st.esp[gr.n]||0,r=tot-(+u['e|'+gr.n]||0);h+=' '+ctr(r,tot,'cjUsarE('+id+','+cid+','+gr.n)}
-  h+=gr.l.map(sp).join('')+'</div>'});
+ // contador: [−] n/máx [+] con ancho fijo, para que no se corra aunque cambie el nombre o el número
+ const ctr=(r,mx,fn)=>'<span class="cjc'+(r<=0?' cj0':'')+'"><button title="Gastar un uso" onclick="event.preventDefault();'+fn+',1)">−</button><b>'+r+'/'+mx+'</b><button title="Recuperar un uso" onclick="event.preventDefault();'+fn+',-1)">+</button></span>';
+ const sp=(e,conCtr)=>{const ix=ls.indexOf(e),ar=areaConjuro(e),mx=Math.max(1,+e.mx||1),r=mx-(+u['d|'+e.n]||0);
+  return '<details class="cjr" id="cj'+id+'_'+ix+'"><summary><span class="cjn" title="'+esc(e.n)+'">'+esc(e.n)+'</span><span class="cjk">'+
+   (e.fr=='d'?ctr(r,mx,'cjUsarD('+id+','+cid+','+ix):'')+
+   (ar?'<button class="cjt" title="Preparar '+esc(ar.m)+' de '+ar.L+' pies en el Tablero" onclick="event.preventDefault();cjAlTablero('+cid+','+ix+')">📣</button>':(conCtr?'<span class="cjt"></span>':''))+
+   '</span></summary>'+cjCarta(e)+'</details>'};
+ let h='<div class="estp cjp"><b>✨ Conjuros</b>'+(st.ab?' <small>'+esc(a?a[1]:'')+' · CD '+st.cd+' · '+sgn(st.atq)+'</small>':'');
+ cjGrupos(ls,st.esp).forEach(gr=>{const conCtr=gr.k=='d'&&gr.l.some(e=>areaConjuro(e));
+  h+='<div class="cjg"><div class="cjh"><i>'+esc(gr.t)+'</i>';
+  if(gr.k=='e'){const tot=+st.esp[gr.n]||0,r=tot-(+u['e|'+gr.n]||0);h+=ctr(r,tot,'cjUsarE('+id+','+cid+','+gr.n)}
+  h+='</div>'+gr.l.map(e=>sp(e,conCtr)).join('')+'</div>'});
  return h+'</div>'}
 /* ---------- estados (condiciones) ---------- */
 let EST_OK=false,HAYEST=false;
