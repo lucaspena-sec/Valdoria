@@ -8,7 +8,8 @@
 .dlist button.sel{outline:3px solid #c47a00}
 #dElegido{margin:4px 0}
 .inv h5{margin:4px 0 2px}
-.inv span{display:inline-block;border-left:5px solid var(--rc,#9a9a9a);padding:0 6px;margin:2px 4px 2px 0;background:#fff8}
+.inv span{display:inline-block;border-left:5px solid var(--rc,#9a9a9a);padding:0 0 0 6px;margin:2px 4px 2px 0;background:#fff8}
+.inv span button{padding:0 5px;margin:0 0 0 4px;min-height:0;font-size:12px}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Panel del DM</h2>
@@ -32,7 +33,11 @@
 <label>Cantidad <input type="number" id="dCant" min="1" max="99" value="1" style="width:64px"></label>
 <select id="dLugar" style="width:auto"><option value="cofre">Al cofre</option><option value="mochila">A la mochila</option></select>
 <button onclick="darItem()">🎁 Dar ítem</button>
-<details><summary><small>✏ O un ítem suelto (fuera del catálogo)</small></summary><input id="dNom" placeholder="Nombre"><input id="dDesc" placeholder="Descripción"><button onclick="darSuelto()">Dar ítem suelto</button></details></div>
+<details><summary><small>✏ O un ítem suelto (fuera del catálogo)</small></summary><input id="dNom" placeholder="Nombre"><input id="dDesc" placeholder="Descripción">
+<select id="dCat" style="width:auto"><option value="">Sin categoría (no se apila)</option><option value="consumibles">Consumible</option><option value="accesorios">Accesorio</option><option value="pergaminos">Pergamino</option><option value="valiosos">Objeto valioso</option><option value="armas">Arma</option><option value="armaduras">Armadura</option><option value="escudos">Escudo</option></select>
+<select id="dRar" style="width:auto"><option value="comun">Común</option><option value="infrecuente">Infrecuente</option><option value="rara">Rara</option><option value="epica">Épica</option><option value="legendaria">Legendaria</option></select><br>
+<label><input type="checkbox" id="dGuardar" style="width:auto"> 📚 Guardarlo también en el catálogo (precio 0, después lo editás en 📚 Catálogo)</label><br>
+<small>Usa la cantidad y el destino de arriba.</small> <button onclick="darSuelto()">Dar ítem suelto</button></details></div>
 <div class="dsec"><b>3. Oro</b> <input type="number" id="dOro" min="1" placeholder="Monto" style="width:100px"> <button onclick="darOro(1)">💰 Dar a cada uno</button> <button onclick="darOro(-1)">Quitar a cada uno</button></div>
 <div id="dOut"></div></details>
 <div id="lista"></div></div>
@@ -53,10 +58,20 @@ async function cargar(){
 /* ---- inventario bajo demanda: se baja recién al abrir "Ítems" de un personaje ---- */
 const LUG=[['equipo','🛡 Equipo'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre']];
 function invHtml(id){const a=INVC[id];if(!a)return '<i>Cargando…</i>';if(!a.length)return '<i>Vacío</i>';
- return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+'</span>').join(''):''}).join('')}
+ return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+'<button title="Quitar" onclick="quitar(\''+id+'\','+y.id+')">🗑</button></span>').join(''):''}).join('')}
+const faltaFn=e=>e&&(e.code=='PGRST202'||/could not find the function|does not exist/i.test(e.message||''));
+async function quitar(uid,iid){const y=(INVC[uid]||[]).find(z=>z.id==iid),x=US.find(z=>z.id==uid);if(!y||!x)return;
+ const n=y.cantidad||1;let q=n;
+ if(n>1){const t=prompt('¿Cuántas '+y.nombre+' le quitás a '+nomPJ(x)+'? (tiene '+n+')',n);if(t===null)return;q=parseInt(t);if(!(q>=1&&q<=n)){msg.textContent='Cantidad inválida (de 1 a '+n+').';return}}
+ if(!confirm('¿Quitarle '+(q>1?q+'× ':'')+y.nombre+' a '+nomPJ(x)+'?\n\nNo se puede deshacer y queda anotado en el Registro.'))return;
+ const a={p_id:iid};if(q<n)a.p_cant=q;
+ const{error}=await sb.rpc('dm_quitar_item',a);
+ msg.className='err';msg.textContent=error?(faltaFn(error)?'Para quitar ítems corré setup_dar2.sql en Supabase.':error.message):'';
+ if(!error){msg.className='ok';msg.textContent='Se le quitó '+(q>1?q+'× ':'')+y.nombre+' a '+nomPJ(x)+'.'}
+ delete INVC[uid];const d=document.getElementById('it'+uid);if(d)invAbrir(d,uid)}
 async function invAbrir(d,id){if(!d.open)return;const e=document.getElementById('iv'+id);
  if(INVC[id]){e.innerHTML=invHtml(id);return}
- const{data,error}=await sb.from('inventario').select('nombre,cantidad,lugar,pos,rareza').eq('user_id',id).order('pos');
+ const{data,error}=await sb.from('inventario').select('id,nombre,cantidad,lugar,pos,rareza').eq('user_id',id).order('pos');
  if(error){e.innerHTML='<i>'+esc(error.message)+'</i>';return}
  INVC[id]=data||[];const e2=document.getElementById('iv'+id);if(e2)e2.innerHTML=invHtml(id)}
 /* ---- cuadro "Dar a los jugadores" ---- */
@@ -78,15 +93,29 @@ async function aCada(L,fn){/* corre fn(personaje) para cada uno, en orden, y jun
  const ok=[],mal=[];for(const x of L){const{error}=await fn(x);(error?mal:ok).push([x,error]);delete INVC[x.id]}
  dOut.innerHTML='<div class="box">'+(ok.length?'<div class="ok">✅ '+ok.map(([x])=>esc(nomPJ(x))).join(', ')+'</div>':'')+mal.map(([x,e])=>'<div class="err">❌ '+esc(nomPJ(x))+': '+esc(e.message)+'</div>').join('')+'</div>';
  msg.textContent='';await cargar();return ok.length}
-function pedir(){const L=elegidos();if(!L.length){msg.textContent='Elegí al menos un personaje en "¿A quién?".';return null}return L}
+function pedir(){msg.className='err';const L=elegidos();if(!L.length){msg.textContent='Elegí al menos un personaje en "¿A quién?".';return null}return L}
 const listaN=L=>L.length>4?L.length+' personajes':L.map(nomPJ).join(', ');
 async function darItem(){const L=pedir();if(!L)return;const it=IT.find(i=>i.id==DIT);if(!it){msg.textContent='Elegí un ítem del catálogo (buscalo arriba).';return}
  const q=Math.min(99,Math.max(1,parseInt(dCant.value)||1)),lug=dLugar.value;
  if(!confirm('¿Dar '+(q>1?q+'× ':'')+it.nombre+' ('+lug+') a '+listaN(L)+'?'+(L.length>1?'\n\nCada uno recibe '+(q>1?q:'uno')+'.':'')))return;
  if(await aCada(L,x=>{const a={p_user:x.id,p_item:it.id,p_lugar:lug};if(q>1)a.p_cant=q;return sb.rpc('dm_dar_catalogo',a)}))recPush(it.id,q)}
+let SU_OK=true;/* false si falta setup_dar2.sql: se usa dm_dar_item (sin categoría, rareza ni cantidad) */
 async function darSuelto(){const L=pedir();if(!L)return;const n=dNom.value.trim();if(!n){msg.textContent='Escribí el nombre del ítem suelto.';return}
- if(!confirm('¿Dar "'+n+'" ('+dLugar.value+') a '+listaN(L)+'?'))return;
- if(await aCada(L,x=>sb.rpc('dm_dar_item',{p_user:x.id,p_nombre:n,p_desc:dDesc.value.trim(),p_lugar:dLugar.value}))){dNom.value='';dDesc.value=''}}
+ const q=Math.min(99,Math.max(1,parseInt(dCant.value)||1)),lug=dLugar.value,cat=dCat.value,rar=dRar.value,desc=dDesc.value.trim(),guardar=dGuardar.checked;
+ if(guardar&&!cat){msg.textContent='Para guardarlo en el catálogo elegí una categoría.';return}
+ if(!confirm('¿Dar '+(q>1?q+'× ':'')+'"'+n+'" ('+lug+') a '+listaN(L)+'?'+(guardar?'\n\nTambién se guarda en el catálogo con precio 0.':'')))return;
+ if(guardar){/* se crea en el catálogo y se da como cualquier ítem del catálogo */
+  const r=await sb.from('items').insert({nombre:n,descripcion:desc||null,precio:0,categoria:cat,rareza:rar,datos:{}}).select('id').single();
+  if(r.error){msg.textContent='No se pudo guardar en el catálogo: '+r.error.message;return}
+  const id=r.data.id;IT.push({id,nombre:n,categoria:cat,rareza:rar});
+  if(await aCada(L,x=>{const a={p_user:x.id,p_item:id,p_lugar:lug};if(q>1)a.p_cant=q;return sb.rpc('dm_dar_catalogo',a)})){recPush(id,q);dNom.value='';dDesc.value='';dGuardar.checked=false}
+  return}
+ let viejo=false;
+ const ok=await aCada(L,async x=>{
+  if(SU_OK){const r=await sb.rpc('dm_dar_suelto',{p_user:x.id,p_nombre:n,p_desc:desc,p_lugar:lug,p_cat:cat||null,p_rareza:rar,p_cant:q});if(!faltaFn(r.error))return r;SU_OK=false}
+  viejo=true;return sb.rpc('dm_dar_item',{p_user:x.id,p_nombre:n,p_desc:desc,p_lugar:lug})});
+ if(viejo)dOut.insertAdjacentHTML('beforeend','<div class="err">⚠ Se dio sin categoría, rareza ni cantidad (1 de cada uno): corré setup_dar2.sql.</div>');
+ if(ok){dNom.value='';dDesc.value=''}}
 async function darOro(s){const L=pedir();if(!L)return;const v=parseInt(dOro.value);if(!(v>0)){msg.textContent='Escribí un monto de oro mayor a 0.';return}
  if(!confirm('¿'+(s>0?'Dar':'Quitar')+' '+v+' po '+(s>0?'a':'de')+' '+listaN(L)+'?'+(L.length>1?'\n\nEs a cada uno ('+v*L.length+' po en total).':'')))return;
  if(await aCada(L,x=>sb.rpc('dm_oro',{p_user:x.id,p_delta:s*v})))dOro.value=''}
