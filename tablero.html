@@ -68,6 +68,11 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 #objRec{gap:4px}
 #objRec .objic,#npcRec .objic{flex:0 0 64px}
 #npcRec{gap:4px}
+.dimgrid{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;justify-items:center;margin:6px 0}
+.dimlado{display:flex;flex-direction:column;align-items:center;gap:2px}.dimlado b{font-size:12px}
+.dimlado button{min-width:44px;padding:2px 8px;margin:0}
+.dimmid{font-size:12px;text-align:center;padding:6px;border:1px dashed #999;border-radius:6px;min-width:90px}
+.dimgrid .off{opacity:.35;pointer-events:none}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -91,6 +96,19 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
   <div class="tcol"><label>Mover la cuadrícula ←→</label><input type="range" id="oxR" min="-140" max="140"></div>
   <div class="tcol"><label>Mover la cuadrícula ↑↓</label><input type="range" id="oyR" min="-140" max="140"></div></div>
  <small>Cada celda vale 5 pies (📏 mide con la regla).  Si tu mapa ya trae su propia cuadrícula, ajustá tamaño y posición hasta que coincidan.</small>
+ <details id="dimDet" class="box"><summary><b>📐 Tamaño del mapa</b> <small id="dimRes"></small></summary>
+  <div class="trow"><label>Ancho <input type="number" id="dimW" min="4" max="120" style="width:64px;margin:0"></label><label>Alto <input type="number" id="dimH" min="4" max="120" style="width:64px;margin:0"></label><small>celdas</small><button id="dimOk">Aplicar</button></div>
+  <div class="trow" id="dimPre"><button data-w="15" data-h="10">Chico 15×10</button><button data-w="30" data-h="20">Mediano 30×20</button><button data-w="50" data-h="35">Grande 50×35</button><button data-w="80" data-h="60">Enorme 80×60</button></div>
+  <div class="trow"><small>Agregar o sacar de a</small><select id="dimPaso" style="width:auto;margin:0"><option value="1">1 celda</option><option value="5" selected>5 celdas</option><option value="10">10 celdas</option></select></div>
+  <div class="dimgrid">
+   <span></span><span class="dimlado"><b>Arriba</b><button data-l="t" data-d="1">＋</button><button data-l="t" data-d="-1">−</button></span><span></span>
+   <span class="dimlado"><b>Izquierda</b><button data-l="l" data-d="1">＋</button><button data-l="l" data-d="-1">−</button></span><span class="dimmid" id="dimTxt"></span><span class="dimlado"><b>Derecha</b><button data-l="r" data-d="1">＋</button><button data-l="r" data-d="-1">−</button></span>
+   <span></span><span class="dimlado"><b>Abajo</b><button data-l="b" data-d="1">＋</button><button data-l="b" data-d="-1">−</button></span><span></span>
+  </div>
+  <div id="dimFitL"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="dimFit" style="width:auto;margin:0"> Estirar la foto de fondo al tamaño elegido</label></div>
+  <div class="trow"><button id="dimAuto">↺ Tamaño automático</button></div>
+  <small id="dimInfo"></small>
+ </details>
  <h4>Fondo</h4>
  <div class="trow"><input type="file" id="fileIn" accept="image/*,video/*"></div>
  <div class="trow"><input id="urlIn" placeholder="O pegá la URL de una foto, GIF o video (mp4/webm)" style="flex:1 1 220px;width:auto"><button id="bUrl">Usar URL</button><button id="bQuitarBg">Quitar fondo</button></div>
@@ -179,4 +197,4 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=17"></script></body></html>
+<script src="tablero.js?v=18"></script></body></html>

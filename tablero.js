@@ -61,7 +61,7 @@ const NPCS=[
  ['🧞','Genio','mon',4],['🧜‍♀️','Sirena','mon',3],['🧚','Hada','mon',1],['🐉','Dragón','mon',5],['🐲','Dragoncito','mon',3],['🦄','Unicornio','mon',4],['🎃','Calabaza animada','mon',2],['🦖','Tiranosaurio','mon',5],['🦕','Saurio gigante','mon',6]];
 const NPCCAT=[['','Todos'],['gen','🧑 Gente'],['ofi','🧑‍🔧 Oficios'],['nob','👑 Nobleza y clero'],['gua','💂 Guardias'],['dom','🐄 Domésticos'],['sal','🐺 Salvajes'],['ave','🦅 Aves'],['bic','🕷️ Bichos y agua'],['mon','👻 Monstruos']];
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
-const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],deleg:false,delegado:null,
+const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',talla:3,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',talla:3,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',talla:4,a:7,b:5,jugador:null,cid:null,vis:true}]});
 // talla: 1 Diminuto · 2 Pequeño · 3 Mediano · 4 Grande · 5 Enorme · 6 Gargantuesco (si viene solo "tam" de antes: 2 = Grande, el resto Mediano)
 const normFicha=f=>{const t=f.talla!=null?clamp(Math.round(+f.talla)||3,1,6):(f.tam==2?4:3);
@@ -76,6 +76,7 @@ let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map(); 
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
 let EF=[],EFAF={},EFSET=new Set(),EF_OK=false,HAB_ON=false,HABS=[],efTm=null,LOCID=0,VIS_OK=false,TALLA_OK=false,VISFORCE=null,visSig='';const EFCOL=['#ff5722','#e91e63','#9c27b0','#00bcd4','#4caf50','#ffc107','#3f51b5','#795548'];   // habilidades compartidas (📣)
+let DIM_OK=false;   // ¿está corrido setup_tablero13.sql? (tamaño del mapa en celdas)
 function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
  if(j&&typeof j==='object'){const d=DEF();S={...d,...j,bg:{...d.bg,...(j.bg||{})}};
   if(!Array.isArray(S.fichas))S.fichas=d.fichas;
@@ -84,6 +85,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
   S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3)}));
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
+  S.cw=j.cw==null?null:clamp(+j.cw||20,4,120);S.ch=j.ch==null?null:clamp(+j.ch||20,4,120);S.ex=clamp(j.ex|0,-120,120);S.ey=clamp(j.ey|0,-120,120);S.fit=!!j.fit;S.bgW=0;S.bgH=0;
   S.W=WD;S.H=HD;S.activo=false;S.mover=false;S.yo=null;S.deleg=false;S.delegado=null}}catch(e){S=DEF()}}
 
 const aviso=(t,ok)=>{const m=$('msg');m.className=ok?'ok':'err';m.textContent=t||''};
@@ -100,7 +102,21 @@ const puedeMover=f=>!!f&&(modo!=='jug'||(f.vis!==false&&(S.deleg||(S.mover&&f.ti
 function centroLocal(a,b){const s=S.size;
  if(S.forma==='hex')return S.orient==='punta'?{x:s*R3*(a+b/2),y:s*1.5*b}:{x:s*1.5*a,y:s*R3*(b+a/2)};
  return{x:(a+.5)*s,y:(b+.5)*s}}
-function centroCelda(a,b){const c=centroLocal(a,b);return{x:c.x+S.ox,y:c.y+S.oy}}
+// ---- tamaño del mapa en celdas (S.cw × S.ch; null = como antes) y celdas agregadas a la izquierda/arriba (S.ex, S.ey) ----
+// El origen de la cuadrícula (celda 0,0) queda en OX(),OY(): el ajuste fino (ox, oy) + lo agregado a la izquierda/arriba (sin foto de fondo).
+const colW=()=>S.forma==='hex'?(S.orient==='punta'?S.size*R3:S.size*1.5):S.size;   // cuánto ocupa una columna
+const rowH=()=>S.forma==='hex'?(S.orient==='punta'?S.size*1.5:S.size*R3):S.size;   // cuánto ocupa una fila
+const padW=()=>S.forma!=='hex'?0:S.orient==='punta'?colW()/2:S.size/2;
+const padH=()=>S.forma!=='hex'?0:S.orient==='punta'?S.size/2:rowH()/2;
+const conBg=()=>!!(S.bg&&S.bg.tipo);
+const OX=()=>S.ox+(conBg()?0:(S.ex|0)*colW());
+const OY=()=>S.oy+(conBg()?0:(S.ey|0)*rowH());
+// recalcula el tamaño en píxeles: con foto (sin estirar) = la foto; si no, las celdas elegidas; sin elegir = 2800 × 2000 como antes
+function medidas(){
+ if(conBg()&&!(S.fit&&S.cw)){S.W=S.bgW||WD;S.H=S.bgH||HD;return}
+ if(S.cw==null||S.ch==null){S.W=WD;S.H=HD;return}
+ S.W=Math.round(S.cw*colW()+padW());S.H=Math.round(S.ch*rowH()+padH())}
+function centroCelda(a,b){const c=centroLocal(a,b);return{x:c.x+OX(),y:c.y+OY()}}
 // ---- tamaños de D&D 2024 (talla 1..6) y cuántas celdas ocupa cada uno ----
 // 1 Diminuto · 2 Pequeño · 3 Mediano = 1 celda · 4 Grande · 5 Enorme · 6 Gargantuesco. El ancla (a,b) es la celda de referencia.
 // Hexágonos: Grande = 3 hex en triángulo (el ancla + 2 vecinos seguidos, según "rot"), Enorme = 7 (flor), Gargantuesco = 19 (radio 2).
@@ -135,7 +151,7 @@ function hexRedondo(q,r){const x=q,z=r,y=-x-z;let rx=Math.round(x),ry=Math.round
  const dx=Math.abs(rx-x),dy=Math.abs(ry-y),dz=Math.abs(rz-z);
  if(dx>dy&&dx>dz)rx=-ry-rz;else if(dy>dz)ry=-rx-rz;else rz=-rx-ry;
  return{a:rx,b:rz}}
-function celdaEn(x,y,f){const s=S.size,lx=x-S.ox,ly=y-S.oy;
+function celdaEn(x,y,f){const s=S.size,lx=x-OX(),ly=y-OY();
  if(S.forma==='hex')return S.orient==='punta'?hexRedondo((R3/3*lx-ly/3)/s,(2/3*ly)/s):hexRedondo((2/3*lx)/s,(-lx/3+R3/3*ly)/s);
  if(f&&vertice(f))return{a:Math.round(lx/s),b:Math.round(ly/s)};
  return{a:Math.floor(lx/s),b:Math.floor(ly/s)}}
@@ -149,7 +165,7 @@ function poligono(a,b){const s=S.size,c=centroLocal(a,b),p=[];
 
 /* ---------- dibujo ---------- */
 function dibujarGrid(){
- const s=S.size,W=S.W,H=S.H,ox=S.ox,oy=S.oy;let d='';
+ const s=S.size,W=S.W,H=S.H,ox=OX(),oy=OY();let d='';
  if(S.forma==='cuad'){
   for(let k=Math.floor(-ox/s);k<=Math.ceil((W-ox)/s);k++)d+='M'+(k*s)+' '+(-oy-s)+'V'+(H-oy+s);
   for(let k=Math.floor(-oy/s);k<=Math.ceil((H-oy)/s);k++)d+='M'+(-ox-s)+' '+(k*s)+'H'+(W-ox+s);
@@ -239,7 +255,7 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;if(!S.nb.length){g.inner
 async function cargarNiebla(){const r=await sb.rpc('tablero_niebla');if(r.error||!Array.isArray(r.data))return;
  setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
 // todas las celdas que cubren el mapa (para "cubrir todo")
-function celdasMundo(){const s=S.size,W=S.W,H=S.H,ox=S.ox,oy=S.oy,out=[],ok=(a,b)=>{const c=centroCelda(a,b);return c.x>=-s/2&&c.x<=W+s/2&&c.y>=-s/2&&c.y<=H+s/2};
+function celdasMundo(){const s=S.size,W=S.W,H=S.H,ox=OX(),oy=OY(),out=[],ok=(a,b)=>{const c=centroCelda(a,b);return c.x>=-s/2&&c.x<=W+s/2&&c.y>=-s/2&&c.y<=H+s/2};
  if(S.forma==='cuad'){for(let a=Math.floor(-ox/s)-1;a<=Math.ceil((W-ox)/s)+1;a++)for(let b=Math.floor(-oy/s)-1;b<=Math.ceil((H-oy)/s)+1;b++)if(ok(a,b))out.push({a,b});return out}
  if(S.orient==='punta'){for(let r=Math.floor(-oy/(1.5*s))-1;r<=Math.ceil((H-oy)/(1.5*s))+1;r++){const q0=Math.floor(-ox/(s*R3)-r/2)-1,q1=Math.ceil((W-ox)/(s*R3)-r/2)+1;for(let q=q0;q<=q1;q++)if(ok(q,r))out.push({a:q,b:r})}}
  else{for(let q=Math.floor(-ox/(1.5*s))-1;q<=Math.ceil((W-ox)/(1.5*s))+1;q++){const r0=Math.floor(-oy/(s*R3)-q/2)-1,r1=Math.ceil((H-oy)/(s*R3)-q/2)+1;for(let r=r0;r<=r1;r++)if(ok(q,r))out.push({a:q,b:r})}}
@@ -359,7 +375,7 @@ function celdasArea(){const A=AREA,c0=celdaEn(A.x,A.y),R=Math.ceil((A.m==='cubo'
  for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enArea(c.x,c.y))out.push({a,b})}
  return out}
 function origenEn(w){const c=celdaEn(w.x,w.y);
- if(S.forma==='cuad'&&AREA_O==='esquina'){const s=S.size;return{x:Math.round((w.x-S.ox)/s)*s+S.ox,y:Math.round((w.y-S.oy)/s)*s+S.oy}}
+ if(S.forma==='cuad'&&AREA_O==='esquina'){const s=S.size;return{x:Math.round((w.x-OX())/s)*s+OX(),y:Math.round((w.y-OY())/s)*s+OY()}}
  return centroCelda(c.a,c.b)}
 function areaMover(w,ini){
  if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
@@ -387,12 +403,12 @@ function dibujarArea(){const g=$('area');if(!g)return;if(!AREA){g.innerHTML='';r
  else sh='<polygon points="'+[P(0,-W/2),P(L,-W/2),P(L,W/2),P(0,W/2)].join(' ')+'" '+st+'/>';
  const tip=P(L,0).split(',');
  const dir=(A.m==='cono'||A.m==='linea')?'<line x1="'+A.x+'" y1="'+A.y+'" x2="'+tip[0]+'" y2="'+tip[1]+'" stroke="#ff5722" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>':'';
- const cel=ACELDAS.length<=1500?'<g transform="translate('+S.ox+' '+S.oy+')">'+ACELDAS.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="rgba(255,87,34,.28)" stroke="none"/>').join('')+'</g>':'';
+ const cel=ACELDAS.length<=1500?'<g transform="translate('+OX()+' '+OY()+')">'+ACELDAS.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="rgba(255,87,34,.28)" stroke="none"/>').join('')+'</g>':'';
  g.innerHTML=cel+sh+dir+'<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(S.size*.12)+'" fill="#ff5722" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>'}
 /* ---------- habilidades compartidas (📣): un área lanzada que ven todos ---------- */
 // El servidor guarda la posición en "tamaños de celda" desde el origen de la cuadrícula: si cambia el tamaño, el efecto sigue en su lugar.
 const claveEf=d=>JSON.stringify(d&&Array.isArray(d.ef)?{...d,ef:d.ef.map(x=>({...x,vs:x.vs==null?null:0}))}:d);
-const efGeom=g=>({id:g.id,n:g.n,m:g.m,x:(+g.xs)*S.size+S.ox,y:(+g.ys)*S.size+S.oy,ang:+g.ang||0,L:+g.L,W:+g.W});
+const efGeom=g=>({id:g.id,n:g.n,m:g.m,x:(+g.xs)*S.size+OX(),y:(+g.ys)*S.size+OY(),ang:+g.ang||0,L:+g.L,W:+g.W});
 const efCol=x=>EFCOL[((x.id%8)+8)%8];
 function celdasEf(E){const c0=celdaEn(E.x,E.y),R=Math.ceil((E.m==='cubo'?E.L*.75:Math.max(E.L,E.m==='linea'?E.W:0))/FT*1.25)+3,out=[];
  for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enEf(E,E.L,E.W,c.x,c.y))out.push({a,b})}
@@ -417,7 +433,7 @@ function dibujarEf(){const g=$('efc');if(!g)return;
   else if(E.m==='cubo')sh='<rect x="'+(E.x-L/2)+'" y="'+(E.y-L/2)+'" width="'+L+'" height="'+L+'" '+st+'/>';
   else if(E.m==='cono'){sh='<polygon points="'+[P(0,0),P(L,-L/2),P(L,L/2)].join(' ')+'" '+st+'/>';cx=E.x+L*.55*ca;cy=E.y+L*.55*sa}
   else{sh='<polygon points="'+[P(0,-W/2),P(L,-W/2),P(L,W/2),P(0,W/2)].join(' ')+'" '+st+'/>';cx=E.x+L/2*ca;cy=E.y+L/2*sa}
-  const cs=celdasEf(E),cel=cs.length<=1500?'<g transform="translate('+S.ox+' '+S.oy+')">'+cs.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="'+col+'" fill-opacity=".25" stroke="none"/>').join('')+'</g>':'',
+  const cs=celdasEf(E),cel=cs.length<=1500?'<g transform="translate('+OX()+' '+OY()+')">'+cs.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="'+col+'" fill-opacity=".25" stroke="none"/>').join('')+'</g>':'',
    fs=Math.max(14,S.size*.3),
    t=(txt,y,s)=>'<text x="'+cx.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+s+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(s*.22)+'" paint-order="stroke" stroke-linejoin="round">'+esc(txt)+'</text>';
   return '<g class="efz">'+cel+sh+t('📣 '+x.n,cy,fs)+(x.por?t(x.por,cy+fs*.95,fs*.7):'')+'</g>'}).join('')}
@@ -464,7 +480,7 @@ async function lanzarHab(){
  if(!nom){aviso('Escribí el nombre de la habilidad.');$('habNom').focus();return}
  if(modo==='jug'&&!S.deleg&&S.cmb&&!(S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo)){aviso('⚔ Todavía no es tu turno.');return}
  const dur=$('habDur').value,c=celdaEn(AREA.x,AREA.y),
-  g={m:AREA.m,xs:(AREA.x-S.ox)/S.size,ys:(AREA.y-S.oy)/S.size,ang:AREA.ang||0,L:AREA_L,W:AREA_W};
+  g={m:AREA.m,xs:(AREA.x-OX())/S.size,ys:(AREA.y-OY())/S.size,ang:AREA.ang||0,L:AREA_L,W:AREA_W};
  aviso('',true);guardarHab(nom);
  if(modo==='local'){setEf([{id:--LOCID,n:nom,por:'',mio:true,dur,vs:dur==='fija'?null:15,...g}]);AREA=null;recalcArea();recalcEf();estado('📣 '+nom+' lanzada (en modo local dura 15 segundos).');return}
  pend++;let r;
@@ -576,7 +592,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v}))}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v}))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -600,7 +616,7 @@ async function op(p,resync){pend++;let rs=!!resync;
  finally{pend--}
  if(rs)ver(true);else rtPing('tablero')}
 function flushCfg(){tmC=null;
- op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
+ op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
 const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
@@ -611,12 +627,17 @@ function moverRemoto(f,c0,d){
   op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()});
   if(HIST_OK){HIST.unshift(h);pintarHist()}}
  else op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog();ver(true)})}
-function todo(g){dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg()}
+function todo(g){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';pintarDim();dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg()}
 // cambia forma u orientación sin que las fichas salten de lugar: pasan de celda vieja a celda nueva según su posición real
 function cambiarGrid(fn){
  if((S.agr.length||S.nb.length)&&!confirm('Cambiar la forma o la orientación reubica los agregados y la niebla, y las coberturas quedan en todos los lados de su celda. ¿Seguir?'))return;
  const antes=S.fichas.map(f=>({f,c:centroFicha(f)})),antesAg=S.agr.map(g=>{if(!esObj(g))return{g,c:centroCelda(g.a,g.b)};const cs=huellaObj(g);let x=0,y=0;cs.forEach(h=>{const p=centroCelda(h.a,h.b);x+=p.x;y+=p.y});return{g,c:{x:x/cs.length,y:y/cs.length}}}),antesNb=S.nb.map(c=>({c,p:centroCelda(c.a,c.b)}));
- fn();antes.forEach(o=>{const c=anclaDeCentro(o.c.x,o.c.y,o.f);o.f.a=c.a;o.f.b=c.b});
+ const W0=S.W,H0=S.H,ex0=(S.ex|0)*colW(),ey0=(S.ey|0)*rowH();
+ fn();
+ // el mapa conserva su tamaño en píxeles: se recalcula cuántas celdas entran con la forma nueva
+ S.ex=clamp(Math.round(ex0/colW()),-120,120);S.ey=clamp(Math.round(ey0/rowH()),-120,120);
+ if(S.cw!=null){S.cw=clamp(Math.round((W0-padW())/colW()),4,120);S.ch=clamp(Math.round((H0-padH())/rowH()),4,120)}
+ antes.forEach(o=>{const c=anclaDeCentro(o.c.x,o.c.y,o.f);o.f.a=c.a;o.f.b=c.b});
  if(antesAg.length){const vistos=new Set();S.agr=[];antesAg.forEach(o=>{const c=esObj(o.g)?anclaDeCentro(o.c.x,o.c.y,{talla:o.g.z||3,rot:o.g.r||0}):celdaEn(o.c.x,o.c.y),k=c.a+','+c.b+','+o.g.t;if(vistos.has(k))return;vistos.add(k);S.agr.push({...o.g,a:c.a,b:c.b,l:esCob(o.g.t)?todosLados():0})})}
  if(antesNb.length){const m=new Map();antesNb.forEach(o=>{const c=celdaEn(o.p.x,o.p.y),k=c.a+','+c.b;if(!m.has(k))m.set(k,{a:c.a,b:c.b,v:o.c.v,ok:true})});setNb([...m.values()])}
  AG_LADOS=1;todo();persistirF(S.fichas);pintarAgr();if(antesNb.length)enviarNb();
@@ -717,14 +738,14 @@ vista.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.clientX,e.clientY
 
 /* ---------- fondo (foto, GIF o video en bucle) ---------- */
 function limpiarBg(){$('bgBox').innerHTML='';if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=''}}
-function despuesDelFondo(guardar){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar();todo(guardar)}
+function despuesDelFondo(guardar){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar();todo(guardar)}
 // o={blob:true si es un archivo local temporal, save:false para no guardar (cuando solo se está mostrando lo que ya hay)}
 function ponerBg(tipo,url,o){o=o||{};const guardar=o.save!==false;
  limpiarBg();if(o.blob)blobUrl=url;
- if(!tipo){S.bg={tipo:'',url:''};S.W=WD;S.H=HD;despuesDelFondo(guardar);return}
+ if(!tipo){S.bg={tipo:'',url:''};S.bgW=0;S.bgH=0;despuesDelFondo(guardar);return}
  const el=document.createElement(tipo==='video'?'video':'img');
- const listo=(w,h)=>{S.W=w||WD;S.H=h||HD;S.bg={tipo,url:o.blob?'':url};despuesDelFondo(guardar)};
- el.onerror=()=>{limpiarBg();S.bg={tipo:'',url:''};S.W=WD;S.H=HD;despuesDelFondo(guardar);aviso('No se pudo cargar el fondo. Revisá que el archivo o la URL sean válidos (en videos, mejor mp4 o webm).')};
+ const listo=(w,h)=>{S.bgW=w||WD;S.bgH=h||HD;S.bg={tipo,url:o.blob?'':url};despuesDelFondo(guardar)};
+ el.onerror=()=>{limpiarBg();S.bg={tipo:'',url:''};S.bgW=0;S.bgH=0;despuesDelFondo(guardar);aviso('No se pudo cargar el fondo. Revisá que el archivo o la URL sean válidos (en videos, mejor mp4 o webm).')};
  if(tipo==='video'){
   el.muted=true;el.defaultMuted=true;el.loop=true;el.autoplay=true;el.playsInline=true;
   el.setAttribute('muted','');el.setAttribute('playsinline','');
@@ -782,6 +803,7 @@ function aplicar(d){
  if(HIST_OK&&d.lg!==LGK){LGK=d.lg;cargarLog()}else if(!HIST_OK)pintarHist();
  const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
+ DIM_OK=c.ancho!==undefined;S.cw=c.ancho==null?null:+c.ancho;S.ch=c.alto==null?null:+c.alto;S.ex=c.ex|0;S.ey=c.ey|0;S.fit=!!c.fit;medidas();
  S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc}));
  if(sel&&!ficha(sel))sel=null;setEf(d.ef);
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
@@ -804,6 +826,46 @@ $('sizeR').oninput=e=>{S.size=+e.target.value;todo()};
 $('alR').oninput=e=>{S.alpha=e.target.value/100;todo()};
 $('oxR').oninput=e=>{S.ox=+e.target.value;todo()};
 $('oyR').oninput=e=>{S.oy=+e.target.value;todo()};
+/* ---------- tamaño del mapa (tanda 2) ---------- */
+const dimCeldas=()=>({w:clamp(Math.round((S.W-padW())/colW()),1,999),h:clamp(Math.round((S.H-padH())/rowH()),1,999)});
+const dimFija=()=>conBg()&&!S.fit;   // con foto (sin estirar) el mapa toma el tamaño de la foto
+function pintarDim(){if(!$('dimDet'))return;
+ const c=dimCeldas(),pies=n=>fmt(n),t=c.w+' × '+c.h+' celdas';
+ $('dimRes').textContent='('+t+(S.cw==null&&!conBg()?', automático':'')+')';
+ $('dimTxt').innerHTML='<b>'+c.w+' × '+c.h+'</b><br>'+pies(c.w)+' × '+pies(c.h);
+ if(document.activeElement!==$('dimW'))$('dimW').value=c.w;if(document.activeElement!==$('dimH'))$('dimH').value=c.h;
+ $('dimFitL').style.display=conBg()?'':'none';$('dimFit').checked=!!S.fit;
+ const fija=dimFija();
+ document.querySelectorAll('#dimDet .dimlado button,#dimPre button,#dimOk').forEach(b=>{const lt=b.dataset.l==='l'||b.dataset.l==='t';b.disabled=fija||(lt&&conBg())});
+ $('dimW').disabled=$('dimH').disabled=fija;
+ $('dimInfo').textContent=modo==='dm'&&!DIM_OK?'Para cambiar el tamaño corré setup_tablero13.sql en Supabase.':
+  fija?'Con una foto de fondo el mapa mide lo que mide la foto. Tildá "Estirar la foto" para elegir el tamaño en celdas.':
+  conBg()?'Con foto de fondo se agrega o saca solo a la derecha y abajo (la foto se estira).':
+  'Agregar a la izquierda o arriba no mueve nada: las fichas quedan en su lugar. Cada mapa guardado recuerda su tamaño.'}
+function fueraDelMapa(){const W=S.W,H=S.H,f=p=>p.x<0||p.y<0||p.x>W||p.y>H;
+ return{f:S.fichas.filter(x=>f(centroFicha(x))).length,g:S.agr.filter(g=>f(centroCelda(g.a,g.b))).length,n:S.nb.filter(c=>f(centroCelda(c.a,c.b))).length}}
+// aplica un cambio de tamaño; si deja cosas afuera, pregunta antes (no se borran: vuelven a verse al agrandar)
+function cambiarDim(fn){
+ if(modo==='dm'&&!DIM_OK){aviso('Para cambiar el tamaño del mapa corré setup_tablero13.sql en Supabase.');pintarDim();return}
+ if(dimFija()){pintarDim();return}
+ const prev={cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey},a=fueraDelMapa();
+ if(S.cw==null||S.ch==null){const c=dimCeldas();S.cw=clamp(c.w,4,120);S.ch=clamp(c.h,4,120)}
+ fn();if(S.cw!=null){S.cw=clamp(S.cw,4,120);S.ch=clamp(S.ch,4,120)}S.ex=clamp(S.ex|0,-120,120);S.ey=clamp(S.ey|0,-120,120);medidas();
+ const b=fueraDelMapa(),txt=[b.f>a.f?(b.f-a.f)+' ficha'+(b.f-a.f>1?'s':''):'',b.g>a.g?(b.g-a.g)+' agregado'+(b.g-a.g>1?'s':''):'',b.n>a.n?(b.n-a.n)+' celda'+(b.n-a.n>1?'s':'')+' de niebla':''].filter(Boolean);
+ if(txt.length&&!confirm('Al achicar quedan afuera del mapa: '+txt.join(', ')+'.\nNo se borran: vuelven a aparecer si lo agrandás de nuevo. ¿Seguir?')){Object.assign(S,prev);medidas();pintarDim();return}
+ todo();const c=dimCeldas();estado('Mapa de '+c.w+' × '+c.h+' celdas ('+fmt(c.w)+' × '+fmt(c.h)+').')}
+$('dimDet').addEventListener('click',e=>{const b=e.target.closest('.dimlado button');if(!b)return;
+ const p=+$('dimPaso').value||5,d=(+b.dataset.d)*p,l=b.dataset.l;
+ cambiarDim(()=>{if(l==='r'||l==='l'){const n=clamp(S.cw+d,4,120),real=n-S.cw;S.cw=n;if(l==='l')S.ex+=real}
+  else{const n=clamp(S.ch+d,4,120),real=n-S.ch;S.ch=n;if(l==='t')S.ey+=real}})});
+$('dimPre').onclick=e=>{const b=e.target.closest('[data-w]');if(b)cambiarDim(()=>{S.cw=+b.dataset.w;S.ch=+b.dataset.h})};
+$('dimOk').onclick=()=>cambiarDim(()=>{S.cw=parseInt($('dimW').value)||S.cw;S.ch=parseInt($('dimH').value)||S.ch});
+$('dimFit').onchange=e=>{if(modo==='dm'&&!DIM_OK){e.target.checked=false;aviso('Para estirar la foto corré setup_tablero13.sql en Supabase.');return}
+ S.fit=e.target.checked;if(S.fit&&S.cw==null){const c=dimCeldas();S.cw=clamp(c.w,4,120);S.ch=clamp(c.h,4,120)}
+ medidas();encajar();todo()};
+$('dimAuto').onclick=()=>{if(S.cw==null&&!S.ex&&!S.ey&&!S.fit){estado('El mapa ya tiene el tamaño automático.');return}
+ if(!confirm('¿Volver al tamaño automático ('+(conBg()?'el de la foto':'2800 × 2000 px')+')? Lo agregado a la izquierda o arriba se quita.'))return;
+ cambiarDim(()=>{S.cw=null;S.ch=null;S.ex=0;S.ey=0;S.fit=false})};
 $('fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)desdeArchivo(f)};
 $('bUrl').onclick=()=>{const u=$('urlIn').value.trim();if(!/^https?:\/\//i.test(u)){aviso('Pegá una URL que empiece con http:// o https://');return}
  aviso('',true);const viejo=S.bg.url;ponerBg(tipoUrl(u),u,{save:true});if(modo==='dm'&&viejo&&viejo!==u)borrarArchivoBg(viejo)};
