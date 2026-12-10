@@ -29,6 +29,7 @@ function tarjetaItem(i){const d=i.datos||{};
  x+=ln('Bonos al equiparlo',bonLista(d.bon).join(' · '));
  if(d.cat||d.esp)x+=ln('Ocupa',invTam(d)+' lugar'+(invTam(d)>1?'es':'')+' (mochila o cofre)');
  if(invCapDe(d))x+=ln('Mochila','+'+invCapDe(d)+' espacios al llevarla en la Espalda');
+ if(invBolsa(d))x+=ln('Bolsa',bolsaTxt(invBolsa(d)));
  x+=ln('Peso',d.peso)+(i.precio!=null&&i.precio!==''?ln('Valor',i.precio+' po'):'');
  return '<div class="sb">'+(i.imagen?'<img class="foto-cr" src="'+esc(i.imagen)+'" alt="">':'')+
   '<p><i>'+esc(CATN[d.cat]||'')+(d.cat?' · ':'')+esc(RARN[i.rareza]||'')+(d.sint?' · requiere sintonización':'')+'</i></p>'+
@@ -239,6 +240,25 @@ function invTam(d){d=d||{};if(/^[1-4]$/.test(String(d.esp??'')))return +d.esp;co
 function invCapDe(d){const c=String((d||{}).cap??'');return /^\d{1,3}$/.test(c)?Math.min(30,Math.floor(+c/6)*6):0}
 function espForm(px,d){d=d||{};const e=/^[1-4]$/.test(String(d.esp??''))?+d.esp:0,c=invCapDe(d);
  return '<div class="fg"><label>Lugares que ocupa<select id="'+px+'esp"><option value="0">Automático (según tipo)</option>'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(e===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'}
+  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'+bolForm(px,d)}
 function espLeer(px,d){const g=id=>{const e=document.getElementById(px+id);return e?parseInt(e.value)||0:0},e=g('esp'),c=g('cap');
- if(e>=1&&e<=4)d.esp=e;else delete d.esp;if(c>0)d.cap=Math.min(30,Math.floor(c/6)*6);else delete d.cap;return d}
+ if(e>=1&&e<=4)d.esp=e;else delete d.esp;if(c>0)d.cap=Math.min(30,Math.floor(c/6)*6);else delete d.cap;
+ const on=document.getElementById(px+'bol');
+ if(on){if(on.checked){const b={c:Math.min(20,Math.max(1,g('bc')||1)),x:Math.min(99,Math.max(1,g('bx')||1))};
+   const k=Object.keys(CATN).filter(c=>{const e=document.getElementById(px+'bk_'+c);return e&&e.checked});if(k.length)b.cats=k;
+   const p=(document.getElementById(px+'bp').value||'').trim().slice(0,80);if(p)b.pal=p;if(document.getElementById(px+'bg').checked)b.g=true;
+   d.bolsa=b;delete d.cap}else delete d.bolsa}
+ return d}
+/* bolsas (setup_bolsas.sql): datos.bolsa = {c casilleros 1-20, x apila 1-99, cats[], pal 'flecha, virote', g armas grandes} */
+function invBolsa(d){const b=(d||{}).bolsa;if(!b||typeof b!=='object')return null;
+ const n=(v,a,z)=>Math.min(z,Math.max(a,parseInt(v)||a));
+ return {c:n(b.c,1,20),x:n(b.x,1,99),cats:Array.isArray(b.cats)?b.cats:[],pal:String(b.pal||'').trim(),g:!!b.g}}
+function bolsaTxt(b){return b.c+' casillero'+(b.c>1?'s':'')+' · apila '+b.x+(b.x>1?' iguales':' (uno por casillero)')+
+ (b.cats.length?' · solo: '+b.cats.map(c=>CATN[c]||c).join(', '):'')+(b.pal?' · con «'+b.pal+'» en el nombre':'')+(b.g?' · admite armas grandes':'')}
+function bolForm(px,d){const b=invBolsa(d)||{c:1,x:1,cats:[],pal:'',g:false},on=!!invBolsa(d);
+ return '<details'+(on?' open':'')+'><summary>🎒 Bolsa (guarda otros objetos adentro)</summary><label><input type="checkbox" id="'+px+'bol" style="width:auto"'+(on?' checked':'')+'> Es una bolsa</label>'+
+  '<div class="fg"><label>Casilleros (objetos distintos)<input type="number" id="'+px+'bc" min="1" max="20" value="'+b.c+'"></label>'+
+  '<label>Apila (iguales por casillero)<input type="number" id="'+px+'bx" min="1" max="99" value="'+b.x+'"></label></div>'+
+  '<p style="margin:4px 0">Solo estas categorías (ninguna = cualquiera):<br>'+Object.keys(CATN).map(c=>'<label style="display:inline-block;margin-right:8px"><input type="checkbox" id="'+px+'bk_'+c+'" style="width:auto"'+(b.cats.includes(c)?' checked':'')+'> '+CATN[c]+'</label>').join('')+'</p>'+
+  '<label>Solo si el nombre tiene (separá con comas; vacío = cualquiera)<input id="'+px+'bp" value="'+esc(b.pal)+'" placeholder="flecha, virote"></label>'+
+  '<label><input type="checkbox" id="'+px+'bg" style="width:auto"'+(b.g?' checked':'')+'> Admite armas grandes (de 2 o más lugares)</label></details>'}

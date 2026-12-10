@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=21"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=22"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -60,9 +60,9 @@ async function cargar(){
  const[u,t,fi,oc]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp'),sb.from('dm_ocultos').select('jugador')]);
  US=u.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));pintar();pintarDest();pintarRec()}
 /* ---- inventario bajo demanda: se baja recién al abrir "Ítems" de un personaje ---- */
-const LUG=[['equipo','🛡 Equipo (la 10.ª es la Espalda)'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre']];
+const LUG=[['equipo','🛡 Equipo (la 10.ª es la Espalda)'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre'],['bolsa','👜 Dentro de bolsas']];
 function invHtml(id){const a=INVC[id];if(!a)return '<i>Cargando…</i>';if(!a.length)return '<i>Vacío</i>';
- return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+(bonLista((y.datos||{}).bon).length?' ✨':'')+'<button title="Editar (daño, CA, bonos…)" onclick="invEd(\''+id+'\','+y.id+')">✏</button><button title="Quitar" onclick="quitar(\''+id+'\','+y.id+')">🗑</button></span>').join(''):''}).join('')+'<div class="iedit" id="ie'+id+'"></div>'}
+ return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+(l=='bolsa'?' <i>(en '+esc((a.find(z=>z.id==y.dentro)||{}).nombre||'?')+')</i>':'')+(bonLista((y.datos||{}).bon).length?' ✨':'')+'<button title="Editar (daño, CA, bonos…)" onclick="invEd(\''+id+'\','+y.id+')">✏</button><button title="Quitar" onclick="quitar(\''+id+'\','+y.id+')">🗑</button></span>').join(''):''}).join('')+'<div class="iedit" id="ie'+id+'"></div>'}
 /* ---- editar un ítem que ya tiene el personaje (setup_bonos.sql): categoría, daño, CA y bonos al equiparlo ---- */
 const TDANO=['contundente','cortante','perforante','ácido','frío','fuego','fuerza','necrótico','psíquico','radiante','relámpago','trueno','veneno'];
 let IED=null;
@@ -104,7 +104,8 @@ const faltaFn=e=>e&&(e.code=='PGRST202'||/could not find the function|does not e
 async function quitar(uid,iid){const y=(INVC[uid]||[]).find(z=>z.id==iid),x=US.find(z=>z.id==uid);if(!y||!x)return;
  const n=y.cantidad||1;let q=n;
  if(n>1){const t=prompt('¿Cuántas '+y.nombre+' le quitás a '+nomPJ(x)+'? (tiene '+n+')',n);if(t===null)return;q=parseInt(t);if(!(q>=1&&q<=n)){msg.textContent='Cantidad inválida (de 1 a '+n+').';return}}
- if(!confirm('¿Quitarle '+(q>1?q+'× ':'')+y.nombre+' a '+nomPJ(x)+'?\n\nNo se puede deshacer y queda anotado en el Registro.'))return;
+ const ad=(INVC[uid]||[]).filter(z=>z.lugar=='bolsa'&&z.dentro==iid);
+ if(!confirm('¿Quitarle '+(q>1?q+'× ':'')+y.nombre+' a '+nomPJ(x)+'?'+(ad.length?'\n\nTambién se quita lo que tiene adentro: '+ad.map(z=>z.nombre).join(', ')+'.':'')+'\n\nNo se puede deshacer y queda anotado en el Registro.'))return;
  const a={p_id:iid};if(q<n)a.p_cant=q;
  const{error}=await sb.rpc('dm_quitar_item',a);
  msg.className='err';msg.textContent=error?(faltaFn(error)?'Para quitar ítems corré setup_dar2.sql en Supabase.':error.message):'';
@@ -112,7 +113,7 @@ async function quitar(uid,iid){const y=(INVC[uid]||[]).find(z=>z.id==iid),x=US.f
  delete INVC[uid];const d=document.getElementById('it'+uid);if(d)invAbrir(d,uid)}
 async function invAbrir(d,id){if(!d.open)return;const e=document.getElementById('iv'+id);
  if(INVC[id]){e.innerHTML=invHtml(id);return}
- const{data,error}=await sb.from('inventario').select('id,nombre,descripcion,cantidad,lugar,pos,rareza,datos').eq('user_id',id).order('pos');
+ const{data,error}=await sb.from('inventario').select('*').eq('user_id',id).order('pos');
  if(error){e.innerHTML='<i>'+esc(error.message)+'</i>';return}
  INVC[id]=data||[];const e2=document.getElementById('iv'+id);if(e2)e2.innerHTML=invHtml(id)}
 /* ---- cuadro "Dar a los jugadores" ---- */
