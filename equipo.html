@@ -32,7 +32,7 @@
   <select id="pj"><option value="">Cargando personajes…</option></select><input id="monto" type="number" min="1" placeholder="Monto">
   <button onclick="oroDar()">Dar oro</button> <button onclick="oroTirar()">Tirar oro</button></div>
 </div>
-<div class="der"><h3>Mochila <span id="moCnt" class="cnt"></span> <button onclick="apilar()" title="Junta los objetos iguales en pilas de hasta 99">📚 Apilar</button></h3><div id="moAv"></div><div id="mo" class="grid"></div><div class="box" id="desc">Tocá un objeto para ver su descripción. Después tocá el lugar donde querés ponerlo (si hay otro objeto, se intercambian). Cada objeto ocupa de 1 a 4 lugares de una fila (las armas grandes y las armaduras ocupan más). Una mochila en la Espalda te da filas extra. Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.</div><h3>Cofre <span id="coCnt" class="cnt"></span></h3><div id="coAv"></div><div id="co" class="grid"></div></div>
+<div class="der"><h3>Mochila <span id="moCnt" class="cnt"></span></h3><div id="moAv"></div><div id="mo" class="grid"></div><div class="box" id="desc">Tocá un objeto para ver su descripción. Después tocá el lugar donde querés ponerlo (si hay otro objeto, se intercambian). Cada objeto ocupa de 1 a 4 lugares de una fila (las armas grandes y las armaduras ocupan más). Una mochila en la Espalda te da filas extra. <span id="ayApila">En la mochila no se apila: cada unidad ocupa su lugar. En el cofre los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.</span></div><h3>Cofre <span id="coCnt" class="cnt"></span> <button onclick="apilar()" title="Junta los objetos iguales del cofre en pilas de hasta 99">📚 Apilar</button></h3><div id="coAv"></div><div id="co" class="grid"></div></div>
 </div></div></div>
 <script>
 let items=[],sel=null,selQ=1,zona=null,P=null;
@@ -42,14 +42,15 @@ const NOM=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra
 const AREA=['ca','cu','pi','m1','m2','e1','e2','e3','e4','es'];
 /* espacios (setup_espacios.sql): en mochila y cofre un objeto ocupa invTam lugares seguidos de su fila; en el equipo, 1 */
 let ESP_OK=true;   // false = el servidor todavía no tiene el SQL 57: todo ocupa 1 lugar, como antes
+let MO_BASE=18;    // mochila base: 18 con setup_mochila.sql (58, inv_espacios devuelve 2); 30 con el 57 solo
 const tamDe=x=>!ESP_OK||x.lugar=='equipo'?1:invTam(x.datos);
-const capDe=l=>l=='cofre'||!ESP_OK?30:30+invCapDe((en('equipo',9)||{}).datos);
+const capDe=l=>l=='cofre'||!ESP_OK?30:MO_BASE+invCapDe((en('equipo',9)||{}).datos);
 const cubre=(l,p)=>en(l,p)||items.find(x=>x.lugar==l&&x.pos<p&&p<x.pos+tamDe(x));
 function celda(l,p,area,t,cls){const x=en(l,p);t=t||1;
  const st=(area?'grid-area:'+area+';':'')+(t>1?'grid-column:span '+t+';aspect-ratio:'+t+'/1;':'')+(x&&x.imagen?"background-image:url('"+esc(x.imagen.replace(/'/g,'%27'))+"')":'');
  return '<div class="celda'+(cls||'')+(x?' tiene r-'+(x.rareza||'comun'):'')+(x&&x.imagen?' img':'')+(x&&x.id==sel?' sel':'')+(x&&NUEVOS.has(String(x.id))?' nuevo':'')+'" style="'+st+'" onclick="clic(\''+l+'\','+p+')">'+(x?'<span class="nm">'+esc(x.nombre)+'</span>'+(cant(x)>1?'<span class="qty">×'+cant(x)+'</span>':'')+(l!='equipo'&&tamDe(x)>1?'<span class="tam">'+'▮'.repeat(tamDe(x))+'</span>':''):'<span class="lab">'+(l=='equipo'?NOM[p]:'')+'</span>')+'</div>'}
 function grilla(l){const cap=capDe(l),de=items.filter(x=>x.lugar==l),fin=Math.max(cap,...de.map(x=>x.pos+tamDe(x)));
- const filas=Math.ceil(fin/6),cls=p=>p>=cap?' sobre':(l=='mochila'&&p>=30?' ext':'');let h='',hasta=0,encima='';
+ const filas=Math.ceil(fin/6),cls=p=>p>=cap?' sobre':(l=='mochila'&&ESP_OK&&p>=MO_BASE?' ext':'');let h='',hasta=0,encima='';
  for(let p=0;p<filas*6;p++){const x=en(l,p);
   if(p<hasta){if(x)encima+=celda(l,p,'',1,' sobre');continue}   // encimado (por ejemplo, tras restaurar una copia): se muestra aparte
   if(x){const t=Math.min(tamDe(x),6-p%6);h+=celda(l,p,'',t,(p+tamDe(x)>cap?' sobre':cls(p)));hasta=p+t}else h+=celda(l,p,'',1,cls(p))}
@@ -85,6 +86,7 @@ async function clic(l,p){
  if(!src){render();return}
  // un objeto ancho tocado cerca del final de la fila se corre a la izquierda para que entre
  let dp=p;if(l!='equipo'&&ESP_OK){const t=invTam(src.datos),r=p%6;if(r+t>6)dp=p-(r+t-6)}
+ if(l=='mochila'&&MO_BASE==18&&q>1&&!(x&&x.id!=src.id)&&!confirm('En la mochila no se apila: '+q+' unidades ocupan '+q+' lugares. ¿Las pasás igual?')){render();return}
  const args={p_id:id,p_lugar:l,p_pos:dp};if(q<cant(src))args.p_cant=q;
  const{error}=await sb.rpc('mover_item',args);
  aviso(error,'');await cargar()}
@@ -136,6 +138,7 @@ async function subir(){const a=f.files[0];if(!a)return;
  catch(e){aviso({message:'No se pudo subir la foto: '+(e.message||e)})}
  f.value=''}
 (async()=>{P=await cabecera('Equipamiento');if(!P)return;tomarNuevos();mostrarRet();
- const{error:ee}=await sb.rpc('inv_espacios');if(ee)ESP_OK=false;   // sin setup_espacios.sql: 1 lugar por objeto y sin Espalda
+ const{data:ev,error:ee}=await sb.rpc('inv_espacios');if(ee)ESP_OK=false;   // sin setup_espacios.sql: 1 lugar por objeto y sin Espalda
+ if(ee||!(ev>=2)){MO_BASE=30;const ay=document.getElementById('ayApila');if(ay)ay.textContent='Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.'}
  cargar();cargarDest()})();
 </script></body></html>
