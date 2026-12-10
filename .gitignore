@@ -1,0 +1,11 @@
+# Privado / solo para trabajar en la PC
+CLAUDE.md
+Memoria_tecnica_actualizada.md
+.claude/
+
+# SQL: se corre a mano en Supabase
+*.sql
+orden_sql.md
+
+# Copias sueltas de los SVG (los buenos estan en img/)
+/*.svg
