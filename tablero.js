@@ -976,7 +976,12 @@ function pintarAgr(){
  $('vista').classList.toggle('reg',!!AG_TOOL||REG_ON);pintarLados()}
 function elegirAg(t){
  const nuevo=t==='trampa'||t.indexOf('niebla')===0;
- if(t==='objeto'&&modo!=='local'&&!OBJ_OK&&AG_TOOL!=='objeto'){aviso('Para usar objetos y estructuras corré setup_tablero12.sql en Supabase.');return}
+ if(t==='objeto'&&modo!=='local'&&!OBJ_OK&&AG_TOOL!=='objeto'){   // se vuelve a probar al tocar (por si el SQL se corrió con la página abierta)
+  estado('Revisando si está el SQL de objetos…');
+  sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error;
+   if(OBJ_OK)elegirAg('objeto');
+   else{const m='⚠ No se pueden usar objetos: '+((x.error&&x.error.message)||'error')+'. Corré setup_tablero12.sql en Supabase.';aviso(m);estado(m)}});
+  return}
  if(modo!=='local'&&!(nuevo?NB_OK:AG_OK)){aviso(nuevo?'Para usar trampas y niebla corré setup_tablero5.sql en Supabase.':'Para usar Agregados corré setup_tablero4.sql en Supabase.');return}
  AG_TOOL=AG_TOOL===t?null:t;if(AG_TOOL){REG_ON=false;RG=null;dibujarRegla();pintarReg()}
  if(AG_TOOL&&esCob(AG_TOOL)&&!AG_LADOS)AG_LADOS=1;
@@ -1049,7 +1054,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
   else{aviso(r.error.message);return}}
  else modo=r.data.dir?'dm':'jug';
  document.body.classList.add('m-'+modo);
- if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error});   // ¿está corrido setup_tablero12.sql?
+ if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
   if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();cargarMapas();sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()})}}
