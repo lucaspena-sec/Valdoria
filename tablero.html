@@ -60,6 +60,13 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 #efBox .hl{font-size:13px}
 #efBox button{padding:2px 8px;margin:2px 0 2px 6px}
 #habOpts .trow input,#habOpts .trow select{margin:0}
+.objgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:4px;max-height:230px;overflow:auto;margin:4px 0;padding:2px}
+.objic{margin:0;padding:3px 2px;display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
+.objic span{font-size:24px}
+.objic small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.objic.on{background:#ffd54a;border-style:inset;font-weight:bold}
+#objRec{gap:4px}
+#objRec .objic{flex:0 0 64px}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -110,6 +117,17 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
   <div class="trow"><label>Altura: <input type="number" id="agrVal" min="5" max="500" step="5" value="10" style="width:80px"> pies</label></div>
   <div id="agrLados"></div>
   <div id="trapOpts" style="display:none"><div id="trapIcons" class="trow"></div><label>Nombre <input id="trapNom" maxlength="30" style="width:100%"></label></div>
+  <div id="objOpts" style="display:none">
+   <div class="trow"><input id="objQ" placeholder="🔎 Buscar (columna, mesa, árbol, barril…)" style="flex:1 1 180px;width:auto;margin:0"></div>
+   <div id="objCats" class="trow"></div>
+   <div id="objRec" class="trow"></div>
+   <div id="objIcons" class="objgrid"></div>
+   <div class="trow"><label>Tamaño <select id="objZ" style="width:auto;margin:0"></select></label><button id="objRot" style="display:none">↻ Girar</button>
+    <label><select id="objC" style="width:auto;margin:0"></select></label>
+    <label><input type="checkbox" id="objK" style="width:auto;margin:0"> 🚫 Bloquea el paso</label></div>
+   <label>Nombre <input id="objNom" maxlength="30" style="width:100%"></label>
+   <small id="objInfo"></small>
+  </div>
   <div class="trow sdm"><label><input type="checkbox" id="agrOculto" style="width:auto;margin:0"> 🙈 Ocultos para los jugadores (trampas, etc.)</label></div>
   <small id="agrAyuda"></small>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
@@ -120,7 +138,7 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
   <div class="trow sfog"><button id="bFogAll">🌫 Cubrir todo el mapa</button><button id="bFogClr">☀ Quitar toda la niebla</button></div>
   <div class="trow sfog"><label><input type="checkbox" id="fogPrev" style="width:auto;margin:0"> 👁 Ver como un jugador</label><select id="fogPrevSel" style="flex:1 1 150px;width:auto;display:none"></select></div>
   <small class="sfog">Cada jugador ve dentro de la niebla hasta ese espesor, medido desde su propio personaje. Lo tapado no le llega.</small>
-  <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.</small>
+  <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.<br>🏛️ Objetos: con borde oscuro bloquean el paso (nadie puede pararse ahí); con borde punteado se puede pasar. El punto de color es su cobertura. Tocá un objeto para ver qué es.</small>
  </details>
 </details>
 <div id="vista">
@@ -153,4 +171,4 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=14"></script></body></html>
+<script src="tablero.js?v=15"></script></body></html>

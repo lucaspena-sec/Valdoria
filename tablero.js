@@ -11,8 +11,26 @@ const WD=2800,HD=2000,FT=5;   // tablero sin fondo (el doble que antes) y pies p
 const COL={pj:'#2e6fd8',criatura:'#c0392b',npc:'#27ae60'};
 const EMO={pj:['🧙','🛡️','🏹','🗡️','🧝'],criatura:['🐺','👹','🐲','💀','🕷️'],npc:['🧑']};
 // Agregados: [clave, nombre, color, ayuda]
-const ATOOLS=[['cob_media','Cobertura media','#f1c40f','+2 a la CA y a las salvaciones de Destreza'],['cob_34','Cobertura 3/4','#e67e22','+5 a la CA y a las salvaciones de Destreza'],['cob_total','Cobertura total','#c0392b','no se puede apuntar directamente'],['dificil','Terreno difícil','#8d5a2b','cada pie cuesta un pie extra de movimiento'],['altura','Altura','#9e9e9e','terreno elevado (pies sobre el suelo)'],['profundidad','Profundidad','#1e66c8','terreno hundido (pies bajo el suelo)'],['trampa','Trampa','#b71c1c','con icono y nombre (se puede dejar oculta)'],['goma','🧽 Goma','#666','borra todo lo que haya en la celda']];
-const AICO={cob_media:'🟨',cob_34:'🟧',cob_total:'🟥',dificil:'🟫',altura:'⬜',profundidad:'🟦',trampa:'🪤',goma:''};
+const ATOOLS=[['cob_media','Cobertura media','#f1c40f','+2 a la CA y a las salvaciones de Destreza'],['cob_34','Cobertura 3/4','#e67e22','+5 a la CA y a las salvaciones de Destreza'],['cob_total','Cobertura total','#c0392b','no se puede apuntar directamente'],['dificil','Terreno difícil','#8d5a2b','cada pie cuesta un pie extra de movimiento'],['altura','Altura','#9e9e9e','terreno elevado (pies sobre el suelo)'],['profundidad','Profundidad','#1e66c8','terreno hundido (pies bajo el suelo)'],['trampa','Trampa','#b71c1c','con icono y nombre (se puede dejar oculta)'],['objeto','Objetos y estructuras','#795548','columnas, rocas, mesas, barriles… ocupan su lugar y pueden bloquear el paso'],['goma','🧽 Goma','#666','borra todo lo que haya en la celda']];
+const AICO={cob_media:'🟨',cob_34:'🟧',cob_total:'🟥',dificil:'🟫',altura:'⬜',profundidad:'🟦',trampa:'🪤',objeto:'🏛️',goma:''};
+// Objetos y estructuras: [icono, nombre, categoría, tamaño (3 = 1 celda · 4 = 3 hex o 2×2 · 5 = 7 hex o 3×3), cobertura (0 nada · 1 media · 2 3/4 · 3 total), bloquea el paso (1/0)]
+// OJO: solo agregar al final (los "recientes" guardan nombre e icono, pero mejor no reordenar).
+const OBJS=[
+ ['🏛️','Columna','est',3,2,1],['🧱','Muro','est',3,3,1],['🧱','Muro bajo','est',3,1,1],['🚪','Puerta','est',3,3,1],['🚧','Barricada','est',3,1,1],['🗿','Estatua','est',3,2,1],
+ ['🪦','Lápida','est',3,1,1],['⚰️','Ataúd','est',3,1,1],['⛲','Fuente','est',4,1,1],['🕳️','Pozo','est',3,1,1],['🪜','Escalera','est',3,0,0],['⛩️','Arco / portal','est',3,0,0],
+ ['🌉','Puente','est',3,0,0],['⛺','Carpa','est',4,3,1],['🛖','Choza','est',5,3,1],['🏠','Casa','est',5,3,1],['🛕','Templete','est',5,3,1],['🗼','Torre','est',5,3,1],
+ ['🪨','Roca','nat',3,1,1],['⛰️','Peñasco','nat',4,3,1],['🌳','Árbol','nat',3,2,1],['🌲','Pino','nat',3,2,1],['🌴','Palmera','nat',3,1,1],['🌵','Cactus','nat',3,1,1],
+ ['🌿','Arbusto','nat',3,1,0],['🪵','Tronco caído','nat',4,1,1],['🍄','Hongo gigante','nat',3,1,1],['🌾','Pastizal alto','nat',3,0,0],['🌸','Flores','nat',3,0,0],['🌊','Agua','nat',3,0,0],
+ ['🧊','Bloque de hielo','nat',3,2,1],['💎','Cristal','nat',3,2,1],['🕸️','Telaraña','nat',3,0,0],['🐚','Caracola','nat',3,0,0],
+ ['🍽️','Mesa','mue',3,1,1],['🍽️','Mesa larga','mue',4,1,1],['🪑','Silla','mue',3,0,0],['🛋️','Sillón','mue',3,1,1],['🛏️','Cama','mue',4,1,1],['🗄️','Armario','mue',3,2,1],
+ ['📚','Biblioteca','mue',3,2,1],['🛁','Bañera','mue',3,1,1],['🪞','Espejo','mue',3,1,1],['🕰️','Reloj de pie','mue',3,1,1],['⚗️','Mesa de alquimia','mue',3,1,1],['⚒️','Yunque','mue',3,1,1],
+ ['🛐','Altar','mue',3,1,1],['🪔','Lámpara','mue',3,0,0],['🕯️','Candelabro','mue',3,0,0],['🖼️','Cuadro','mue',3,0,0],
+ ['🛢️','Barril','obj',3,1,1],['📦','Cajón','obj',3,1,1],['🧰','Cofre','obj',3,1,1],['⚱️','Urna','obj',3,1,1],['🏺','Ánfora','obj',3,1,1],['🪣','Balde','obj',3,0,0],
+ ['🧺','Canasta','obj',3,0,0],['🔥','Fogata','obj',3,0,0],['🛒','Carro','obj',4,2,1],['⛵','Bote','obj',4,1,1],['🎯','Blanco de tiro','obj',3,1,1],['🔔','Campana','obj',3,1,1],
+ ['⚔️','Armero','obj',3,1,1],['🔮','Orbe mágico','obj',3,0,1],['⚙️','Máquina','obj',4,2,1],['⚓','Ancla','obj',3,0,0],['🪧','Cartel','obj',3,0,0],['🏴','Estandarte','obj',3,0,0],
+ ['⛓️','Cadenas','obj',3,0,0],['💀','Huesos','obj',3,0,0],['💰','Tesoro','obj',3,0,0],['🗝️','Llave','obj',3,0,0],['📜','Pergamino','obj',3,0,0],['🧪','Pociones','obj',3,0,0]];
+const OBJCAT=[['','Todos'],['est','🏛 Estructuras'],['nat','🌳 Naturaleza'],['mue','🪑 Muebles'],['obj','📦 Objetos']];
+const COBN=['Sin cobertura','Cobertura media','Cobertura 3/4','Cobertura total'],COBCOL=['','#f1c40f','#e67e22','#c0392b'];
 // niebla (solo el DM): pintar y quitar
 const FTOOLS=[['niebla','🌫 Pintar niebla','#90a4ae','celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ'],['niebla_x','☀ Quitar niebla','#ffb300','despeja las celdas que toques']];
 const ALLT=ATOOLS.concat(FTOOLS);
@@ -30,6 +48,7 @@ let modo='local';        // 'local' (sin SQL) · 'dm' (dirige la mesa: edita) ·
 let pend=0,tmC=null,ULT='',primera=true,CRS=[],PJS=[],ultPJ=0,REG_ON=false,RG=null;
 let HIST=[],LGK=-1,HIST_OK=false;
 let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];
+let OBJ_I=0,OBJ_Z=3,OBJ_R=0,OBJ_K=true,OBJ_C=2,OBJ_CAT='',OBJ_OK=false,OBJ_REC=[];   // objetos: el elegido, tamaño, giro, bloquea, cobertura, filtro, ¿hay SQL?, recientes
 let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map();   // niebla y trampas: ¿hay SQL?, versión vista, vista de jugador, espesor, icono   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
@@ -40,7 +59,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   S.fichas=S.fichas.filter(f=>f&&f.id).map(normFicha);
   S.size=clamp(+S.size||56,24,140);S.ox=clamp(+S.ox||0,-140,140);S.oy=clamp(+S.oy||0,-140,140);S.alpha=clamp(+S.alpha||.45,.05,1);
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
-  S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30)}));
+  S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3)}));
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
   S.W=WD;S.H=HD;S.activo=false;S.mover=false;S.yo=null;S.deleg=false;S.delegado=null}}catch(e){S=DEF()}}
 
@@ -135,6 +154,28 @@ function esquinas(cx,cy,s){
  if(S.forma==='hex'){const off=S.orient==='punta'?30:0,p=[];for(let i=0;i<6;i++){const t=(60*i-off)*Math.PI/180;p.push([cx+s*Math.cos(t),cy+s*Math.sin(t)])}return p}
  const h=s/2;return[[cx-h,cy-h],[cx+h,cy-h],[cx+h,cy+h],[cx-h,cy+h]]}
 const valTxt=v=>getU()==='m'?(v*.3).toFixed(1).replace('.',',').replace(/,0$/,'')+' m':v+' pies';
+/* ---------- objetos y estructuras: ocupan su huella (como las fichas) y pueden bloquear el paso ---------- */
+const esObj=x=>x.t==='objeto';
+const huellaObj=x=>offsets(x.z||3,x.r||0).map(o=>({a:x.a+o[0],b:x.b+o[1]}));
+const objDef=x=>OBJS.find(o=>o[0]===x.i&&o[1]===x.n)||OBJS.find(o=>o[0]===x.i);
+const nomObj=x=>x.n||(objDef(x)||[0,'Objeto'])[1];
+const tamObjTxt=z=>z===3?'1 celda':S.forma==='hex'?(z===4?'3 hex':'7 hex'):(z===4?'2×2':'3×3');
+// celda -> objeto que la ocupa (todos, o solo los que bloquean y se ven)
+function mapaObj(soloBloq){const m=new Map();S.agr.forEach(x=>{if(!esObj(x)||(soloBloq&&(!x.k||x.vis===false)))return;huellaObj(x).forEach(h=>m.set(h.a+','+h.b,x))});return m}
+const objEn=c=>mapaObj(false).get(c.a+','+c.b)||null;
+// ¿la ficha f, parada en la celda c, pisaría un objeto que bloquea? devuelve el objeto o null
+function objBloquea(f,c){const m=mapaObj(true);if(!m.size)return null;for(const o of offsets(f.talla,f.rot)){const x=m.get((c.a+o[0])+','+(c.b+o[1]));if(x)return x}return null}
+const objTxt=x=>(x.vis===false?'🙈 ':'')+x.i+' '+nomObj(x)+' · '+tamObjTxt(x.z||3)+' · '+COBN[x.c|0].toLowerCase()+(x.k?' · 🚫 bloquea el paso':' · se puede pasar');
+function dibujarObjs(){let h='';
+ S.agr.forEach(x=>{if(!esObj(x))return;const cs=huellaObj(x),op=x.vis===false?' opacity=".5"':'';let cx=0,cy=0;
+  cs.forEach(c=>{const p=centroLocal(c.a,c.b);cx+=p.x;cy+=p.y});cx/=cs.length;cy/=cs.length;
+  const z=x.z||3,fs=S.size*(z===3?.95:z===4?1.45:2.1),s=S.size,def=objDef(x),lab=x.n&&!(def&&def[1]===x.n);
+  h+='<g'+op+'><path d="'+pathCeldas(cs)+'" fill="'+(x.k?'#4e342e':'#7cb342')+'" fill-opacity="'+(x.k?.42:.2)+'" stroke="none"/>'+
+   '<path d="'+contorno(cs)+'" fill="none" stroke="'+(x.k?'#1b120c':'#dcedc8')+'" stroke-width="2.5"'+(x.k?'':' stroke-dasharray="6 4"')+' stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+   '<text x="'+cx.toFixed(1)+'" y="'+(cy+fs*.35).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'">'+esc(x.i)+'</text>'+
+   (x.c?'<circle cx="'+(cx+s*.5).toFixed(1)+'" cy="'+(cy-s*.5).toFixed(1)+'" r="'+(s*.15).toFixed(1)+'" fill="'+COBCOL[x.c]+'" stroke="#000" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')+
+   (lab?'<text x="'+cx.toFixed(1)+'" y="'+(cy+fs*.35+s*.32).toFixed(1)+'" text-anchor="middle" font-size="'+(s*.19).toFixed(1)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(s*.05).toFixed(1)+'" paint-order="stroke" stroke-linejoin="round">'+esc(x.n)+'</text>':'')+'</g>'});
+ return h}
 function dibujarAgr(){const g=$('agr');if(!g)return;
  const A=S.agr,col=t=>(ATOOLS.find(x=>x[0]===t)||[])[2],w=Math.max(3,S.size*.1);let h='';
  A.forEach(x=>{if(x.t==='dificil'||x.t==='altura'||x.t==='profundidad'){
@@ -150,7 +191,7 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
   h+='<polygon points="'+poligono(x.a,x.b)+'" fill="#b71c1c" fill-opacity=".16" stroke="#b71c1c" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"'+op+'/>'+
    '<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.12).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.46)+'"'+op+'>'+esc(x.i)+'</text>'+
    (x.n?'<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.42).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.19)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(S.size*.05)+'" paint-order="stroke" stroke-linejoin="round"'+op+'>'+esc(x.n)+'</text>':'')});
- g.innerHTML=h}
+ g.innerHTML=h+dibujarObjs()}
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
 // Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
 function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
@@ -193,16 +234,17 @@ function leerVel(t){if(t==null)return null;const m=String(t).replace(',','.').ma
 const usado=f=>(S.cmb&&S.cmb.tipo==='pj'&&f.jugador&&f.jugador===S.cmb.jugador)?(MOV[f.id]||0):0;
 const DIRS_HEX=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],DIRS_SQ=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 // terreno marcado con agregados: difícil (cuesta el doble) y niveles (altura +, profundidad −; subir cuesta 1 pie extra por pie)
-function terrenoMapas(){const dif=new Set(),niv=new Map();
- S.agr.forEach(g=>{const k=g.a+','+g.b;if(g.t==='dificil')dif.add(k);else if(g.t==='altura')niv.set(k,g.v);else if(g.t==='profundidad'&&!niv.has(k))niv.set(k,-g.v)});return{dif,niv}}
+function terrenoMapas(){const dif=new Set(),niv=new Map(),bl=new Set(mapaObj(true).keys());   // bl = celdas con objetos que bloquean el paso
+ S.agr.forEach(g=>{const k=g.a+','+g.b;if(g.t==='dificil')dif.add(k);else if(g.t==='altura')niv.set(k,g.v);else if(g.t==='profundidad'&&!niv.has(k))niv.set(k,-g.v)});return{dif,niv,bl}}
 // costo mínimo para llegar a cada celda, hasta el doble de la velocidad (carrera)
 function alcance(f){const V=velDe(f),lim=Math.min(600,2*V),T=terrenoMapas(),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),B=Array.from({length:lim+1},()=>[]),off=offsets(f.talla,f.rot),memo=new Map();
  // terreno bajo TODA la huella: si algo es difícil el paso cuesta doble; el nivel que cuenta es el más alto de la huella
- const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9;for(const o of off){const q=(a+o[0])+','+(b+o[1]);if(T.dif.has(q))d=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n};memo.set(k,r)}return r};
+ const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]);if(T.dif.has(q))d=true;if(T.bl.has(q))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r};
  cost.set(f.a+','+f.b,0);B[0].push([f.a,f.b]);
  for(let c=0;c<=lim;c++){const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;const h0=ter(a,b).n;
   for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,
-   tt=ter(na,nb),nc=c+5*(tt.d?2:1)+Math.max(0,tt.n-h0);
+   tt=ter(na,nb);if(tt.x)continue;   // un objeto que bloquea: no se puede pasar
+   const nc=c+5*(tt.d?2:1)+Math.max(0,tt.n-h0);
    if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);B[nc].push([na,nb])}}}}
  return{cost,V,lim}}
 function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
@@ -550,12 +592,12 @@ function todo(g){dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg
 // cambia forma u orientación sin que las fichas salten de lugar: pasan de celda vieja a celda nueva según su posición real
 function cambiarGrid(fn){
  if((S.agr.length||S.nb.length)&&!confirm('Cambiar la forma o la orientación reubica los agregados y la niebla, y las coberturas quedan en todos los lados de su celda. ¿Seguir?'))return;
- const antes=S.fichas.map(f=>({f,c:centroFicha(f)})),antesAg=S.agr.map(g=>({g,c:centroCelda(g.a,g.b)})),antesNb=S.nb.map(c=>({c,p:centroCelda(c.a,c.b)}));
+ const antes=S.fichas.map(f=>({f,c:centroFicha(f)})),antesAg=S.agr.map(g=>{if(!esObj(g))return{g,c:centroCelda(g.a,g.b)};const cs=huellaObj(g);let x=0,y=0;cs.forEach(h=>{const p=centroCelda(h.a,h.b);x+=p.x;y+=p.y});return{g,c:{x:x/cs.length,y:y/cs.length}}}),antesNb=S.nb.map(c=>({c,p:centroCelda(c.a,c.b)}));
  fn();antes.forEach(o=>{const c=anclaDeCentro(o.c.x,o.c.y,o.f);o.f.a=c.a;o.f.b=c.b});
- if(antesAg.length){const vistos=new Set();S.agr=[];antesAg.forEach(o=>{const c=celdaEn(o.c.x,o.c.y),k=c.a+','+c.b+','+o.g.t;if(vistos.has(k))return;vistos.add(k);S.agr.push({...o.g,a:c.a,b:c.b,l:esCob(o.g.t)?todosLados():0})})}
+ if(antesAg.length){const vistos=new Set();S.agr=[];antesAg.forEach(o=>{const c=esObj(o.g)?anclaDeCentro(o.c.x,o.c.y,{talla:o.g.z||3,rot:o.g.r||0}):celdaEn(o.c.x,o.c.y),k=c.a+','+c.b+','+o.g.t;if(vistos.has(k))return;vistos.add(k);S.agr.push({...o.g,a:c.a,b:c.b,l:esCob(o.g.t)?todosLados():0})})}
  if(antesNb.length){const m=new Map();antesNb.forEach(o=>{const c=celdaEn(o.p.x,o.p.y),k=c.a+','+c.b;if(!m.has(k))m.set(k,{a:c.a,b:c.b,v:o.c.v,ok:true})});setNb([...m.values()])}
  AG_LADOS=1;todo();persistirF(S.fichas);pintarAgr();if(antesNb.length)enviarNb();
- if(antesAg.length){if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n}))}))}}
+ if(antesAg.length){if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(agFila)}))}}
 
 /* ---------- vista: zoom y arrastre del mapa ---------- */
 const rect=()=>$('vista').getBoundingClientRect();
@@ -570,6 +612,7 @@ const ayuda=()=>modo==='jug'?(S.deleg?'El DM te delegó la mesa: movés todas la
 function mover(f,c){
  const d=distancia(f,c),box=$('fichasEl');
  if(d===0){sel=f.id;pintarFichas();pintarHl();estado(f.nombre+' sigue en su celda.');return}
+ {const ob=objBloquea(f,c);if(ob){estado('🚫 Ahí hay '+ob.i+' '+nomObj(ob)+': bloquea el paso.');pintarFichas();return}}
  const c0={a:f.a,b:f.b},kd=c.a+','+c.b,turnoDe=!!(S.cmb&&S.cmb.tipo==='pj'&&f.jugador&&f.jugador===S.cmb.jugador),limita=modo==='jug'&&!S.deleg&&!!S.cmb;
  let gasto=d*FT;
  if(turnoDe||limita){const A=alcance(f),cs=A.cost.get(kd);if(cs!=null)gasto=cs;
@@ -579,9 +622,11 @@ function mover(f,c){
  f.a=c.a;f.b=c.b;sel=f.id;pintarFichas();pintarHl();moverRemoto(f,c0,d);
  estado(f.nombre+' se movió '+d+' celda'+(d==1?'':'s')+' ('+fmt(d)+').'+choqueTxt(f))}
 function textoHover(c){const f=ficha(sel);let t='Celda '+c.a+', '+c.b;
- if(f){const d=distFicha(f,c);t+=' · 📏 '+d+' celda'+(d==1?'':'s')+' desde '+f.nombre+' ('+fmt(d)+')'}return t}
+ if(f){const d=distFicha(f,c);t+=' · 📏 '+d+' celda'+(d==1?'':'s')+' desde '+f.nombre+' ('+fmt(d)+')'}
+ const o=objEn(c);if(o)t+=' · '+objTxt(o);return t}
 function hover(e){if(e.pointerType!=='mouse')return;const w=aMundo(e.clientX,e.clientY),dentro=w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H;
  if(!dentro){mostrarHh(null);return}
+ if(AG_TOOL==='objeto'){const pz={talla:OBJ_Z,rot:OBJ_R};mostrarHh(anclaDeCentro(w.x,w.y,pz),pz);estado(textoHover(celdaEn(w.x,w.y)));return}
  const fs=ficha(sel),cc=celdaEn(w.x,w.y,fs),anc=fs&&puedeMover(fs)?anclaDeCentro(w.x,w.y,fs):null;mostrarHh(anc||cc,anc?fs:null);estado(textoHover(cc))}
 function cancelarFicha(){if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='token'&&G.moved){const el=elF(G.id);if(el)el.classList.remove('drag');mostrarHh(null);pintarFichas()}}
 
@@ -640,7 +685,8 @@ function fin(e,cancel){
  else if(g.t==='pan'&&!g.moved&&!cancel){
   const w=aMundo(e.clientX,e.clientY),f=ficha(sel);
   if(f&&puedeMover(f)&&w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)mover(f,anclaDeCentro(w.x,w.y,f));
-  else if(sel){sel=null;pintarFichas();pintarHl();estado(ayuda())}}}
+  else if(sel){sel=null;pintarFichas();pintarHl();estado(ayuda())}
+  else{const o=objEn(celdaEn(w.x,w.y));if(o)estado(objTxt(o))}}}
 vista.addEventListener('pointerup',e=>fin(e,false));
 vista.addEventListener('pointercancel',e=>fin(e,true));
 vista.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!P.size)mostrarHh(null)});
@@ -745,7 +791,7 @@ $('jugMueve').onchange=e=>{S.mover=e.target.checked;persistirCfg();estado(S.move
 function centroVista(){const r=rect(),w=aMundo(r.left+r.width/2,r.top+r.height/2),c=celdaEn(w.x,w.y);return{a:clamp(c.a,-400,400),b:clamp(c.b,-400,400)}}
 function celdaLibre(c0,ocup,talla){const off=offsets(talla||3,0);let i=0;while(i<400&&off.some(o=>ocup.has((c0.a+i+o[0])+','+(c0.b+o[1]))))i++;
  const c={a:clamp(c0.a+i,-500,500),b:c0.b};off.forEach(o=>ocup.add((c.a+o[0])+','+(c.b+o[1])));return c}
-const ocupadas=()=>{const s=new Set();S.fichas.forEach(f=>huella(f).forEach(c=>s.add(c.a+','+c.b)));return s};
+const ocupadas=()=>{const s=new Set(mapaObj(true).keys());S.fichas.forEach(f=>huella(f).forEach(c=>s.add(c.a+','+c.b)));return s};
 function agregar(tipo){
  if(S.fichas.length>=60){aviso('Máximo 60 fichas.');return}
  const n=S.fichas.filter(f=>f.tipo===tipo&&!f.jugador&&!f.cid).length,c=celdaLibre(centroVista(),ocupadas());
@@ -834,8 +880,22 @@ const agDisponible=()=>modo==='local'||AG_OK;
 function itemAg(c){const T=AG_TOOL,cob=esCob(T),v=Math.max(5,Math.min(500,parseInt($('agrVal').value)||10));
  return{a:c.a,b:c.b,t:T,l:cob?AG_LADOS:0,v:(T==='altura'||T==='profundidad')?v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,
   i:T==='trampa'?TRAP_IC:'',n:T==='trampa'?($('trapNom').value.trim().slice(0,30)||trapNombre(TRAP_IC)):''}}
+const agFila=x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n,z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0});
+function itemObj(c){const o=OBJS[OBJ_I]||OBJS[0],nom=$('objNom').value.trim().slice(0,30);
+ return{a:c.a,b:c.b,t:'objeto',l:0,v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,i:o[0],n:nom||o[1],z:OBJ_Z,r:OBJ_R,k:OBJ_K,c:OBJ_C}}
+// pone un objeto con el centro de su huella bajo el dedo; si se encimaría con otro objeto, no lo pone
+function ponerObj(w,g){
+ const c=anclaDeCentro(w.x,w.y,{talla:OBJ_Z,rot:OBJ_R});c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);
+ const k=c.a+','+c.b;if(g.ult===k)return;g.ult=k;
+ const it=itemObj(c),cs=huellaObj(it),m=mapaObj(false);
+ if(cs.some(h=>m.has(h.a+','+h.b))){if(!g.cells.size)estado('Ahí ya hay un objeto: usá la 🧽 goma para sacarlo.');return}
+ if(S.agr.length>=2000){aviso('Máximo 2000 agregados.');return}
+ S.agr.push(it);g.cells.set(k,it);aviso('',true);dibujarAgr();dibujarAlcance();
+ const pis=S.fichas.filter(f=>huella(f).some(h=>cs.some(q=>q.a===h.a&&q.b===h.b)));
+ estado(g.cells.size+' × '+it.i+' '+it.n+' ('+tamObjTxt(it.z)+(it.k?', bloquea':'')+').'+(pis.length&&it.k?' ⚠ Queda encima de '+pis.map(f=>f.nombre).join(', ')+'.':''))}
 function pintarEn(cx,cy,g){
  const w=aMundo(cx,cy);if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
+ if(g.mode==='objeto'){ponerObj(w,g);return}
  const c=celdaEn(w.x,w.y);c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);const k=c.a+','+c.b;if(g.ult===k)return;g.ult=k;
  if(g.mode==='niebla'){
   if(S.nb.length>=3000&&!NBM.has(k)){aviso('Máximo 3000 celdas de niebla.');return}
@@ -845,8 +905,9 @@ function pintarEn(cx,cy,g){
   if(!NBM.has(k))return;S.nb=S.nb.filter(x=>!(x.a===c.a&&x.b===c.b));NBM.delete(k);g.cells.set(k,{a:c.a,b:c.b});
   dibujarNiebla();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' despejada'+(g.cells.size==1?'':'s')+'.');return}
  if(g.mode==='goma'){
-  if(!S.agr.some(x=>x.a===c.a&&x.b===c.b&&(modo!=='jug'||x.vis!==false)))return;
-  S.agr=S.agr.filter(x=>!(x.a===c.a&&x.b===c.b&&(modo!=='jug'||x.vis!==false)));g.cells.set(k,{a:c.a,b:c.b})}
+  const borra=x=>(modo!=='jug'||x.vis!==false)&&(esObj(x)?huellaObj(x).some(h=>h.a===c.a&&h.b===c.b):(x.a===c.a&&x.b===c.b));   // un objeto se borra tocando cualquiera de sus celdas
+  if(!S.agr.some(borra))return;
+  S.agr=S.agr.filter(x=>!borra(x));g.cells.set(k,{a:c.a,b:c.b});dibujarAlcance()}
  else{
   if(esCob(g.mode)&&!AG_LADOS){aviso('Elegí al menos un lado de la cobertura.');return}
   if(S.agr.length>=2000&&!S.agr.some(x=>x.a===c.a&&x.b===c.b&&x.t===g.mode)){aviso('Máximo 2000 agregados.');return}
@@ -859,11 +920,40 @@ function flushAg(g){
   if(modo==='local'){guardarLocal();return}
   for(let i=0;i<arr.length;i+=500){const parte=arr.slice(i,i+500);op(g.mode==='niebla'?sb.rpc('tablero_niebla_poner',{p_cells:parte,p_vis:FOG_VIS}):sb.rpc('tablero_niebla_borrar',{p_cells:parte}))}
   return}
+ if(g.mode==='objeto')objReciente(OBJ_I);
  if(modo==='local'){guardarLocal();return}
  for(let i=0;i<arr.length;i+=200){const parte=arr.slice(i,i+200);
-  op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n}))}))}}
+  op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(agFila)}))}}
 async function cargarAgr(){const r=await sb.rpc('tablero_agregados');if(r.error||!Array.isArray(r.data))return;
- S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||''}));dibujarAgr();dibujarAlcance()}
+ S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0}));dibujarAgr();dibujarAlcance()}
+/* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
+const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function cargarObjRec(){try{OBJ_REC=JSON.parse(localStorage.getItem('valdoriaObjRec1')||'[]').filter(x=>Array.isArray(x)&&OBJS.some(o=>o[0]===x[0]&&o[1]===x[1])).slice(0,8)}catch(e){OBJ_REC=[]}}
+function objReciente(i){const o=OBJS[i];if(!o)return;OBJ_REC=[[o[0],o[1]]].concat(OBJ_REC.filter(x=>!(x[0]===o[0]&&x[1]===o[1]))).slice(0,8);
+ try{localStorage.setItem('valdoriaObjRec1',JSON.stringify(OBJ_REC))}catch(e){}pintarObjRec()}
+const objBtn=i=>{const o=OBJS[i];return '<button class="objic'+(i===OBJ_I?' on':'')+'" data-i="'+i+'" title="'+esc(o[1])+'"><span>'+o[0]+'</span><small>'+esc(o[1])+'</small></button>'};
+function pintarObjRec(){const l=OBJ_REC.map(x=>OBJS.findIndex(o=>o[0]===x[0]&&o[1]===x[1])).filter(i=>i>=0);
+ $('objRec').innerHTML=l.length?'<small style="flex-basis:100%">Recientes:</small>'+l.map(objBtn).join(''):''}
+function pintarObjLista(){const q=sinTil($('objQ').value.trim());
+ $('objCats').innerHTML=OBJCAT.map(([k,t])=>'<button class="arb'+(k===OBJ_CAT?' on':'')+'" data-c="'+k+'">'+t+'</button>').join('');
+ const l=OBJS.map((o,i)=>i).filter(i=>(!OBJ_CAT||OBJS[i][2]===OBJ_CAT)&&(!q||sinTil(OBJS[i][1]).includes(q)));
+ $('objIcons').innerHTML=l.map(objBtn).join('')||'<small><i>No hay objetos con ese nombre.</i></small>';pintarObjRec()}
+function pintarObjOpts(){const hex=S.forma==='hex',o=OBJS[OBJ_I];
+ $('objZ').innerHTML=[3,4,5].map(z=>'<option value="'+z+'">'+tamObjTxt(z)+'</option>').join('');$('objZ').value=OBJ_Z;
+ $('objC').value=OBJ_C;$('objK').checked=OBJ_K;$('objRot').style.display=(hex&&OBJ_Z===4)?'':'none';
+ $('objNom').placeholder='Nombre (si lo dejás vacío: '+o[1]+')';
+ $('objInfo').textContent=o[0]+' '+o[1]+' · '+tamObjTxt(OBJ_Z)+' · '+COBN[OBJ_C].toLowerCase()+(OBJ_K?' · 🚫 nadie puede pararse ahí':' · se puede pasar')+'. Tocá el mapa para ponerlo; arrastrá para poner varios seguidos.'}
+function elegirObj(i){const o=OBJS[i];if(!o)return;OBJ_I=i;OBJ_Z=o[3];OBJ_C=o[4];OBJ_K=!!o[5];OBJ_R=0;$('objNom').value='';
+ document.querySelectorAll('.objic').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));pintarObjOpts();estado(o[0]+' '+o[1]+': tocá el mapa para ponerlo.')}
+$('objCats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;OBJ_CAT=b.dataset.c;pintarObjLista()};
+$('objQ').oninput=pintarObjLista;
+$('objIcons').onclick=$('objRec').onclick=e=>{const b=e.target.closest('.objic');if(b)elegirObj(+b.dataset.i)};
+$('objZ').onchange=e=>{OBJ_Z=clamp(+e.target.value||3,3,5);OBJ_R=0;pintarObjOpts()};
+$('objRot').onclick=()=>{OBJ_R=(OBJ_R+1)%6;estado('Giro '+(OBJ_R+1)+' de 6: pasá el mouse o tocá el mapa para ver cómo queda.')};
+$('objC').innerHTML=COBN.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('');
+$('objC').onchange=e=>{OBJ_C=clamp(+e.target.value||0,0,3);pintarObjOpts()};
+$('objK').onchange=e=>{OBJ_K=e.target.checked;pintarObjOpts()};
+cargarObjRec();
 // panel de Agregados: botones, lados de la cobertura y opciones
 function pintarLados(){const box=$('agrLados');
  if(!AG_TOOL||!esCob(AG_TOOL)){box.innerHTML='';return}
@@ -879,12 +969,14 @@ function pintarAgr(){
  dibujarAlcance();document.querySelectorAll('.agt').forEach(b=>b.classList.toggle('on',b.dataset.t===AG_TOOL));
  const T=ALLT.find(x=>x[0]===AG_TOOL);
  $('trapOpts').style.display=AG_TOOL==='trampa'?'':'none';
+ $('objOpts').style.display=AG_TOOL==='objeto'?'':'none';if(AG_TOOL==='objeto'){if(!$('objIcons').innerHTML)pintarObjLista();pintarObjOpts()}
  $('agrVal').parentNode.style.display=(AG_TOOL==='altura'||AG_TOOL==='profundidad')?'':'none';
  $('agrVal').parentNode.firstChild.textContent=AG_TOOL==='profundidad'?'Profundidad: ':'Altura: ';
  $('agrAyuda').textContent=T?(T[1]+': '+T[3]+'. Tocá o arrastrá sobre las celdas. Con dos dedos movés el mapa. Tocá el botón de nuevo para dejar de usarlo.'):'Elegí un agregado y después tocá (o arrastrá sobre) las celdas del tablero.';
  $('vista').classList.toggle('reg',!!AG_TOOL||REG_ON);pintarLados()}
 function elegirAg(t){
  const nuevo=t==='trampa'||t.indexOf('niebla')===0;
+ if(t==='objeto'&&modo!=='local'&&!OBJ_OK&&AG_TOOL!=='objeto'){aviso('Para usar objetos y estructuras corré setup_tablero12.sql en Supabase.');return}
  if(modo!=='local'&&!(nuevo?NB_OK:AG_OK)){aviso(nuevo?'Para usar trampas y niebla corré setup_tablero5.sql en Supabase.':'Para usar Agregados corré setup_tablero4.sql en Supabase.');return}
  AG_TOOL=AG_TOOL===t?null:t;if(AG_TOOL){REG_ON=false;RG=null;dibujarRegla();pintarReg()}
  if(AG_TOOL&&esCob(AG_TOOL)&&!AG_LADOS)AG_LADOS=1;
@@ -957,6 +1049,7 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
   else{aviso(r.error.message);return}}
  else modo=r.data.dir?'dm':'jug';
  document.body.classList.add('m-'+modo);
+ if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
   if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();cargarMapas();sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()})}}
