@@ -36,7 +36,18 @@ const apilable=d=>{d=d||{};return !['','armas','armaduras','escudos'].includes(d
 const precioV=(b,m)=>b==null?null:Math.max(1,Math.floor(b*m.pct/100));
 const falta=e=>e&&(e.code=='PGRST202'||/tienda_ver|function .* does not exist|Could not find the function/i.test(e.message||''));
 
+/* vista previa del DM (tienda.html?prev=<id del mercader>): arma lo mismo que tienda_ver con las tablas, sin comprar */
+const PREV=+new URLSearchParams(location.search).get('prev')||0;
+async function cargarPrev(){
+ const[a,b]=await Promise.all([sb.from('mercaderes').select('*').eq('id',PREV),sb.from('oferta').select('*,items(*)').eq('mercader_id',PREV)]);
+ const m=(a.data||[])[0];if(!m){msg.className='err';msg.textContent=(a.error&&a.error.message)||'No encontré ese mercader.';return}
+ const aj=m.ajuste||0;
+ D={oro:Number.MAX_SAFE_INTEGER,cap:null,inv:[],me:[{id:m.id,n:m.nombre,t:m.titulo||'',img:m.imagen||'',compra:m.compra!==false&&'compra' in m,pct:m.pct||50,activo:m.activo,
+  its:(b.data||[]).filter(o=>o.items).map(o=>{const i=o.items;return{id:i.id,n:i.nombre,d:i.descripcion||'',img:i.imagen||'',r:i.rareza,cat:i.categoria,
+   p:o.precio!=null?o.precio:Math.max(0,Math.round(i.precio*(100+aj)/100)),pc:i.precio,s:o.stock,datos:{...(i.datos||{}),cat:i.categoria}}}).sort((x,y)=>(x.cat+x.n).localeCompare(y.cat+y.n))}]};
+ actual=0;MODO='comprar';dibujar()}
 async function cargar(){
+ if(PREV){await cargarPrev();return}
  if(V){
   const{data,error}=await sb.rpc('tienda_ver');
   if(!error){D=data;const o=document.getElementById('oro');if(o)o.textContent=D.oro;dibujar();return}
@@ -65,6 +76,7 @@ function dibujar(){
  info.innerHTML=(m.img?'<img src="'+esc(m.img)+'" width="64" height="64" style="object-fit:cover;vertical-align:middle;border:2px inset #fff;float:left;margin-right:8px" onerror="this.remove()">':'')+
   '<b>'+esc(m.n)+'</b>'+(m.t?' - '+esc(m.t):'')+'<br><small>'+(V?(m.compra?'💰 Te compra objetos al <b>'+m.pct+' %</b> de su precio.':'🚫 No compra objetos.'):'')+'</small><div style="clear:both"></div>';
  if(!V){MODO='comprar';aviso.innerHTML='<div class="box"><small>⚠ Falta correr <b>setup_tienda.sql</b>: por ahora se compra de a uno a la mochila y no se puede vender.</small></div>'}else aviso.innerHTML='';
+if(PREV){aviso.innerHTML='<div class="box"><b>👁 Vista previa</b> <small>— así ven los jugadores a este mercader'+(ME[0].activo?'':' cuando lo muestres (ahora está <b>oculto</b>)')+'. Desde acá no se compra.</small> <button onclick="history.length>1?history.back():close()">← Volver</button></div>';modo.innerHTML=''}else
  modo.innerHTML=V?'<button class="'+(MODO=='comprar'?'on':'')+'" onclick="setModo(\'comprar\')">🛒 Comprar</button><button class="'+(MODO=='vender'?'on':'')+'" onclick="setModo(\'vender\')">💰 Vender</button>':'';
  if(MODO=='vender')pintarVenta(m);else pintarCompra(m)}
 
@@ -120,9 +132,9 @@ function pintarM(){
    (it.s!=null?'<small>Quedan '+it.s+' en la tienda.</small>':'')+
    (V?'<div class="mlug"><button class="'+(M.l=='mochila'?'on':'')+'" onclick="setL(\'mochila\')">🎒 A la mochila</button><button class="'+(M.l=='cofre'?'on':'')+'" onclick="setL(\'cofre\')">📦 Al cofre</button></div>'+
     '<small>'+(M.l=='mochila'?'En la mochila cada unidad ocupa su lugar.':'En el cofre lo igual se apila hasta 99.')+(lib!=null?' Necesitás '+nec+' lugar'+(nec>1?'es':'')+', tenés '+Math.max(0,lib)+' libre'+(lib==1?'':'s')+'.'+(nec>lib?' <b class="caro">⚠ Puede no entrar.</b>':''):'')+'</small>':'<small>Va a tu mochila.</small>')+
-   '<div class="mtot">Total: <b class="precio'+(tot>D.oro?' caro':'')+'">'+tot+' po</b> <small>(tenés '+D.oro+' po)</small></div>'+
+   '<div class="mtot">Total: <b class="precio'+(tot>D.oro?' caro':'')+'">'+tot+' po</b> '+(PREV?'':'<small>(tenés '+D.oro+' po)</small>')+'</div>'+
    (tot>D.oro?'<p class="err">No te alcanza el oro.</p>':'')+
-   '<div class="mbot"><button onclick="cerrar()">Cancelar</button><button id="mok" '+(tot>D.oro?'disabled':'')+' onclick="confC()">✅ Comprar'+(M.q>1?' '+M.q:'')+'</button></div>'}
+   '<div class="mbot"><button onclick="cerrar()">Cancelar</button>'+(PREV?'<button disabled>👁 Vista previa</button>':'<button id="mok" '+(tot>D.oro?'disabled':'')+' onclick="confC()">✅ Comprar'+(M.q>1?' '+M.q:'')+'</button>')+'</div>'}
  else{const x=M.x,m=D.me.find(z=>z.id==M.m),u=precioV(x.b,m),tot=u*M.q;
   h='<h3 style="margin:0 0 4px">💰 Vender '+esc(x.n)+'</h3><p><small>'+LUGN[x.l]+' · tenés ×'+x.q+'</small></p>'+
    '<p>'+esc(m.n)+' paga <b>'+u+' po</b> por unidad <small>('+m.pct+' % de '+x.b+' po)</small>.</p>'+

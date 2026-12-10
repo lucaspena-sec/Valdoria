@@ -84,7 +84,8 @@ function pintarEd(){
  h+='<h3>Ofrece ('+of.length+')</h3>';
  if(ed)h+='<div class="acc"><button onclick="ADD=!ADD;AS.clear();pintarEd()">'+(ADD?'✖ Cerrar':'＋ Agregar ítems')+'</button>'+(NV&&of.some(x=>x.o.stock_max!=null)?'<button onclick="reponer()">🔄 Reponer todo</button>':'')+'</div>'+(ADD?'<div class="box" id="addB"></div>':'');
  h+=of.map(({o,it})=>filaOf(o,it,m,ed)).join('')||'<i>Nada todavía.</i>';
- if(ed)h+='<h3>Más</h3><div class="acc"><button onclick="dupM()">📄 Duplicar mercader</button><button onclick="borM()">🗑 Eliminar</button></div>';
+ h+=YO&&YO.is_dm?'<details class="box" ontoggle="if(this.open)resumen()"><summary><b>📊 Ventas de este mercader</b> <small>(sale del Registro)</small></summary><div id="resB"></div></details>':'<p><small>📊 El resumen de ventas sale del Registro: solo lo ve el DM principal.</small></p>';
+ if(ed)h+='<h3>Más</h3><div class="acc"><a class="btn" href="tienda.html?prev='+m.id+'">👁 Ver como jugador</a><button onclick="dupM()">📄 Duplicar mercader</button><button onclick="borM()">🗑 Eliminar</button></div>';
  vista.innerHTML=h;if(ADD)pintarAdd()}
 function filaOf(o,it,m,ed){
  const k=o.item_id,ap=autoP(it,m);
@@ -127,6 +128,25 @@ async function subir(inp){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.t
  const n=Date.now()+'-'+a.name.toLowerCase().replace(/[^a-z0-9.]/g,'_'),b=sb.storage.from('items');
  const{error}=await b.upload(n,a,{contentType:a.type});if(error){msg.textContent=error.message;return}
  const u=b.getPublicUrl(n).data.publicUrl;g('mi').value=u;fotoPrev(u);ok('Foto subida. Tocá “Guardar datos” para aplicarla.')}
+
+/* ---------- resumen de ventas (sale del Registro; solo el DM principal puede leerlo) ---------- */
+const RXREG=/^(Compró|Vendió) (?:(\d+)× )?(.+) por (\d+) po a (.+?)(?: \(al cofre\))?$/;
+async function resumen(){const R=g('resB');if(!R)return;const m=ME.find(x=>x.id==SEL);if(!m)return;R.innerHTML='<i>Cargando…</i>';
+ const lk='% po a '+m.nombre.replace(/[\\%_]/g,c=>'\\'+c)+'%';
+ const{data,error}=await sb.from('registro').select('fecha,usuario,tipo,detalle').in('tipo',['compra','venta']).ilike('detalle',lk).order('id',{ascending:false}).limit(1000);
+ if(error){R.innerHTML='<small class="err">'+esc(error.message)+'</small>';return}
+ const L=(data||[]).map(r=>{const x=RXREG.exec(r.detalle||'');return x&&x[5]==m.nombre?{f:r.fecha,u:r.usuario,c:x[1]=='Compró',q:+(x[2]||1),n:x[3],po:+x[4]}:null}).filter(Boolean);
+ if(!L.length){R.innerHTML='<i>Todavía nadie le compró ni le vendió nada.</i>';return}
+ const tot=(c)=>L.filter(r=>r.c==c).reduce((s,r)=>({q:s.q+r.q,po:s.po+r.po}),{q:0,po:0});
+ const top=c=>{const o={};L.filter(r=>r.c==c).forEach(r=>{const k=r.n;o[k]=o[k]||{n:k,q:0,po:0};o[k].q+=r.q;o[k].po+=r.po});return Object.values(o).sort((a,b)=>b.q-a.q||b.po-a.po).slice(0,5)};
+ const quien={};L.forEach(r=>{quien[r.u]=(quien[r.u]||0)+(r.c?r.po:0)});
+ const lst=a=>a.length?a.map(x=>'• <b>'+esc(x.n)+'</b> ×'+x.q+' <small>('+x.po+' po)</small>').join('<br>'):'<i>—</i>';
+ const tc=tot(true),tv=tot(false),qq=Object.entries(quien).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ R.innerHTML='<p>🛒 Le compraron <b>'+tc.q+'</b> objeto'+(tc.q==1?'':'s')+' por <b>'+tc.po+' po</b> · 💰 le vendieron <b>'+tv.q+'</b> por <b>'+tv.po+' po</b>.</p>'+
+  '<h4>Lo más comprado</h4>'+lst(top(true))+'<h4>Lo que más le venden</h4>'+lst(top(false))+
+  (qq.length?'<h4>Mejores clientes</h4>'+qq.map(([u,po])=>'• '+esc(u)+' <small>('+po+' po)</small>').join('<br>'):'')+
+  '<h4>Últimos movimientos</h4><small>'+L.slice(0,10).map(r=>new Date(r.f).toLocaleDateString('es-AR')+' · '+esc(r.u)+' '+(r.c?'compró':'vendió')+' '+(r.q>1?r.q+'× ':'')+esc(r.n)+' ('+r.po+' po)').join('<br>')+'</small>'+
+  (L.length>=1000?'<p><small>Se cuentan los últimos 1000 movimientos.</small></p>':'')}
 
 /* ---------- agregar varios ítems ---------- */
 function pintarAdd(){const B=g('addB');if(!B)return;
