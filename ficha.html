@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=20"></script><script src="parsers.js?v=3"></script><script src="rt.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=21"></script><script src="parsers.js?v=3"></script><script src="rt.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -329,8 +329,8 @@ async function refrescar(){if(!UID)return;cargarEq();
 
 // ---- Equipo en combate: manos, armadura, cabeza, pies y extras (se lee de Equipamiento) ----
 let EQ,EQSIG='';   // EQ: undefined = cargando · null = no se pudo leer · [] = nada equipado
-const SLOTN=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4'];
-const SLOTO=[3,4,1,0,2,5,6,7,8];   // orden en pantalla: manos, cuerpo, cabeza, pies, extras
+const SLOTN=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4','Espalda'];
+const SLOTO=[3,4,1,0,2,5,6,7,8,9];   // orden en pantalla: manos, cuerpo, cabeza, pies, extras, espalda (mochila, setup_espacios.sql)
 const GRN={pasivas:'Pasiva',accion:'Acción',adicional:'Acción adicional',reaccion:'Reacción',multi:'Multiataque'};
 const pbf=()=>Math.ceil(cl(S.datos.nivel,1,20)/4)+1;
 const mc=k=>md(carE(k));   // con los bonos de objetos

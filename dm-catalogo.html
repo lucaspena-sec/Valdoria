@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=20"></script><script src="parsers.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=21"></script><script src="parsers.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Catálogo y mercaderes</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -15,6 +15,7 @@
   <label>Precio (oro)<input type="number" min="0" id="e_precio"></label><label>Peso<input id="e_peso" placeholder="1,5 kg"></label>
   <label><input type="checkbox" id="e_sint" style="width:auto"> Requiere sintonización</label>
  </div>
+ <div id="e_espB"></div>
  <div id="b_arma" style="display:none"><h4>Arma</h4>
   <div class="fg">
    <label>Competencia<select id="e_comp"></select></label><label>Tipo<select id="e_ta"></select></label>
@@ -91,7 +92,7 @@ function editar(id,pre){
  document.querySelectorAll('#e_props input').forEach(x=>x.checked=(d.props||[]).includes(x.value));
  e_at.value=d.armTipo||'Ligera';e_aca.value=d.armCA||'';e_afu.value=d.armFue||'';e_sig.checked=!!d.armSig;
  LST={};GR.forEach(([k])=>{LST[k]=(d[k]||[]).map(e=>({...e}));pintarGr(k)});
- e_bon.innerHTML=bonForm('eb_',d.bon);b_bon.open=!!d.bon;
+ e_bon.innerHTML=bonForm('eb_',d.bon);b_bon.open=!!d.bon;e_espB.innerHTML=espForm('es_',d);
  bloques();ed.scrollIntoView()}
 let PFL=[];
 const PRECIO_SUG={comun:'50–100',infrecuente:'101–500',rara:'501–5.000',epica:'5.001–50.000',legendaria:'más de 50.000'};
@@ -118,6 +119,7 @@ async function guardar(){
  if(cat=='armaduras'||cat=='escudos'){d.armTipo=g('e_at');d.armCA=g('e_aca').trim();d.armFue=g('e_afu').trim();d.armSig=e_sig.checked}
  GR.forEach(([k])=>d[k]=LST[k].filter(e=>e.n.trim()||e.t.trim()));
  const bn=bonLeer('eb_');if(bn)d.bon=bn;
+ espLeer('es_',d);
  const fila={nombre:n,descripcion:g('e_desc'),precio:parseInt(g('e_precio'))||0,categoria:cat,rareza:g('e_rar'),imagen:g('e_img').trim(),datos:d};
  const{error}=g('e_id')?await sb.from('items').update(fila).eq('id',g('e_id')):await sb.from('items').insert(fila);
  msg.textContent=error?error.message:'Guardado.';if(!error)ed.style.display='none';cargar()}

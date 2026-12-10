@@ -27,6 +27,8 @@ function tarjetaItem(i){const d=i.datos||{};
  x+=ln('Competencia',[d.comp,d.tipoArma].filter(Boolean).join(' · '))+ln('Propiedades',(d.props||[]).join(', '))+ln('Alcance',d.alcance)+ln('Maestría',d.maestria);
  x+=ln('Tipo de armadura',d.armTipo)+ln('CA',d.armCA)+ln('Requisito de Fuerza',d.armFue)+(d.armSig?'<p><b>Desventaja en Sigilo</b></p>':'');
  x+=ln('Bonos al equiparlo',bonLista(d.bon).join(' · '));
+ if(d.cat||d.esp)x+=ln('Ocupa',invTam(d)+' lugar'+(invTam(d)>1?'es':'')+' (mochila o cofre)');
+ if(invCapDe(d))x+=ln('Mochila','+'+invCapDe(d)+' espacios al llevarla en la Espalda');
  x+=ln('Peso',d.peso)+(i.precio!=null&&i.precio!==''?ln('Valor',i.precio+' po'):'');
  return '<div class="sb">'+(i.imagen?'<img class="foto-cr" src="'+esc(i.imagen)+'" alt="">':'')+
   '<p><i>'+esc(CATN[d.cat]||'')+(d.cat?' · ':'')+esc(RARN[i.rareza]||'')+(d.sint?' · requiere sintonización':'')+'</i></p>'+
@@ -228,3 +230,15 @@ function bonLeer(px){const g=(id,a,z)=>{const e=document.getElementById(px+id),n
  const grp=(k,keys,pre,a,z)=>{const o={};keys.forEach(x=>{const y=g(pre+x,a,z);if(y)o[x]=y});if(Object.keys(o).length)b[k]=o};
  const ks=AB.map(a=>a[0]);grp('car',ks,'car_',-10,10);grp('cf',ks,'cf_',0,30);grp('sv',ks,'sv_',-10,10);grp('hb',HAB.map((_,i)=>String(i)),'hb_',-10,10);
  return Object.keys(b).length?b:null}
+// ---- Espacios (setup_espacios.sql): lo mismo que inv_tam e inv_capde del servidor; mantenerlos iguales ----
+// datos.esp (1 a 4) = lugares que ocupa (si no, por tipo) · datos.cap = espacios extra si se lleva en la Espalda (de a 6, máx. 30)
+function invTam(d){d=d||{};if(/^[1-4]$/.test(String(d.esp??'')))return +d.esp;const p=Array.isArray(d.props)?d.props:[];
+ if(d.cat==='armas')return p.includes('Dos manos')||p.includes('Pesada')?3:p.includes('Ligera')?1:2;
+ if(d.cat==='armaduras')return d.armTipo==='Pesada'?4:d.armTipo==='Media'?3:2;
+ return d.cat==='escudos'?2:1}
+function invCapDe(d){const c=String((d||{}).cap??'');return /^\d{1,3}$/.test(c)?Math.min(30,Math.floor(+c/6)*6):0}
+function espForm(px,d){d=d||{};const e=/^[1-4]$/.test(String(d.esp??''))?+d.esp:0,c=invCapDe(d);
+ return '<div class="fg"><label>Lugares que ocupa<select id="'+px+'esp"><option value="0">Automático (según tipo)</option>'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(e===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'}
+function espLeer(px,d){const g=id=>{const e=document.getElementById(px+id);return e?parseInt(e.value)||0:0},e=g('esp'),c=g('cap');
+ if(e>=1&&e<=4)d.esp=e;else delete d.esp;if(c>0)d.cap=Math.min(30,Math.floor(c/6)*6);else delete d.cap;return d}

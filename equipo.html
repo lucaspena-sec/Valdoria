@@ -1,10 +1,20 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Equipamiento</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=20"></script><script src="rt.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Equipamiento</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=21"></script><script src="rt.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 /* objetos recién recibidos (aviso 🎁) */
 .celda.nuevo{box-shadow:0 0 0 3px #ffd54a,0 0 12px 4px #ffd54a;animation:nuevoP 1.2s ease-in-out 4}
 .celda.nuevo::after{content:'🎁';position:absolute;top:1px;left:1px;font-size:13px;line-height:1}
 @keyframes nuevoP{50%{box-shadow:0 0 0 3px #ffd54a,0 0 2px 0 #ffd54a}}
 @media (prefers-reduced-motion:reduce){.celda.nuevo{animation:none}}
+/* espacios: objetos de varios lugares, filas extra de la mochila y sobrecarga */
+.slots{grid-template-areas:"e1 ca e2" "m1 cu m2" "e3 pi e4" ". es ."}
+.celda.ext:not(.tiene){background:#17240f;border-color:#4f6a2a}
+.celda.sobre{background:#3a1010;border:2px dashed #d04040}
+.celda.sobre.tiene{border:2px dashed #ff5050;background-color:#5a1a1a;box-shadow:inset 0 0 0 2px #d04040}
+.celda.sobre:not(.tiene)::before{content:'⚠';color:#d04040;font-size:12px}
+.celda .tam{position:absolute;left:1px;bottom:1px;font-size:8px;color:#ffd54a;background:#000a;padding:0 2px;border-radius:2px;line-height:1.2;z-index:2}
+.celda.img .tam{bottom:auto;top:1px}
+.cnt{font-size:12px;font-weight:normal}.cnt.lleno{color:#b00020;font-weight:bold}
+.sobreav{background:#ffe3e3;border:2px solid #d04040;padding:4px 6px;font-size:13px;margin:4px 0}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div id="msg" class="err"></div>
@@ -22,28 +32,44 @@
   <select id="pj"><option value="">Cargando personajes…</option></select><input id="monto" type="number" min="1" placeholder="Monto">
   <button onclick="oroDar()">Dar oro</button> <button onclick="oroTirar()">Tirar oro</button></div>
 </div>
-<div class="der"><h3>Mochila <button onclick="apilar()" title="Junta los objetos iguales en pilas de hasta 99">📚 Apilar</button></h3><div id="mo" class="grid"></div><div class="box" id="desc">Tocá un objeto para ver su descripción. Después tocá el casillero donde querés ponerlo (si hay otro objeto, se intercambian). Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.</div><h3>Cofre</h3><div id="co" class="grid"></div></div>
+<div class="der"><h3>Mochila <span id="moCnt" class="cnt"></span> <button onclick="apilar()" title="Junta los objetos iguales en pilas de hasta 99">📚 Apilar</button></h3><div id="moAv"></div><div id="mo" class="grid"></div><div class="box" id="desc">Tocá un objeto para ver su descripción. Después tocá el lugar donde querés ponerlo (si hay otro objeto, se intercambian). Cada objeto ocupa de 1 a 4 lugares de una fila (las armas grandes y las armaduras ocupan más). Una mochila en la Espalda te da filas extra. Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.</div><h3>Cofre <span id="coCnt" class="cnt"></span></h3><div id="coAv"></div><div id="co" class="grid"></div></div>
 </div></div></div>
 <script>
 let items=[],sel=null,selQ=1,zona=null,P=null;
 const cant=x=>x&&x.cantidad>1?x.cantidad:1;
 const en=(l,p)=>items.find(x=>x.lugar==l&&x.pos==p);
-const NOM=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4'];
-const AREA=['ca','cu','pi','m1','m2','e1','e2','e3','e4'];
-function celda(l,p,area){const x=en(l,p);
- const st=(area?'grid-area:'+area+';':'')+(x&&x.imagen?"background-image:url('"+esc(x.imagen.replace(/'/g,'%27'))+"')":'');
- return '<div class="celda'+(x?' tiene r-'+(x.rareza||'comun'):'')+(x&&x.imagen?' img':'')+(x&&x.id==sel?' sel':'')+(x&&NUEVOS.has(String(x.id))?' nuevo':'')+'" style="'+st+'" onclick="clic(\''+l+'\','+p+')">'+(x?'<span class="nm">'+esc(x.nombre)+'</span>'+(cant(x)>1?'<span class="qty">×'+cant(x)+'</span>':''):'<span class="lab">'+(l=='equipo'?NOM[p]:'')+'</span>')+'</div>'}
+const NOM=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4','Espalda (mochila)'];
+const AREA=['ca','cu','pi','m1','m2','e1','e2','e3','e4','es'];
+/* espacios (setup_espacios.sql): en mochila y cofre un objeto ocupa invTam lugares seguidos de su fila; en el equipo, 1 */
+let ESP_OK=true;   // false = el servidor todavía no tiene el SQL 57: todo ocupa 1 lugar, como antes
+const tamDe=x=>!ESP_OK||x.lugar=='equipo'?1:invTam(x.datos);
+const capDe=l=>l=='cofre'||!ESP_OK?30:30+invCapDe((en('equipo',9)||{}).datos);
+const cubre=(l,p)=>en(l,p)||items.find(x=>x.lugar==l&&x.pos<p&&p<x.pos+tamDe(x));
+function celda(l,p,area,t,cls){const x=en(l,p);t=t||1;
+ const st=(area?'grid-area:'+area+';':'')+(t>1?'grid-column:span '+t+';aspect-ratio:'+t+'/1;':'')+(x&&x.imagen?"background-image:url('"+esc(x.imagen.replace(/'/g,'%27'))+"')":'');
+ return '<div class="celda'+(cls||'')+(x?' tiene r-'+(x.rareza||'comun'):'')+(x&&x.imagen?' img':'')+(x&&x.id==sel?' sel':'')+(x&&NUEVOS.has(String(x.id))?' nuevo':'')+'" style="'+st+'" onclick="clic(\''+l+'\','+p+')">'+(x?'<span class="nm">'+esc(x.nombre)+'</span>'+(cant(x)>1?'<span class="qty">×'+cant(x)+'</span>':'')+(l!='equipo'&&tamDe(x)>1?'<span class="tam">'+'▮'.repeat(tamDe(x))+'</span>':''):'<span class="lab">'+(l=='equipo'?NOM[p]:'')+'</span>')+'</div>'}
+function grilla(l){const cap=capDe(l),de=items.filter(x=>x.lugar==l),fin=Math.max(cap,...de.map(x=>x.pos+tamDe(x)));
+ const filas=Math.ceil(fin/6),cls=p=>p>=cap?' sobre':(l=='mochila'&&p>=30?' ext':'');let h='',hasta=0,encima='';
+ for(let p=0;p<filas*6;p++){const x=en(l,p);
+  if(p<hasta){if(x)encima+=celda(l,p,'',1,' sobre');continue}   // encimado (por ejemplo, tras restaurar una copia): se muestra aparte
+  if(x){const t=Math.min(tamDe(x),6-p%6);h+=celda(l,p,'',t,(p+tamDe(x)>cap?' sobre':cls(p)));hasta=p+t}else h+=celda(l,p,'',1,cls(p))}
+ const usado=de.filter(x=>x.pos<cap).reduce((a,x)=>a+Math.min(tamDe(x),cap-x.pos),0),sob=de.filter(x=>x.pos+tamDe(x)>cap);
+ document.getElementById(l=='mochila'?'moCnt':'coCnt').outerHTML='<span id="'+(l=='mochila'?'moCnt':'coCnt')+'" class="cnt'+(usado>=cap?' lleno':'')+'">'+usado+' / '+cap+' lugares</span>';
+ document.getElementById(l=='mochila'?'moAv':'coAv').innerHTML=sob.length||encima?'<div class="sobreav">⚠ <b>Sobrecarga:</b> '+(sob.length+(encima?' (y objetos encimados)':''))+' objeto'+(sob.length==1?'':'s')+' no entra'+(sob.length==1?'':'n')+' (en rojo). Movelos a un lugar libre, al cofre, o descartalos.</div>':'';
+ return h+encima}
 function render(){
- slots.innerHTML=NOM.map((_,i)=>celda('equipo',i,AREA[i])).join('');
- mo.innerHTML=Array.from({length:30},(_,i)=>celda('mochila',i)).join('');
- co.innerHTML=Array.from({length:30},(_,i)=>celda('cofre',i)).join('');
+ slots.innerHTML=NOM.slice(0,ESP_OK?10:9).map((_,i)=>celda('equipo',i,AREA[i])).join('');
+ mo.innerHTML=grilla('mochila');
+ co.innerHTML=grilla('cofre');
  const z=items.find(x=>x.id==zona);
  zonaEl.innerHTML=z?esc(z.nombre)+(cant(z)>1?' <b>×'+cant(z)+'</b>':''):'<span class="lab">Soltar acá</span>';
  zq.style.display=z&&cant(z)>1?'inline':'none';if(z&&cant(z)>1){zmax.textContent='(de '+cant(z)+')';zcant.max=cant(z)}
 }
 async function cargar(){const{data}=await sb.from('inventario').select('*').eq('user_id',P.id);items=data||[];render()}
 function aviso(error,ok){msg.className=error?'err':'ok';msg.textContent=error?error.message:(ok||'Listo.')}
-function selHtml(x){const n=cant(x);return n>1?'<div class="qsel">Pila de <b>'+n+'</b>. Cantidad a mover: <button onclick="qAdj(-1)">−</button> <b id="qv">'+n+'</b> <button onclick="qAdj(1)">+</button> <button onclick="qSet(1)">1</button> <button onclick="qSet(0)">Todas</button></div>':''}
+function selHtml(x){const n=cant(x),t=ESP_OK?invTam(x.datos):1,c=ESP_OK?invCapDe(x.datos):0;
+ return (t>1||c?'<div class="qsel">'+(t>1?'Ocupa <b>'+t+'</b> lugares de una fila en la mochila o el cofre. ':'')+(c?'Llevala en la <b>Espalda</b> para sumar <b>'+c+'</b> lugares a tu mochila.':'')+'</div>':'')+selQHtml(x,n)}
+function selQHtml(x,n){return n>1?'<div class="qsel">Pila de <b>'+n+'</b>. Cantidad a mover: <button onclick="qAdj(-1)">−</button> <b id="qv">'+n+'</b> <button onclick="qAdj(1)">+</button> <button onclick="qSet(1)">1</button> <button onclick="qSet(0)">Todas</button></div>':''}
 function qAdj(d){const x=items.find(i=>i.id==sel);if(!x)return;selQ=Math.min(cant(x),Math.max(1,selQ+d));qv.textContent=selQ}
 function qSet(v){const x=items.find(i=>i.id==sel);if(!x)return;selQ=v?Math.min(v,cant(x)):cant(x);qv.textContent=selQ}
 /* aviso 🎁: lo recién recibido brilla hasta que lo tocás (o 30 s); los ids los guarda app.js en localStorage 'avNuevos' */
@@ -52,11 +78,14 @@ function tomarNuevos(){let a=[];try{a=JSON.parse(localStorage.getItem('avNuevos'
  if(!Array.isArray(a)||!a.length)return;a.forEach(i=>NUEVOS.add(String(i)));clearTimeout(tNuevo);tNuevo=setTimeout(()=>{NUEVOS.clear();render()},30000)}
 function alAviso(){tomarNuevos();cargar()}
 async function clic(l,p){
- const x=en(l,p);if(x&&NUEVOS.delete(String(x.id)))render();
+ const x=l=='equipo'?en(l,p):cubre(l,p);if(x&&NUEVOS.delete(String(x.id)))render();
  if(sel==null){if(!x)return;sel=x.id;selQ=cant(x);desc.innerHTML='<b>'+esc(x.nombre)+'</b>'+tarjetaItem(x)+selHtml(x);render();return}
  if(x&&x.id==sel){sel=null;render();return}
  const id=sel,src=items.find(i=>i.id==id),q=Math.min(selQ,cant(src));sel=null;
- const args={p_id:id,p_lugar:l,p_pos:p};if(q<cant(src))args.p_cant=q;
+ if(!src){render();return}
+ // un objeto ancho tocado cerca del final de la fila se corre a la izquierda para que entre
+ let dp=p;if(l!='equipo'&&ESP_OK){const t=invTam(src.datos),r=p%6;if(r+t>6)dp=p-(r+t-6)}
+ const args={p_id:id,p_lugar:l,p_pos:dp};if(q<cant(src))args.p_cant=q;
  const{error}=await sb.rpc('mover_item',args);
  aviso(error,'');await cargar()}
 function aZona(){if(sel!=null){zona=sel;const x=items.find(i=>i.id==zona);zcant.value=x?Math.min(selQ,cant(x)):1;sel=null}else zona=null;render()}
@@ -106,5 +135,7 @@ async function subir(){const a=f.files[0];if(!a)return;
   aviso(null,'Foto actualizada.');mostrarRet()}
  catch(e){aviso({message:'No se pudo subir la foto: '+(e.message||e)})}
  f.value=''}
-(async()=>{P=await cabecera('Equipamiento');if(!P)return;tomarNuevos();mostrarRet();cargar();cargarDest()})();
+(async()=>{P=await cabecera('Equipamiento');if(!P)return;tomarNuevos();mostrarRet();
+ const{error:ee}=await sb.rpc('inv_espacios');if(ee)ESP_OK=false;   // sin setup_espacios.sql: 1 lugar por objeto y sin Espalda
+ cargar();cargarDest()})();
 </script></body></html>
