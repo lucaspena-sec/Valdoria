@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><script src="parsers.js?v=5"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Catálogo y mercaderes</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -53,15 +53,18 @@ function bloques(){const c=g('e_cat');b_arma.style.display=c=='armas'?'block':'n
 async function cargar(){
  const[a,b,c]=await Promise.all([sb.from('items').select('*').order('nombre'),sb.from('mercaderes').select('*').order('id'),sb.from('oferta').select('*')]);
  IT=a.data||[];ME=b.data||[];OF=c.data||[];pintar()}
-async function q(p){const{error}=await p;msg.textContent=error?error.message:'';await cargar()}
+async function q(p){const{error}=await p;msg.textContent=error?error.message:'';if(!error)rtPing('tienda');await cargar()}
+/* compra de objetos (setup_tienda.sql): si la columna no existe, no se muestra */
+const compraTxt=m=>'compra' in m?(m.compra?' 💰 compra al '+m.pct+' %':' 🚫 no compra'):'';
+const compraEd=m=>'compra' in m?'<div class="box"><label><input type="checkbox" id="mc'+m.id+'" style="width:auto"'+(m.compra?' checked':'')+'> 💰 Compra objetos a los jugadores</label> · paga el <input type="number" min="1" max="100" id="mp'+m.id+'" value="'+m.pct+'" style="width:64px"> % del precio del catálogo <small>(se guarda con “Guardar”)</small></div>':'<p><small>Para que los jugadores puedan venderle objetos, corré setup_tienda.sql.</small></p>';
 function pintar(){
  const abiertos=[...document.querySelectorAll('details[open]')].map(d=>d.id),bq_=bq.value.trim().toLowerCase();
  merc.innerHTML=ME.filter(pasaF).map(m=>{
   const of=OF.filter(o=>o.mercader_id==m.id).map(o=>IT.find(i=>i.id==o.item_id)).filter(Boolean);
   const libres=IT.filter(i=>!of.includes(i));
-  const H='<details id="me'+m.id+'" class="box"><summary><b>'+esc(m.nombre)+'</b> '+(m.activo?'🟢 visible':'🔴 oculto')+' ('+of.length+' ítems)</summary>'+
-   '<input id="mn'+m.id+'" value="'+esc(m.nombre)+'" placeholder="Nombre"><input id="mt'+m.id+'" value="'+esc(m.titulo)+'" placeholder="Oficio"><input id="mi'+m.id+'" value="'+esc(m.imagen)+'" placeholder="URL de la foto">Subir foto: <input type="file" accept="image/*" onchange="subir(this,\'mi'+m.id+'\')">'+
-   '<br><button onclick="gMer('+m.id+')">Guardar</button> <button onclick="actMer('+m.id+','+!m.activo+')">'+(m.activo?'Ocultar a los jugadores':'Mostrar a los jugadores')+'</button> <button onclick="borMer('+m.id+')">Eliminar</button>'+
+  const H='<details id="me'+m.id+'" class="box"><summary><b>'+esc(m.nombre)+'</b> '+(m.activo?'🟢 visible':'🔴 oculto')+' ('+of.length+' ítems)'+compraTxt(m)+'</summary>'+
+   '<input id="mn'+m.id+'" value="'+esc(m.nombre)+'" placeholder="Nombre"><input id="mt'+m.id+'" value="'+esc(m.titulo)+'" placeholder="Oficio"><input id="mi'+m.id+'" value="'+esc(m.imagen)+'" placeholder="URL de la foto">Subir foto: <input type="file" accept="image/*" onchange="subir(this,\'mi'+m.id+'\')">'+compraEd(m)+
+   '<button onclick="gMer('+m.id+')">Guardar</button> <button onclick="actMer('+m.id+','+!m.activo+')">'+(m.activo?'Ocultar a los jugadores':'Mostrar a los jugadores')+'</button> <button onclick="borMer('+m.id+')">Eliminar</button>'+
    '<h4>Ofrece:</h4>'+(of.map(i=>{const o=OF.find(z=>z.mercader_id==m.id&&z.item_id==i.id);return '<div>'+esc(i.nombre)+' ('+i.precio+' po) Stock: <input type="number" min="0" style="width:70px" id="st'+m.id+'_'+i.id+'" value="'+(o.stock??'')+'" placeholder="∞"> <button onclick="gStock('+m.id+','+i.id+')">Guardar</button> <button onclick="quitar('+m.id+','+i.id+')">Quitar</button></div>'}).join('')||'<i>Nada todavía</i>')+
    '<br><select id="ad'+m.id+'">'+libres.map(i=>'<option value="'+i.id+'">'+esc(i.nombre)+' ['+CATN[i.categoria]+' / '+i.rareza+']</option>').join('')+'</select> <input type="number" min="0" id="as'+m.id+'" placeholder="Stock (vacío = ilimitado)"> <button onclick="agregar('+m.id+')">Agregar a su tienda</button></details>';
   const cab=chipDM('mercaderes',m);
@@ -74,7 +77,9 @@ function pintar(){
  abiertos.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
 }
 const nuevoM=()=>q(sb.from('mercaderes').insert({nombre:'Nuevo mercader',activo:false}));
-const gMer=id=>q(sb.from('mercaderes').update({nombre:g('mn'+id).trim(),titulo:g('mt'+id).trim(),imagen:g('mi'+id).trim()}).eq('id',id));
+function gMer(id){const f={nombre:g('mn'+id).trim(),titulo:g('mt'+id).trim(),imagen:g('mi'+id).trim()};
+ const c=document.getElementById('mc'+id);if(c){f.compra=c.checked;f.pct=Math.min(100,Math.max(1,parseInt(g('mp'+id))||50))}
+ return q(sb.from('mercaderes').update(f).eq('id',id))}
 const actMer=(id,a)=>q(sb.from('mercaderes').update({activo:a}).eq('id',id));
 function borMer(id){if(confirm('¿Eliminar este mercader y su lista de ítems?'))q(sb.from('mercaderes').delete().eq('id',id))}
 const num=v=>v.trim()===''?null:parseInt(v);
@@ -122,7 +127,7 @@ async function guardar(){
  espLeer('es_',d);
  const fila={nombre:n,descripcion:g('e_desc'),precio:parseInt(g('e_precio'))||0,categoria:cat,rareza:g('e_rar'),imagen:g('e_img').trim(),datos:d};
  const{error}=g('e_id')?await sb.from('items').update(fila).eq('id',g('e_id')):await sb.from('items').insert(fila);
- msg.textContent=error?error.message:'Guardado.';if(!error)ed.style.display='none';cargar()}
+ msg.textContent=error?error.message:'Guardado.';if(!error){ed.style.display='none';rtPing('tienda')}cargar()}
 async function dup(id){const i=IT.find(x=>x.id==id);const{error}=await sb.from('items').insert({nombre:i.nombre+' (copia)',descripcion:i.descripcion,precio:i.precio,categoria:i.categoria,rareza:i.rareza,imagen:i.imagen,datos:i.datos});msg.textContent=error?error.message:'';cargar()}
 function borrar(id){if(confirm('¿Eliminar este ítem del catálogo? Lo que ya tienen los jugadores no se borra.'))q(sb.from('items').delete().eq('id',id))}
 async function subir(inp,dest){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.textContent='La foto pesa más de 2 MB.';return}
@@ -131,5 +136,5 @@ async function subir(inp,dest){const a=inp.files[0];if(!a)return;if(a.size>2e6){
  if(error){msg.textContent=error.message;return}
  document.getElementById(dest).value=b.getPublicUrl(n).data.publicUrl;msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
 function refiltrarDM(){pintar()}function recargarDM(){cargar()}
-(async()=>{const p=await cabecera('Catálogo DM');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();cargar()})();
+(async()=>{const p=await cabecera('Catálogo DM');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;rtIniciar('_dmcat',()=>{});fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();cargar()})();
 </script></body></html>

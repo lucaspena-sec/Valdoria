@@ -4,14 +4,14 @@
 <a href="dm.html">← Volver al panel de jugadores</a>
 <div id="msg" class="err"></div>
 <select id="fu" onchange="cargar()"></select>
-<select id="ft" onchange="cargar()"><option value="">Todos los tipos</option><option value="compra">🛒 Compras</option><option value="regalo">🎁 Regalos entre jugadores</option><option value="descarte">🗑 Descartes</option><option value="oro">💰 Oro entre jugadores / tirado</option><option value="dm">👑 Acciones del DM</option><option value="personaje">🧙 Personajes (crear / borrar)</option><option value="copia">💾 Copias de seguridad</option></select>
+<select id="ft" onchange="cargar()"><option value="">Todos los tipos</option><option value="compra">🛒 Compras</option><option value="venta">💰 Ventas a mercaderes</option><option value="regalo">🎁 Regalos entre jugadores</option><option value="descarte">🗑 Descartes</option><option value="oro">💰 Oro entre jugadores / tirado</option><option value="dm">👑 Acciones del DM</option><option value="personaje">🧙 Personajes (crear / borrar)</option><option value="copia">💾 Copias de seguridad</option></select>
 <input id="fb" placeholder="Buscar texto o jugador" oninput="buscar()">
 <small id="cnt"></small>
 <div id="lista"></div>
 <div class="ctr"><button id="bmas" onclick="cargar(true)" style="display:none">Cargar 100 más</button></div>
 </div></div>
 <script>
-const IC={compra:'🛒',regalo:'🎁',descarte:'🗑',oro:'💰',dm:'👑',personaje:'🧙',copia:'💾'};
+const IC={compra:'🛒',venta:'🪙',regalo:'🎁',descarte:'🗑',oro:'💰',dm:'👑',personaje:'🧙',copia:'💾'};
 async function iniciar(){
  const{data}=await sb.from('profiles').select('id,username,nombre,borrado_en').order('username');
  fu.innerHTML='<option value="">Todos los jugadores</option>'+(data||[]).map(u=>'<option value="'+u.id+'">'+esc(u.username)+(u.nombre&&u.nombre!==u.username?' · '+esc(u.nombre):'')+(u.borrado_en?' (borrado)':'')+'</option>').join('');

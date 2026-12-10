@@ -1,35 +1,162 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Tienda</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Tienda</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.tmodo{display:flex;gap:4px;margin:6px 0}.tmodo button{flex:1}.tmodo button.on{border-style:inset;background:#c9a227;font-weight:bold}
+.tbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.tbar input{flex:1 1 140px;min-width:0}.tbar select{flex:0 1 auto;max-width:48%}
+.tcap{font-size:12px;margin:2px 0 6px}.tcap b.lleno{color:#b00020}
+.tl{display:flex;flex-direction:column;gap:4px}
+.tf{display:flex;align-items:center;gap:8px;border:2px outset #fff;border-left:8px solid var(--rc,#bbb);background:#fffdf4;padding:6px;cursor:pointer}
+.tf .tfo{width:46px;height:46px;flex:0 0 46px;background:#d8cfb0 center/cover;border:1px solid #0005}
+.tf .tfx{flex:1;min-width:0}.tf .tfx b{display:block;overflow-wrap:anywhere}.tf small{color:#555}
+.tf .tfp{text-align:right;white-space:nowrap}.tf.no{opacity:.55;cursor:default}
+.caro{color:#b00020!important}.tgr{font-size:11px;color:#555;margin:8px 0 2px;font-weight:bold}
+#mod{position:fixed;inset:0;background:#0008;z-index:60;display:none;align-items:flex-end;justify-content:center}
+#mod.on{display:flex}
+#modc{background:#efe7cf;border:3px outset #fff;width:100%;max-width:520px;max-height:88vh;overflow:auto;padding:10px;box-sizing:border-box}
+.mq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.mq input{width:64px;text-align:center}
+.mq button{min-width:40px}.mlug{display:flex;gap:4px;margin:6px 0}.mlug button{flex:1}.mlug button.on{border-style:inset;background:#c9a227;font-weight:bold}
+.mtot{font-size:18px;margin:8px 0}.mbot{display:flex;gap:6px}.mbot button{flex:1;padding:8px}
+</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Tienda</h2>
 <div class="tabs" id="tabs"></div>
 <div id="info" class="box"></div>
-<div class="carr" id="carr"></div>
+<div class="tmodo" id="modo"></div>
+<div id="aviso"></div>
+<div id="zona"></div>
 <div id="msg" class="err"></div>
 </div></div>
+<div id="mod" onclick="if(event.target===this)cerrar()"><div id="modc"></div></div>
 <script>
 const url=u=>esc((u||'').replace(/'/g,'%27'));
-const RN={comun:'Común',infrecuente:'Infrecuente',rara:'Rara',epica:'Épica',legendaria:'Legendaria'};
-let ME=[],OF=[],actual=0;
-async function iniciar(){
+const LUGN={mochila:'🎒 Mochila',cofre:'📦 Cofre',equipo:'🛡 Equipo',bolsa:'👜 Bolsa'};
+let D=null,V=true,actual=+(sessionStorage.getItem('tiendaM')||0),MODO='comprar',VISTA=localStorage.getItem('tiendaVista')||'lista';
+let FQ='',FC='',FR='',M=null; /* M = ventanita abierta {t:'c'|'v', ...} */
+const n0=x=>Math.max(0,+x||0);
+const nom=s=>(s||'').trim().toLowerCase();
+const apilable=d=>{d=d||{};return !['','armas','armaduras','escudos'].includes(d.cat||'')&&!invBolsa(d)};
+const precioV=(b,m)=>b==null?null:Math.max(1,Math.floor(b*m.pct/100));
+const falta=e=>e&&(e.code=='PGRST202'||/tienda_ver|function .* does not exist|Could not find the function/i.test(e.message||''));
+
+async function cargar(){
+ if(V){
+  const{data,error}=await sb.rpc('tienda_ver');
+  if(!error){D=data;const o=document.getElementById('oro');if(o)o.textContent=D.oro;dibujar();return}
+  if(!falta(error)){msg.className='err';msg.textContent=error.message;return}
+  V=false}
+ /* modo viejo (sin setup_tienda.sql): lo mismo que la tienda de antes */
  const a=await sb.from('mercaderes').select('*').eq('activo',true).order('id');
  const b=await sb.from('oferta').select('mercader_id,stock,items(*)');
- ME=a.data||[];OF=b.data||[];dibujar()}
+ const OF=b.data||[];
+ D={oro:+((document.getElementById('oro')||{}).textContent)||0,cap:null,inv:[],
+  me:(a.data||[]).map(m=>({id:m.id,n:m.nombre,t:m.titulo||'',img:m.imagen||'',compra:false,pct:50,
+   its:OF.filter(o=>o.mercader_id==m.id&&o.items).map(o=>{const i=o.items;return{id:i.id,n:i.nombre,d:i.descripcion||'',img:i.imagen||'',r:i.rareza,cat:i.categoria,p:i.precio,s:o.stock,datos:{...(i.datos||{}),cat:i.categoria}}})}))};
+ dibujar()}
+
+function tengo(n){return (D.inv||[]).filter(x=>nom(x.n)==nom(n)).reduce((s,x)=>s+x.q,0)}
+function libres(l){const c=D.cap&&D.cap[l];return c?c[1]-c[0]:null}
+function capTxt(){if(!D.cap)return'';const f=(l,ic)=>{const c=D.cap[l];return ic+' '+(c[0]>=c[1]?'<b class="lleno">':'<b>')+c[0]+' / '+c[1]+'</b>'};
+ return '<div class="tcap">'+f('mochila','🎒 Mochila')+' · '+f('cofre','📦 Cofre')+' <small>lugares usados</small></div>'}
+
 function dibujar(){
- if(!ME.length){tabs.innerHTML='';info.innerHTML='<i>No hay mercaderes disponibles por ahora.</i>';carr.innerHTML='';return}
+ const ME=D.me||[];
+ if(!ME.length){tabs.innerHTML='';info.innerHTML='<i>No hay mercaderes disponibles por ahora.</i>';modo.innerHTML='';zona.innerHTML='';aviso.innerHTML='';return}
  if(actual>=ME.length)actual=0;
- tabs.innerHTML=ME.map((m,i)=>'<button class="'+(i==actual?'on':'')+'" onclick="actual='+i+';dibujar()">'+esc(m.nombre)+'</button>').join('');
  const m=ME[actual];
- info.innerHTML=(m.imagen?'<img src="'+esc(m.imagen)+'" width="64" height="64" style="object-fit:cover;vertical-align:middle;border:2px inset #fff" onerror="this.remove()"> ':'')+'<b>'+esc(m.nombre)+'</b> - '+esc(m.titulo)+'<br><small>Deslizá para ver más productos →</small>';
- const its=OF.filter(o=>o.mercader_id==m.id&&o.items).map(o=>({...o.items,stock:o.stock}));
- carr.innerHTML=its.map(it=>'<div class="item r-'+it.rareza+'"><div class="ifoto" style="background-image:url(\''+url(it.imagen)+'\')"></div><h3>'+esc(it.nombre)+'</h3><small>'+RN[it.rareza]+'</small><p>'+esc(it.descripcion)+'</p>'+(resumenItem(it.datos)?'<p><small>'+esc(resumenItem(it.datos))+'</small></p>':'')+'<details><summary>Detalles</summary>'+tarjetaItem({...it,descripcion:'',imagen:'',datos:{...it.datos,cat:it.categoria}})+'</details><p class="precio">'+it.precio+' po</p>'+(it.stock==null?'':'<p><small>'+(it.stock>0?'Quedan: '+it.stock:'Agotado')+'</small></p>')+'<button'+(it.stock===0?' disabled':'')+' onclick="comprar('+m.id+','+it.id+',this)">Comprar</button></div>').join('')||'<i>Este mercader no tiene nada para vender.</i>';
-}
-async function comprar(mid,iid,b){
- msg.className='err';msg.textContent='';b.disabled=true;
- const ofe=OF.find(o=>o.mercader_id==mid&&o.items&&o.items.id==iid),it=ofe.items;
- const{data,error}=await sb.rpc('comprar_item',{p_mercader:mid,p_item:iid});
- b.disabled=false;
- if(error){msg.textContent=error.message;if(error.message=='Agotado')iniciar();return}
- oro.textContent=data;if(ofe.stock!=null)ofe.stock--;const sl=carr.scrollLeft;dibujar();carr.scrollLeft=sl;msg.className='ok';msg.textContent='Compraste: '+it.nombre+' (está en tu mochila)';
-}
-cabecera('Tienda');iniciar();
+ tabs.innerHTML=ME.map((x,i)=>'<button class="'+(i==actual?'on':'')+'" onclick="elegirM('+i+')">'+esc(x.n)+'</button>').join('');
+ info.innerHTML=(m.img?'<img src="'+esc(m.img)+'" width="64" height="64" style="object-fit:cover;vertical-align:middle;border:2px inset #fff;float:left;margin-right:8px" onerror="this.remove()">':'')+
+  '<b>'+esc(m.n)+'</b>'+(m.t?' - '+esc(m.t):'')+'<br><small>'+(V?(m.compra?'💰 Te compra objetos al <b>'+m.pct+' %</b> de su precio.':'🚫 No compra objetos.'):'')+'</small><div style="clear:both"></div>';
+ if(!V){MODO='comprar';aviso.innerHTML='<div class="box"><small>⚠ Falta correr <b>setup_tienda.sql</b>: por ahora se compra de a uno a la mochila y no se puede vender.</small></div>'}else aviso.innerHTML='';
+ modo.innerHTML=V?'<button class="'+(MODO=='comprar'?'on':'')+'" onclick="setModo(\'comprar\')">🛒 Comprar</button><button class="'+(MODO=='vender'?'on':'')+'" onclick="setModo(\'vender\')">💰 Vender</button>':'';
+ if(MODO=='vender')pintarVenta(m);else pintarCompra(m)}
+
+function elegirM(i){actual=i;sessionStorage.setItem('tiendaM',i);FQ='';FC='';FR='';dibujar()}
+function setModo(x){MODO=x;dibujar()}
+function setVista(x){VISTA=x;localStorage.setItem('tiendaVista',x);pintarCompra(D.me[actual])}
+
+function pintarCompra(m){
+ const its=m.its||[];
+ const cats=[...new Set(its.map(i=>i.cat))],rars=Object.keys(RARN).filter(r=>its.some(i=>i.r==r));
+ const bar='<div class="tbar"><input id="fq" placeholder="🔍 Buscar" value="'+esc(FQ)+'" oninput="FQ=this.value;pintarLista()">'+
+  (cats.length>1?'<select onchange="FC=this.value;pintarLista()"><option value="">Todas las categorías</option>'+cats.map(c=>'<option value="'+c+'"'+(c==FC?' selected':'')+'>'+esc(CATN[c]||c)+'</option>').join('')+'</select>':'')+
+  (rars.length>1?'<select onchange="FR=this.value;pintarLista()"><option value="">Toda rareza</option>'+rars.map(r=>'<option value="'+r+'"'+(r==FR?' selected':'')+'>'+RARN[r]+'</option>').join('')+'</select>':'')+
+  '<button onclick="setVista(\''+(VISTA=='lista'?'carr':'lista')+'\')">'+(VISTA=='lista'?'🃏 Tarjetas':'☰ Lista')+'</button></div>';
+ const f=document.activeElement&&document.activeElement.id=='fq';
+ zona.innerHTML=capTxt()+bar+'<div id="tlis"></div>';
+ if(f){const e=document.getElementById('fq');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+ pintarLista()}
+
+function pintarLista(){
+ const m=D.me[actual],its=m.its||[],el=document.getElementById('tlis');if(!el)return;
+ const ver=its.map((it,ix)=>({it,ix})).filter(({it})=>(!FQ||nom(it.n).includes(nom(FQ)))&&(!FC||it.cat==FC)&&(!FR||it.r==FR));
+ if(!its.length){el.innerHTML='<i>Este mercader no tiene nada para vender.</i>';return}
+ if(!ver.length){el.innerHTML='<i>Nada coincide con la búsqueda.</i>';return}
+ const caro=it=>it.p>D.oro,ag=it=>it.s===0;
+ const info=it=>{const t=invTam(it.datos),q=tengo(it.n);return esc(CATN[it.cat]||'')+' · '+RARN[it.r]+(V?' · ocupa '+t:'')+(q?' · <b>tenés ×'+q+'</b>':'')};
+ if(VISTA=='lista'){
+  el.className='tl';
+  el.innerHTML=ver.map(({it,ix})=>'<div class="tf r-'+it.r+(ag(it)?' no':'')+'" onclick="'+(ag(it)?'':'abrirC('+ix+')')+'"><div class="tfo" style="background-image:url(\''+url(it.img)+'\')"></div>'+
+   '<div class="tfx"><b>'+esc(it.n)+'</b><small>'+info(it)+'</small>'+(resumenItem(it.datos)?'<br><small>'+esc(resumenItem(it.datos))+'</small>':'')+'</div>'+
+   '<div class="tfp"><span class="precio'+(caro(it)?' caro':'')+'">'+it.p+' po</span><br><small>'+(it.s==null?'':ag(it)?'Agotado':'Quedan '+it.s)+'</small></div></div>').join('');
+ }else{
+  el.className='carr';
+  el.innerHTML=ver.map(({it,ix})=>'<div class="item r-'+it.r+'"><div class="ifoto" style="background-image:url(\''+url(it.img)+'\')"></div><h3>'+esc(it.n)+'</h3><small>'+info(it)+'</small><p>'+esc(it.d)+'</p>'+
+   (resumenItem(it.datos)?'<p><small>'+esc(resumenItem(it.datos))+'</small></p>':'')+
+   '<p class="precio'+(caro(it)?' caro':'')+'">'+it.p+' po</p>'+(it.s==null?'':'<p><small>'+(it.s>0?'Quedan: '+it.s:'Agotado')+'</small></p>')+
+   '<button'+(ag(it)?' disabled':'')+' onclick="abrirC('+ix+')">Comprar…</button></div>').join('')}}
+
+/* ---- ventanita de compra ---- */
+function abrirC(ix){const it=D.me[actual].its[ix];if(!it)return;
+ M={t:'c',m:D.me[actual].id,it,q:1,l:'mochila'};msg.textContent='';pintarM();mod.classList.add('on')}
+function maxC(){const it=M.it;let mx=99;if(it.s!=null)mx=Math.min(mx,it.s);if(it.p>0)mx=Math.min(mx,Math.floor(D.oro/it.p));if(!V)mx=Math.min(mx,1);return Math.max(1,mx)}
+function maxV(){return M.x.q}
+function setQ(v){const mx=M.t=='c'?maxC():maxV();M.q=Math.min(mx,Math.max(1,parseInt(v)||1));pintarM()}
+function setL(l){M.l=l;pintarM()}
+function pintarM(){
+ let h='';
+ if(M.t=='c'){const it=M.it,tot=it.p*M.q,t=invTam(it.datos),lib=libres(M.l),nec=M.l=='mochila'||!apilable(it.datos)?t*M.q:t*Math.ceil(M.q/99);
+  h='<h3 style="margin:0 0 4px">🛒 '+esc(it.n)+'</h3>'+tarjetaItem({nombre:it.n,descripcion:it.d,imagen:it.img,rareza:it.r,precio:it.p,datos:it.datos})+
+   (tengo(it.n)?'<p><small>Ya tenés ×'+tengo(it.n)+'.</small></p>':'')+
+   '<div class="mq"><b>Cantidad:</b><button onclick="setQ(M.q-1)">−</button><input type="number" min="1" value="'+M.q+'" onchange="setQ(this.value)"><button onclick="setQ(M.q+1)">+</button>'+
+   (V?[5,10].map(k=>'<button onclick="setQ('+k+')">×'+k+'</button>').join(''):'')+'</div>'+
+   (it.s!=null?'<small>Quedan '+it.s+' en la tienda.</small>':'')+
+   (V?'<div class="mlug"><button class="'+(M.l=='mochila'?'on':'')+'" onclick="setL(\'mochila\')">🎒 A la mochila</button><button class="'+(M.l=='cofre'?'on':'')+'" onclick="setL(\'cofre\')">📦 Al cofre</button></div>'+
+    '<small>'+(M.l=='mochila'?'En la mochila cada unidad ocupa su lugar.':'En el cofre lo igual se apila hasta 99.')+(lib!=null?' Necesitás '+nec+' lugar'+(nec>1?'es':'')+', tenés '+Math.max(0,lib)+' libre'+(lib==1?'':'s')+'.'+(nec>lib?' <b class="caro">⚠ Puede no entrar.</b>':''):'')+'</small>':'<small>Va a tu mochila.</small>')+
+   '<div class="mtot">Total: <b class="precio'+(tot>D.oro?' caro':'')+'">'+tot+' po</b> <small>(tenés '+D.oro+' po)</small></div>'+
+   (tot>D.oro?'<p class="err">No te alcanza el oro.</p>':'')+
+   '<div class="mbot"><button onclick="cerrar()">Cancelar</button><button id="mok" '+(tot>D.oro?'disabled':'')+' onclick="confC()">✅ Comprar'+(M.q>1?' '+M.q:'')+'</button></div>'}
+ else{const x=M.x,m=D.me.find(z=>z.id==M.m),u=precioV(x.b,m),tot=u*M.q;
+  h='<h3 style="margin:0 0 4px">💰 Vender '+esc(x.n)+'</h3><p><small>'+LUGN[x.l]+' · tenés ×'+x.q+'</small></p>'+
+   '<p>'+esc(m.n)+' paga <b>'+u+' po</b> por unidad <small>('+m.pct+' % de '+x.b+' po)</small>.</p>'+
+   (x.q>1?'<div class="mq"><b>Cantidad:</b><button onclick="setQ(M.q-1)">−</button><input type="number" min="1" max="'+x.q+'" value="'+M.q+'" onchange="setQ(this.value)"><button onclick="setQ(M.q+1)">+</button><button onclick="setQ('+x.q+')">Todo</button></div>':'')+
+   '<div class="mtot">Recibís: <b class="precio">'+tot+' po</b></div>'+
+   '<div class="mbot"><button onclick="cerrar()">Cancelar</button><button id="mok" onclick="confV()">💰 Vender'+(M.q>1?' '+M.q:'')+'</button></div>'}
+ modc.innerHTML=h+'<div id="merr" class="err"></div>'}
+function cerrar(){M=null;mod.classList.remove('on')}
+
+async function confC(){const b=document.getElementById('mok');b.disabled=true;
+ const it=M.it,q=M.q,l=M.l;
+ const r=V?await sb.rpc('comprar_items',{p_mercader:M.m,p_item:it.id,p_cant:q,p_lugar:l}):await sb.rpc('comprar_item',{p_mercader:M.m,p_item:it.id});
+ if(r.error){merr.textContent=r.error.message;b.disabled=false;if(/Agotado|Solo quedan/.test(r.error.message))cargar();return}
+ cerrar();msg.className='ok';msg.textContent='Compraste '+(q>1?q+'× ':'')+it.n+' (está en tu '+(l=='cofre'?'cofre':'mochila')+').';
+ const o=document.getElementById('oro');if(o)o.textContent=r.data;rtPing('tienda');cargar()}
+
+/* ---- vender ---- */
+function pintarVenta(m){
+ if(!m.compra){zona.innerHTML='<div class="box"><i>'+esc(m.n)+' no compra objetos. Probá con otro mercader.</i></div>';return}
+ const inv=(D.inv||[]),ok=inv.filter(x=>(x.l=='mochila'||x.l=='cofre')&&x.b!=null&&!x.lleno),
+  sin=inv.filter(x=>(x.l=='mochila'||x.l=='cofre')&&(x.b==null||x.lleno)),eq=inv.filter(x=>x.l=='equipo').length;
+ const fila=x=>{const u=precioV(x.b,m);return '<div class="tf r-'+x.r+'" onclick="abrirV('+x.id+')"><div class="tfo" style="background-image:url(\''+url(x.img)+'\')"></div><div class="tfx"><b>'+esc(x.n)+(x.q>1?' ×'+x.q:'')+'</b><small>'+LUGN[x.l]+' · '+RARN[x.r]+'</small></div><div class="tfp"><span class="precio">'+u+' po</span><br><small>c/u</small></div></div>'};
+ zona.innerHTML=capTxt()+(ok.length?'<div class="tgr">Tocá un objeto para venderlo</div><div class="tl">'+ok.map(fila).join('')+'</div>':'<div class="box"><i>No tenés nada que '+esc(m.n)+' te quiera comprar.</i></div>')+
+  (sin.length?'<details class="box"><summary><small>'+sin.length+(sin.length>1?' objetos que no se pueden vender':' objeto que no se puede vender')+'</small></summary><small>'+sin.map(x=>'• '+esc(x.n)+' — '+(x.lleno?'vaciá primero la bolsa':'no está en el catálogo')).join('<br>')+'</small></details>':'')+
+  (eq?'<p><small>Lo equipado no se vende: pasalo antes a la mochila o al cofre en Equipamiento.</small></p>':'')}
+function abrirV(id){const x=(D.inv||[]).find(z=>z.id==id);if(!x)return;M={t:'v',m:D.me[actual].id,x,q:1};msg.textContent='';pintarM();mod.classList.add('on')}
+async function confV(){const b=document.getElementById('mok');b.disabled=true;const x=M.x,q=M.q;
+ const{data,error}=await sb.rpc('vender_item',{p_mercader:M.m,p_id:x.id,p_cant:q});
+ if(error){merr.textContent=error.message;b.disabled=false;cargar();return}
+ const m=D.me.find(z=>z.id==M.m);cerrar();msg.className='ok';msg.textContent='Vendiste '+(q>1?q+'× ':'')+x.n+' por '+(precioV(x.b,m)*q)+' po.';
+ const o=document.getElementById('oro');if(o)o.textContent=data;rtPing('tienda');cargar()}
+
+/* ---- refresco: en vivo, cada 20 s (60 s con Realtime) y al volver a la pestaña ---- */
+setInterval(()=>{if(!document.hidden&&!M&&rtTocaPoll(3))cargar()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!M)cargar()});
+(async()=>{const p=await cabecera('Tienda');if(!p)return;rtIniciar('tienda',()=>{if(!M)cargar()});cargar()})();
 </script></body></html>
