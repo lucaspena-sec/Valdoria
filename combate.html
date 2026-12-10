@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=23"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=24"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -124,7 +124,7 @@ function ctlDM(it){const id=it.id,pj=it.tipo=='pj';
   'Iniciativa <input type="number" id="in'+id+'" value="'+it.ini+'" style="width:60px" onchange="setIni('+id+',this.value)"><br>'+
   '<input type="number" id="hn'+id+'" min="1" placeholder="PV" style="width:60px"><button onclick="hpC('+id+',-1)">−</button><button onclick="hpC('+id+',1)">+</button>'+
   (pj?'':'<br>Nombre visible <input id="al'+id+'" value="'+esc(it.alias||'')+'" placeholder="'+esc(it.real)+'" onchange="setAlias('+id+',this.value)">')+
-  crCtl(it)+cjCtl(it)+estCtl(it)+'<br><button onclick="quitarC('+id+')">✖ Quitar</button></details>'}
+  crCtl(it)+cjCtl(it)+creqCtl(it)+estCtl(it)+'<br><button onclick="quitarC('+id+')">✖ Quitar</button></details>'}
 function pintarGrid(){
  if(!ES.activo&&!DM){grid.innerHTML='';return}
  const a=document.activeElement;if(a&&grid.contains(a)&&a.tagName=='INPUT')return;
@@ -274,6 +274,30 @@ function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
   if(gr.k=='e'){const tot=+st.esp[gr.n]||0,r=tot-(+u['e|'+gr.n]||0);h+=ctr(r,tot,'cjUsarE('+id+','+cid+','+gr.n)}
   h+='</div>'+gr.l.map(e=>sp(e,conCtr)).join('')+'</div>'});
  return h+'</div>'}
+/* ---------- equipo de la criatura: ataques con 🎲 (solo el DM; se tira en el dispositivo y no se muestra a los jugadores) ---------- */
+let CREQM='n';const CREQR={};
+const creqD=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+a[0]%n};
+function creqArma(id,i){const c=CB.find(x=>x.id==id),d=c&&cjDeCr(c.criatura_id);return d?crEqCalc(d).armas.find(x=>x.i==i):null}
+function creqCtl(it){if(it.tipo=='pj')return '';const d=cjDeCr(it.cid);if(!d||!(d.equipo||[]).some(e=>!e.pend))return '';
+ const cc=crEqCalc(d),id=it.id,otros=(d.equipo||[]).filter((e,i)=>!e.pend&&!cc.armas.some(a=>a.i==i));
+ let h='<div class="estp cjp"><b>🛡 Equipo</b>'+(cc.ca?' <small>CA con el equipo '+cc.ca.tot+'</small>':'');
+ if(cc.armas.length){h+='<div class="mdmodo">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(CREQM==k?'on':'')+'" onclick="CREQM=\''+k+'\';pintarGrid()">'+t+'</button>').join('')+'</div>';
+  cc.armas.forEach(a=>{h+='<div style="margin:3px 0"><i>'+esc(a.n)+'</i><br><button onclick="creqAtq('+id+','+a.i+')">🎲 Ataque '+sgn(a.atk)+'</button>'+(cxExpr(a.dmg)?' <button onclick="creqDano('+id+','+a.i+',false)">🎲 '+esc(a.dmg)+'</button>':'')+(a.t?' <small>'+esc(a.t)+'</small>':'')+'</div>'})}
+ if(otros.length)h+='<div><small>'+otros.map(e=>esc(e.n)+(e.q>1?' ×'+e.q:'')).join(' · ')+'</small></div>';
+ if(CREQR[id])h+='<div class="mdres">'+CREQR[id]+'</div>';
+ return h+'</div>'}
+function creqAtq(id,i){const a=creqArma(id,i);if(!a)return;const k=CREQM,v=[creqD(20)];if(k!='n')v.push(creqD(20));
+ const e=v.length>1?(k=='v'?(v[1]>v[0]?1:0):(v[1]<v[0]?1:0)):0,nat=v[e],t=nat+a.atk;CREQM='n';
+ const txt=nat==20?'¡CRÍTICO!':nat==1?'¡Pifia! El ataque falla.':'';
+ CREQR[id]=dadoHtml({d:[{c:20,v,e,l:('Ataque: '+a.n).slice(0,30),m:a.atk,k}],t},24)+(txt?'<div>'+txt+'</div>':'')+
+  (nat!=1&&cxExpr(a.dmg)?'<button onclick="creqDano('+id+','+i+','+(nat==20)+')">'+(nat==20?'💥 Daño crítico':'🎲 Daño')+'</button>':'');
+ pintarGrid()}
+function creqDano(id,i,cr){const a=creqArma(id,i),x=a&&cxExpr(a.dmg);if(!x)return;
+ const gs=Object.keys(x.d).map(c=>({c:+c,v:Array.from({length:x.d[c]},()=>creqD(+c))})),mx=cr?gs.reduce((s,g)=>s+g.c*g.v.length,0):0;
+ Object.assign(gs[0],{dl:((cr?'💥 ':'')+'Daño: '+a.n).slice(0,30),dm:x.m,...(cr?{cr:true,mx}:{})});
+ const t=Math.max(0,gs.reduce((s,g)=>s+g.v.reduce((p,q)=>p+q,0),0)+x.m+mx);
+ CREQR[id]=dadoHtml({d:gs,t},24)+(a.t?'<div><small>'+esc(a.t)+'</small></div>':'')+(cr?'<div><small>Crítico: máximo de los dados + la tirada</small></div>':'');
+ pintarGrid()}
 /* ---------- estados (condiciones) ---------- */
 let EST_OK=false,HAYEST=false;
 async function probarEst(){const{error}=await sb.from('combatientes').select('estados,ver_est').limit(1);EST_OK=!error}

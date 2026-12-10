@@ -3,7 +3,7 @@
 // Lee el texto de una ficha de criatura pegado (español o inglés) y devuelve {nombre,tipo,rareza,datos,falta}
 // Limpia el texto pegado (PDF, web, Markdown) y lo devuelve como lista de líneas listas para leer
 function limpiarFicha(txt){
- const LBL='Clase de armadura|Puntos de (?:golpe|vida)|Velocidad|Desplazamiento|Iniciativa|Salvaciones|Tiradas de salvaci[oó]n|Habilidades|Vulnerabilidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?|Resistencia(?:s)?(?: a(?:l)?)?(?: da[ñn]os?)?|Inmunidad(?:es)?(?: a(?:l)?)?(?: (?:los|las|la))?(?: da[ñn]os?| estados?(?: alterad[oa]s?)?| condici(?:ón|ones)(?: alterad[oa]s?)?)?|Sentidos|Idiomas|Desaf[ií]o|Valor de desaf[ií]o|Nivel de desaf[ií]o|Armor Class|Hit Points|Speed|Challenge(?: Rating)?|Senses|Languages|Skills|Saving Throws|Damage Vulnerabilities|Damage Resistances|Damage Immunities|Condition Immunities';
+ const LBL='Clase de armadura|Puntos de (?:golpe|vida)|Velocidad|Desplazamiento|Iniciativa|Salvaciones|Tiradas de salvaci[oó]n|Habilidades|Vulnerabilidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?|Resistencia(?:s)?(?: a(?:l)?)?(?: da[ñn]os?)?|Inmunidad(?:es)?(?: a(?:l)?)?(?: (?:los|las|la))?(?: da[ñn]os?| estados?(?: alterad[oa]s?)?| condici(?:ón|ones)(?: alterad[oa]s?)?)?|Sentidos|Idiomas|Equipo|Equipamiento|Gear|Desaf[ií]o|Valor de desaf[ií]o|Nivel de desaf[ií]o|Armor Class|Hit Points|Speed|Challenge(?: Rating)?|Senses|Languages|Skills|Saving Throws|Damage Vulnerabilities|Damage Resistances|Damage Immunities|Condition Immunities';
  let t=txt.normalize('NFC').replace(/\r\n?/g,'\n')
   .replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g,' ')
   .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g,'')
@@ -49,6 +49,15 @@ function _parrL(ls,pre){
   prev=s;len=n;blanco=false});
  return out}
 
+// Lista de equipo de una ficha de criatura → [{n, q}] ("20 flechas", "Flechas (20)", "Daga x2", "… y …")
+function _eqLista(t){
+ return String(t||'').replace(/\.\s*$/,'').split(/[,;]|\s+y\s+|\s+and\s+/i).map(x=>{x=x.trim();let q=1,r;
+  if((r=/\((\d+)\)/.exec(x)))q=+r[1];x=x.replace(/\([^)]*\)/g,'').trim();
+  if((r=/^(\d+)\s+(.+)$/.exec(x))){q=+r[1];x=r[2]}
+  if((r=/^(.+?)\s*[x×]\s*(\d+)$/i.exec(x))){x=r[1];q=+r[2]}
+  x=x.replace(/^(?:un|una|unos|unas|a|an)\s+/i,'').replace(/[.*_]+$/,'').trim();
+  return{n:x.charAt(0).toUpperCase()+x.slice(1),q:Math.max(1,Math.min(99,q))}}).filter(x=>x.n&&x.n.length<=80)}
+
 function leerCriatura(txt){
  txt=txt.normalize('NFC').replace(/[\u00a0\u2009\u202f\u200b]/g,' ');
  const AL={fue:'FUE|STR|Fuerza|Strength',des:'DES|DEX|Destreza|Dexterity',con:'CON|Constituci[oó]n|Constitution',int:'INT|Inteligencia|Intelligence',sab:'SAB|WIS|Sabidur[ií]a|Wisdom',car:'CAR|CHA|Carisma|Charisma'};
@@ -73,7 +82,7 @@ function leerCriatura(txt){
  let n=0;for(const [k,al] of Object.entries(AL)){const r=T.match(new RegExp('(?:^|[\\s|])(?:'+al+')\\s*:?\\s*(\\d{1,2})(?!\\d)','im'));if(r){d.car[k]=+r[1];n++}}
  if(n<6){const h=L.findIndex(l=>(l.match(/\b(STR|DEX|CON|INT|WIS|CHA|FUE|DES|SAB|CAR)\b/gi)||[]).length>=5);
   if(h>=0&&L[h+1]){const v=[...L[h+1].matchAll(/(\d{1,2})\s*\(/g)].map(x=>+x[1]);if(v.length>=6){['fue','des','con','int','sab','car'].forEach((k,i)=>d.car[k]=v[i]);n=6;consumida.add(h);consumida.add(h+1)}}}
- const KEY=[['ca',/^(?:CA|AC|Clase de armadura|Armor Class)\b\s*:?\s*(\d+)\s*(?:\(([^)]*)\))?/i],['pg',/^(?:PG|HP|Puntos de golpe|Puntos de vida|Hit Points)\b\s*:?\s*(\d+)\s*(?:\(([^)]*)\))?/i],['vel',/^(?:Velocidad|Desplazamiento|Speed)\b\s*:?\s*(.+)/i],['ini',/^(?:Iniciativa|Initiative)\b\s*:?\s*([+\-−]?\d+)/i],['salv',/^(?:Salvaciones|Tiradas de salvaci[oó]n|Saving Throws|Saves)\b\s*:?\s*(.+)/i],['hab',/^(?:Habilidades|Skills)\b\s*:?\s*(.+)/i],['vul',/^(?:Vulnerabilidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Vulnerabilidad(?:es)? a(?:l)? da[ñn]os?\b\s*:?\s*|Vulnerabilidades\b\s*:?\s*|(?:Damage )?Vulnerabilities\b\s*:?\s*)(.+)/i],['res',/^(?:Resistencia(?:s)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Resistencia(?:s)? a(?:l)? da[ñn]os?\b\s*:?\s*|Resistencias\b\s*:?\s*|(?:Damage )?Resistances\b\s*:?\s*)(.+)/i],['inmE',/^(?:Inmunidad(?:es)?(?: a(?:l)?)?(?: (?:los|las|la))? (?:estados?|condici(?:ón|ones))(?: alterad[oa]s?)?\b\s*:?\s*|Condition Immunities\b\s*:?\s*)(.+)/i],['inmD',/^(?:Inmunidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Inmunidad(?:es)? a(?:l)? da[ñn]os?\b\s*:?\s*|Inmunidades\b\s*:?\s*|(?:Damage )?Immunities\b\s*:?\s*)(.+)/i],['sentidos',/^(?:Sentidos|Senses)\b\s*:?\s*(.+)/i],['idiomas',/^(?:Idiomas|Languages)\b\s*:?\s*(.+)/i],['pb',/^(?:Bonificador(?: por)? (?:de )?competencia|Proficiency Bonus)\b.*/i],['vd',/^(?:VD|CR|(?:Valor|Nivel) de desaf[ií]o|Desaf[ií]o|Challenge(?: Rating)?)\b\s*:?\s*([\d\/]+)/i]];
+ const KEY=[['ca',/^(?:CA|AC|Clase de armadura|Armor Class)\b\s*:?\s*(\d+)\s*(?:\(([^)]*)\))?/i],['pg',/^(?:PG|HP|Puntos de golpe|Puntos de vida|Hit Points)\b\s*:?\s*(\d+)\s*(?:\(([^)]*)\))?/i],['vel',/^(?:Velocidad|Desplazamiento|Speed)\b\s*:?\s*(.+)/i],['ini',/^(?:Iniciativa|Initiative)\b\s*:?\s*([+\-−]?\d+)/i],['salv',/^(?:Salvaciones|Tiradas de salvaci[oó]n|Saving Throws|Saves)\b\s*:?\s*(.+)/i],['hab',/^(?:Habilidades|Skills)\b\s*:?\s*(.+)/i],['vul',/^(?:Vulnerabilidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Vulnerabilidad(?:es)? a(?:l)? da[ñn]os?\b\s*:?\s*|Vulnerabilidades\b\s*:?\s*|(?:Damage )?Vulnerabilities\b\s*:?\s*)(.+)/i],['res',/^(?:Resistencia(?:s)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Resistencia(?:s)? a(?:l)? da[ñn]os?\b\s*:?\s*|Resistencias\b\s*:?\s*|(?:Damage )?Resistances\b\s*:?\s*)(.+)/i],['inmE',/^(?:Inmunidad(?:es)?(?: a(?:l)?)?(?: (?:los|las|la))? (?:estados?|condici(?:ón|ones))(?: alterad[oa]s?)?\b\s*:?\s*|Condition Immunities\b\s*:?\s*)(.+)/i],['inmD',/^(?:Inmunidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Inmunidad(?:es)? a(?:l)? da[ñn]os?\b\s*:?\s*|Inmunidades\b\s*:?\s*|(?:Damage )?Immunities\b\s*:?\s*)(.+)/i],['sentidos',/^(?:Sentidos|Senses)\b\s*:?\s*(.+)/i],['idiomas',/^(?:Idiomas|Languages)\b\s*:?\s*(.+)/i],['eqTxt',/^(?:(?:Equipo|Equipamiento)\s*:|Gear\b\s*:?)\s*(.+)/i],['pb',/^(?:Bonificador(?: por)? (?:de )?competencia|Proficiency Bonus)\b.*/i],['vd',/^(?:VD|CR|(?:Valor|Nivel) de desaf[ií]o|Desaf[ií]o|Challenge(?: Rating)?)\b\s*:?\s*([\d\/]+)/i]];
  const SEC=[['rasgos',/^(?:Rasgos|Traits)$/i],['acciones',/^(?:Acciones|Actions)$/i],['adicionales',/^(?:Acci[oó]n(?:es)? (?:adicional(?:es)?|bonus|bonificad[ao]s?)|Bonus Actions?)$/i],['reacciones',/^(?:Reacci[oó]n(?:es)?|Reactions?)$/i],['legendarias',/^(?:Acciones legendarias|Legendary Actions)\b.*$/i]];
  const ENT=/^([A-ZÁÉÍÓÚÑ0-9][^.:\n]{1,70}?)\.\s+(.+)$/;
  const RUIDO=/^(?:(?:FUE|DES|CON|INT|SAB|CAR|STR|DEX|WIS|CHA|MOD|SAVE|SALV)\b[\s\d+\-−()\/]*)+$|^[\d\s()+\-−]+$/i;
@@ -84,7 +93,7 @@ function leerCriatura(txt){
   if(!sec||!cur||!ENT.test(l)){
    const kv=KEY.find(([,re])=>re.test(l));
    if(kv&&(!sec||sec=='rasgos'&&!cur)||kv&&!ENT.test(l)&&!sec){
-    const r=l.match(kv[1]);vistoClave=true;ult=['vel','salv','hab','vul','res','inmE','inmD','sentidos','idiomas'].includes(kv[0])?kv[0]:null;
+    const r=l.match(kv[1]);vistoClave=true;ult=['vel','salv','hab','vul','res','inmE','inmD','sentidos','idiomas','eqTxt'].includes(kv[0])?kv[0]:null;
     if(kv[0]=='ca'){d.ca=+r[1];d.caNota=(r[2]||'').trim()}
     else if(kv[0]=='pg'){d.pg=+r[1];d.dados=(r[2]||'').trim()}
     else if(kv[0]=='ini'){d.ini=+r[1].replace('−','-')}
@@ -131,6 +140,9 @@ function leerCriatura(txt){
    Object.assign(cj.esp,x.esp);
    d.conjuros=d.conjuros||[];
    x.items.forEach(it=>{if(!d.conjuros.some(y=>cjNorm(y.n)==cjNorm(it.n)))d.conjuros.push({...it,pend:true})})})})}
+ // Equipo ("Equipo: Armadura de cuero, Hacha a dos manos" / "Gear Leather Armor, Shortsword"): los nombres se buscan después en el catálogo
+ if(d.eqTxt){const l=_eqLista(d.eqTxt);if(l.length)d.equipo=l.map(x=>({...x,pend:true}));else d.notas+=(d.notas?'\n':'')+'Equipo: '+d.eqTxt}
+ delete d.eqTxt;
  const rareza=nv<=2?'comun':nv<=6?'infrecuente':nv<=11?'rara':nv<=17?'epica':'legendaria';
  const falta=[];if(!d.ca)falta.push('CA');if(!d.pg)falta.push('PG');if(n<6)falta.push('características');if(d.vd==='0'&&!/\b(?:VD|CR|Desaf[ií]o|Challenge)\s*:?\s*0\b/i.test(T))falta.push('valor de desafío');if(!tipoOk)falta.push('tipo de criatura');
  d.notas.split('\n').forEach(l=>{if(/^(?:Vulnerabilidad|Resistencia|Inmunidad|Desaf[ií]o|VD\b|Valor de desaf|Challenge|Damage (?:Vuln|Resist|Immun)|Condition Immun)/i.test(l))falta.push('línea sin leer: "'+l.slice(0,40)+'"')});

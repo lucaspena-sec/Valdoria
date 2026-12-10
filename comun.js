@@ -64,14 +64,14 @@ function bloque(c,o){o=o||{};const R=o.rev||null,d=c.datos||{},car=d.car||{},pb=
   '<p>'+cb('ca')+'<b>CA</b> '+esc(d.ca)+(d.caNota?' ('+esc(d.caNota)+')':'')+' &nbsp; '+cb('ini')+'<b>Iniciativa</b> '+sgn(ini)+' ('+(10+ini)+')</p><p>'+cb('pg')+'<b>PG</b> '+esc(d.pg)+(d.dados?' ('+esc(d.dados)+')':'')+'</p>'+
   ln('Velocidad',d.vel,'vel')+tabla+habs+ln('Vulnerabilidades',d.vul,'vul')+ln('Resistencias',d.res,'res')+ln('Inmunidades a daño',d.inmD,'inmD')+ln('Inmunidades a estados',d.inmE,'inmE')+ln('Sentidos',d.sentidos,'sentidos')+ln('Idiomas',d.idiomas,'idiomas')+
   '<p>'+cb('vd')+'<b>VD</b> '+esc(d.vd)+' (bonificador de competencia +'+pb+')</p>'+
-  gr('Rasgos',d.rasgos,'rasgos')+cjHtml(d.conjuros,(d.conjuros||[]).length?cjStats(d):null,{cb})+gr('Acciones',d.acciones,'acciones')+gr('Acciones adicionales',d.adicionales,'adicionales')+gr('Reacciones',d.reacciones,'reacciones')+gr('Acciones legendarias',d.legendarias,'legendarias')+
+  gr('Rasgos',d.rasgos,'rasgos')+cjHtml(d.conjuros,(d.conjuros||[]).length?cjStats(d):null,{cb})+crEqHtml(d,{cb,calc:true})+gr('Acciones',d.acciones,'acciones')+gr('Acciones adicionales',d.adicionales,'adicionales')+gr('Reacciones',d.reacciones,'reacciones')+gr('Acciones legendarias',d.legendarias,'legendarias')+
   (d.notas&&notaMia(c)?'<h4>Notas del DM</h4><p style="white-space:pre-wrap">'+esc(uni(d.notas))+'</p>':'')+'<div style="clear:both"></div></div>'}
 
 // ---- Bestiario revelable: qué ve cada jugador de una criatura ----
 // revelado = {u:true (desbloqueada), k:[claves]}. Claves: tipo, desc, ca, ini, pg, vel, vd, vul, res, inmD, inmE, sentidos, idiomas,
 // car.fue…, salv.fue…, hab.<n>, y "rasgos|Nombre" (también acciones, adicionales, reacciones, legendarias).
 // Cada página que usa los casilleros define revGet(id) (devuelve la criatura) y revRedraw(id) (vuelve a dibujar la ficha).
-const REVG=['rasgos','conjuros','acciones','adicionales','reacciones','legendarias'];
+const REVG=['rasgos','conjuros','equipo','acciones','adicionales','reacciones','legendarias'];
 function revSet(c){const r=c.revelado||{},s=new Set(r.k||[]);if(r.u)s.add('u');return s}
 function revClaves(c){const d=c.datos||{},k=['tipo','ca','ini','pg'];if(d.desc)k.push('desc');
  ['vel','vd','vul','res','inmD','inmE','sentidos','idiomas'].forEach(x=>{if(d[x])k.push(x)});
@@ -98,7 +98,7 @@ function bloqueJ(f){const Q='<span class="qq">???</span>',has=k=>Object.prototyp
   '<p><b>PG</b> '+(has('pg')?esc(f.pg)+(f.dados?' ('+esc(f.dados)+')':''):Q)+'</p>'+ln('Velocidad','vel')+tabla+
   (hl.length?'<p><b>Habilidades</b> '+hl.join(', ')+'</p>':'')+ln('Vulnerabilidades','vul')+ln('Resistencias','res')+ln('Inmunidades a daño','inmD')+ln('Inmunidades a estados','inmE')+ln('Sentidos','sentidos')+ln('Idiomas','idiomas')+
   '<p><b>VD</b> '+(has('vd')?esc(f.vd)+' (bonificador de competencia +'+pbVD(f.vd)+')':Q)+'</p>'+
-  gr('Rasgos','rasgos')+cjHtml(f.conjuros,f.cj||null,{oc:oc.conjuros||0,hid:!f.cj&&((f.conjuros||[]).length>0||(oc.conjuros||0)>0)})+gr('Acciones','acciones')+gr('Acciones adicionales','adicionales')+gr('Reacciones','reacciones')+gr('Acciones legendarias','legendarias')+'<div style="clear:both"></div></div>'}
+  gr('Rasgos','rasgos')+cjHtml(f.conjuros,f.cj||null,{oc:oc.conjuros||0,hid:!f.cj&&((f.conjuros||[]).length>0||(oc.conjuros||0)>0)})+crEqHtml({equipo:f.equipo||[]},{oc:oc.equipo||0})+gr('Acciones','acciones')+gr('Acciones adicionales','adicionales')+gr('Reacciones','reacciones')+gr('Acciones legendarias','legendarias')+'<div style="clear:both"></div></div>'}
 
 // ---- Ficha de jugador, con el mismo formato que la de las criaturas (la usa combate) ----
 function bloquePJ(f,o){o=o||{};
@@ -269,3 +269,40 @@ function bolForm(px,d){const b=invBolsa(d)||{c:1,x:1,cats:[],pal:'',g:false},on=
   '<p style="margin:4px 0">Solo estas categorías (ninguna = cualquiera):<br>'+Object.keys(CATN).map(c=>'<label style="display:inline-block;margin-right:8px"><input type="checkbox" id="'+px+'bk_'+c+'" style="width:auto"'+(b.cats.includes(c)?' checked':'')+'> '+CATN[c]+'</label>').join('')+'</p>'+
   '<label>Solo si el nombre tiene (separá con comas; vacío = cualquiera)<input id="'+px+'bp" value="'+esc(b.pal)+'" placeholder="flecha, virote"></label>'+
   '<label><input type="checkbox" id="'+px+'bg" style="width:auto"'+(b.g?' checked':'')+'> Admite armas grandes (de 2 o más lugares)</label></details>'}
+
+// ---- Equipo de las criaturas: COPIAS de ítems del catálogo dentro de criaturas.datos.equipo ----
+// Cada objeto: {n, q (cantidad), iid (id del catálogo), r (rareza), img, ds (descripción), d (datos del ítem), k ('fue'|'des'|'' = auto)}
+// Mientras se importa una ficha pegada, los que no están en el catálogo llevan pend:true (nunca se guardan).
+const crEqArma=e=>{const d=(e&&e.d)||{};return d.cat==='armas'||!!d.dano};
+const crEqEsc=e=>{const d=(e&&e.d)||{};return d.cat==='escudos'||d.armTipo==='Escudo'};
+const crEqCrit=s=>String(s).replace(/(\d+)\s*d\s*(\d+)/gi,(m,n,c)=>(n*c)+' + '+n+'d'+c);   // regla de la mesa: máximo de los dados + la tirada
+const crEqF=f=>f>0?'+'+f:f<0?'-'+(-f):'';
+// CA sugerida (armadura + escudo + bonos) y ataque/daño de cada arma (competencia + Fue o Des + bonos), como en la ficha de los PJ
+function crEqCalc(dat){dat=dat||{};const lst=(dat.equipo||[]).filter(e=>!e.pend),car=dat.car||{},pb=pbVD(dat.vd),m=k=>md(car[k]??10),B=(e,k)=>+(((e.d||{}).bon||{})[k])||0;
+ let gA=0,gD=0,bca=0;const bdet=[];
+ lst.forEach(e=>{if(!crEqArma(e)){gA+=B(e,'atk');gD+=B(e,'dmg')}const v=B(e,'ca');if(v){bca+=v;bdet.push(sgn(v)+' '+e.n)}});
+ const arm=lst.find(e=>(e.d||{}).cat==='armaduras'),es=lst.find(e=>crEqEsc(e)&&e!==arm);
+ let ca=null;
+ if(arm||es||bca){let tot,det=[];const s=arm?String(arm.d.armCA||''):'',mm=/\d+/.exec(s);
+  if(mm){tot=+mm[0];if(/des/i.test(s)){const x=m('des'),c=/m[aá]x\.?\s*(\d)/i.exec(s),lim=c?+c[1]:(arm.d.armTipo==='Media'?2:null);tot+=lim!=null?Math.min(x,lim):x}det.push(arm.n+' '+tot)}
+  else{tot=10+m('des');det.push('10 + Des '+sgn(m('des')))}
+  if(es){const v=+((/\d+/.exec(String(es.d.armCA||''))||[2])[0]);tot+=v;det.push('+'+v+' '+es.n)}
+  tot+=bca;det.push(...bdet);ca={tot,det:det.join(' '),txt:[arm&&arm.n,es&&es.n].filter(Boolean).join(', ').toLowerCase()}}
+ const armas=[];
+ (dat.equipo||[]).forEach((e,i)=>{if(e.pend||!crEqArma(e))return;const d=e.d||{},pr=d.props||[],dist=d.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición');
+  const k=e.k==='fue'||e.k==='des'?e.k:pr.includes('Sutil')?(m('des')>m('fue')?'des':'fue'):(dist?'des':'fue');
+  const atk=m(k)+pb+B(e,'atk')+gA,fl=m(k)+B(e,'dmg')+gD,dice=d.dano||'',dmg=dice?dice+crEqF(fl):String(Math.max(0,fl));
+  armas.push({i,n:e.n,k,atk,dmg,t:d.tipoDano||'',vers:d.versatil?d.versatil+crEqF(fl):'',cr:/\d+\s*d\s*\d+/.test(dmg)?crEqCrit(dmg):''})});
+ return{ca,armas}}
+// Sección "Equipo" de la ficha de una criatura. o.cb(k) = casillero de revelar · o.calc = con los números (DM) · o.oc = cuántos siguen ocultos
+function crEqHtml(dat,o){o=o||{};dat=dat||{};const all=dat.equipo||[],cb=o.cb||(()=>''),Q='<span class="qq">???</span>';
+ if(!all.some(e=>!e.pend)&&!o.oc)return '';
+ const cc=o.calc?crEqCalc(dat):null;let h='<h4>Equipo</h4>';
+ if(cc&&cc.ca)h+='<p><small>CA con este equipo: <b>'+cc.ca.tot+'</b> ('+esc(cc.ca.det)+')</small></p>';
+ all.forEach((e,i)=>{if(e.pend)return;const a=cc&&cc.armas.find(x=>x.i==i),rs=resumenItem(e.d);
+  h+='<div style="display:flex;gap:4px;align-items:flex-start">'+cb('equipo|'+e.n)+'<details class="cjd" style="flex:1"><summary><i>'+esc(e.n)+'</i>'+(e.q>1?' ×'+e.q:'')+
+   (a?' <small>· '+sgn(a.atk)+' · '+esc(a.dmg)+(a.t?' '+esc(a.t):'')+'</small>':rs?' <small>· '+esc(rs)+'</small>':'')+'</summary>'+
+   (a?'<p><small>Ataque '+sgn(a.atk)+' ('+(a.k=='des'?'Destreza':'Fuerza')+' + competencia) · Daño '+esc(a.dmg)+(a.t?' '+esc(a.t):'')+(a.vers?' · a dos manos '+esc(a.vers):'')+(a.cr?' · Crítico '+esc(a.cr):'')+'</small></p>':'')+
+   tarjetaItem({nombre:e.n,descripcion:e.ds||'',rareza:e.r||'comun',imagen:e.img||'',datos:e.d||{},precio:null}).replace(/<p><b>(?:Ocupa|Mochila):<\/b>[^<]*<\/p>/g,'')+'</details></div>'});   // los lugares de mochila no aplican a criaturas
+ if(o.oc)h+='<p>'+Q+(o.oc>1?' <small>(+'+(o.oc-1)+' más)</small>':'')+'</p>';
+ return h}
