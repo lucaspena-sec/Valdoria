@@ -367,6 +367,7 @@ function leerItem(txt){
 
  if(!rareza){falta.push('rareza');rareza='comun'}
  if(!categoria){falta.push('categoría');categoria='accesorios'}
+ const bon=leerBonos([descripcion,...(datos.pasivas||[]).map(e=>e.n+'. '+e.t)].join('\n'),categoria==='armas');if(bon)datos.bon=bon;
  if(nom.cor)avisos.push('corregí el nombre a “'+nom.n+'” (parecía mal escaneado)');
  if(ruido)avisos.push('el texto parece de un escaneo (OCR): revisá las palabras mal leídas');
  return {nombre:nom.n,categoria,rareza,descripcion,datos,falta,avisos,tags:tags?1:0}
@@ -459,3 +460,41 @@ function leerEscena(txt){
  res.forEach(e=>{if(e.bloques.length===1&&!e.titulo)avisos.push('no detecté títulos: quedó todo en un solo bloque (podés dividirlo a mano)')});
  return {escenas:res,avisos}}
 
+
+// ---- Bonos de un objeto leídos del texto ("+1 a la CA", "bonificador de +1 a las tiradas de ataque y de daño",
+// "tu Fuerza es 19", "+1 a las tiradas de salvación", "+2 a la CD de tus conjuros"…). ES y EN. Devuelve datos.bon o null.
+const _BON_CAR={fuerza:'fue',strength:'fue',destreza:'des',dexterity:'des',constitucion:'con',constitution:'con',inteligencia:'int',intelligence:'int',sabiduria:'sab',wisdom:'sab',carisma:'car',charisma:'car'};
+const _BON_CARS='fuerza|strength|destreza|dexterity|constitucion|constitution|inteligencia|intelligence|sabiduria|wisdom|carisma|charisma';
+const _BON_HABEN=['acrobatics','arcana','athletics','deception','history','performance','intimidation','investigation','sleight of hand','medicine','nature','perception','insight','persuasion','religion','stealth','survival','animal handling'];
+function leerBonos(txt,arma){
+ const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ const t=nz(txt).replace(/[−–]/g,'-').replace(/\*\*/g,'');if(!t.trim())return null;
+ const b={},add=(k,v)=>{b[k]=(b[k]||0)+v},addG=(g,k,v)=>{const o=b[g]||(b[g]={});o[k]=(o[k]||0)+v};let m;
+ const C=_BON_CARS;
+ const rf=new RegExp('(?:tu|your)\\s+(?:puntuacion\\s+de\\s+)?('+C+')(?:\\s+score)?\\s+(?:es|pasa\\s+a\\s+ser|cambia\\s+a|is|becomes|changes\\s+to)\\s+(?:de\\s+)?(\\d{1,2})\\b','g');
+ while((m=rf.exec(t))){const k=_BON_CAR[m[1]],o=b.cf||(b.cf={});o[k]=Math.max(o[k]||0,Math.min(30,+m[2]))}
+ const ra=new RegExp('(?:aumenta|incrementa|increases?)\\s+(?:en\\s+(\\d)\\s+)?(?:tu\\s+|your\\s+)?(?:puntuacion\\s+de\\s+)?('+C+')(?:\\s+score)?(?:\\s+(?:en|by)\\s+(\\d))?','g');
+ while((m=ra.exec(t))){const v=+(m[1]||m[3]||0);if(v)addG('car',_BON_CAR[m[2]],v)}
+ const ru=(n,u)=>/^m/.test(u)?Math.round(+n.replace(',','.')/0.3):+n;
+ const rv=/(?:velocidad[^.\n]{0,30}?(?:aumenta|se\s+incrementa)\s+en|speed\s+increases\s+by)\s+(\d+(?:,\d+)?)\s*(pies|ft|feet|foot|metros?|m)\b/g;
+ while((m=rv.exec(t)))add('vel',ru(m[1],m[2]));
+ const rv2=/\+\s?(\d+(?:,\d+)?)\s*(pies|ft|feet|metros?|m)\s+(?:a|to)\s+(?:tu\s+|your\s+)?(?:velocidad|speed)/g;
+ while((m=rv2.exec(t)))add('vel',ru(m[1],m[2]));
+ t.split(/[.\n;]+/).forEach(s=>{
+  const x=/bonificador\s+(?:de\s+)?([+-]?)\s?(\d{1,2})\b(?!\s*d)/.exec(s)||/([+-])\s?(\d{1,2})\b(?!\s*d\s*\d)\s*(?:de\s+)?(?:bonificador|bonus|a\b|al\b|en\b|to\b|on\b)/.exec(s)||/(penalizador|penalty)\s+(?:de\s+|of\s+)?-?\s?(\d{1,2})\b/.exec(s);
+  if(!x)return;const v=(x[1]==='-'||/^pen/.test(x[1])?-1:1)*+x[2];if(!v)return;
+  let r=s,hit=false;const on=(k,re)=>{if(re.test(r)){add(k,v);hit=true;return true}return false};
+  if(on('cd',/\bcd\s+de\s+(?:salvacion\s+de\s+)?(?:(?:tus|los|sus)\s+)?conjuros|spell\s+save\s+dcs?|saving\s+throw\s+dcs?\s+(?:of|for)\s+your[^,]*spells/))r=r.replace(/\bcd\s+de\s+(?:salvacion\s+de\s+)?(?:(?:tus|los|sus)\s+)?conjuros|spell\s+save\s+dcs?|saving\s+throw\s+dcs?\s+(?:of|for)\s+your[^,]*spells/g,' ');
+  if(on('catk',/(?:tiradas?\s+de\s+)?ataques?\s+(?:de|con)\s+conjuros?|spell\s+attack/))r=r.replace(/(?:tiradas?\s+de\s+)?ataques?\s+(?:de|con)\s+conjuros?|spell\s+attack(?:\s+rolls?)?/g,' ');
+  on('ca',/\b(?:ca|clase\s+de\s+armadura|ac|armor\s+class)\b/);
+  const atq=/tiradas?\s+de\s+ataque|attack\s+rolls?|\bataques?\b/.test(r);
+  if(atq){add('atk',v);hit=true}
+  if(/tiradas?\s+de\s+dano|damage\s+rolls?/.test(r)||(atq&&/\bdano\b|\bdamage\b/.test(r))){add('dmg',v);hit=true}
+  on('ini',/iniciativa|initiative/);
+  if(/salvacion|saving\s+throws?/.test(r)){const e=new RegExp('salvacion(?:es)?\\s+de\\s+('+C+')').exec(r)||new RegExp('('+C+')\\s+saving\\s+throws?').exec(r);
+   if(e)addG('sv',_BON_CAR[e[1]],v);else add('st',v);hit=true}
+  if(!hit)HAB.forEach(([n],i)=>{if(r.includes(nz(n))||new RegExp('\\b'+_BON_HABEN[i]+'\\b').test(r))addG('hb',String(i),v)});
+ });
+ if(arma===undefined)arma=false;
+ Object.keys(b).forEach(k=>{if(typeof b[k]=='number'&&!b[k])delete b[k]});
+ return Object.keys(b).length?b:null}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=20"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -62,7 +62,43 @@ async function cargar(){
 /* ---- inventario bajo demanda: se baja recién al abrir "Ítems" de un personaje ---- */
 const LUG=[['equipo','🛡 Equipo'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre']];
 function invHtml(id){const a=INVC[id];if(!a)return '<i>Cargando…</i>';if(!a.length)return '<i>Vacío</i>';
- return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+'<button title="Quitar" onclick="quitar(\''+id+'\','+y.id+')">🗑</button></span>').join(''):''}).join('')}
+ return LUG.map(([l,n])=>{const b=a.filter(y=>y.lugar==l);return b.length?'<h5>'+n+' ('+b.length+')</h5>'+b.map(y=>'<span class="r-'+esc(y.rareza||'comun')+'">'+esc(y.nombre)+(y.cantidad>1?' ×'+y.cantidad:'')+(bonLista((y.datos||{}).bon).length?' ✨':'')+'<button title="Editar (daño, CA, bonos…)" onclick="invEd(\''+id+'\','+y.id+')">✏</button><button title="Quitar" onclick="quitar(\''+id+'\','+y.id+')">🗑</button></span>').join(''):''}).join('')+'<div class="iedit" id="ie'+id+'"></div>'}
+/* ---- editar un ítem que ya tiene el personaje (setup_bonos.sql): categoría, daño, CA y bonos al equiparlo ---- */
+const TDANO=['contundente','cortante','perforante','ácido','frío','fuego','fuerza','necrótico','psíquico','radiante','relámpago','trueno','veneno'];
+let IED=null;
+function invEd(uid,iid){const y=(INVC[uid]||[]).find(z=>z.id==iid),box=document.getElementById('ie'+uid);if(!y||!box)return;
+ ieCerrar();IED={uid,iid};const d=y.datos||{},o=(v,s)=>'<option'+(v===s?' selected':'')+'>'+esc(v)+'</option>';
+ box.innerHTML='<div class="box"><b>✏ Editar '+esc(y.nombre)+'</b>'+(y.cantidad>1?' <small>(pila de '+y.cantidad+': el cambio vale para todas)</small>':'')+
+  '<input id="ie_n" value="'+esc(y.nombre)+'" placeholder="Nombre"><textarea id="ie_d" rows="3" placeholder="Descripción">'+esc(y.descripcion||'')+'</textarea>'+
+  '<div class="fg"><label>Categoría<select id="ie_c" onchange="ieBloques()"><option value="">Sin categoría</option>'+Object.keys(CAT).map(k=>'<option value="'+k+'"'+(d.cat===k?' selected':'')+'>'+CAT[k]+'</option>').join('')+'</select></label>'+
+  '<label>Rareza<select id="ie_r">'+Object.keys(RARN).map(k=>'<option value="'+k+'"'+((y.rareza||'comun')===k?' selected':'')+'>'+RARN[k]+'</option>').join('')+'</select></label>'+
+  '<label><input type="checkbox" id="ie_s" style="width:auto"'+(d.sint?' checked':'')+'> Requiere sintonización</label></div>'+
+  '<div id="ie_ar" class="fg"><label>Daño<input id="ie_dn" value="'+esc(d.dano||'')+'" placeholder="1d6"></label><label>Tipo de daño<select id="ie_td">'+TDANO.map(v=>o(v,d.tipoDano||'perforante')).join('')+'</select></label>'+
+  '<label>Tipo<select id="ie_ta">'+['Cuerpo a cuerpo','A distancia'].map(v=>o(v,d.tipoArma||'Cuerpo a cuerpo')).join('')+'</select></label><label>Alcance<input id="ie_al" value="'+esc(d.alcance||'')+'" placeholder="solo a distancia"></label></div>'+
+  '<div id="ie_am" class="fg"><label>Tipo<select id="ie_at">'+['Ligera','Media','Pesada'].map(v=>o(v,d.armTipo||'Ligera')).join('')+'</select></label><label>CA<input id="ie_ca" value="'+esc(d.armCA||'')+'" placeholder="11 + Des · escudo: 2"></label></div>'+
+  '<details class="box"'+(d.bon?' open':'')+'><summary><b>✨ Bonos al equiparlo</b></summary>'+bonForm('ieb_',d.bon)+'</details>'+
+  '<small>Un arma cuenta como arma en cualquier casillero del equipo (por ejemplo, cuernos en la Cabeza).</small><br>'+
+  '<button onclick="ieGuardar()">💾 Guardar</button> <button onclick="ieCerrar()">Cancelar</button></div>';
+ ieBloques();box.scrollIntoView({block:'nearest'})}
+function ieBloques(){const c=document.getElementById('ie_c');if(!c)return;
+ document.getElementById('ie_ar').style.display=c.value=='armas'?'':'none';
+ const am=c.value=='armaduras'||c.value=='escudos';document.getElementById('ie_am').style.display=am?'':'none';
+ document.getElementById('ie_at').parentNode.style.display=c.value=='escudos'?'none':''}
+function ieCerrar(){document.querySelectorAll('.iedit').forEach(e=>e.innerHTML='');IED=null}
+async function ieGuardar(){if(!IED)return;const{uid,iid}=IED,y=(INVC[uid]||[]).find(z=>z.id==iid);if(!y)return;
+ const v=id=>document.getElementById(id).value.trim(),n=v('ie_n');if(!n){msg.className='err';msg.textContent='Falta el nombre.';return}
+ const d={...(y.datos||{})},c=v('ie_c');
+ if(c)d.cat=c;else delete d.cat;
+ if(document.getElementById('ie_s').checked)d.sint=true;else delete d.sint;
+ if(c=='armas'){const dn=v('ie_dn'),al=v('ie_al');if(dn)d.dano=dn;else delete d.dano;d.tipoDano=v('ie_td');d.tipoArma=v('ie_ta');if(al)d.alcance=al;else delete d.alcance}
+ else ['dano','tipoDano','tipoArma','versatil','alcance'].forEach(k=>delete d[k]);
+ if(c=='armaduras'||c=='escudos'){d.armTipo=c=='escudos'?'Escudo':v('ie_at');d.armCA=v('ie_ca')}
+ else ['armTipo','armCA'].forEach(k=>delete d[k]);
+ const bn=bonLeer('ieb_');if(bn)d.bon=bn;else delete d.bon;
+ const{error}=await sb.rpc('dm_editar_item',{p_id:iid,p_nombre:n,p_desc:document.getElementById('ie_d').value,p_rareza:v('ie_r'),p_datos:d});
+ if(error){msg.className='err';msg.textContent=faltaFn(error)?'Para editar ítems entregados corré setup_bonos.sql en Supabase.':error.message;return}
+ const x=US.find(z=>z.id==uid);msg.className='ok';msg.textContent='Se guardó '+n+(x?' de '+nomPJ(x):'')+'. Su ficha se actualiza sola en unos segundos.';
+ IED=null;delete INVC[uid];const dd=document.getElementById('it'+uid);if(dd)invAbrir(dd,uid)}
 const faltaFn=e=>e&&(e.code=='PGRST202'||/could not find the function|does not exist/i.test(e.message||''));
 async function quitar(uid,iid){const y=(INVC[uid]||[]).find(z=>z.id==iid),x=US.find(z=>z.id==uid);if(!y||!x)return;
  const n=y.cantidad||1;let q=n;
@@ -75,7 +111,7 @@ async function quitar(uid,iid){const y=(INVC[uid]||[]).find(z=>z.id==iid),x=US.f
  delete INVC[uid];const d=document.getElementById('it'+uid);if(d)invAbrir(d,uid)}
 async function invAbrir(d,id){if(!d.open)return;const e=document.getElementById('iv'+id);
  if(INVC[id]){e.innerHTML=invHtml(id);return}
- const{data,error}=await sb.from('inventario').select('id,nombre,cantidad,lugar,pos,rareza').eq('user_id',id).order('pos');
+ const{data,error}=await sb.from('inventario').select('id,nombre,descripcion,cantidad,lugar,pos,rareza,datos').eq('user_id',id).order('pos');
  if(error){e.innerHTML='<i>'+esc(error.message)+'</i>';return}
  INVC[id]=data||[];const e2=document.getElementById('iv'+id);if(e2)e2.innerHTML=invHtml(id)}
 /* ---- cuadro "Dar a los jugadores" ---- */

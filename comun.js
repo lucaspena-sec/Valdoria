@@ -16,6 +16,7 @@ function resumenItem(d){d=d||{};const p=[];
  if(d.dano)p.push(d.dano+' '+(d.tipoDano||''));
  if(d.armCA)p.push('CA '+d.armCA);
  if((d.props||[]).length)p.push(d.props.join(', '));
+ p.push(...bonLista(d.bon));
  return p.join(' · ')}
 
 function tarjetaItem(i){const d=i.datos||{};
@@ -25,6 +26,7 @@ function tarjetaItem(i){const d=i.datos||{};
  if(d.dano)x+=ln('Daño',d.dano+' '+(d.tipoDano||'')+(d.versatil?' (versátil: '+d.versatil+')':''));
  x+=ln('Competencia',[d.comp,d.tipoArma].filter(Boolean).join(' · '))+ln('Propiedades',(d.props||[]).join(', '))+ln('Alcance',d.alcance)+ln('Maestría',d.maestria);
  x+=ln('Tipo de armadura',d.armTipo)+ln('CA',d.armCA)+ln('Requisito de Fuerza',d.armFue)+(d.armSig?'<p><b>Desventaja en Sigilo</b></p>':'');
+ x+=ln('Bonos al equiparlo',bonLista(d.bon).join(' · '));
  x+=ln('Peso',d.peso)+(i.precio!=null&&i.precio!==''?ln('Valor',i.precio+' po'):'');
  return '<div class="sb">'+(i.imagen?'<img class="foto-cr" src="'+esc(i.imagen)+'" alt="">':'')+
   '<p><i>'+esc(CATN[d.cat]||'')+(d.cat?' · ':'')+esc(RARN[i.rareza]||'')+(d.sint?' · requiere sintonización':'')+'</i></p>'+
@@ -202,3 +204,27 @@ function areaConjuro(e){
  if(r=t.match(new RegExp('cubo de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t cube','i')))return{m:'cubo',L:v(r[1]),W:5};
  if(r=t.match(new RegExp(N+' pies de radio','i'))||t.match(new RegExp('radio de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t[- ]radius','i'))||raw.match(new RegExp('radius of '+N+' f(?:oo|ee)t','i'))||t.match(new RegExp('emanaci[oó]n de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t emanation','i')))return{m:'radio',L:v(r[1]),W:5};
  return null}
+
+// ---- Bonos de objetos (datos.bon): {ca, atk, dmg, cd, catk, ini, st, vel (pies), pg, car:{fue:2}, cf:{fue:19}, sv:{sab:1}, hb:{"11":2}}
+// En un arma, atk y dmg valen solo para esa arma; en otro objeto valen para todas las armas. cf = puntuación fija (si es mayor).
+const BONC=[['ca','CA'],['atk','ataque'],['dmg','daño'],['cd','CD de conjuros'],['catk','ataque de conjuros'],['ini','iniciativa'],['st','todas las salvaciones'],['vel','pies de velocidad'],['pg','PG máximos']];
+function bonLista(b){if(!b||typeof b!='object')return[];const l=[],n=v=>+v||0,an=k=>(AB.find(a=>a[0]==k)||[0,k])[1];
+ BONC.forEach(([k,t])=>{const v=n(b[k]);if(v)l.push(k=='vel'?uni(sgn(v)+' pies')+' de velocidad':sgn(v)+' '+t)});
+ Object.keys(b.cf||{}).forEach(k=>{const v=n(b.cf[k]);if(v)l.push(an(k)+' '+v+' (fija)')});
+ Object.keys(b.car||{}).forEach(k=>{const v=n(b.car[k]);if(v)l.push(sgn(v)+' '+an(k))});
+ Object.keys(b.sv||{}).forEach(k=>{const v=n(b.sv[k]);if(v)l.push(sgn(v)+' salv. de '+an(k))});
+ Object.keys(b.hb||{}).forEach(k=>{const v=n(b.hb[k]),h=HAB[+k];if(v&&h)l.push(sgn(v)+' '+h[0])});
+ return l}
+function bonForm(px,b){b=b&&typeof b=='object'?b:{};
+ const inp=(id,val,t,ph)=>'<label>'+t+'<input type="number" id="'+px+id+'" value="'+(+val?+val:'')+'" placeholder="'+(ph||'0')+'"></label>';
+ const hay=g=>Object.keys(b[g]||{}).some(k=>+b[g][k])?' open':'';
+ return '<div class="fg">'+BONC.map(([k,t])=>inp(k,b[k],k=='vel'?'Velocidad (pies)':t.charAt(0).toUpperCase()+t.slice(1))).join('')+'</div>'+
+  '<details'+(hay('car')||hay('cf'))+'><summary><small>Características (+N o puntuación fija)</small></summary><div class="fg">'+AB.map(([k,n])=>inp('car_'+k,(b.car||{})[k],n+' +N')+inp('cf_'+k,(b.cf||{})[k],n+' fija','—')).join('')+'</div></details>'+
+  '<details'+hay('sv')+'><summary><small>Salvación de una característica</small></summary><div class="fg">'+AB.map(([k,n])=>inp('sv_'+k,(b.sv||{})[k],n)).join('')+'</div></details>'+
+  '<details'+hay('hb')+'><summary><small>Habilidades</small></summary><div class="fg">'+HAB.map(([n],i)=>inp('hb_'+i,(b.hb||{})[i],n)).join('')+'</div></details>'+
+  '<small>En un arma, Ataque y Daño valen solo para esa arma; en otro objeto (anillo, guantes…) valen para todas tus armas. Se aplican mientras está equipado (y sintonizado, si lo requiere). Negativo = penalización.</small>'}
+function bonLeer(px){const g=(id,a,z)=>{const e=document.getElementById(px+id),n=e?parseInt(e.value):NaN;return isNaN(n)?0:Math.max(a,Math.min(z,n))},b={};
+ BONC.forEach(([k])=>{const x=g(k,k=='vel'?-120:-30,k=='vel'?300:k=='pg'?500:30);if(x)b[k]=x});
+ const grp=(k,keys,pre,a,z)=>{const o={};keys.forEach(x=>{const y=g(pre+x,a,z);if(y)o[x]=y});if(Object.keys(o).length)b[k]=o};
+ const ks=AB.map(a=>a[0]);grp('car',ks,'car_',-10,10);grp('cf',ks,'cf_',0,30);grp('sv',ks,'sv_',-10,10);grp('hb',HAB.map((_,i)=>String(i)),'hb_',-10,10);
+ return Object.keys(b).length?b:null}
