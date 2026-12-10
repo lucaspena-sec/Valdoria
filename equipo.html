@@ -7,6 +7,12 @@
 @media (prefers-reduced-motion:reduce){.celda.nuevo{animation:none}}
 /* espacios: objetos de varios lugares, filas extra de la mochila y sobrecarga */
 .slots{grid-template-areas:"e1 ca e2" "m1 cu m2" "e3 pi e4" ". es ."}
+.slots.cin{grid-template-areas:"e1 ca e2" "m1 cu m2" "e3 pi e4" "es ci ci"}
+.cint{grid-area:ci;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:3px;background:#2b2216;border:2px solid #8a6a2a;border-radius:6px;padding:3px;position:relative}
+.cint::before{content:'Cinturón';position:absolute;top:-9px;left:6px;font-size:9px;background:#8a6a2a;color:#fff;padding:0 4px;border-radius:3px}
+.cin1{background:#120f0a;border:1px solid #5a4a2a;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;line-height:1.1;color:#f3e2b3;text-align:center;overflow:hidden;cursor:pointer;background-size:cover;background-position:center;position:relative;min-height:0}
+.cin1 b{font-size:11px;color:#ffd54a;text-shadow:0 0 2px #000}.cin1.cero{opacity:.45;filter:grayscale(1)}.cin1.sel{outline:2px solid #ffd54a}
+.cin1 span{text-shadow:0 0 2px #000,0 0 2px #000;padding:0 1px;word-break:break-word}
 .celda.ext:not(.tiene){background:#17240f;border-color:#4f6a2a}
 .celda.sobre{background:#3a1010;border:2px dashed #d04040}
 .celda.sobre.tiene{border:2px dashed #ff5050;background-color:#5a1a1a;box-shadow:inset 0 0 0 2px #d04040}
@@ -58,6 +64,18 @@ function bolHtml(){const g=items.find(x=>x.id==BOL_ID);if(!g||!esBolsa(g))return
  return '<div class="bolbox"><div class="bolt">🎒 <b>'+esc(g.nombre)+'</b> <button onclick="bolCerrar()" title="Cerrar">✖</button><br><small>'+esc(bolsaTxt(b))+'</small></div>'+
   '<div class="grid">'+h+'</div><small>Para guardar: tocá un objeto y después un casillero de la bolsa (o tocá la bolsa). Para sacar: tocalo y después un lugar libre.</small></div>'}
 function bolCerrar(){BOL_ID=null;render()}
+/* cinturón (setup_cinturon.sql): 6 atajos por NOMBRE; cuenta lo que llevás encima (mochila, equipo y bolsas fuera del cofre) */
+let CIN_OK=false,CIN=[];
+const encima=x=>x.lugar=='mochila'||x.lugar=='equipo'||(x.lugar=='bolsa'&&items.some(g=>g.id==x.dentro&&(g.lugar=='mochila'||g.lugar=='equipo')));
+const cinCant=n=>items.filter(x=>x.nombre.toLowerCase()==n.toLowerCase()&&encima(x)).reduce((a,x)=>a+cant(x),0);
+function cinHtml(){if(!CIN_OK)return '';let h='';
+ for(let p=0;p<6;p++){const c=CIN.find(x=>x.p==p);
+  if(!c){h+='<div class="cin1" onclick="clic(\'cin\','+p+')"></div>';continue}
+  const n=cinCant(c.n),it=items.find(x=>x.nombre.toLowerCase()==c.n.toLowerCase()),img=it&&it.imagen;
+  h+='<div class="cin1'+(n?'':' cero')+'" title="'+esc(c.n)+'" onclick="clic(\'cin\','+p+')"'+(img?' style="background-image:url(\''+esc(img.replace(/'/g,'%27'))+'\')"':'')+'><span>'+esc(c.n.length>14?c.n.slice(0,13)+'…':c.n)+'</span><b>×'+n+'</b></div>'}
+ return '<div class="cint">'+h+'</div>'}
+async function cargarCin(){if(!CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(!error)CIN=data||[]}
+async function cinQuitar(p){const{error}=await sb.rpc('cinturon_quitar',{p_pos:p});aviso(error,'Lo sacaste del cinturón (el objeto sigue en tu inventario).');desc.innerHTML='';await cargar()}
 const capDe=l=>l=='cofre'||!ESP_OK?30:MO_BASE+invCapDe((en('equipo',9)||{}).datos);
 const cubre=(l,p)=>en(l,p)||items.find(x=>x.lugar==l&&x.pos<p&&p<x.pos+tamDe(x));
 function celda(l,p,area,t,cls){const x=l=='bolsa'?enB(p):en(l,p);t=t||1;
@@ -73,7 +91,8 @@ function grilla(l){const cap=capDe(l),de=items.filter(x=>x.lugar==l),fin=Math.ma
  document.getElementById(l=='mochila'?'moAv':'coAv').innerHTML=sob.length||encima?'<div class="sobreav">⚠ <b>Sobrecarga:</b> '+(sob.length+(encima?' (y objetos encimados)':''))+' objeto'+(sob.length==1?'':'s')+' no entra'+(sob.length==1?'':'n')+' (en rojo). Movelos a un lugar libre, al cofre, o descartalos.</div>':'';
  return h+encima}
 function render(){
- slots.innerHTML=NOM.slice(0,ESP_OK?10:9).map((_,i)=>celda('equipo',i,AREA[i])).join('');
+ slots.classList.toggle('cin',CIN_OK);
+ slots.innerHTML=NOM.slice(0,ESP_OK?10:9).map((_,i)=>celda('equipo',i,AREA[i])).join('')+cinHtml();
  mo.innerHTML=grilla('mochila');
  if(BOL_ID&&!items.some(x=>x.id==BOL_ID))BOL_ID=null;
  bolBox.innerHTML=bolHtml();
@@ -82,7 +101,7 @@ function render(){
  zonaEl.innerHTML=z?esc(z.nombre)+(cant(z)>1?' <b>×'+cant(z)+'</b>':''):'<span class="lab">Soltar acá</span>';
  zq.style.display=z&&cant(z)>1?'inline':'none';if(z&&cant(z)>1){zmax.textContent='(de '+cant(z)+')';zcant.max=cant(z)}
 }
-async function cargar(){const{data}=await sb.from('inventario').select('*').eq('user_id',P.id);items=data||[];render()}
+async function cargar(){const[{data}]=await Promise.all([sb.from('inventario').select('*').eq('user_id',P.id),cargarCin()]);items=data||[];render()}
 function aviso(error,ok){msg.className=error?'err':'ok';msg.textContent=error?error.message:(ok||'Listo.')}
 function selHtml(x){const n=cant(x),t=ESP_OK?invTam(x.datos):1,c=ESP_OK?invCapDe(x.datos):0;
  return (esBolsa(x)?'<div class="qsel">🎒 Es una bolsa: se abre abajo de la mochila. Tocá otro objeto y después la bolsa para guardarlo adentro.</div>':'')+(t>1||c?'<div class="qsel">'+(t>1?'Ocupa <b>'+t+'</b> lugares de una fila en la mochila o el cofre. ':'')+(c?'Llevala en la <b>Espalda</b> para sumar <b>'+c+'</b> lugares a tu mochila.':'')+'</div>':'')+selQHtml(x,n)}
@@ -95,6 +114,9 @@ function tomarNuevos(){let a=[];try{a=JSON.parse(localStorage.getItem('avNuevos'
  if(!Array.isArray(a)||!a.length)return;a.forEach(i=>NUEVOS.add(String(i)));clearTimeout(tNuevo);tNuevo=setTimeout(()=>{NUEVOS.clear();render()},30000)}
 function alAviso(){tomarNuevos();cargar()}
 async function clic(l,p){
+ if(l=='cin'){const c=CIN.find(z=>z.p==p);
+  if(sel==null){if(!c)return;desc.innerHTML='<b>🎒 Cinturón: '+esc(c.n)+'</b><div class="qsel">Llevás encima <b>'+cinCant(c.n)+'</b> (mochila, equipo y bolsas; lo del cofre no cuenta). Es un atajo: el objeto sigue ocupando su lugar. En Combate lo usás desde "Mi personaje".</div><button onclick="cinQuitar('+p+')">Sacar del cinturón</button>';return}
+  const id=sel;sel=null;const{error}=await sb.rpc('cinturon_poner',{p_id:id,p_pos:p});aviso(error,'Listo: quedó en tu cinturón (sigue ocupando su lugar).');await cargar();return}
  const x=l=='equipo'?en(l,p):l=='bolsa'?enB(p):cubre(l,p);if(x&&NUEVOS.delete(String(x.id)))render();
  if(sel==null){if(!x)return;sel=x.id;selQ=cant(x);if(esBolsa(x))BOL_ID=x.id;desc.innerHTML='<b>'+esc(x.nombre)+'</b>'+tarjetaItem(x)+selHtml(x);render();return}
  if(x&&x.id==sel){sel=null;render();return}
@@ -162,6 +184,7 @@ async function subir(){const a=f.files[0];if(!a)return;
 (async()=>{P=await cabecera('Equipamiento');if(!P)return;tomarNuevos();mostrarRet();
  const{data:ev,error:ee}=await sb.rpc('inv_espacios');if(ee)ESP_OK=false;   // sin setup_espacios.sql: 1 lugar por objeto y sin Espalda
  BOL_OK=!ee&&ev>=3;   // setup_bolsas.sql
+ CIN_OK=!ee&&ev>=4;   // setup_cinturon.sql
  if(ee||!(ev>=2)){MO_BASE=30;const ay=document.getElementById('ayApila');if(ay)ay.textContent='Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.'}
  cargar();cargarDest()})();
 </script></body></html>

@@ -422,7 +422,8 @@ function eqArma(it,pos){
  h+='<div class="eqv">'+l2.join(' · ')+'</div>';
  const opt='<label>Característica <select data-id="'+id+'" data-f="car"><option value="auto">Auto</option><option value="fue"'+(o.car==='fue'?' selected':'')+'>Fuerza</option><option value="des"'+(o.car==='des'?' selected':'')+'>Destreza</option></select></label>'+
   '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
-  (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'');
+  (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
+  (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -471,6 +472,7 @@ function eqLimpia(id){const o=S.datos.equipo[id];if(o&&!Object.keys(o).length)de
   else if(f==='car'){if(t.value==='auto')delete o.car;else o.car=t.value}
   else if(f==='comp'){if(t.checked)delete o.comp;else o.comp=false}
   else if(f==='nobon'){if(t.checked)delete o.nobon;else o.nobon=true}
+  else if(f==='nomun'){if(t.checked)delete o.nomun;else o.nomun=true}
   else{if(t.checked)o[f]=true;else delete o[f]}
   eqLimpia(id);guardarD();calc();pintarEq(true)});
  box.addEventListener('input',e=>{const t=e.target,id=t.dataset.id;if(RO||!id||t.dataset.f!=='notas')return;
@@ -505,7 +507,18 @@ function tzArma(b){
  const id=b.dataset.tz||b.dataset.tzd,it=(EQ||[]).find(x=>String(x.id)===id),nom=it?it.nombre:'arma',q=f=>b.parentNode.querySelector('input[data-f="'+f+'"]');
  const dmg=q('dmg')?q('dmg').value:'';
  if(b.dataset.tzd){tzDano(nom,dmg,false);return}
- tzTirar('x',null,{l:'Ataque: '+nom,m:nInt(q('atk')?q('atk').value:0),atq:1,dmg,arma:nom})}
+ const mun=it&&(eqD(it).props||[]).includes('Munición')&&!eqOv(it.id).nomun;
+ tzTirar('x',null,{l:'Ataque: '+nom,m:nInt(q('atk')?q('atk').value:0),atq:1,dmg,arma:nom,mun})}
+// munición automática (setup_cinturon.sql): al atacar con un arma de Munición gasta 1 de la munición del cinturón
+const MUNT=[[/ballesta|crossbow/i,/virote|bolt/i],[/arco|bow/i,/flecha|arrow/i],[/honda|sling/i,/bala|bullet|piedra/i],[/cerbatana|blowgun/i,/aguja|dardo|needle/i]];
+const MUNW=/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet|needle/i;
+async function munGastar(nom){
+ const{data,error}=await sb.rpc('cinturon_ver');if(error)return '';   // sin el SQL 60 no descuenta nada
+ const t=MUNT.find(x=>x[0].test(nom)),w=t?t[1]:MUNW,ls=(data||[]).filter(c=>w.test(c.n));
+ if(!ls.length)return '⚠ No tenés munición para '+nom+' en el cinturón (ponela desde Equipamiento).';
+ const c=ls.find(c=>c.c>0);if(!c)return '⚠ Sin munición: no te quedan '+ls[0].n+'.';
+ const x=await sb.rpc('cinturon_usar',{p_pos:c.p,p_cant:1,p_ver:false});
+ return x.error?'⚠ '+x.error.message:'🏹 −1 '+c.n+' (te quedan '+x.data.q+')'}
 // "1d8+2", "2d6 + 1d4 + 3", "1d10-1" -> {d:{8:1}, m:2}; null si no hay dados válidos
 function tzExpr(s){const d={};let m=0,hay=false;
  String(s||'').replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{const neg=sg=='-';
@@ -590,7 +603,7 @@ async function tzTirar(t,k,dat){
  if(er||!res||!res.d||!res.d[0]){tzCerrar();aviso(er||{message:'No se pudo tirar.'});return}
  aviso(null);const g=res.d[0],nat=g.v[g.e];
  if(navigator.vibrate)try{navigator.vibrate(nat==20?[60,40,60,40,120]:nat==1?[200]:30)}catch(e){}
- const extra=t=='muerte'?tzMuerte(g,res.t):'';
+ const extra=t=='muerte'?tzMuerte(g,res.t):r.mun?await munGastar(r.arma):'';
  tzMostrar(res,{atq:r.atq,extra,dmg:r.dmg,arma:r.arma});
  if(modo!='n')tzModo('n');   // la ventaja o desventaja vale para una sola tirada
  const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});

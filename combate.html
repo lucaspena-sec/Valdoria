@@ -349,7 +349,19 @@ async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+(c.nv==0?'Truco':'Nivel '+c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
   (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
-async function cargarMio(){if(pend)return;const{data}=await sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle();F=data;pintarMio()}
+async function cargarMio(){if(pend)return;const[{data}]=await Promise.all([sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle(),cargarCin()]);F=data;pintarMio()}
+/* cinturón (setup_cinturon.sql): atajos de Equipamiento; "Usar" gasta 1 de lo que llevás encima */
+let CIN=null,CIN_OK=true,CIN_USANDO=false;
+async function cargarCin(){if(!CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(error){CIN_OK=false;CIN=null;return}CIN=data||[]}
+function cinHtml(){if(!CIN||!CIN.length)return '';
+ const ic=c=>/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
+ return '<h4>🎒 Cinturón</h4>'+CIN.map(c=>'<div class="cmbrow"><b style="flex:1 1 120px">'+ic(c)+' '+esc(c.n)+'</b><span><b'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</b></span><span><button onclick="cinUsar('+c.p+')"'+(c.c?'':' disabled')+'>Usar</button></span></div>').join('')}
+async function cinUsar(p){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO)return;
+ if(!confirm('¿Usar 1 '+c.n+'? (te quedan '+c.c+')'))return;
+ CIN_USANDO=true;const{data,error}=await sb.rpc('cinturon_usar',{p_pos:p});CIN_USANDO=false;
+ if(error){aviso(error);await cargarCin();pintarMio();return}
+ msg.textContent='Usaste '+c.n+'. Te quedan '+data.q+'.';c.c=data.q;pintarMio();
+ if(data.cmb){await cargarTir();pintarGrid();rtPing('combate')}}
 function pintarMio(){
  mi.style.display='block';
  if(!F){miRes.textContent='🛡 Mi personaje';miBody.innerHTML='<i>Abrí tu ficha una vez para crearla.</i>';return}
@@ -362,6 +374,7 @@ function pintarMio(){
   '<div class="muerte">Salvaciones contra muerte — Éxitos: '+[0,1,2].map(i=>'<span onclick="mMu(\'ok\','+i+')">'+(i<m.ok?'☑':'☐')+'</span>').join('')+' Fallos: '+[0,1,2].map(i=>'<span onclick="mMu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')+'</div>'+
   '<p><b>Tiradas de salvación:</b> '+AB.map(([k])=>k.toUpperCase()+' '+sgn(md(car[k]??10)+(salv[k]?pb:0))+(salv[k]?'●':'')).join(' · ')+'</p>';
  if('compartida' in F)h+='<label class="chk" style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" '+(F.compartida?'checked':'')+' onchange="setComp(this.checked)"> Dejar que otros jugadores vean mi ficha</label>';
+  h+=cinHtml();
   const filas=(d.cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());
  if(filas.length)h+='<h4>Usos y espacios</h4>'+filas.map(([c,i])=>'<div class="cmbrow"><b style="flex:1 1 120px">'+esc(c.n)+'</b><span><b>'+c.act+'</b> / '+c.max+'</span><span><button onclick="mCmb('+i+',-1)">−</button><button onclick="mCmb('+i+',1)">+</button></span></div>').join('');
  const pre=(d.conjuros||[]).filter(c=>c.prep).sort((x,y)=>x.nv-y.nv||x.n.localeCompare(y.n,'es'));
@@ -397,6 +410,7 @@ function dadoSvg(c,v,s,solo){
  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="position:static;width:'+s+'px;height:'+s+'px;flex:none">'+f+(v==null?'':'<text x="12" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">'+v+'</text>')+'</svg>'}
 function dadoHtml(t,s){
  const g0=(t.d||[])[0];
+ if(g0&&g0.us!=null)return '<div class="ctot" title="'+esc('Usó '+g0.us)+'"><small class="tzlab">'+(/flecha|virote|bala|arrow|bolt/i.test(g0.us)?'🏹':'🧪')+' Usó '+esc(g0.us)+(g0.n>1?' ×'+g0.n:'')+'</small></div>';   /* cinturón */
  if(g0&&g0.l!=null&&Array.isArray(g0.v)){   /* tirada desde la ficha: d20 (o 2d20) + modificador */
   const e=g0.v.length>1?(g0.e|0):0,det=g0.v[e]+(g0.m?(g0.m>0?' + ':' − ')+Math.abs(g0.m):'')+(g0.x?' − '+(-g0.x)+' agot.':'')+(g0.k=='v'?' · ventaja':g0.k=='d'?' · desventaja':'');
   return '<div class="cds" title="'+esc(g0.l+': '+det)+'">'+g0.v.map((v,i)=>'<span'+(i!==e?' class="tzno"':'')+'>'+dadoSvg(20,v,s,i===e)+'</span>').join('')+'</div><div class="ctot"><small class="tzlab">'+esc(g0.l)+(g0.k=='v'?' ⬆':g0.k=='d'?' ⬇':'')+'</small>= '+t.t+'</div>'}
