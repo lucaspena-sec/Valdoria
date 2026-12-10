@@ -1,9 +1,9 @@
 <!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
-<h2>Catálogo y mercaderes</h2>
+<h2>Catálogo de ítems</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
 <div id="msg" class="err"></div>
-<h3>Mercaderes</h3><button onclick="nuevoM()">+ Nuevo mercader</button><div id="merc"></div>
+<p><a class="btn" href="dm-mercaderes.html">🏪 Mercaderes y sus tiendas →</a></p>
 <h3>Catálogo de ítems</h3><button onclick="editar(0)">+ Nuevo ítem</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button> <input id="bq" placeholder="Buscar ítem por nombre" oninput="pintar()"> <span id="fdmBox"></span>
 <div id="pf" class="box" style="display:none"><textarea id="pf_t" rows="8" placeholder="Pegá acá el texto de la ficha del ítem. Podés pegar varios ítems juntos."></textarea><button onclick="leerFichaItem()">Leer ficha</button> <button onclick="pf.style.display='none'">Cancelar</button><br><small>Si es uno solo, se abre el editor con los datos cargados para revisar. Si pegás varios, te los muestro en una lista para guardarlos de una vez.</small><div id="pf_l"></div></div>
 <div id="ed" class="box" style="display:none">
@@ -40,7 +40,7 @@ const RARP={comun:'Comunes',infrecuente:'Infrecuentes',rara:'Raras',epica:'Épic
 const GR=[['pasivas','Habilidades pasivas'],['accion','Acciones'],['adicional','Acciones adicionales'],['reaccion','Reacciones'],['multi','Multiataque']];
 const PROPS=['Ligera','Sutil','Pesada','Alcance','Arrojadiza','Carga','Distancia','Dos manos','Munición','Versátil'];
 const opts=a=>a.map(v=>'<option>'+v+'</option>').join('');
-let IT=[],ME=[],OF=[],LST={};
+let IT=[],LST={};
 e_cat.innerHTML=Object.keys(CATN).map(k=>'<option value="'+k+'">'+CATN[k]+'</option>').join('');
 e_rar.innerHTML=Object.keys(RARN).map(k=>'<option value="'+k+'">'+RARN[k]+'</option>').join('');
 e_comp.innerHTML=opts(['','Simple','Marcial']);e_ta.innerHTML=opts(['Cuerpo a cuerpo','A distancia']);
@@ -51,24 +51,11 @@ e_props.innerHTML=PROPS.map(p=>'<label><input type="checkbox" style="width:auto"
 grupos.innerHTML=GR.map(([k,t])=>'<h4>'+t+'</h4><div id="gr_'+k+'"></div><button onclick="addE(\''+k+'\')">+ Agregar</button>').join('');
 function bloques(){const c=g('e_cat');b_arma.style.display=c=='armas'?'block':'none';b_arm.style.display=(c=='armaduras'||c=='escudos')?'block':'none'}
 async function cargar(){
- const[a,b,c]=await Promise.all([sb.from('items').select('*').order('nombre'),sb.from('mercaderes').select('*').order('id'),sb.from('oferta').select('*')]);
- IT=a.data||[];ME=b.data||[];OF=c.data||[];pintar()}
+ const a=await sb.from('items').select('*').order('nombre');
+ IT=a.data||[];pintar()}
 async function q(p){const{error}=await p;msg.textContent=error?error.message:'';if(!error)rtPing('tienda');await cargar()}
-/* compra de objetos (setup_tienda.sql): si la columna no existe, no se muestra */
-const compraTxt=m=>'compra' in m?(m.compra?' 💰 compra al '+m.pct+' %':' 🚫 no compra'):'';
-const compraEd=m=>'compra' in m?'<div class="box"><label><input type="checkbox" id="mc'+m.id+'" style="width:auto"'+(m.compra?' checked':'')+'> 💰 Compra objetos a los jugadores</label> · paga el <input type="number" min="1" max="100" id="mp'+m.id+'" value="'+m.pct+'" style="width:64px"> % del precio del catálogo <small>(se guarda con “Guardar”)</small></div>':'<p><small>Para que los jugadores puedan venderle objetos, corré setup_tienda.sql.</small></p>';
 function pintar(){
  const abiertos=[...document.querySelectorAll('details[open]')].map(d=>d.id),bq_=bq.value.trim().toLowerCase();
- merc.innerHTML=ME.filter(pasaF).map(m=>{
-  const of=OF.filter(o=>o.mercader_id==m.id).map(o=>IT.find(i=>i.id==o.item_id)).filter(Boolean);
-  const libres=IT.filter(i=>!of.includes(i));
-  const H='<details id="me'+m.id+'" class="box"><summary><b>'+esc(m.nombre)+'</b> '+(m.activo?'🟢 visible':'🔴 oculto')+' ('+of.length+' ítems)'+compraTxt(m)+'</summary>'+
-   '<input id="mn'+m.id+'" value="'+esc(m.nombre)+'" placeholder="Nombre"><input id="mt'+m.id+'" value="'+esc(m.titulo)+'" placeholder="Oficio"><input id="mi'+m.id+'" value="'+esc(m.imagen)+'" placeholder="URL de la foto">Subir foto: <input type="file" accept="image/*" onchange="subir(this,\'mi'+m.id+'\')">'+compraEd(m)+
-   '<button onclick="gMer('+m.id+')">Guardar</button> <button onclick="actMer('+m.id+','+!m.activo+')">'+(m.activo?'Ocultar a los jugadores':'Mostrar a los jugadores')+'</button> <button onclick="borMer('+m.id+')">Eliminar</button>'+
-   '<h4>Ofrece:</h4>'+(of.map(i=>{const o=OF.find(z=>z.mercader_id==m.id&&z.item_id==i.id);return '<div>'+esc(i.nombre)+' ('+i.precio+' po) Stock: <input type="number" min="0" style="width:70px" id="st'+m.id+'_'+i.id+'" value="'+(o.stock??'')+'" placeholder="∞"> <button onclick="gStock('+m.id+','+i.id+')">Guardar</button> <button onclick="quitar('+m.id+','+i.id+')">Quitar</button></div>'}).join('')||'<i>Nada todavía</i>')+
-   '<br><select id="ad'+m.id+'">'+libres.map(i=>'<option value="'+i.id+'">'+esc(i.nombre)+' ['+CATN[i.categoria]+' / '+i.rareza+']</option>').join('')+'</select> <input type="number" min="0" id="as'+m.id+'" placeholder="Stock (vacío = ilimitado)"> <button onclick="agregar('+m.id+')">Agregar a su tienda</button></details>';
-  const cab=chipDM('mercaderes',m);
-  return puedeEd(m)?H.replace('</summary>','</summary>'+cab):'<details id="me'+m.id+'" class="box"><summary><b>'+esc(m.nombre)+'</b> '+(m.activo?'🟢 visible':'🔴 oculto')+' ('+of.length+' ítems)</summary>'+cab+'<h4>Ofrece:</h4>'+(of.map(i=>esc(i.nombre)+' ('+i.precio+' po)').join('<br>')||'<i>Nada todavía</i>')+'</details>'}).join('')||'<i>Sin mercaderes.</i>';
  catalogo.innerHTML=Object.keys(CATN).map(c=>{const del=IT.filter(i=>i.categoria==c&&pasaF(i)&&(!bq_||i.nombre.toLowerCase().includes(bq_)));
   return '<details id="c'+c+'" class="box"><summary><b>'+CATN[c]+'</b> ('+IT.filter(i=>i.categoria==c).length+')</summary>'+
   Object.keys(RARP).map(r=>{const l=del.filter(i=>i.rareza==r);
@@ -76,16 +63,6 @@ function pintar(){
     tarjetaItem({...i,datos:{...i.datos,cat:i.categoria}})+chipDM('items',i)+(puedeEd(i)?'<button onclick="editar('+i.id+')">Editar</button> ':'')+'<button onclick="dup('+i.id+')">Duplicar</button>'+(puedeEd(i)?' <button onclick="borrar('+i.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>—</i>')+'</div>'}).join('')+'</details>'}).join('');
  abiertos.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
 }
-const nuevoM=()=>q(sb.from('mercaderes').insert({nombre:'Nuevo mercader',activo:false}));
-function gMer(id){const f={nombre:g('mn'+id).trim(),titulo:g('mt'+id).trim(),imagen:g('mi'+id).trim()};
- const c=document.getElementById('mc'+id);if(c){f.compra=c.checked;f.pct=Math.min(100,Math.max(1,parseInt(g('mp'+id))||50))}
- return q(sb.from('mercaderes').update(f).eq('id',id))}
-const actMer=(id,a)=>q(sb.from('mercaderes').update({activo:a}).eq('id',id));
-function borMer(id){if(confirm('¿Eliminar este mercader y su lista de ítems?'))q(sb.from('mercaderes').delete().eq('id',id))}
-const num=v=>v.trim()===''?null:parseInt(v);
-const agregar=id=>q(sb.from('oferta').insert({mercader_id:id,item_id:parseInt(g('ad'+id)),stock:num(g('as'+id))}));
-const gStock=(m,i)=>q(sb.from('oferta').update({stock:num(g('st'+m+'_'+i))}).eq('mercader_id',m).eq('item_id',i));
-const quitar=(m,i)=>q(sb.from('oferta').delete().eq('mercader_id',m).eq('item_id',i));
 function pintarGr(k){document.getElementById('gr_'+k).innerHTML=LST[k].map((e,i)=>'<div class="box"><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="LST[\''+k+'\']['+i+'].n=this.value"><textarea rows="3" placeholder="Descripción" oninput="LST[\''+k+'\']['+i+'].t=this.value">'+esc(e.t)+'</textarea><button onclick="quitarE(\''+k+'\','+i+')">Quitar</button></div>').join('')}
 const addE=k=>{LST[k].push({n:'',t:''});pintarGr(k)};
 const quitarE=(k,i)=>{LST[k].splice(i,1);pintarGr(k)};

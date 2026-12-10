@@ -1,0 +1,152 @@
+<!doctype html><html lang="es"><head><title>Valdoria - Mercaderes DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><script src="rt.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.mc{display:flex;gap:8px;align-items:center;border:2px outset #fff;background:#fffdf4;padding:6px;margin:6px 0}
+.mc .mf{width:56px;height:56px;flex:0 0 56px;background:#d8cfb0 center/cover;border:1px solid #0005}
+.mc .mx{flex:1;min-width:0}.mc .mx b{overflow-wrap:anywhere}.mc .mx small{display:block;color:#555}
+.mc .mo{display:flex;flex-direction:column;gap:2px}.mc .mo button{min-width:34px;padding:2px 6px}
+.mc.oc{opacity:.7}
+.ofr{border:2px outset #fff;border-left:8px solid var(--rc,#bbb);background:#fffdf4;padding:6px;margin:4px 0}
+.ofr .oh{display:flex;align-items:center;gap:6px}.ofr .oh b{flex:1;min-width:0;overflow-wrap:anywhere}
+.ofr .og{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px;font-size:12px}
+.ofr input{width:70px;text-align:center}.ofr .st{display:inline-flex;gap:2px;align-items:center}.ofr .st button{min-width:30px;padding:2px}
+.ofr small.cat{color:#555}.okk{color:#0a6b1f;font-size:11px}
+.adl{max-height:50vh;overflow:auto;margin:6px 0}.adl label{display:flex;gap:6px;align-items:center;padding:4px;border-bottom:1px solid #0001;border-left:6px solid var(--rc,#bbb)}
+.adl label input{width:auto}.adl label span{flex:1;min-width:0;overflow-wrap:anywhere}
+.fbar{display:flex;flex-wrap:wrap;gap:4px}.fbar input{flex:1 1 140px;min-width:0}
+.acc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+</style></head><body>
+<div class="win"><div id="cab"></div><div class="body">
+<h2>🏪 Mercaderes</h2>
+<a href="dm.html">← Volver al panel</a> · <a href="dm-catalogo.html">📚 Catálogo de ítems</a>
+<div id="aviso"></div>
+<div id="msg" class="err"></div>
+<div id="vista"></div>
+</div></div>
+<script>
+const g=id=>document.getElementById(id);
+let IT=[],ME=[],OF=[],NV=false,CP=false,SEL=null,ADD=false,AQ='',AC='',AR='',AS=new Set();
+const url=u=>esc((u||'').replace(/'/g,'%27'));
+const numO=v=>{v=String(v??'').trim();return v===''?null:Math.max(0,parseInt(v)||0)};
+const autoP=(it,m)=>Math.max(0,Math.round(it.precio*(100+(NV?(m.ajuste||0):0))/100));
+const ordenados=()=>ME.slice().sort((a,b)=>(NV?(a.orden||0)-(b.orden||0):0)||a.id-b.id);
+const itm=id=>IT.find(i=>i.id==id);
+
+async function probar(){
+ NV=!(await sb.from('oferta').select('precio,stock_max').limit(1)).error&&!(await sb.from('mercaderes').select('ajuste,orden').limit(1)).error;
+ CP=!(await sb.from('mercaderes').select('compra,pct').limit(1)).error;
+ aviso.innerHTML=NV?'':'<div class="box"><small>⚠ Falta correr <b>setup_mercaderes.sql</b>: por ahora no hay precio propio, ajuste %, stock máximo ni orden.</small></div>'}
+async function cargar(){
+ let a=await sb.from('items').select('id,nombre,precio,categoria,rareza,imagen,creador,compartido').order('nombre');
+ if(a.error)a=await sb.from('items').select('id,nombre,precio,categoria,rareza,imagen').order('nombre');
+ const[b,c]=await Promise.all([sb.from('mercaderes').select('*').order('id'),sb.from('oferta').select('*')]);
+ IT=a.data||[];ME=b.data||[];OF=c.data||[];
+ if(SEL&&!ME.find(m=>m.id==SEL)){SEL=null}
+ pintar()}
+async function q(p,quiet){const{error}=await p;msg.className='err';msg.textContent=error?error.message:'';if(!error)rtPing('tienda');if(!quiet)await cargar();return !error}
+function ok(t){msg.className='ok';msg.textContent=t}
+function pintar(){if(SEL)pintarEd();else pintarLista()}
+
+/* ---------- lista de mercaderes ---------- */
+function pintarLista(){
+ const L=ordenados().filter(pasaF);
+ vista.innerHTML='<div class="acc"><button onclick="nuevoM()">+ Nuevo mercader</button> '+selFiltroDM()+'</div>'+
+  (L.map((m,ix)=>{const n=OF.filter(o=>o.mercader_id==m.id).length,ed=puedeEd(m);
+   return '<div class="mc'+(m.activo?'':' oc')+'"><div class="mf" style="background-image:url(\''+url(m.imagen)+'\')" onclick="abrir('+m.id+')"></div>'+
+    '<div class="mx" onclick="abrir('+m.id+')"><b>'+esc(m.nombre)+'</b><small>'+esc(m.titulo||'')+'</small><small>'+(m.activo?'🟢 visible':'🔴 oculto')+' · '+n+' ítem'+(n==1?'':'s')+
+     (NV&&m.ajuste?' · '+(m.ajuste>0?'+':'')+m.ajuste+' %':'')+(CP?(m.compra?' · 💰 compra '+m.pct+' %':' · 🚫 no compra'):'')+(esMio(m)?'':' · 🎭 de otro DM')+'</small></div>'+
+    '<div class="mo">'+(ed?'<button onclick="visM('+m.id+','+!m.activo+')" title="Mostrar u ocultar a los jugadores">'+(m.activo?'🙈':'👁')+'</button>':'')+
+     (NV&&ed?'<button onclick="moverM('+m.id+',-1)"'+(ix==0?' disabled':'')+'>↑</button><button onclick="moverM('+m.id+',1)"'+(ix==L.length-1?' disabled':'')+'>↓</button>':'')+'</div></div>'}).join('')||'<i>Sin mercaderes.</i>')}
+function abrir(id){SEL=id;ADD=false;AS.clear();msg.textContent='';pintar();scrollTo(0,0)}
+function volver(){SEL=null;msg.textContent='';pintar()}
+async function nuevoM(){const f={nombre:'Nuevo mercader',activo:false};if(NV)f.orden=Math.max(0,...ME.map(m=>m.orden||0))+1;
+ const{data,error}=await sb.from('mercaderes').insert(f).select().single();
+ if(error){msg.textContent=error.message;return}SEL=data.id;await cargar();ok('Mercader creado (oculto). Completá sus datos y agregale ítems.')}
+const visM=(id,a)=>q(sb.from('mercaderes').update({activo:a}).eq('id',id));
+async function moverM(id,d){
+ const L=ordenados(),i=L.findIndex(m=>m.id==id),j=i+d;if(j<0||j>=L.length)return;
+ [L[i],L[j]]=[L[j],L[i]];
+ const cambios=L.map((m,k)=>({m,k})).filter(({m,k})=>(m.orden||0)!==k);
+ const r=await Promise.all(cambios.map(({m,k})=>sb.from('mercaderes').update({orden:k}).eq('id',m.id)));
+ const e=r.find(x=>x.error);msg.className='err';msg.textContent=e?e.error.message:'';rtPing('tienda');cargar()}
+
+/* ---------- editor de un mercader ---------- */
+function pintarEd(){
+ const m=ME.find(x=>x.id==SEL);if(!m){volver();return}
+ const ed=puedeEd(m),of=OF.filter(o=>o.mercader_id==m.id).map(o=>({o,it:itm(o.item_id)})).filter(x=>x.it).sort((a,b)=>a.it.nombre.localeCompare(b.it.nombre));
+ let h='<div class="acc"><button onclick="volver()">← Mercaderes</button></div>'+chipDM('mercaderes',m);
+ if(ed){
+  h+='<div class="box"><div class="mc" style="border:0;padding:0;background:none"><div class="mf" id="mprev" style="background-image:url(\''+url(m.imagen)+'\')"></div><div class="mx">'+
+   '<input id="mn" value="'+esc(m.nombre)+'" placeholder="Nombre"><input id="mt" value="'+esc(m.titulo||'')+'" placeholder="Oficio"></div></div>'+
+   '<input id="mi" value="'+esc(m.imagen||'')+'" placeholder="URL de la foto" oninput="fotoPrev(this.value)">Subir foto: <input type="file" accept="image/*" onchange="subir(this)">'+
+   (NV?'<p><label>Ajuste de precios: <input type="number" id="maj" min="-90" max="500" value="'+(m.ajuste||0)+'" style="width:70px"> %</label> <small>(+20 = cobra 20 % más que el catálogo; −10 = 10 % menos. El precio propio de un ítem manda.)</small></p>':'')+
+   (CP?'<p><label><input type="checkbox" id="mc" style="width:auto"'+(m.compra?' checked':'')+'> 💰 Compra objetos a los jugadores</label> al <input type="number" id="mp" min="1" max="100" value="'+m.pct+'" style="width:64px"> % del precio del catálogo</p>':'')+
+   '<div class="acc"><button onclick="gMer()">💾 Guardar datos</button><button onclick="visM('+m.id+','+!m.activo+')">'+(m.activo?'🙈 Ocultar a los jugadores':'👁 Mostrar a los jugadores')+'</button></div></div>';
+ }else h+='<div class="box"><b>'+esc(m.nombre)+'</b> '+esc(m.titulo||'')+'<br><small>Es de otro DM: solo lectura.</small></div>';
+ h+='<h3>Ofrece ('+of.length+')</h3>';
+ if(ed)h+='<div class="acc"><button onclick="ADD=!ADD;AS.clear();pintarEd()">'+(ADD?'✖ Cerrar':'＋ Agregar ítems')+'</button>'+(NV&&of.some(x=>x.o.stock_max!=null)?'<button onclick="reponer()">🔄 Reponer todo</button>':'')+'</div>'+(ADD?'<div class="box" id="addB"></div>':'');
+ h+=of.map(({o,it})=>filaOf(o,it,m,ed)).join('')||'<i>Nada todavía.</i>';
+ if(ed)h+='<h3>Más</h3><div class="acc"><button onclick="dupM()">📄 Duplicar mercader</button><button onclick="borM()">🗑 Eliminar</button></div>';
+ vista.innerHTML=h;if(ADD)pintarAdd()}
+function filaOf(o,it,m,ed){
+ const k=o.item_id,ap=autoP(it,m);
+ if(!ed)return '<div class="ofr r-'+it.rareza+'"><div class="oh"><b>'+esc(it.nombre)+'</b><span>'+(o.precio??ap)+' po</span></div><small>'+(o.stock==null?'Stock ∞':'Stock '+o.stock)+'</small></div>';
+ return '<div class="ofr r-'+it.rareza+'"><div class="oh">'+(it.imagen?'<img class="mini" src="'+esc(it.imagen)+'" alt="">':'')+'<b>'+esc(it.nombre)+'</b><button onclick="quitar('+k+')" title="Quitar de su tienda">✖</button></div>'+
+  '<small class="cat">'+esc(CATN[it.categoria]||'')+' · '+(RARN[it.rareza]||'')+' · catálogo '+it.precio+' po</small>'+
+  '<div class="og">'+(NV?'<label>Precio <input type="number" min="0" id="op'+k+'" value="'+(o.precio??'')+'" placeholder="'+ap+'" onchange="gOf('+k+')"> po</label>':'')+
+  '<span class="st">Stock <button onclick="stk('+k+',-1)">−</button><input type="number" min="0" id="os'+k+'" value="'+(o.stock??'')+'" placeholder="∞" onchange="gOf('+k+')"><button onclick="stk('+k+',1)">+</button><button onclick="stk('+k+',null)" title="Ilimitado">∞</button></span>'+
+  (NV?'<label>Máx <input type="number" min="0" id="ox'+k+'" value="'+(o.stock_max??'')+'" placeholder="—" onchange="gOf('+k+')"></label>':'')+
+  '<span class="okk" id="ok'+k+'"></span></div></div>'}
+function stk(k,d){const e=g('os'+k);if(d===null)e.value='';else e.value=Math.max(0,(parseInt(e.value)||0)+d);gOf(k)}
+async function gOf(k){
+ const o=OF.find(x=>x.mercader_id==SEL&&x.item_id==k);if(!o)return;
+ const f={stock:numO(g('os'+k).value)};if(NV){f.precio=numO(g('op'+k).value);f.stock_max=numO(g('ox'+k).value)}
+ const okE=g('ok'+k);if(okE)okE.textContent='…';
+ const bien=await q(sb.from('oferta').update(f).eq('mercader_id',SEL).eq('item_id',k),true);
+ if(bien){Object.assign(o,f);if(okE){okE.textContent='✓ guardado';setTimeout(()=>{if(okE.textContent=='✓ guardado')okE.textContent=''},1500)}}else if(okE)okE.textContent=''}
+function quitar(k){const it=itm(k);if(confirm('¿Quitar '+(it?it.nombre:'este ítem')+' de la tienda de este mercader?'))q(sb.from('oferta').delete().eq('mercader_id',SEL).eq('item_id',k))}
+async function reponer(){
+ const L=OF.filter(o=>o.mercader_id==SEL&&o.stock_max!=null&&o.stock!==o.stock_max);
+ if(!L.length){ok('Todo ya está en su stock máximo.');return}
+ const r=await Promise.all(L.map(o=>sb.from('oferta').update({stock:o.stock_max}).eq('mercader_id',SEL).eq('item_id',o.item_id)));
+ const e=r.find(x=>x.error);if(e){msg.className='err';msg.textContent=e.error.message}else ok('Repuse '+L.length+' ítem'+(L.length>1?'s':'')+'.');rtPing('tienda');cargar()}
+async function gMer(){
+ const f={nombre:g('mn').value.trim()||'Mercader',titulo:g('mt').value.trim(),imagen:g('mi').value.trim()};
+ if(NV)f.ajuste=Math.min(500,Math.max(-90,parseInt(g('maj').value)||0));
+ if(CP){f.compra=g('mc').checked;f.pct=Math.min(100,Math.max(1,parseInt(g('mp').value)||50))}
+ if(await q(sb.from('mercaderes').update(f).eq('id',SEL)))ok('Datos guardados.')}
+async function dupM(){
+ const m=ME.find(x=>x.id==SEL),f={nombre:m.nombre+' (copia)',titulo:m.titulo,imagen:m.imagen,activo:false};
+ if(CP){f.compra=m.compra;f.pct=m.pct}if(NV){f.ajuste=m.ajuste;f.orden=Math.max(0,...ME.map(x=>x.orden||0))+1}
+ const{data,error}=await sb.from('mercaderes').insert(f).select().single();if(error){msg.textContent=error.message;return}
+ const of=OF.filter(o=>o.mercader_id==SEL).map(o=>{const r={mercader_id:data.id,item_id:o.item_id,stock:o.stock};if(NV){r.precio=o.precio;r.stock_max=o.stock_max}return r});
+ if(of.length){const e=(await sb.from('oferta').insert(of)).error;if(e){msg.textContent=e.message}}
+ SEL=data.id;await cargar();ok('Duplicado (queda oculto). Estás editando la copia.')}
+async function borM(){const m=ME.find(x=>x.id==SEL);if(!confirm('¿Eliminar a '+m.nombre+' y su lista de ítems? Lo que ya compraron los jugadores no se toca.'))return;
+ SEL=null;await q(sb.from('mercaderes').delete().eq('id',m.id))}
+function fotoPrev(u){const e=g('mprev');if(e)e.style.backgroundImage="url('"+String(u||'').replace(/'/g,'%27').replace(/[()\\"]/g,'')+"')"}
+async function subir(inp){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.textContent='La foto pesa más de 2 MB.';return}
+ const n=Date.now()+'-'+a.name.toLowerCase().replace(/[^a-z0-9.]/g,'_'),b=sb.storage.from('items');
+ const{error}=await b.upload(n,a,{contentType:a.type});if(error){msg.textContent=error.message;return}
+ const u=b.getPublicUrl(n).data.publicUrl;g('mi').value=u;fotoPrev(u);ok('Foto subida. Tocá “Guardar datos” para aplicarla.')}
+
+/* ---------- agregar varios ítems ---------- */
+function pintarAdd(){const B=g('addB');if(!B)return;
+ const ya=new Set(OF.filter(o=>o.mercader_id==SEL).map(o=>o.item_id));
+ const cats=Object.keys(CATN),f=document.activeElement&&document.activeElement.id=='aq';
+ B.innerHTML='<div class="fbar"><input id="aq" placeholder="🔍 Buscar en el catálogo" value="'+esc(AQ)+'" oninput="AQ=this.value;pintarAdd()">'+
+  '<select onchange="AC=this.value;pintarAdd()"><option value="">Categoría</option>'+cats.map(c=>'<option value="'+c+'"'+(c==AC?' selected':'')+'>'+CATN[c]+'</option>').join('')+'</select>'+
+  '<select onchange="AR=this.value;pintarAdd()"><option value="">Rareza</option>'+Object.keys(RARN).map(r=>'<option value="'+r+'"'+(r==AR?' selected':'')+'>'+RARN[r]+'</option>').join('')+'</select></div>';
+ const L=IT.filter(i=>!ya.has(i.id)&&(!AQ||i.nombre.toLowerCase().includes(AQ.trim().toLowerCase()))&&(!AC||i.categoria==AC)&&(!AR||i.rareza==AR));
+ B.innerHTML+='<div class="adl">'+(L.slice(0,80).map(i=>'<label class="r-'+i.rareza+'"><input type="checkbox"'+(AS.has(i.id)?' checked':'')+' onchange="if(this.checked)AS.add('+i.id+');else AS.delete('+i.id+');addBtn()"><span>'+esc(i.nombre)+' <small>· '+esc(CATN[i.categoria]||'')+'</small></span><small>'+i.precio+' po</small></label>').join('')||'<i>No hay ítems para agregar con esos filtros.</i>')+
+  (L.length>80?'<small>Hay '+L.length+': afiná la búsqueda para ver el resto.</small>':'')+'</div>'+
+  '<div class="acc"><label>Stock de cada uno <input id="ast" type="number" min="0" placeholder="∞" style="width:70px"></label><button id="abtn" onclick="agregar()"></button></div>';
+ addBtn();if(f){const e=g('aq');e.focus();e.setSelectionRange(e.value.length,e.value.length)}}
+function addBtn(){const b=g('abtn');if(b){b.textContent='＋ Agregar '+AS.size+' ítem'+(AS.size==1?'':'s');b.disabled=!AS.size}}
+async function agregar(){
+ const st=numO(g('ast').value),f=[...AS].map(id=>{const r={mercader_id:SEL,item_id:id,stock:st};if(NV){r.precio=null;r.stock_max=st}return r});
+ if(!f.length)return;const n=f.length;AS.clear();ADD=false;
+ if(await q(sb.from('oferta').insert(f)))ok('Agregué '+n+' ítem'+(n>1?'s':'')+'.')}
+
+function refiltrarDM(){pintar()}function recargarDM(){cargar()}
+(async()=>{const p=await cabecera('Mercaderes DM');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;
+ rtIniciar('_dmmer',()=>{});await probar();await cargarNombresDM();cargar()})();
+</script></body></html>

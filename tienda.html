@@ -89,18 +89,18 @@ function pintarLista(){
  const ver=its.map((it,ix)=>({it,ix})).filter(({it})=>(!FQ||nom(it.n).includes(nom(FQ)))&&(!FC||it.cat==FC)&&(!FR||it.r==FR));
  if(!its.length){el.innerHTML='<i>Este mercader no tiene nada para vender.</i>';return}
  if(!ver.length){el.innerHTML='<i>Nada coincide con la búsqueda.</i>';return}
- const caro=it=>it.p>D.oro,ag=it=>it.s===0;
+ const caro=it=>it.p>D.oro,ag=it=>it.s===0,tach=it=>it.pc!=null&&it.p<it.pc?'<s><small>'+it.pc+' po</small></s> ':'';
  const info=it=>{const t=invTam(it.datos),q=tengo(it.n);return esc(CATN[it.cat]||'')+' · '+RARN[it.r]+(V?' · ocupa '+t:'')+(q?' · <b>tenés ×'+q+'</b>':'')};
  if(VISTA=='lista'){
   el.className='tl';
   el.innerHTML=ver.map(({it,ix})=>'<div class="tf r-'+it.r+(ag(it)?' no':'')+'" onclick="'+(ag(it)?'':'abrirC('+ix+')')+'"><div class="tfo" style="background-image:url(\''+url(it.img)+'\')"></div>'+
    '<div class="tfx"><b>'+esc(it.n)+'</b><small>'+info(it)+'</small>'+(resumenItem(it.datos)?'<br><small>'+esc(resumenItem(it.datos))+'</small>':'')+'</div>'+
-   '<div class="tfp"><span class="precio'+(caro(it)?' caro':'')+'">'+it.p+' po</span><br><small>'+(it.s==null?'':ag(it)?'Agotado':'Quedan '+it.s)+'</small></div></div>').join('');
+   '<div class="tfp">'+tach(it)+'<span class="precio'+(caro(it)?' caro':'')+'">'+it.p+' po</span><br><small>'+(it.s==null?'':ag(it)?'Agotado':'Quedan '+it.s)+'</small></div></div>').join('');
  }else{
   el.className='carr';
   el.innerHTML=ver.map(({it,ix})=>'<div class="item r-'+it.r+'"><div class="ifoto" style="background-image:url(\''+url(it.img)+'\')"></div><h3>'+esc(it.n)+'</h3><small>'+info(it)+'</small><p>'+esc(it.d)+'</p>'+
    (resumenItem(it.datos)?'<p><small>'+esc(resumenItem(it.datos))+'</small></p>':'')+
-   '<p class="precio'+(caro(it)?' caro':'')+'">'+it.p+' po</p>'+(it.s==null?'':'<p><small>'+(it.s>0?'Quedan: '+it.s:'Agotado')+'</small></p>')+
+   '<p>'+tach(it)+'<span class="precio'+(caro(it)?' caro':'')+'">'+it.p+' po</span></p>'+(it.s==null?'':'<p><small>'+(it.s>0?'Quedan: '+it.s:'Agotado')+'</small></p>')+
    '<button'+(ag(it)?' disabled':'')+' onclick="abrirC('+ix+')">Comprar…</button></div>').join('')}}
 
 /* ---- ventanita de compra ---- */
