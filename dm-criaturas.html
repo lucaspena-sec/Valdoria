@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=22"></script><script src="parsers.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=23"></script><script src="parsers.js?v=4"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Criaturas</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -84,7 +84,7 @@ async function cargarBib(){const{data,error}=await sb.from('conjuros_biblioteca'
 pk_nv.innerHTML='<option value="">Todos los niveles</option>'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'">'+(n==0?'Trucos':'Nivel '+n)+'</option>').join('');
 pk_es.innerHTML='<option value="">Todas las escuelas</option>'+opts(ESCUELAS);
 function cjResolver(){CJL.forEach((e,i)=>{if(!e.pend)return;const b=BIB.find(x=>cjNorm(x.nombre)==cjNorm(e.n));
- if(b)CJL[i]=cjDeBib(b,{fr:e.fr,mx:e.mx,...(e.fr=='e'&&!(+b.datos?.nv>0)?{fr:'v'}:{})})
+ if(b)CJL[i]=cjDeBib(b,{fr:e.fr,mx:e.mx,...(e.ac?{ac:e.ac}:{}),...(e.fr=='e'&&!(+b.datos?.nv>0)?{fr:'v'}:{})})
  else if(e.fr=='e'&&!(+e.nv>0))e.fr='v'})}
 function cjForm(){const car={};AB.forEach(([k])=>car[k]=cl(g('cc_'+k),1,30));
  return{car,vd:g('c_vd'),cj:{ab:g('cj_ab'),cd:g('cj_cd')===''?null:+g('cj_cd'),atq:g('cj_atq')===''?null:+g('cj_atq'),esp:CJESP}}}
@@ -99,11 +99,12 @@ function pintarCJ(){
   (nuevo?' <button onclick="cjActualizar('+i+')" title="La biblioteca tiene una versión más nueva de este conjuro">🔄 Actualizar</button>':'')+
   '<br><select onchange="cjFr('+i+',this.value)"><option value="v"'+(fr=='v'?' selected':'')+'>A voluntad</option><option value="d"'+(fr=='d'?' selected':'')+'>Veces por día</option>'+((+e.nv||0)>0?'<option value="e"'+(fr=='e'?' selected':'')+'>Con espacios de nivel '+Math.max(1,+e.nv||1)+'</option>':'')+'</select>'+
   (fr=='d'?' <input type="number" min="1" max="20" style="width:60px" value="'+Math.max(1,+e.mx||1)+'" oninput="CJL['+i+'].mx=Math.max(1,parseInt(this.value)||1)"> por día':'')+
+  ' <select title="Cómo se lanza" onchange="CJL['+i+'].ac=this.value">'+Object.keys(CJAC).map(k=>'<option value="'+k+'"'+(cjAc(e)==k?' selected':'')+'>'+(k=='r'?'⚡ ':k=='b'?'⏩ ':'')+CJAC[k]+'</option>').join('')+'</select>'+
   ' <button onclick="cjQuitar('+i+')">Quitar</button></div>'}).join('');
  cjAuto()}
 function cjFr(i,v){const e=CJL[i];e.fr=v;if(v=='d')e.mx=Math.max(1,+e.mx||1);if(v=='e'){const n=Math.max(1,+e.nv||1);if(CJESP[n]==null)CJESP[n]=1}pintarCJ()}
 const cjQuitar=i=>{CJL.splice(i,1);pintarCJ()};
-function cjActualizar(i){const e=CJL[i],b=BIB.find(x=>x.id==e.bid);if(!b)return;CJL[i]=cjDeBib(b,{fr:e.fr,mx:e.mx});pintarCJ()}
+function cjActualizar(i){const e=CJL[i],b=BIB.find(x=>x.id==e.bid);if(!b)return;CJL[i]=cjDeBib(b,{fr:e.fr,mx:e.mx,...(e.ac?{ac:e.ac}:{})});pintarCJ()}
 function cjAgregar(b){if(CJL.some(e=>(e.bid&&e.bid==b.id)||cjNorm(e.n)==cjNorm(b.nombre)))return false;
  const nv=+(b.datos||{}).nv||0;CJL.push(cjDeBib(b,{fr:nv==0?'v':'d',mx:1}));
  if(!g('cj_ab')){const m=['int','sab','car'].map(k=>[k,cl(g('cc_'+k),1,30)]).sort((a,b)=>b[1]-a[1])[0][0];cj_ab.value=m}

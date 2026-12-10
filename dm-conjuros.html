@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Conjuros DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=22"></script><script src="parsers.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Conjuros DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=23"></script><script src="parsers.js?v=4"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .cjtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .cjtop input,.cjtop select{width:auto;flex:1 1 140px;min-width:0;margin:0}
 .cjtop label{white-space:nowrap}
@@ -65,7 +65,7 @@ fes.innerHTML='<option value="">Todas las escuelas</option>'+opts(ESCUELAS);
 
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
-  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
+  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
 
 /* ---------- lista ---------- */
 async function cargar(){

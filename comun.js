@@ -57,7 +57,7 @@ function bloque(c,o){o=o||{};const R=o.rev||null,d=c.datos||{},car=d.car||{},pb=
  const hl=HAB.map(([n,a],i)=>[n,a,(d.hab||[])[i]||0,i]).filter(x=>x[2]),ht=x=>x[0]+' '+sgn(m(x[1])+pb*x[2]);
  const habs=!hl.length?'':R?'<p><b>Habilidades</b></p>'+hl.map(x=>'<div>'+cb('hab.'+x[3])+esc(ht(x))+'</div>').join(''):'<p><b>Habilidades</b> '+esc(hl.map(ht).join(', '))+'</p>';
  const ln=(t,v,k)=>v?'<p>'+(k?cb(k):'')+'<b>'+t+'</b> '+esc(uni(v))+'</p>':'';
- const gr=(t,a,g)=>(a&&a.length)?'<h4>'+t+'</h4>'+a.map(e=>'<p>'+cb(g+'|'+e.n)+'<b><i>'+esc(e.n)+'.</i></b> '+esc(uni(e.t))+'</p>').join(''):'';
+ const gr=(t,a,g)=>(a&&a.length)?'<h4>'+t+'</h4>'+a.map(e=>'<p style="white-space:pre-wrap">'+cb(g+'|'+e.n)+'<b><i>'+(cjLz(e.n)?'✨ ':'')+esc(e.n)+'.</i></b> '+esc(uni(e.t))+'</p>').join(''):'';
  const top=R?'<div class="revtop"><label>'+cb('u')+'<b>Desbloqueada</b> (aparece en el Bestiario con su nombre y foto)</label><br><button onclick="revBulk('+c.id+',\'todo\')">Revelar todo</button> <button onclick="revBulk('+c.id+',\'basico\')">Solo lo básico</button> <button onclick="revBulk('+c.id+',\'nada\')">Ocultar todo</button><br><small>Tildá lo que los jugadores pueden ver. Las notas del DM nunca se muestran.</small></div>':'';
  return '<div class="sb">'+top+(c.imagen?'<img class="foto-cr" src="'+esc(c.imagen)+'" alt="">':'')+
   '<p>'+cb('tipo')+'<i>'+esc(d.tamano||'')+' '+esc(c.tipo)+(d.alin?', '+esc(d.alin):'')+'</i></p>'+(d.desc?'<p style="white-space:pre-wrap">'+cb('desc')+esc(uni(d.desc))+'</p>':'')+
@@ -91,7 +91,7 @@ function bloqueJ(f){const Q='<span class="qq">???</span>',has=k=>Object.prototyp
  const ln=(t,k)=>'<p><b>'+t+'</b> '+val(k)+'</p>';
  const tabla='<table class="tb2"><tr>'+AB.map(([k])=>'<th>'+k.toUpperCase()+'</th>').join('')+'</tr><tr>'+AB.map(([k])=>'<td>'+(k in car?car[k]+'<br>'+sgn(md(car[k])):Q)+'</td>').join('')+'</tr><tr>'+AB.map(([k])=>'<td><small>Salv.</small><br>'+(k in salv?sgn(salv[k]):Q)+'</td>').join('')+'</tr></table>';
  const hl=Object.keys(hab).map(i=>esc(HAB[i][0]+' '+sgn(hab[i]))).concat(f.habOc>0?[Q]:[]);
- const gr=(t,g)=>{const a=f[g]||[];return(a.length||oc[g])?'<h4>'+t+'</h4>'+a.map(e=>'<p><b><i>'+esc(e.n)+'.</i></b> '+esc(uni(e.t||''))+'</p>').join('')+(oc[g]?'<p><b><i>'+Q+'.</i></b> '+Q+'</p>':''):''};
+ const gr=(t,g)=>{const a=f[g]||[];return(a.length||oc[g])?'<h4>'+t+'</h4>'+a.map(e=>'<p style="white-space:pre-wrap"><b><i>'+(cjLz(e.n)?'✨ ':'')+esc(e.n)+'.</i></b> '+esc(uni(e.t||''))+'</p>').join('')+(oc[g]?'<p><b><i>'+Q+'.</i></b> '+Q+'</p>':''):''};
  return '<div class="sb">'+(f.imagen?'<img class="foto-cr" src="'+esc(f.imagen)+'" alt="">':'')+
   '<p><i>'+(has('tipo')?esc((f.tamano||'')+' '+f.tipo+(f.alin?', '+f.alin:'')):Q)+'</i></p>'+(f.desc?'<p style="white-space:pre-wrap">'+esc(uni(f.desc))+'</p>':'')+
   '<p><b>CA</b> '+(has('ca')?esc(f.ca)+(f.caNota?' ('+esc(f.caNota)+')':''):Q)+' &nbsp; <b>Iniciativa</b> '+(has('ini')?sgn(f.ini)+' ('+(10+f.ini)+')':Q)+'</p>'+
@@ -180,7 +180,14 @@ function cjStats(d){const cj=d.cj||{},ab=cj.ab||'',mod=ab?md((d.car||{})[ab]??10
  return{ab,cd:num(cj.cd)??8+pb+mod,atq:num(cj.atq)??pb+mod,esp:cj.esp||{}}}
 function cjCarta(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+cjNv(c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
-  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
+  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
+// Cómo se lanza un conjuro de criatura: 'a' acción · 'b' acción adicional · 'r' reacción.
+// Manda e.ac (lo elige el DM o sale de la ficha pegada); si no está, se deduce del tiempo de lanzamiento.
+const CJAC={a:'Acción',b:'Acción adicional',r:'Reacción'};
+const cjAc=e=>{e=e||{};if(CJAC[e.ac])return e.ac;const t=String(e.tc||'');return /reacci|reaction/i.test(t)?'r':/adicional|bonus|bonificad/i.test(t)?'b':'a'};
+const cjAcTag=e=>{const a=cjAc(e);return a=='r'?' <small class="cjac" title="Se lanza como reacción">⚡ Reacción</small>':a=='b'?' <small class="cjac" title="Se lanza como acción adicional">⏩ Adicional</small>':''};
+// ¿Es el rasgo o acción "Lanzamiento de conjuros" de una ficha? (se marca con ✨)
+const cjLz=n=>/^(?:Spellcasting|Innate Spellcasting|Lanzamiento (?:innato )?de conjuros|Conjuros innatos)/i.test(String(n||''));
 // Agrupa como en los bestiarios: a voluntad, N/día cada uno y por nivel de espacio
 function cjGrupos(lst,esp){esp=esp||{};const g=[],v=lst.filter(e=>e.fr!='d'&&e.fr!='e'),mxs=e=>Math.max(1,+e.mx||1);
  if(v.length)g.push({k:'v',t:'A voluntad',l:v});
@@ -190,7 +197,7 @@ function cjGrupos(lst,esp){esp=esp||{};const g=[],v=lst.filter(e=>e.fr!='d'&&e.f
 // Sección "Lanzamiento de conjuros". o.cb(k) = casillero de revelar · st = {ab,cd,atq,esp} o null · o.oc = cuántos siguen ocultos · o.hid = mostrar ??? en CD/ataque
 function cjHtml(lst,st,o){o=o||{};lst=lst||[];const cb=o.cb||(()=>''),Q='<span class="qq">???</span>';
  if(!lst.length&&!o.oc&&!st&&!o.hid)return '';
- const sp=e=>'<div style="display:flex;gap:4px;align-items:flex-start">'+cb('conjuros|'+e.n)+'<details class="cjd" style="flex:1"><summary><i>'+esc(e.n)+'</i> <small>'+cjNv(e.nv)+'</small></summary>'+cjCarta(e)+'</details></div>';
+ const sp=e=>'<div style="display:flex;gap:4px;align-items:flex-start">'+cb('conjuros|'+e.n)+'<details class="cjd" style="flex:1"><summary><i>'+esc(e.n)+'</i> <small>'+cjNv(e.nv)+'</small>'+cjAcTag(e)+'</summary>'+cjCarta(e)+'</details></div>';
  let h='<h4>Lanzamiento de conjuros</h4>';
  if(st){const a=AB.find(x=>x[0]==st.ab);h+='<p>'+cb('conjcd')+(a?'<b>Característica</b> '+esc(a[1])+' · ':'')+'<b>CD</b> '+st.cd+' · <b>Ataque</b> '+sgn(st.atq)+'</p>'}
  else if(o.hid)h+='<p><b>CD</b> '+Q+' · <b>Ataque</b> '+Q+'</p>';

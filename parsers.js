@@ -16,10 +16,10 @@ function limpiarFicha(txt){
  // texto corrido o en columnas: cada etiqueta con ":" arranca su propia línea
  t=t.replace(new RegExp('(\\S)[ \\t]+((?:'+LBL+')[ \\t]*:)','gi'),'$1\n$2');
  t=t.replace(/(\S)[ \t]+(FUE\s+DES\s+CON\s+INT\s+SAB\s+CAR|STR\s+DEX\s+CON\s+INT\s+WIS\s+CHA)\s+/g,'$1\n$2\n');
- t=t.replace(/(\S)[ \t]+(ACCIONES ADICIONALES|ACCIONES LEGENDARIAS|ACCIONES|REACCIONES|RASGOS|ACTIONS|BONUS ACTIONS|LEGENDARY ACTIONS|REACTIONS)(?=[ \t]+\S)/g,'$1\n$2\n');
+ t=t.replace(/(\S)[ \t]+(ACCIONES ADICIONALES|ACCI[OÓ]N(?:ES)? BONUS|ACCIONES BONIFICADAS|ACCI[OÓ]N BONIFICADA|ACCIONES LEGENDARIAS|ACCIONES|REACCIONES|RASGOS|ACTIONS|BONUS ACTIONS|LEGENDARY ACTIONS|REACTIONS)(?=[ \t]+\S)/g,'$1\n$2\n');
  const L=t.split('\n').map(s=>s.replace(/^(?:\s*(?:[>#|•·▪◦●■►▶]+|[-–—]\s))+\s*/,'').replace(/\s*\|\s*$/,'').trim()).filter(s=>s&&!/^[\s|:\-–—]+$/.test(s));
  // etiqueta sola en una línea y su valor en la siguiente (típico de PDF): se unen
- const solo=new RegExp('^(?:'+LBL+'|CA|PG|VD)\\s*:?$','i'),sec=/^(?:ACCIONES|REACCIONES|RASGOS|ACTIONS|REACTIONS|BONUS ACTIONS|LEGENDARY ACTIONS)/;
+ const solo=new RegExp('^(?:'+LBL+'|CA|PG|VD)\\s*:?$','i'),sec=/^(?:ACCIONES|ACCI[OÓ]N|REACCIONES|RASGOS|ACTIONS|REACTIONS|BONUS ACTIONS|LEGENDARY ACTIONS)/;
  for(let i=0;i<L.length-1;i++){if(solo.test(L[i])&&!solo.test(L[i+1])&&!sec.test(L[i+1])){L[i]=L[i].replace(/\s*:?$/,'')+': '+L[i+1];L.splice(i+1,1)}}
  // pegado en una sola línea: el nombre viene pegado al tipo y a veces las acciones también
  if(L.length&&L[0].includes(',')){const mm=/\b(?:Tiny|Small|Medium|Large|Huge|Gargantuan|Diminut[oa]|Peque[ñn][oa]|Median[oa]|Grande|Enorme|Gargantuesc[oa])\b/i.exec(L[0]);
@@ -28,10 +28,31 @@ function limpiarFicha(txt){
  if(txt.split('\n').filter(s=>s.trim()).length<=3)return L.flatMap(l=>l.length>250?l.replace(/([.!?])\s+([A-ZÁÉÍÓÚÑ][^.:\n]{2,40}\.\s+(?=Ataque|Attack|Melee|Ranged|El |La |Los |Las |Un |Una |Cuando|Si |Cada|Hasta))/g,'$1\n$2').split('\n'):[l]);
  return L}
 
+// Arma párrafos con renglones pegados: une los renglones cortados (típico de PDF) y respeta el punto y aparte.
+// Párrafo nuevo = línea en blanco, viñeta o número de lista, o renglón que termina en . ! ? : y queda más corto que los demás.
+// Si el texto no viene cortado (renglones largos, copiado de una web) cada renglón es un párrafo. pre = largo extra del 1.er renglón.
+// renglón de frecuencia de un Lanzamiento de conjuros ("A voluntad:", "2/día cada uno:", "Nivel 1 (4 espacios):"…)
+const _LZFREQ=/^(?:A voluntad|At will|\d+\s*\/\s*(?:d[ií]a|day)|Trucos?|Cantrips?|Nivel \d|Level \d|\d+\s*(?:st|nd|rd|th|er|º|°)?[\s-]*(?:level|nivel))[^:]{0,40}:/i;
+function _parrL(ls,pre){
+ ls=(ls||[]).map(s=>String(s??'').trim());
+ const ll=ls.map((s,i)=>s?s.length+(i==0?(pre||0):0):0).filter(Boolean);if(!ll.length)return '';
+ const mx=Math.max(...ll),cortado=mx<=110&&ll.length>=2,LISTA=/^(?:[•◦·▪●■►▶*\-–—]\s|\d{1,2}[.)]\s|[a-z]\)\s)/;
+ let out='',prev=null,len=0,blanco=false;
+ ls.forEach((s,i)=>{
+  if(!s){if(out)blanco=true;return}
+  const n=s.length+(i==0?(pre||0):0);
+  if(!out)out=s;
+  else if(blanco)out+='\n\n'+s;
+  else if(LISTA.test(s)||_LZFREQ.test(s))out+='\n'+s;
+  else if(!cortado||(/[.!?:»”")]$/.test(prev)&&len<mx*0.85&&/^[A-ZÁÉÍÓÚÑ¡¿«“"(0-9]/.test(s)))out+='\n\n'+s;
+  else out+=' '+s;
+  prev=s;len=n;blanco=false});
+ return out}
+
 function leerCriatura(txt){
  txt=txt.normalize('NFC').replace(/[\u00a0\u2009\u202f\u200b]/g,' ');
  const AL={fue:'FUE|STR|Fuerza|Strength',des:'DES|DEX|Destreza|Dexterity',con:'CON|Constituci[oó]n|Constitution',int:'INT|Inteligencia|Intelligence',sab:'SAB|WIS|Sabidur[ií]a|Wisdom',car:'CAR|CHA|Carisma|Charisma'};
- const SK=[['Acrobacias|Acrobatics',0],['Arcanos|Arcana',1],['Atletismo|Athletics',2],['Enga[ñn]o|Deception',3],['Historia|History',4],['Interpretaci[oó]n|Performance',5],['Intimidaci[oó]n|Intimidation',6],['Investigaci[oó]n|Investigation',7],['Juego de manos|Sleight of Hand',8],['Medicina|Medicine',9],['Naturaleza|Nature',10],['Percepci[oó]n|Perception',11],['Perspicacia|Insight',12],['Persuasi[oó]n|Persuasion',13],['Religi[oó]n|Religion',14],['Sigilo|Stealth',15],['Supervivencia|Survival',16],['Trato con animales|Animal Handling',17]];
+ const SK=[['Acrobacias|Acrobatics',0],['Arcanos|Arcana|Conocimiento arcano|Arcano',1],['Atletismo|Athletics',2],['Enga[ñn]o|Enga[ñn]ar|Deception',3],['Historia|History',4],['Interpretaci[oó]n|Actuaci[oó]n|Performance',5],['Intimidaci[oó]n|Intimidar|Intimidation',6],['Investigaci[oó]n|Investigation',7],['Juego de manos|Prestidigitaci[oó]n|Sleight of Hand',8],['Medicina|Medicine',9],['Naturaleza|Nature',10],['Percepci[oó]n|Perception',11],['Perspicacia|Intuici[oó]n|Insight',12],['Persuasi[oó]n|Persuadir|Persuasion',13],['Religi[oó]n|Religion',14],['Sigilo|Stealth',15],['Supervivencia|Survival',16],['Trato con animales|Manejo de animales|Trato animal|Animal Handling',17]];
  const TP=[['aberraci|aberration','Aberración'],['bestia|beast','Bestia'],['celestial','Celestial'],['cieno|ooze','Cieno'],['constructo|construct','Constructo'],['drag[oó]n|dragon','Dragón'],['elemental','Elemental'],['fe[eé]rico|fey|hada','Feérico'],['gigante|giant','Gigante'],['humanoide|humanoid','Humanoide'],['infernal|fiend','Infernal'],['monstruosidad|monstrosity','Monstruosidad'],['muert[oa]s? viviente|no[- ]?muert|undead','No muerto'],['planta|plant','Planta']];
  const TM={tiny:'Diminuto',diminut:'Diminuto',small:'Pequeño',peque:'Pequeño',medium:'Mediano',median:'Mediano',large:'Grande',grande:'Grande',huge:'Enorme',enorme:'Enorme',gargantuan:'Gargantuesco',gargantuesc:'Gargantuesco'};
  const m=aPies;
@@ -53,7 +74,7 @@ function leerCriatura(txt){
  if(n<6){const h=L.findIndex(l=>(l.match(/\b(STR|DEX|CON|INT|WIS|CHA|FUE|DES|SAB|CAR)\b/gi)||[]).length>=5);
   if(h>=0&&L[h+1]){const v=[...L[h+1].matchAll(/(\d{1,2})\s*\(/g)].map(x=>+x[1]);if(v.length>=6){['fue','des','con','int','sab','car'].forEach((k,i)=>d.car[k]=v[i]);n=6;consumida.add(h);consumida.add(h+1)}}}
  const KEY=[['ca',/^(?:CA|AC|Clase de armadura|Armor Class)\b\s*:?\s*(\d+)\s*(?:\(([^)]*)\))?/i],['pg',/^(?:PG|HP|Puntos de golpe|Puntos de vida|Hit Points)\b\s*:?\s*(\d+)\s*(?:\(([^)]*)\))?/i],['vel',/^(?:Velocidad|Desplazamiento|Speed)\b\s*:?\s*(.+)/i],['ini',/^(?:Iniciativa|Initiative)\b\s*:?\s*([+\-−]?\d+)/i],['salv',/^(?:Salvaciones|Tiradas de salvaci[oó]n|Saving Throws|Saves)\b\s*:?\s*(.+)/i],['hab',/^(?:Habilidades|Skills)\b\s*:?\s*(.+)/i],['vul',/^(?:Vulnerabilidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Vulnerabilidad(?:es)? a(?:l)? da[ñn]os?\b\s*:?\s*|Vulnerabilidades\b\s*:?\s*|(?:Damage )?Vulnerabilities\b\s*:?\s*)(.+)/i],['res',/^(?:Resistencia(?:s)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Resistencia(?:s)? a(?:l)? da[ñn]os?\b\s*:?\s*|Resistencias\b\s*:?\s*|(?:Damage )?Resistances\b\s*:?\s*)(.+)/i],['inmE',/^(?:Inmunidad(?:es)?(?: a(?:l)?)?(?: (?:los|las|la))? (?:estados?|condici(?:ón|ones))(?: alterad[oa]s?)?\b\s*:?\s*|Condition Immunities\b\s*:?\s*)(.+)/i],['inmD',/^(?:Inmunidad(?:es)?(?: a(?:l)?)?(?: da[ñn]os?)?\s*:\s*|Inmunidad(?:es)? a(?:l)? da[ñn]os?\b\s*:?\s*|Inmunidades\b\s*:?\s*|(?:Damage )?Immunities\b\s*:?\s*)(.+)/i],['sentidos',/^(?:Sentidos|Senses)\b\s*:?\s*(.+)/i],['idiomas',/^(?:Idiomas|Languages)\b\s*:?\s*(.+)/i],['pb',/^(?:Bonificador(?: por)? (?:de )?competencia|Proficiency Bonus)\b.*/i],['vd',/^(?:VD|CR|(?:Valor|Nivel) de desaf[ií]o|Desaf[ií]o|Challenge(?: Rating)?)\b\s*:?\s*([\d\/]+)/i]];
- const SEC=[['rasgos',/^(?:Rasgos|Traits)$/i],['acciones',/^(?:Acciones|Actions)$/i],['adicionales',/^(?:Acciones? adicional(?:es)?|Bonus Actions?)$/i],['reacciones',/^(?:Reacci[oó]n(?:es)?|Reactions?)$/i],['legendarias',/^(?:Acciones legendarias|Legendary Actions)\b.*$/i]];
+ const SEC=[['rasgos',/^(?:Rasgos|Traits)$/i],['acciones',/^(?:Acciones|Actions)$/i],['adicionales',/^(?:Acci[oó]n(?:es)? (?:adicional(?:es)?|bonus|bonificad[ao]s?)|Bonus Actions?)$/i],['reacciones',/^(?:Reacci[oó]n(?:es)?|Reactions?)$/i],['legendarias',/^(?:Acciones legendarias|Legendary Actions)\b.*$/i]];
  const ENT=/^([A-ZÁÉÍÓÚÑ0-9][^.:\n]{1,70}?)\.\s+(.+)$/;
  const RUIDO=/^(?:(?:FUE|DES|CON|INT|SAB|CAR|STR|DEX|WIS|CHA|MOD|SAVE|SALV)\b[\s\d+\-−()\/]*)+$|^[\d\s()+\-−]+$/i;
  let sec=null,cur=null,vistoClave=false,ult=null;const skillsTxt=[],salvTxt=[];
@@ -77,8 +98,8 @@ function leerCriatura(txt){
   const e=l.match(ENT);
   if(ult&&!sec&&!(e&&e[1].split(' ').length<=8)){if(ult=='salv')salvTxt[salvTxt.length-1]+=' '+l;else if(ult=='hab')skillsTxt[skillsTxt.length-1]+=' '+l;else d[ult]+=' '+l;return}
   ult=null;
-  if(e&&e[1].split(' ').length<=8&&!(cur&&!/[.!?)"”»]$/.test(cur.t))){if(!sec){if(!vistoClave)return d.notas+=(d.notas?'\n':'')+l;sec='rasgos'}cur={n:e[1].trim(),t:e[2].trim()};d[sec].push(cur);return}
-  if(cur){cur.t+=' '+l;return}
+  if(e&&e[1].split(' ').length<=8&&!(cur&&!/[.!?)"”»]$/.test(cur.t)&&!_LZFREQ.test(cur.t.split('\n').pop()))){if(!sec){if(!vistoClave)return d.notas+=(d.notas?'\n':'')+l;sec='rasgos'}cur={n:e[1].trim(),t:e[2].trim()};d[sec].push(cur);return}
+  if(cur){cur.t+='\n'+l;return}
   d.notas+=(d.notas?'\n':'')+l});
  // salvaciones y habilidades
  const nv=Math.max(0,+(d.vd.includes('/')?d.vd.split('/')[0]/d.vd.split('/')[1]:d.vd)||0),pb=nv<5?2:nv<9?3:nv<13?4:nv<17?5:nv<21?6:nv<25?7:nv<29?8:9;
@@ -94,12 +115,14 @@ function leerCriatura(txt){
  if(d.ini==null){const r=T.match(/(?:Iniciativa|Initiative)\s*:?\s*([+\-−]\d+)/i);if(r){const v=+r[1].replace('−','-');if(v!=md(d.car.des))d.ini=v}}
  else if(d.ini==md(d.car.des))d.ini=null;
  ['vel','sentidos','res','vul','inmD','inmE','idiomas','notas'].forEach(k=>d[k]=k=='notas'?m(d[k]):m(d[k]).replace(/\.$/,''));
- ['rasgos','acciones','adicionales','reacciones','legendarias'].forEach(k=>d[k].forEach(e=>e.t=m(e.t)));
- // Lanzamiento de conjuros: pasa a la sección estructurada de la criatura (los nombres se buscan después en la biblioteca común)
- {const LZ=/^(?:Spellcasting|Innate Spellcasting|Lanzamiento de conjuros|Lanzamiento innato de conjuros|Conjuros innatos)\b/i;
-  ['rasgos','acciones'].forEach(g=>{d[g]=d[g].filter(e=>{
-   if(!LZ.test(e.n))return true;
-   const x=leerLanzamiento(e.n+'. '+e.t);if(!x.items.length)return true;
+ ['rasgos','acciones','adicionales','reacciones','legendarias'].forEach(k=>d[k].forEach(e=>e.t=m(_parrL(e.t.split('\n'),e.n.length+2))));
+ // Lanzamiento de conjuros: arma la sección estructurada de la criatura (los nombres se buscan después en la biblioteca común)
+ // y el texto original QUEDA en su sección, para saber de dónde salen los conjuros.
+ {const LZ=/^(?:Spellcasting|Innate Spellcasting|Lanzamiento de conjuros|Lanzamiento innato de conjuros|Lanzamiento de conjuros innato|Conjuros innatos)\b/i;
+  ['rasgos','acciones','adicionales','reacciones'].forEach(g=>{d[g].forEach(e=>{
+   if(!LZ.test(e.n))return;
+   const x=leerLanzamiento(e.n+'. '+e.t);if(!x.items.length)return;
+   if(g=='reacciones'||g=='adicionales')x.items.forEach(it=>{if(!it.ac)it.ac=g=='reacciones'?'r':'b'});
    const cj=d.cj=d.cj||{ab:x.ab,cd:null,atq:null,esp:{}};
    if(!cj.ab)cj.ab=x.ab;
    const mod=cj.ab?md(d.car[cj.ab]):0;
@@ -107,8 +130,7 @@ function leerCriatura(txt){
    if(x.atq!=null&&x.atq!==pb+mod&&cj.atq==null)cj.atq=x.atq;
    Object.assign(cj.esp,x.esp);
    d.conjuros=d.conjuros||[];
-   x.items.forEach(it=>{if(!d.conjuros.some(y=>cjNorm(y.n)==cjNorm(it.n)))d.conjuros.push({...it,pend:true})});
-   return false})})}
+   x.items.forEach(it=>{if(!d.conjuros.some(y=>cjNorm(y.n)==cjNorm(it.n)))d.conjuros.push({...it,pend:true})})})})}
  const rareza=nv<=2?'comun':nv<=6?'infrecuente':nv<=11?'rara':nv<=17?'epica':'legendaria';
  const falta=[];if(!d.ca)falta.push('CA');if(!d.pg)falta.push('PG');if(n<6)falta.push('características');if(d.vd==='0'&&!/\b(?:VD|CR|Desaf[ií]o|Challenge)\s*:?\s*0\b/i.test(T))falta.push('valor de desafío');if(!tipoOk)falta.push('tipo de criatura');
  d.notas.split('\n').forEach(l=>{if(/^(?:Vulnerabilidad|Resistencia|Inmunidad|Desaf[ií]o|VD\b|Valor de desaf|Challenge|Damage (?:Vuln|Resist|Immun)|Condition Immun)/i.test(l))falta.push('línea sin leer: "'+l.slice(0,40)+'"')});
@@ -117,13 +139,15 @@ function leerCriatura(txt){
 // Lee el texto de un conjuro pegado (español o inglés) y devuelve el conjuro y una lista de lo que no pudo leer
 function leerConjuro(txt){
  txt=String(txt||'').normalize('NFC').replace(/[\u00a0\u2000-\u200a\u202f]/g,' ').replace(/\*{1,3}([^*\n]+?)\*{1,3}/g,'$1');
- const L=txt.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean);
+ const L=txt.replace(/\r/g,'').split('\n').map(s=>s.trim());while(L.length&&!L[0])L.shift();
  const ES=[['abjuraci|abjuration','Abjuración'],['conjuraci|conjuration','Conjuración'],['adivinaci|divination','Adivinación'],['encantamiento|enchantment','Encantamiento'],['evocaci|evocation','Evocación'],['ilusi|illusion','Ilusión'],['nigromanc|necromanc|necromancy','Nigromancia'],['transmutaci|transmutation','Transmutación']];
  const c={n:(L.shift()||'Conjuro sin nombre').replace(/^#+\s*/,''),nv:1,esc:'',tc:'',al:'',cm:'',du:'',conc:false,rit:false,desc:'',sup:'',cl:''};
  const KEY=[['tc',/^(?:Tiempo de lanzamiento|Casting Time)\s*:?\s*(.+)/i],['al',/^(?:Alcance|Range)\s*:?\s*(.+)/i],['cm',/^(?:Componentes|Components)\s*:?\s*(.+)/i],['du',/^(?:Duraci[oó]n|Duration)\s*:?\s*(.+)/i]];
  const SUP=/^(?:A niveles superiores|At Higher Levels|Using a Higher[- ]Level Spell Slot|Usar un espacio de conjuro de nivel superior|Cantrip Upgrade|Mejora de truco|Con espacios de nivel superior)\b[.:]?\s*(.*)$/i;
- let mode='desc',lvl=false;
- L.forEach((l,i)=>{
+ let mode='desc',lvl=false,nl=0;const B={desc:[],sup:[]};
+ L.forEach(l=>{
+  if(!l){B[mode].push('');return}   // línea en blanco = punto y aparte
+  const i=nl++;
   const k=KEY.find(([,re])=>re.test(l));if(k){c[k[0]]=l.match(k[1])[1].trim();mode='desc';return}
   if(!lvl&&!c.tc&&i<3&&(/\b(level|nivel|cantrip|truco)\b/i.test(l)||ES.some(([re])=>new RegExp(re,'i').test(l)))){
    lvl=true;
@@ -131,8 +155,9 @@ function leerConjuro(txt){
    const e=ES.find(([re])=>new RegExp(re,'i').test(l));if(e)c.esc=e[1];
    (l.match(/\(([^)]*)\)/g)||[]).forEach(x=>{const t=x.slice(1,-1);if(/^\s*ritual\s*$/i.test(t))c.rit=true;else c.cl=(c.cl?c.cl+', ':'')+t});
    if(/\britual\b/i.test(l))c.rit=true;return}
-  const s=l.match(SUP);if(s){mode='sup';c.sup=s[1];return}
-  c[mode]+=(c[mode]?'\n':'')+l});
+  const s=l.match(SUP);if(s){mode='sup';if(s[1])B.sup.push(s[1]);return}
+  B[mode].push(l)});
+ c.desc=_parrL(B.desc);c.sup=_parrL(B.sup);
  c.conc=/concentraci[oó]n|concentration/i.test(c.du);if(/ritual/i.test(c.tc))c.rit=true;
  ['tc','al','cm','du'].forEach(k=>c[k]=aPies(c[k]).replace(/\.$/,''));c.desc=aPies(c.desc);c.sup=aPies(c.sup);
  const falta=[];if(!c.tc)falta.push('tiempo de lanzamiento');if(!c.al)falta.push('alcance');if(!c.cm)falta.push('componentes');if(!c.du)falta.push('duración');if(!c.desc)falta.push('descripción');
@@ -171,10 +196,10 @@ function leerLanzamiento(txt){
   const fin=i+1<ms.length?ms[i+1].index:t.length,cuerpo=t.slice(m.index+m[0].length,fin);
   const lvl=+(m[3]||m[4]||0),slots=m[5]!=null?+m[5]:null,dia=m[2]!=null?+m[2]:null,esTr=/^(?:trucos?|cantrips?)/i.test(m[1]);
   if(lvl&&slots!=null&&!esTr)esp[lvl]=slots;
-  cuerpo.replace(/\.\s*$/,'').split(/[,;]/).map(x=>x.replace(/\([^)]*\)/g,'').replace(/^\s*(?:y|and)\s+/i,'').replace(/[.*_]+/g,'').trim()).filter(x=>x&&x.length<=80).forEach(n=>{
-   if(lvl&&slots!=null&&!esTr)items.push({n,fr:'e',nv:lvl});
-   else if(dia!=null)items.push({n,fr:'d',mx:Math.max(1,dia)});
-   else items.push({n,fr:'v'})})});
+  cuerpo.replace(/\.\s*$/,'').split(/[,;]/).map(x=>{const p=(x.match(/\([^)]*\)/g)||[]).join(' '),ac=/reacci|reaction/i.test(p)?'r':/adicional|bonus|bonificad/i.test(p)?'b':'';
+   return{n:x.replace(/\([^)]*\)/g,'').replace(/^\s*(?:y|and)\s+/i,'').replace(/[.*_]+/g,'').trim(),ac}}).filter(x=>x.n&&x.n.length<=80).forEach(({n,ac})=>{
+   const o=lvl&&slots!=null&&!esTr?{n,fr:'e',nv:lvl}:dia!=null?{n,fr:'d',mx:Math.max(1,dia)}:{n,fr:'v'};
+   if(ac)o.ac=ac;items.push(o)})});
  return{ab,cd:mcd?+mcd[1]:null,atq:mat?+mat[1].replace('−','-'):null,esp,items}}
 
 // ===== Ítems: leer el texto pegado de una ficha de ítem (catálogo del DM) =====
@@ -187,7 +212,7 @@ const _CHICAS=['de','del','la','las','el','los','y','en','con','a','al','para','
 const _esMay=s=>{const l=s.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g,'');if(l.length<3)return false;return (l.match(/[A-ZÁÉÍÓÚÑ]/g)||[]).length/l.length>=0.7};
 const _tipoSig=s=>{if(!s||s.length>140)return false;const a=_sa(s).toLowerCase();
  return (/maravillos/.test(a)||/\b(poco comun|comun|infrecuente|raro|rara|muy raro|muy rara|legendari[oa]|artefacto)\b/.test(a))&&(/[,(•]/.test(s)||/maravillos/.test(a)||s.length<=40)};
-const _kw=/^(propiedad\s+especial|efecto\s+pasivo|habilidad\s+pasiva|habilidad|pasiva|acci[oó]n\s+adicional|reacci[oó]n)\b/i;
+const _kw=/^(propiedad\s+especial|efecto\s+pasivo|habilidad\s+pasiva|habilidad|pasiva|acci[oó]n\s+(?:adicional|bonus|bonificada)|reacci[oó]n)\b/i;
 const _seccion=s=>{const a=_sa(s).toLowerCase().trim();return /^estadisticas?$/.test(a)||/^estilos?$/.test(a)||/^descripcion$/.test(a)||/^notas?\s+de\b/.test(a)||/^requiere\s+sintoni/.test(a)};
 
 function _itemLineas(txt){
@@ -264,7 +289,9 @@ function _statsDe(txt){
 function _grupoDe(nombre,texto){
  const h=_sa(nombre).toLowerCase(),t=_sa(texto).toLowerCase().slice(0,220);
  if(/pasiv/.test(h))return 'pasivas';
- const cand=[['adicional',t.search(/accion adicional/)],['reaccion',t.search(/reaccion/)],['accion',t.search(/(como|usar|emplear|utilizar|gastar|con) una accion|accion de magia/)]].filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1]);
+ if(/accion (?:adicional|bonus|bonificada)|bonus action/.test(h))return 'adicional';
+ if(/^\s*reaccion\b/.test(h))return 'reaccion';
+ const cand=[['adicional',t.search(/accion (?:adicional|bonus|bonificada)|bonus action/)],['reaccion',t.search(/reaccion/)],['accion',t.search(/(como|usar|emplear|utilizar|gastar|con) una accion|accion de magia/)]].filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1]);
  return cand.length?cand[0][0]:'pasivas'}
 
 const _FREQ=/\(?\s*((?:\d+|una|un)\s+vez(?:es)?\s+por\s+[a-záéíóúñ]+(?:\s+(?:corto|largo))?)\s*\)?/i;
@@ -466,6 +493,8 @@ function leerEscena(txt){
 const _BON_CAR={fuerza:'fue',strength:'fue',destreza:'des',dexterity:'des',constitucion:'con',constitution:'con',inteligencia:'int',intelligence:'int',sabiduria:'sab',wisdom:'sab',carisma:'car',charisma:'car'};
 const _BON_CARS='fuerza|strength|destreza|dexterity|constitucion|constitution|inteligencia|intelligence|sabiduria|wisdom|carisma|charisma';
 const _BON_HABEN=['acrobatics','arcana','athletics','deception','history','performance','intimidation','investigation','sleight of hand','medicine','nature','perception','insight','persuasion','religion','stealth','survival','animal handling'];
+// otros nombres en español de algunas habilidades (traducciones viejas), sin tildes
+const _BON_HABALT={1:'conocimiento arcano|arcano',3:'enganar',5:'actuacion',8:'prestidigitacion',12:'intuicion',17:'manejo de animales'};
 function leerBonos(txt,arma){
  const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
  const t=nz(txt).replace(/[−–]/g,'-').replace(/\*\*/g,'');if(!t.trim())return null;
@@ -493,7 +522,7 @@ function leerBonos(txt,arma){
   on('ini',/iniciativa|initiative/);
   if(/salvacion|saving\s+throws?/.test(r)){const e=new RegExp('salvacion(?:es)?\\s+de\\s+('+C+')').exec(r)||new RegExp('('+C+')\\s+saving\\s+throws?').exec(r);
    if(e)addG('sv',_BON_CAR[e[1]],v);else add('st',v);hit=true}
-  if(!hit)HAB.forEach(([n],i)=>{if(r.includes(nz(n))||new RegExp('\\b'+_BON_HABEN[i]+'\\b').test(r))addG('hb',String(i),v)});
+  if(!hit)HAB.forEach(([n],i)=>{if(r.includes(nz(n))||new RegExp('\\b(?:'+_BON_HABEN[i]+(_BON_HABALT[i]?'|'+_BON_HABALT[i]:'')+')\\b').test(r))addG('hb',String(i),v)});
  });
  if(arma===undefined)arma=false;
  Object.keys(b).forEach(k=>{if(typeof b[k]=='number'&&!b[k])delete b[k]});

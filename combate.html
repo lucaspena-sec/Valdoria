@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=22"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=23"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -264,7 +264,7 @@ function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
  // contador: [−] n/máx [+] con ancho fijo, para que no se corra aunque cambie el nombre o el número
  const ctr=(r,mx,fn)=>'<span class="cjc'+(r<=0?' cj0':'')+'"><button title="Gastar un uso" onclick="event.preventDefault();'+fn+',1)">−</button><b>'+r+'/'+mx+'</b><button title="Recuperar un uso" onclick="event.preventDefault();'+fn+',-1)">+</button></span>';
  const sp=(e,conCtr)=>{const ix=ls.indexOf(e),ar=areaConjuro(e),mx=Math.max(1,+e.mx||1),r=mx-(+u['d|'+e.n]||0);
-  return '<details class="cjr" id="cj'+id+'_'+ix+'"><summary><span class="cjn" title="'+esc(e.n)+'">'+esc(e.n)+'</span><span class="cjk">'+
+  return '<details class="cjr" id="cj'+id+'_'+ix+'"><summary><span class="cjn" title="'+esc(e.n)+(cjAc(e)!='a'?' · '+CJAC[cjAc(e)]:'')+'">'+esc(e.n)+(cjAc(e)=='r'?' ⚡':cjAc(e)=='b'?' ⏩':'')+'</span><span class="cjk">'+
    (e.fr=='d'?ctr(r,mx,'cjUsarD('+id+','+cid+','+ix):'')+
    (ar?'<button class="cjt" title="Preparar '+esc(ar.m)+' de '+ar.L+' pies en el Tablero" onclick="event.preventDefault();cjAlTablero('+cid+','+ix+')">📣</button>':(conCtr?'<span class="cjt"></span>':''))+
    '</span></summary>'+cjCarta(e)+'</details>'};
@@ -357,7 +357,7 @@ async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
 /* ---------- mi personaje (jugadores) ---------- */
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+(c.nv==0?'Truco':'Nivel '+c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
-  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
+  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
 async function cargarMio(){if(pend)return;
  const[{data},,eq]=await Promise.all([sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo')]);
  F=data;MIEQ=eq&&!eq.error?(eq.data||[]):null;pintarMio()}

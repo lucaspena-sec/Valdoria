@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=22"></script><script src="parsers.js?v=3"></script><script src="rt.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=23"></script><script src="parsers.js?v=4"></script><script src="rt.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -199,7 +199,7 @@ ce_esc.innerHTML='<option value=""></option>'+ESCUELAS.map(e=>'<option>'+e+'</op
 cj_nv.innerHTML='<option value="">Todos los niveles</option>'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'">'+(n==0?'Trucos':'Nivel '+n)+'</option>').join('');
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
-  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
+  (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
 function filaCj(c,p){return '<details id="cj'+p+c.id+'"><summary><input type="checkbox" style="width:auto" title="Preparado" '+(c.prep?'checked':'')+' onchange="cjPrep(\''+c.id+'\',this.checked)"> <b>'+esc(c.n)+'</b> <small>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+'</small>'+bibMarca(c)+'</summary>'+cartaCj(c)+'<button onclick="cjEd(\''+c.id+'\')">Editar</button> <button onclick="cjDel(\''+c.id+'\')">Eliminar</button>'+bibBtns(c)+'</details>'}
 function pintarCj(){
  const ab=[...document.querySelectorAll('#cj_prep details[open],#cj_lista details[open]')].map(d=>d.id);
