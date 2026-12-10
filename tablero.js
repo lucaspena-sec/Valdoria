@@ -76,6 +76,8 @@ let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map(); 
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
 let EF=[],EFAF={},EFSET=new Set(),EF_OK=false,HAB_ON=false,HABS=[],efTm=null,LOCID=0,VIS_OK=false,TALLA_OK=false,VISFORCE=null,visSig='';const EFCOL=['#ff5722','#e91e63','#9c27b0','#00bcd4','#4caf50','#ffc107','#3f51b5','#795548'];   // habilidades compartidas (📣)
+const TV=new URLSearchParams(location.search).get('tv')==='1';if(TV)document.body.classList.add('tv');   // modo TV: tablero.html?tv=1
+let TV_OK=false,CAMK='',CAMP=0;   // ¿está corrido setup_tablero14.sql? · encuadre actual de la cámara de la TV · pausa si alguien la toca
 let DIM_OK=false;   // ¿está corrido setup_tablero13.sql? (tamaño del mapa en celdas)
 function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
  if(j&&typeof j==='object'){const d=DEF();S={...d,...j,bg:{...d.bg,...(j.bg||{})}};
@@ -252,7 +254,7 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;if(!S.nb.length){g.inner
   if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
   if(tap.length)h+='<path d="'+tap.join('')+'" fill="#8d98a5" fill-opacity="1" stroke="none"/>'}
  g.innerHTML=h}
-async function cargarNiebla(){const r=await sb.rpc('tablero_niebla');if(r.error||!Array.isArray(r.data))return;
+async function cargarNiebla(){const r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla');if(r.error||!Array.isArray(r.data))return;
  setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
 // todas las celdas que cubren el mapa (para "cubrir todo")
 function celdasMundo(){const s=S.size,W=S.W,H=S.H,ox=OX(),oy=OY(),out=[],ok=(a,b)=>{const c=centroCelda(a,b);return c.x>=-s/2&&c.x<=W+s/2&&c.y>=-s/2&&c.y<=H+s/2};
@@ -299,6 +301,7 @@ function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
   t.innerHTML='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')}
  else t.innerHTML='';
+ if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
  const f=ficha(sel);
  if(f&&puedeMover(f)){const V=velDe(f),u=usado(f);i.textContent=f.nombre+': velocidad '+valTxt(V)+(u?' · gastaste '+valTxt(u):'')+' · alcance '+valTxt(Math.max(0,V-u))+' ('+valTxt(Math.min(600,Math.max(0,2*V-u)))+' corriendo)'}
  else i.textContent=ALC_ON?'Tocá una ficha para ver hasta dónde puede llegar.':''}
@@ -602,7 +605,7 @@ function pintarHist(){
  $('histUlt').innerHTML=(modo==='dm'&&!HIST_OK)?'<i>Para guardar el historial corré setup_tablero3.sql en Supabase.</i>':!HIST.length?'<i>Todavía no hubo movimientos.</i>':HIST.slice(0,5).map(fila).join('');
  $('histN').textContent=HIST.length;$('histTodo').innerHTML=HIST.map(fila).join('')}
 function guardarLog(){try{localStorage.setItem(KEYLOG,JSON.stringify(HIST.slice(0,100)))}catch(e){}}
-async function cargarLog(){const r=await sb.rpc('tablero_log');if(r.error||!Array.isArray(r.data))return;HIST=r.data;pintarHist()}
+async function cargarLog(){if(TV)return;const r=await sb.rpc('tablero_log');if(r.error||!Array.isArray(r.data))return;HIST=r.data;pintarHist()}
 $('bHistBorrar').onclick=()=>{
  if(!HIST.length){aviso('El historial ya está vacío.',true);return}
  if(!confirm('¿Borrar todo el historial de movimientos ('+HIST.length+')?'))return;
@@ -616,7 +619,7 @@ async function op(p,resync){pend++;let rs=!!resync;
  finally{pend--}
  if(rs)ver(true);else rtPing('tablero')}
 function flushCfg(){tmC=null;
- op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
+ op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
 const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
@@ -738,7 +741,7 @@ vista.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.clientX,e.clientY
 
 /* ---------- fondo (foto, GIF o video en bucle) ---------- */
 function limpiarBg(){$('bgBox').innerHTML='';if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=''}}
-function despuesDelFondo(guardar){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar();todo(guardar)}
+function despuesDelFondo(guardar){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar();todo(guardar);CAMK='';camTV()}
 // o={blob:true si es un archivo local temporal, save:false para no guardar (cuando solo se está mostrando lo que ya hay)}
 function ponerBg(tipo,url,o){o=o||{};const guardar=o.save!==false;
  limpiarBg();if(o.blob)blobUrl=url;
@@ -788,6 +791,7 @@ const tipoUrl=u=>/\.(mp4|webm|ogv|m4v|mov)(\?|#|$)/i.test(u)?'video':'image';
 
 /* ---------- ver lo que hay en la base (jugadores y DM) ---------- */
 function aplicar(d){
+ TV_OK=d.tvyo!==undefined;$('tvAbrir').style.display=!TV&&(modo==='dm'||d.tvyo)?'':'none';
  const mostrar=modo!=='jug'||d.activo;
  $('vista').style.display=mostrar?'':'none';$('estado').style.display=mostrar?'':'none';$('histBox').style.display=mostrar?'':'none';$('cmbBar').style.display=mostrar?'':'none';$('vacio').style.display=mostrar?'none':'block';
  if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length){EF=[];recalcEf()}return}
@@ -798,7 +802,8 @@ function aplicar(d){
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
  NB_OK=d.nb!==undefined;
  if(NB_OK&&d.nb!==NBK){NBK=d.nb;cargarNiebla();if(modo==='jug')cargarAgr()}
- if(modo==='dm')pintarDeleg();
+ if(modo==='dm'){pintarDeleg();if(d.tvc!==undefined)S.tvc=d.tvc||null;pintarTV()}
+ S.tvv=d.tvv||null;
  HIST_OK=d.lg!==undefined;
  if(HIST_OK&&d.lg!==LGK){LGK=d.lg;cargarLog()}else if(!HIST_OK)pintarHist();
  const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
@@ -808,14 +813,14 @@ function aplicar(d){
  if(sel&&!ficha(sel))sel=null;setEf(d.ef);
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}todo(false)}
- primera=false}
+ primera=false;camTV()}
 async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
- const r=await sb.rpc('tablero_ver');if(r.error||!r.data)return;
+ const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
  const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null}
  const antes=$('vista').style.display==='none';aplicar(r.data);
- if(antes&&$('vista').style.display!=='none')encajar()}
+ if(antes&&$('vista').style.display!=='none'){encajar();CAMK='';camTV(true)}}
 
 /* ---------- controles ---------- */
 $('bForma').onclick=()=>cambiarGrid(()=>{S.forma=S.forma==='hex'?'cuad':'hex'});
@@ -1031,7 +1036,7 @@ function flushAg(g){
  if(modo==='local'){guardarLocal();return}
  for(let i=0;i<arr.length;i+=200){const parte=arr.slice(i,i+200);
   op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(agFila)}))}}
-async function cargarAgr(){const r=await sb.rpc('tablero_agregados');if(r.error||!Array.isArray(r.data))return;
+async function cargarAgr(){const r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados');if(r.error||!Array.isArray(r.data))return;
  S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0}));dibujarAgr();dibujarAlcance()}
 /* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
 const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1117,7 +1122,7 @@ $('bFogClr').onclick=()=>{if(!S.nb.length){aviso('No hay niebla.',true);return}
 async function cargarCuentas(){
  const r=await sb.from('profiles').select('cuenta_id,username,is_dm,borrado_en');if(r.error)return;
  const m={};(r.data||[]).filter(p=>!p.is_dm&&!p.borrado_en).forEach(p=>{if(!m[p.cuenta_id])m[p.cuenta_id]=p.username});
- ACUENTAS=Object.entries(m).sort((a,b)=>a[1].localeCompare(b[1],'es'));pintarDeleg()}
+ ACUENTAS=Object.entries(m).sort((a,b)=>a[1].localeCompare(b[1],'es'));pintarDeleg();pintarTV()}
 function pintarDeleg(){const v=S.delegado||'';
  $('delSel').innerHTML='<option value="">(nadie: solo yo)</option>'+ACUENTAS.map(([c,n])=>'<option value="'+esc(c)+'">'+esc(n)+'</option>').join('');
  $('delSel').value=ACUENTAS.some(([c])=>c===v)?v:''}
@@ -1149,17 +1154,63 @@ $('zMenos').onclick=()=>{const r=rect();zoomEn(r.left+r.width/2,r.top+r.height/2
 $('zFit').onclick=encajar;
 if(vista.requestFullscreen)$('bFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else vista.requestFullscreen()};
 else $('bFs').style.display='none';
-document.addEventListener('fullscreenchange',()=>setTimeout(encajar,120));
-window.addEventListener('resize',()=>{if(!G)encajar()});
+document.addEventListener('fullscreenchange',()=>setTimeout(()=>{if(TV){CAMK='';camTV(true)}else encajar()},120));
+window.addEventListener('resize',()=>{if(TV){CAMK='';camTV(true)}else if(!G)encajar()});
 
+/* ---------- modo TV (tablero.html?tv=1) ---------- */
+// cámara: lo que mandó el DM; si no, la ficha del turno (PJ); si no, todos los PJ; si no, todas las fichas; si no, todo el mapa
+function camTV(forzar){if(!TV||$('vista').style.display==='none')return;
+ if(!forzar&&Date.now()<CAMP)return;
+ const r=rect();if(!r.width)return;let R=null;const v=S.tvv;
+ if(v&&+v.w>0&&+v.h>0)R={x:+v.x,y:+v.y,w:+v.w,h:+v.h};
+ else{let fs=[],turno=false;
+  if(S.cmb&&S.cmb.tipo==='pj'){fs=S.fichas.filter(f=>f.tipo==='pj'&&f.jugador===S.cmb.jugador);turno=fs.length>0}
+  if(!fs.length)fs=S.fichas.filter(f=>f.tipo==='pj');
+  if(!fs.length)fs=S.fichas;
+  if(fs.length){const ps=fs.map(centroFicha),xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),m=S.size*(turno?5:3),
+    x0=Math.min(...xs)-m,x1=Math.max(...xs)+m,y0=Math.min(...ys)-m,y1=Math.max(...ys)+m,mw=S.size*(turno?14:12),
+    w=Math.max(x1-x0,mw),h=Math.max(y1-y0,mw*r.height/r.width);
+   R={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w,h}}}
+ const q=S.size/2,k=R?[R.x,R.y,R.w,R.h].map(n=>Math.round(n/q)).join(','):'todo';
+ if(!forzar&&k===CAMK)return;CAMK=k;
+ if(!R){encajar();return}
+ V.k=clamp(Math.min(r.width/R.w,r.height/R.h),MIN_K,MAX_K);V.x=r.width/2-(R.x+R.w/2)*V.k;V.y=r.height/2-(R.y+R.h/2)*V.k;aplicarV()}
+if(TV){
+ // si alguien toca la TV, la cámara automática espera 30 segundos
+ ['pointerdown','wheel'].forEach(ev=>$('vista').addEventListener(ev,()=>{CAMP=Date.now()+30000},{passive:true}));
+ setInterval(()=>{if(CAMP&&Date.now()>=CAMP){CAMP=0;CAMK='';camTV(true)}},2000);
+ const fsb=$('tvFs');fsb.style.display='block';
+ fsb.onclick=()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});despierto()};
+ let tmF;const mostrarFs=()=>{fsb.style.opacity=.6;document.body.style.cursor='';clearTimeout(tmF);tmF=setTimeout(()=>{fsb.style.opacity=0;document.body.style.cursor='none'},3000)};
+ document.addEventListener('mousemove',mostrarFs);document.addEventListener('pointerdown',mostrarFs);mostrarFs()}
+async function despierto(){try{if(TV&&navigator.wakeLock&&!document.hidden)await navigator.wakeLock.request('screen')}catch(e){}}
+// controles del DM: qué cuenta puede abrir el modo TV y qué encuadre ve la TV
+function pintarTV(){if(!$('tvSel'))return;const v=S.tvc||'';
+ $('tvSel').innerHTML='<option value="">(ninguna: solo yo)</option>'+ACUENTAS.map(([c,n])=>'<option value="'+esc(c)+'">'+esc(n)+'</option>').join('');
+ $('tvSel').value=ACUENTAS.some(([c])=>c===v)?v:'';
+ const n=(ACUENTAS.find(([c])=>c===S.tvc)||[])[1];
+ $('tvInfo').innerHTML=!TV_OK?'Para usar el modo TV corré setup_tablero14.sql en Supabase.':
+  (S.tvv?'🎯 La TV muestra <b>la vista que mandaste</b>.':'🤖 La TV usa la <b>cámara automática</b>: sigue al PJ del turno en combate y, si no, encuadra a todos los PJ.')+
+  '<br>En la tele entrá '+(n?'con la cuenta <b>'+esc(n)+'</b> (o la tuya)':'con tu cuenta (o elegí una cuenta arriba)')+' y abrí <b>tablero.html?tv=1</b>. Ve lo mismo que un jugador: lo oculto y la niebla no aparecen.';
+ $('tvAuto').disabled=!S.tvv}
+$('tvSel').onchange=e=>{if(!TV_OK){e.target.value='';aviso('Para usar el modo TV corré setup_tablero14.sql en Supabase.');return}
+ S.tvc=e.target.value||null;persistirCfg();pintarTV();
+ const n=(ACUENTAS.find(([c])=>c===S.tvc)||[])[1];estado(S.tvc?'📺 '+n+' ya puede abrir el modo TV.':'Solo vos podés abrir el modo TV.')};
+$('tvMandar').onclick=()=>{if(!TV_OK){aviso('Para usar el modo TV corré setup_tablero14.sql en Supabase.');return}
+ const r=rect(),a=aMundo(r.left,r.top),b=aMundo(r.right,r.bottom);
+ S.tvv={x:Math.round(a.x),y:Math.round(a.y),w:Math.max(1,Math.round(b.x-a.x)),h:Math.max(1,Math.round(b.y-a.y))};
+ persistirCfg();pintarTV();estado('🎯 La TV ahora muestra lo mismo que ves vos. Tocá 🤖 para volver a la cámara automática.')};
+$('tvAuto').onclick=()=>{S.tvv=null;persistirCfg();pintarTV();estado('🤖 La TV volvió a la cámara automática.')};
+$('tvAbrirAca').onclick=()=>window.open('tablero.html?tv=1','_blank');
 /* ---------- arranque ---------- */
 (async()=>{
  const p=await cabecera('Tablero');if(!p)return;
- const r=await sb.rpc('tablero_ver');
+ const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
+ if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){
   if(/tablero_ver|PGRST202|could not find|does not exist/i.test(r.error.message||'')){modo='local';cargarLocal();setNb(S.nb);aviso('Modo local: para compartir el tablero con los jugadores corré setup_tablero.sql en Supabase.',true)}
   else{aviso(r.error.message);return}}
- else modo=r.data.dir?'dm':'jug';
+ else modo=r.data.dir&&!TV?'dm':'jug';
  document.body.classList.add('m-'+modo);
  if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
@@ -1173,7 +1224,8 @@ window.addEventListener('resize',()=>{if(!G)encajar()});
   else{S.bg={tipo:'',url:''};despuesDelFondo(false)}
   aplicarHabPend();return}
  pintarHist();pintarAgr();ULT=claveEf(r.data);aplicar(r.data);estado(ayuda());
- if($('vista').style.display!=='none')encajar();
+ if($('vista').style.display!=='none'){encajar();CAMK='';camTV(true)}
+ if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
  rtIniciar('combate',()=>ver(true));   // cambia el turno del combate
