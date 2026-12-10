@@ -36,7 +36,30 @@ const FTOOLS=[['niebla','🌫 Pintar niebla','#90a4ae','celdas que los jugadores
 const ALLT=ATOOLS.concat(FTOOLS);
 const TRAMPAS=[['💣','Bomba'],['🪤','Atrapa osos'],['🔥','Fuego'],['🗡️','Pinchos'],['☠️','Veneno'],['⚡','Descarga'],['🕸️','Red'],['🕳️','Foso'],['🪨','Derrumbe'],['❄️','Hielo'],['🔔','Alarma'],['🌀','Glifo mágico'],['💧','Ácido'],['⚙️','Mecanismo'],['🪓','Hoja oscilante'],['❓','Otra']];
 const trapNombre=i=>(TRAMPAS.find(x=>x[0]===i)||[0,'Trampa'])[1];
-const NPCS=[['👨‍🌾','Aldeano','h'],['👨‍🍳','Cocinero','h'],['💂‍♂️','Guardia','h'],['🧔','Viajero','h'],['👴','Anciano','h'],['🤴','Noble','h'],['👩‍🌾','Aldeana','m'],['👩‍🍳','Cocinera','m'],['💂‍♀️','Guardiana','m'],['👩‍🦰','Viajera','m'],['👵','Anciana','m'],['👸','Dama noble','m']];
+// NPC y animales: [icono, nombre, categoría, tamaño (1 Diminuto … 6 Gargantuesco)]. Solo agregar al final (los recientes guardan icono y nombre).
+const NPCS=[
+ ['👶','Bebé','gen',1],['👦','Nene','gen',2],['👧','Nena','gen',2],['🧒','Chico','gen',2],['👨','Hombre','gen',3],['👩','Mujer','gen',3],['🧔','Viajero','gen',3],['👩‍🦰','Viajera','gen',3],
+ ['👱‍♂️','Joven rubio','gen',3],['👱‍♀️','Joven rubia','gen',3],['👨‍🦰','Pelirrojo','gen',3],['👴','Anciano','gen',3],['👵','Anciana','gen',3],['🧓','Abuelo','gen',3],['🧑‍🦯','Ciego','gen',3],['🤰','Embarazada','gen',3],
+ ['🧕','Mujer con velo','gen',3],['👳','Hombre con turbante','gen',3],['🧑‍🦽','En silla de ruedas','gen',3],['🧝','Elfo','gen',3],['🧝‍♀️','Elfa','gen',3],
+ ['👨‍🌾','Aldeano','ofi',3],['👩‍🌾','Aldeana','ofi',3],['👨‍🍳','Cocinero','ofi',3],['👩‍🍳','Cocinera','ofi',3],['👨‍🔧','Herrero','ofi',3],['👩‍🔧','Herrera','ofi',3],['🧑‍⚕️','Curandero','ofi',3],['👩‍⚕️','Curandera','ofi',3],
+ ['🧑‍🏫','Maestro','ofi',3],['🧑‍🎨','Artista','ofi',3],['🧑‍🎤','Bardo','ofi',3],['🤹','Malabarista','ofi',3],['🤡','Bufón','ofi',3],['🧑‍💼','Mercader','ofi',3],['💁‍♀️','Posadera','ofi',3],['👷','Obrero','ofi',3],
+ ['🧙‍♂️','Mago','ofi',3],['🧙‍♀️','Bruja','ofi',3],['🕵️','Espía','ofi',3],['🥷','Ladrón','ofi',3],['🧑‍🌾','Pastor','ofi',3],['🎣','Pescador','ofi',3],
+ ['🤴','Príncipe','nob',3],['👸','Princesa','nob',3],['🫅','Monarca','nob',3],['👑','Rey','nob',3],['🧑‍⚖️','Juez','nob',3],['🤵','Mayordomo','nob',3],['🙇','Sirviente','nob',3],['👰','Novia','nob',3],
+ ['🧘','Monje','nob',3],['🙏','Sacerdote','nob',3],['📿','Clérigo','nob',3],
+ ['💂‍♂️','Guardia','gua',3],['💂‍♀️','Guardiana','gua',3],['👮‍♂️','Alguacil','gua',3],['👮‍♀️','Alguacila','gua',3],['🪖','Soldado','gua',3],['🤺','Esgrimista','gua',3],['🏹','Arquero','gua',3],
+ ['🗡️','Mercenario','gua',3],['🛡️','Escudero','gua',3],['⚔️','Capitán','gua',3],['🏇','Jinete','gua',4],
+ ['🐎','Caballo','dom',4],['🐴','Poni','dom',3],['🫏','Burro','dom',3],['🐄','Vaca','dom',4],['🐂','Buey','dom',4],['🐖','Cerdo','dom',3],['🐑','Oveja','dom',3],['🐐','Cabra','dom',3],
+ ['🐕','Perro','dom',2],['🐩','Caniche','dom',1],['🦮','Perro guía','dom',2],['🐈','Gato','dom',1],['🐈‍⬛','Gato negro','dom',1],['🐓','Gallo','dom',1],['🐔','Gallina','dom',1],['🦆','Pato','dom',1],
+ ['🐇','Conejo','dom',1],['🐁','Ratón','dom',1],['🐀','Rata','dom',1],
+ ['🐺','Lobo','sal',3],['🦊','Zorro','sal',2],['🐻','Oso','sal',4],['🐻‍❄️','Oso polar','sal',4],['🐗','Jabalí','sal',3],['🦌','Ciervo','sal',4],['🐆','Leopardo','sal',3],['🐅','Tigre','sal',4],
+ ['🦁','León','sal',4],['🐊','Cocodrilo','sal',4],['🐍','Serpiente','sal',3],['🦎','Lagarto','sal',2],['🦍','Gorila','sal',4],['🐒','Mono','sal',2],['🐘','Elefante','sal',5],['🦏','Rinoceronte','sal',4],
+ ['🦬','Bisonte','sal',4],['🐫','Camello','sal',4],['🦡','Tejón','sal',2],['🦫','Castor','sal',2],['🦇','Murciélago','sal',1],
+ ['🦅','Águila','ave',2],['🦉','Búho','ave',1],['🐦‍⬛','Cuervo','ave',1],['🕊️','Paloma','ave',1],['🦜','Loro','ave',1],['🦢','Cisne','ave',2],['🦩','Flamenco','ave',2],['🦚','Pavo real','ave',2],['🦃','Pavo','ave',2],
+ ['🕷️','Araña','bic',3],['🦂','Escorpión','bic',3],['🐝','Abeja','bic',1],['🪲','Escarabajo','bic',2],['🐜','Hormiga','bic',2],['🐌','Caracol','bic',1],['🦀','Cangrejo','bic',2],['🐙','Pulpo','bic',3],
+ ['🦈','Tiburón','bic',4],['🐟','Pez','bic',1],['🐸','Rana','bic',1],['🐢','Tortuga','bic',2],['🪼','Medusa','bic',2],['🪱','Gusano','bic',2],
+ ['👻','Fantasma','mon',3],['💀','Esqueleto','mon',3],['🧟','Zombi','mon',3],['🧛','Vampiro','mon',3],['🧌','Trol','mon',4],['👹','Ogro','mon',4],['👺','Demonio','mon',3],['👿','Diablillo','mon',2],
+ ['🧞','Genio','mon',4],['🧜‍♀️','Sirena','mon',3],['🧚','Hada','mon',1],['🐉','Dragón','mon',5],['🐲','Dragoncito','mon',3],['🦄','Unicornio','mon',4],['🎃','Calabaza animada','mon',2],['🦖','Tiranosaurio','mon',5],['🦕','Saurio gigante','mon',6]];
+const NPCCAT=[['','Todos'],['gen','🧑 Gente'],['ofi','🧑‍🔧 Oficios'],['nob','👑 Nobleza y clero'],['gua','💂 Guardias'],['dom','🐄 Domésticos'],['sal','🐺 Salvajes'],['ave','🦅 Aves'],['bic','🕷️ Bichos y agua'],['mon','👻 Monstruos']];
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
 const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',talla:3,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',talla:3,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',talla:4,a:7,b:5,jugador:null,cid:null,vis:true}]});
@@ -798,16 +821,38 @@ function agregar(tipo){
  const f=normFicha({id:nuevoId(),tipo,nombre:(tipo==='pj'?'PJ ':'Criatura ')+(n+1),em:EMO[tipo][n%EMO[tipo].length],a:c.a,b:c.b});
  S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregado.')}
 $('bPJ').onclick=()=>agregar('pj');
-function agregarNPC(em,nom,auto){
- if(S.fichas.length>=60){aviso('Máximo 60 fichas.');return}
- const n=S.fichas.filter(f=>f.tipo==='npc'&&f.em===em).length,c=celdaLibre(centroVista(),ocupadas());
- const f=normFicha({id:nuevoId(),tipo:'npc',nombre:(auto?nom+(n?' '+(n+1):''):nom).slice(0,30),em,a:c.a,b:c.b});
- S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregado.')}
-// NPC: se elige el icono en el desplegable, se escribe el nombre (opcional) y se toca ＋
-$('npcSel').innerHTML=[['h','Hombres'],['m','Mujeres']].map(([g,t])=>'<optgroup label="'+t+'">'+NPCS.map((x,i)=>x[2]===g?'<option value="'+i+'">'+x[0]+' '+x[1]+'</option>':'').join('')+'</optgroup>').join('');
-const addNpc=()=>{const x=NPCS[+$('npcSel').value];if(!x)return;const nom=$('npcNom').value.trim();agregarNPC(x[0],nom||x[1],!nom);$('npcNom').value=''};
+// agrega "cant" NPC iguales (con número si no se les puso nombre), cada uno en un lugar libre según su tamaño
+function agregarNPC(em,nom,auto,talla,cant){cant=clamp(cant|0||1,1,10);talla=talla||3;
+ if(S.fichas.length+cant>60){aviso('Máximo 60 fichas (quedan '+Math.max(0,60-S.fichas.length)+' lugares).');return}
+ const ocup=ocupadas(),c0=centroVista(),nuevas=[];let n=S.fichas.filter(f=>f.tipo==='npc'&&f.em===em).length;
+ for(let i=0;i<cant;i++){const c=celdaLibre(c0,ocup,talla),num=auto&&(n||cant>1)?' '+(n+1):'';n++;
+  nuevas.push(normFicha({id:nuevoId()+i,tipo:'npc',nombre:(nom.slice(0,30-num.length)+num),em,talla,a:c.a,b:c.b}))}
+ S.fichas.push(...nuevas);sel=nuevas[nuevas.length-1].id;aviso('',true);pintarFichas();pintarHl();persistirF(nuevas);
+ estado(cant>1?'Se agregaron '+cant+' × '+em+' '+nom+'.':nuevas[0].nombre+' agregado.')}
+// NPC y animales: grilla con categorías, buscador y recientes (como los objetos). Se elige el icono y se toca ＋ Agregar.
+let NPC_I=0,NPC_CAT='',NPC_REC=[];
+function cargarNpcRec(){try{NPC_REC=JSON.parse(localStorage.getItem('valdoriaNpcRec1')||'[]').filter(x=>Array.isArray(x)&&NPCS.some(o=>o[0]===x[0]&&o[1]===x[1])).slice(0,8)}catch(e){NPC_REC=[]}}
+function npcReciente(i){const o=NPCS[i];if(!o)return;NPC_REC=[[o[0],o[1]]].concat(NPC_REC.filter(x=>!(x[0]===o[0]&&x[1]===o[1]))).slice(0,8);
+ try{localStorage.setItem('valdoriaNpcRec1',JSON.stringify(NPC_REC))}catch(e){}pintarNpcRec()}
+const npcBtn=i=>{const o=NPCS[i];return '<button class="objic npcic'+(i===NPC_I?' on':'')+'" data-i="'+i+'" title="'+esc(o[1])+' ('+TALLAS[o[3]-1]+')"><span>'+o[0]+'</span><small>'+esc(o[1])+'</small></button>'};
+function pintarNpcRec(){const l=NPC_REC.map(x=>NPCS.findIndex(o=>o[0]===x[0]&&o[1]===x[1])).filter(i=>i>=0);
+ $('npcRec').innerHTML=l.length?'<small style="flex-basis:100%">Recientes:</small>'+l.map(npcBtn).join(''):''}
+function pintarNpcLista(){const q=String($('npcQ').value||'').trim().normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ $('npcCats').innerHTML=NPCCAT.map(([k,t])=>'<button class="arb'+(k===NPC_CAT?' on':'')+'" data-c="'+k+'">'+t+'</button>').join('');
+ const l=NPCS.map((o,i)=>i).filter(i=>(!NPC_CAT||NPCS[i][2]===NPC_CAT)&&(!q||NPCS[i][1].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().includes(q)));
+ $('npcIcons').innerHTML=l.map(npcBtn).join('')||'<small><i>No hay NPC con ese nombre.</i></small>';pintarNpcRec();pintarNpcInfo()}
+function pintarNpcInfo(){const o=NPCS[NPC_I];$('npcNom').placeholder='Nombre (si lo dejás vacío: '+o[1]+')';
+ $('npcInfo').textContent='Elegido: '+o[0]+' '+o[1]+' · '+TALLAS[o[3]-1]+'. Tocá ＋ Agregar (con Cant. ponés varios juntos, ej. una manada de lobos). Después podés cambiarle el tamaño con 📐.'}
+function elegirNpc(i){if(!NPCS[i])return;NPC_I=i;document.querySelectorAll('.npcic').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));pintarNpcInfo()}
+$('npcCats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;NPC_CAT=b.dataset.c;pintarNpcLista()};
+$('npcQ').oninput=pintarNpcLista;
+$('npcIcons').onclick=$('npcRec').onclick=e=>{const b=e.target.closest('.npcic');if(b)elegirNpc(+b.dataset.i)};
+$('npcDet').addEventListener('toggle',()=>{if($('npcDet').open&&!$('npcIcons').innerHTML)pintarNpcLista()});
+const addNpc=()=>{const x=NPCS[NPC_I];if(!x)return;const nom=$('npcNom').value.trim();
+ agregarNPC(x[0],nom||x[1],!nom,x[3],parseInt($('npcCant').value)||1);npcReciente(NPC_I);$('npcNom').value=''};
 $('bNpc').onclick=addNpc;
 $('npcNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addNpc()}};
+cargarNpcRec();
 $('bCR').onclick=()=>agregar('criatura');
 const elegida=()=>{const f=ficha(sel);if(!f)aviso('Primero tocá una ficha para elegirla.');else aviso('',true);return f};
 $('bLimpiar').onclick=()=>{

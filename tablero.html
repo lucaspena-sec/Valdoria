@@ -66,7 +66,8 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 .objic small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .objic.on{background:#ffd54a;border-style:inset;font-weight:bold}
 #objRec{gap:4px}
-#objRec .objic{flex:0 0 64px}
+#objRec .objic,#npcRec .objic{flex:0 0 64px}
+#npcRec{gap:4px}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -96,7 +97,14 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
  <h4>Fichas</h4>
  <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
  <div class="trow"><label>📐 Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
- <div class="trow"><b>＋ NPC:</b><select id="npcSel" style="flex:0 1 190px;width:auto"></select><input id="npcNom" maxlength="30" placeholder="Nombre (opcional)" style="flex:1 1 130px;width:auto"><button id="bNpc" title="Agregar el NPC al tablero">＋</button></div>
+ <details id="npcDet" class="box"><summary><b>＋ NPC y animales</b> <small>(gente, oficios, guardias, animales, monstruos…)</small></summary>
+  <div class="trow"><input id="npcQ" placeholder="🔎 Buscar (nene, lobo, guardia, caballo…)" style="flex:1 1 180px;width:auto;margin:0"></div>
+  <div id="npcCats" class="trow"></div>
+  <div id="npcRec" class="trow"></div>
+  <div id="npcIcons" class="objgrid"></div>
+  <div class="trow"><input id="npcNom" maxlength="30" placeholder="Nombre (opcional)" style="flex:1 1 130px;width:auto;margin:0"><label>Cant. <input type="number" id="npcCant" min="1" max="10" value="1" style="width:56px;margin:0"></label><button id="bNpc" title="Agregar al tablero">＋ Agregar</button></div>
+  <small id="npcInfo"></small>
+ </details>
  <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
  <h4 class="sdm">Para la mesa</h4>
  <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
@@ -171,4 +179,4 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
 </div>
 </div></div>
-<script src="tablero.js?v=16"></script></body></html>
+<script src="tablero.js?v=17"></script></body></html>
