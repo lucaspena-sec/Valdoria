@@ -424,6 +424,7 @@ function eqArma(it,pos){
   '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
   (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
   (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
+ EQR.push({p:pos,a:atk,d:dmg,t:tipo,ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):''});   // resumen para Combate
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -435,6 +436,7 @@ function eqGen(it,pos){
   if(d.armSig)w+='⚠ Desventaja en Sigilo. '}
  else if(esEsc(it)){ex='<div class="eqv">Escudo: <b>+'+escCA(it)+' CA</b></div>';if(eqEsc()!==it)w+='⚠ Solo cuenta un escudo a la vez: este no suma. '}
  if(d.peso)ch.push(d.peso);
+ EQR.push({p:pos,ch:ch.filter(Boolean),w:w.trim(),x:ex.replace(/<[^>]+>/g,'').trim()});   // resumen para Combate
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+eqCab(it,pos,ch,w)+ex+(it.descripcion?'<div class="eqv">'+esc(uni(String(it.descripcion).slice(0,160)))+(String(it.descripcion).length>160?'…':'')+'</div>':'')+eqEfectos(it)+eqPie(it)+'</div>'}
 
 function pintarEq(forzar){
@@ -452,14 +454,27 @@ function pintarEq(forzar){
  h+='</div>';
  if(t.src.length)h+='<details id="eqbt" class="eqbt"><summary>✨ Bonos de objetos activos ('+t.src.length+')</summary>'+t.src.map(s=>'<div><b>'+esc(s.n)+'</b>: '+esc(s.l.join(' · '))+'</div>').join('')+'<small>Ya están sumados en la ficha (los valores con ✨).</small></details>';
  h+='<small>Si tenés Defensa sin armadura u otro rasgo que cambie la CA, ajustala a mano en la ficha.</small>';
- const vac=[];
+ const vac=[];EQR=[];
  SLOTO.forEach(p=>{const it=eqAt(p);
   if(!it){
+   if(p===3||p===4)EQR.push({p,u:1,n:'Desarmado',a:sgn(mc('fue')+pb),d:String(1+mc('fue')),t:'contundente'});
    if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(mc('fue')+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+(1+mc('fue'))+'</b> contundente</div>';
    else vac.push(SLOTN[p]);return}
   h+=esArma(it)?eqArma(it,p):eqGen(it,p)});   // un arma cuenta como arma en cualquier casillero
  if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
- box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box)}
+ box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box);eqResGuardar(ca)}
+/* resumen del equipo para Combate ("Mi personaje"): mismos números que la ficha, sin repetir las reglas allá */
+var EQR=[];   // var a propósito: eqArma/eqGen lo usan y pintarEq podría correr antes de esta línea
+function eqFirma(a){return (a||[]).slice().sort((x,y)=>x.pos-y.pos||x.id-y.id).map(x=>x.pos+':'+x.id+':'+x.nombre+':'+JSON.stringify(x.datos||{}).length).join('|')}
+function eqResGuardar(ca){if(RO||!Array.isArray(EQ))return;
+ const l=EQR.map(e=>{const it=e.u?null:eqAt(e.p),o={...e,sl:SLOTN[e.p]};
+  if(it){const d=eqD(it),bl=bonLista(bonDe(it)),por=bonPor(it);o.n=it.nombre;o.r=it.rareza||'comun';
+   if(bl.length)o.b=bl.join(' · ')+(por?' ('+por+')':'');
+   if(it.descripcion)o.ds=String(it.descripcion).slice(0,300);
+   const ef=[];Object.keys(GRN).forEach(g=>(d[g]||[]).forEach(x=>{if((x.n||x.t)&&ef.length<6)ef.push({n:x.n||GRN[g],g:GRN[g],t:String(x.t||'').slice(0,240)})}));if(ef.length)o.ef=ef}
+  Object.keys(o).forEach(k=>{const v=o[k];if(v===''||v==null||v===false||(Array.isArray(v)&&!v.length))delete o[k]});return o});
+ const nv={s:eqFirma(EQ),ca:ca.tot,cad:ca.det,l};
+ if(JSON.stringify(nv)!==JSON.stringify(S.datos.cmbEq)){S.datos.cmbEq=nv;guardarD()}}
 async function cargarEq(){
  const{data,error}=await sb.from('inventario').select('id,nombre,descripcion,imagen,rareza,datos,pos').eq('user_id',UID).eq('lugar','equipo');
  const s=error?'x':JSON.stringify(data);if(EQ!==undefined&&s===EQSIG)return;EQSIG=s;EQ=error?null:(data||[]);calc()}   // calc repinta todo (los bonos cambian la ficha)

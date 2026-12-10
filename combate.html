@@ -1,5 +1,14 @@
 <!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=22"></script>
-<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style><style>
+<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
+.mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
+.mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
+.mdslot>summary{cursor:pointer;font-size:14px}
+.mdbt button{margin:4px 4px 2px 0;font-weight:bold}.mdmodo{margin:4px 0}.mdmodo button{padding:2px 8px;margin:0 2px 0 0}.mdmodo button.on{background:#2a5a8a;color:#fff}
+.mdch span{display:inline-block;font-size:11px;background:#eee;border-radius:3px;padding:0 4px;margin:1px 2px 1px 0}
+.mdw{color:#8a4a00;font-size:12px}.mdav{background:#fff3cd;border:1px solid #c90;padding:3px 5px;font-size:12px;margin:4px 0}
+.mdef{font-size:13px;margin:2px 0}.mdds{white-space:pre-wrap;margin:4px 0;font-size:13px}
+.mdres{background:#1d1830;color:#fff;border-radius:6px;padding:6px;margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mdres>div{flex:0 0 auto}.mdres button{margin:0}
+</style><style>
 /* conjuros de criatura en ⚙ Controles: nombre a la izquierda (se parte en líneas si es largo) y controles de ancho fijo a la derecha */
 .cjp .cjg{margin-top:4px}
 .cjp .cjh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
@@ -349,40 +358,102 @@ async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+(c.nv==0?'Truco':'Nivel '+c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
   (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
-async function cargarMio(){if(pend)return;const[{data}]=await Promise.all([sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle(),cargarCin()]);F=data;pintarMio()}
+async function cargarMio(){if(pend)return;
+ const[{data},,eq]=await Promise.all([sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo')]);
+ F=data;MIEQ=eq&&!eq.error?(eq.data||[]):null;pintarMio()}
+/* desplegables de "Mi personaje": lo abierto o cerrado se recuerda en este dispositivo (localStorage 'miAb') */
+let MIEQ=null,MIAB=null;
+function miAbiertos(){if(MIAB)return MIAB;try{MIAB=new Set(JSON.parse(localStorage.getItem('miAb')||'["mdCin","mdEq"]'))}catch(e){MIAB=new Set(['mdCin','mdEq'])}return MIAB}
+miBody.addEventListener('toggle',e=>{const t=e.target;if(!t||t.tagName!='DETAILS'||!t.id)return;const s=miAbiertos();if(t.open)s.add(t.id);else s.delete(t.id);
+ try{localStorage.setItem('miAb',JSON.stringify([...s].slice(-80)))}catch(x){}},true);
 /* cinturón (setup_cinturon.sql): atajos de Equipamiento; "Usar" gasta 1 de lo que llevás encima */
 let CIN=null,CIN_OK=true,CIN_USANDO=false;
 async function cargarCin(){if(!CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(error){CIN_OK=false;CIN=null;return}CIN=data||[]}
+const cinIc=c=>/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
 function cinHtml(){if(!CIN||!CIN.length)return '';
- const ic=c=>/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
- return '<h4>🎒 Cinturón</h4>'+CIN.map(c=>'<div class="cmbrow"><b style="flex:1 1 120px">'+ic(c)+' '+esc(c.n)+'</b><span><b'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</b></span><span><button onclick="cinUsar('+c.p+')"'+(c.c?'':' disabled')+'>Usar</button></span></div>').join('')}
+ return '<details id="mdCin" class="mdet"><summary><b>🎒 Cinturón</b> <small>'+CIN.map(c=>cinIc(c)+'×'+c.c).join(' · ')+'</small></summary>'+
+  CIN.map(c=>'<div class="cmbrow"><b style="flex:1 1 120px">'+cinIc(c)+' '+esc(c.n)+'</b><span><b'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</b></span><span>'+
+   (c.c?'<button onclick="cinUsar('+c.p+')">Usar</button>':'<button onclick="cinQuitarC('+c.p+')" title="Sacarlo del cinturón">Quitar</button>')+'</span></div>').join('')+'</details>'}
 async function cinUsar(p){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO)return;
  if(!confirm('¿Usar 1 '+c.n+'? (te quedan '+c.c+')'))return;
  CIN_USANDO=true;const{data,error}=await sb.rpc('cinturon_usar',{p_pos:p});CIN_USANDO=false;
  if(error){aviso(error);await cargarCin();pintarMio();return}
  msg.textContent='Usaste '+c.n+'. Te quedan '+data.q+'.';c.c=data.q;pintarMio();
  if(data.cmb){await cargarTir();pintarGrid();rtPing('combate')}}
+async function cinQuitarC(p){const{error}=await sb.rpc('cinturon_quitar',{p_pos:p});aviso(error);await cargarCin();pintarMio()}
+
+/* equipo: la ficha guarda en datos.cmbEq los mismos números que calcula (ataque con bonos, daño, CA) */
+const cxFirma=a=>(a||[]).slice().sort((x,y)=>x.pos-y.pos||x.id-y.id).map(x=>x.pos+':'+x.id+':'+x.nombre+':'+JSON.stringify(x.datos||{}).length).join('|');   // igual que eqFirma de la ficha
+let CXMODO='n',CXROLL=false,CXRESH='';
+function cxModo(k){CXMODO=k;pintarMio()}
+function cxExpr(s){const d={};let m=0,hay=false;   // igual que tzExpr de la ficha
+ String(s||'').replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{const neg=sg=='-';
+  if(c){c=+c;if(!neg&&[4,6,8,10,12,20,100].includes(c)){d[c]=(d[c]||0)+(+a||1);hay=true}}else if(f)m+=neg?-f:+f;return ''});
+ return hay?{d,m}:null}
+function eqHtml(d){const r=d.cmbEq;
+ if(!r||!Array.isArray(r.l))return '<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b></summary><i>Abrí tu ficha una vez para ver acá tu equipo, tu CA y tus ataques.</i></details>';
+ let h='<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b> <small>CA '+esc(r.ca)+'</small></summary>';
+ if(MIEQ&&cxFirma(MIEQ)!==r.s)h+='<div class="mdav">⚠ Cambió tu equipo: abrí tu ficha para actualizar estos números.</div>';
+ h+='<div class="mdmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(CXMODO==k?'on':'')+'" onclick="cxModo(\''+k+'\')">'+t+'</button>').join('')+'</div>'+
+  '<div id="cxRes">'+CXRESH+'</div><small>CA '+esc(r.ca)+(r.cad?': '+esc(r.cad):'')+'</small>';
+ r.l.forEach((e,i)=>{const arma=e.a!=null;
+  h+='<details id="mdE'+e.p+(e.u?'u':'')+'" class="mdslot r-'+esc(e.r||'comun')+'"><summary><b>'+esc(e.sl||'')+'</b> · '+(e.u?'🖐 ':'')+esc(e.n||'')+
+   (arma?' · <b>'+esc(e.a)+'</b>'+(e.d?' · '+esc(e.d)+(e.t?' '+esc(e.t):''):''):(e.x?' · <small>'+esc(e.x)+'</small>':''))+'</summary>';
+  if(arma)h+='<div class="mdbt"><button onclick="cxAtq('+i+')">🎲 Ataque '+esc(e.a)+'</button>'+(cxExpr(e.d)?'<button onclick="cxDano('+i+',false)">🎲 Daño</button>':'')+'</div>';
+  if(e.ch)h+='<div class="mdch">'+e.ch.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>';
+  if(e.w)h+='<div class="mdw">'+esc(e.w)+'</div>';
+  if(e.cr)h+='<div><small>Crítico: '+esc(e.cr)+'</small></div>';
+  if(e.b)h+='<div><small>✨ '+esc(e.b)+'</small></div>';
+  (e.ef||[]).forEach(f=>h+='<div class="mdef"><b>'+esc(f.n)+'</b> <small>('+esc(f.g)+')</small> '+esc(uni(f.t||''))+'</div>');
+  if(e.ds)h+='<p class="mdds">'+esc(uni(e.ds))+'</p>';
+  if(e.mun)h+='<div><small>🏹 Al atacar descuenta 1 de la munición del cinturón.</small></div>';
+  h+='</details>'});
+ return h+'</details>'}
+const CXMUNT=[[/ballesta|crossbow/i,/virote|bolt/i],[/arco|bow/i,/flecha|arrow/i],[/honda|sling/i,/bala|bullet|piedra/i],[/cerbatana|blowgun/i,/aguja|dardo|needle/i]];
+const CXMUNW=/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet|needle/i;
+async function cxMun(nom){await cargarCin();if(!CIN)return '';   // munición automática, igual que en la ficha
+ const t=CXMUNT.find(x=>x[0].test(nom)),w=t?t[1]:CXMUNW,ls=CIN.filter(c=>w.test(c.n));
+ if(!ls.length)return '⚠ No tenés munición para '+nom+' en el cinturón.';
+ const c=ls.find(c=>c.c>0);if(!c)return '⚠ Sin munición: no te quedan '+ls[0].n+'.';
+ const x=await sb.rpc('cinturon_usar',{p_pos:c.p,p_cant:1,p_ver:false});if(x.error)return '⚠ '+x.error.message;
+ c.c=x.data.q;return '🏹 −1 '+c.n+' (te quedan '+x.data.q+')'}
+const cxE=i=>(((F||{}).datos||{}).cmbEq||{l:[]}).l[i];
+async function cxListo(data,txt,boton){
+ CXRESH='<div class="mdres">'+dadoHtml({d:data.d,t:data.t},26)+(txt?'<div>'+esc(txt)+'</div>':'')+(boton||'')+(data.cmb?'<div><small>⚔ Se ve en tu carta</small></div>':'')+'</div>';
+ if(document.activeElement)document.activeElement.blur();pintarMio();
+ if(data.cmb){await cargarTir();pintarGrid();rtPing('combate')}}
+async function cxAtq(i){const e=cxE(i);if(!e||CXROLL)return;
+ const m=parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,modo=CXMODO;
+ CXROLL=true;const{data,error}=await sb.rpc('tirar_prueba',{p_etiqueta:(e.u?'Desarmado':'Ataque: '+e.n).slice(0,30),p_mod:m,p_modo:modo});
+ if(error){CXROLL=false;aviso(error);return}
+ const g=data.d[0],nat=g.v[g.e],mun=e.mun?await cxMun(e.n):'';CXROLL=false;CXMODO='n';
+ const txt=(nat==20?'¡CRÍTICO! ':nat==1?'¡Pifia! El ataque falla. ':'')+mun,dmg=nat!=1&&cxExpr(e.d);
+ cxListo(data,txt,dmg?'<button onclick="cxDano('+i+','+(nat==20)+')">'+(nat==20?'💥 Tirar daño crítico':'🎲 Tirar daño')+'</button>':'')}
+async function cxDano(i,cr){const e=cxE(i),x=e&&cxExpr(e.d);if(!x||CXROLL)return;
+ CXROLL=true;const{data,error}=await sb.rpc('tirar_dano',{p_etiqueta:((cr?'💥 ':'')+'Daño: '+e.n).slice(0,30),p_dados:x.d,p_mod:x.m,p_crit:!!cr});CXROLL=false;
+ if(error){aviso(error);return}
+ cxListo(data,cr?'Crítico: máximo de los dados + la tirada':'')}
+
 function pintarMio(){
  mi.style.display='block';
  if(!F){miRes.textContent='🛡 Mi personaje';miBody.innerHTML='<i>Abrí tu ficha una vez para crearla.</i>';return}
  miRes.innerHTML='🛡 Mi personaje · ❤ '+F.hp+'/'+F.hp_max+(F.hp_temp?' (+'+F.hp_temp+')':'');
  const a=document.activeElement;if(a&&miBody.contains(a)&&a.tagName=='INPUT')return;
- const ab=[...miBody.querySelectorAll('details[open]')].map(d=>d.id);
+ const ab=miAbiertos();
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,m=d.muerte||{ok:0,fail:0},pct=F.hp_max>0?F.hp/F.hp_max*100:100;
  let h='<div class="hprow"><div class="bar"><div class="fill rojo" style="width:'+cl(pct,0,100)+'%"></div><span>HP '+F.hp+' / '+F.hp_max+'</span></div><div class="ctl"><input type="number" id="mh" min="1" value="1"><button onclick="mCambiar(\'hp\',-1)">−</button><button onclick="mCambiar(\'hp\',1)">+</button></div></div>'+
   '<div class="hprow"><div class="bar"><div class="fill azul" style="width:'+Math.min(100,F.hp_temp/Math.max(1,F.hp_max)*100)+'%"></div><span>HP temporales: '+F.hp_temp+'</span></div><div class="ctl"><input type="number" id="mt" min="1" value="1"><button onclick="mCambiar(\'tmp\',-1)">−</button><button onclick="mCambiar(\'tmp\',1)">+</button></div></div>'+
   '<div class="muerte">Salvaciones contra muerte — Éxitos: '+[0,1,2].map(i=>'<span onclick="mMu(\'ok\','+i+')">'+(i<m.ok?'☑':'☐')+'</span>').join('')+' Fallos: '+[0,1,2].map(i=>'<span onclick="mMu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')+'</div>'+
   '<p><b>Tiradas de salvación:</b> '+AB.map(([k])=>k.toUpperCase()+' '+sgn(md(car[k]??10)+(salv[k]?pb:0))+(salv[k]?'●':'')).join(' · ')+'</p>';
  if('compartida' in F)h+='<label class="chk" style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" '+(F.compartida?'checked':'')+' onchange="setComp(this.checked)"> Dejar que otros jugadores vean mi ficha</label>';
-  h+=cinHtml();
-  const filas=(d.cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());
- if(filas.length)h+='<h4>Usos y espacios</h4>'+filas.map(([c,i])=>'<div class="cmbrow"><b style="flex:1 1 120px">'+esc(c.n)+'</b><span><b>'+c.act+'</b> / '+c.max+'</span><span><button onclick="mCmb('+i+',-1)">−</button><button onclick="mCmb('+i+',1)">+</button></span></div>').join('');
+ h+=cinHtml()+eqHtml(d);
+ const filas=(d.cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());
+ if(filas.length)h+='<details id="mdUsos" class="mdet"><summary><b>🔋 Usos y espacios</b> <small>'+filas.map(([c])=>esc(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+filas.map(([c,i])=>'<div class="cmbrow"><b style="flex:1 1 120px">'+esc(c.n)+'</b><span><b>'+c.act+'</b> / '+c.max+'</span><span><button onclick="mCmb('+i+',-1)">−</button><button onclick="mCmb('+i+',1)">+</button></span></div>').join('')+'</details>';
  const pre=(d.conjuros||[]).filter(c=>c.prep).sort((x,y)=>x.nv-y.nv||x.n.localeCompare(y.n,'es'));
  const grs=RG.map(([k,t])=>[k,t,(d[k]||[]).filter(e=>(e.n||'').trim()||(e.t||'').trim())]).filter(g=>g[2].length);
- if(pre.length||grs.length)h+='<div class="chk" style="margin-top:8px"><b>Mostrar:</b> '+(pre.length?'<label><input type="checkbox" style="width:auto" '+(VC?'checked':'')+' onchange="verSec(\'miConj\',this.checked)"> Conjuros</label>':'')+(grs.length?'<label><input type="checkbox" style="width:auto" '+(VR?'checked':'')+' onchange="verSec(\'miRasgos\',this.checked)"> Rasgos y talentos</label>':'')+'</div>';
- if(VC&&pre.length)h+='<h4>Conjuros preparados</h4>'+[...new Set(pre.map(c=>c.nv))].map(n=>'<h5 style="margin:6px 0 2px">'+(n==0?'Trucos':'Nivel '+n)+'</h5>'+pre.filter(c=>c.nv==n).map(c=>'<details id="mc'+c.id+'"><summary><b>'+esc(c.n)+'</b> <small>'+esc(c.esc||'')+'</small></summary>'+cartaCj(c)+'</details>').join('')).join('');
- if(VR&&grs.length)h+='<h4>Rasgos y talentos</h4>'+grs.map(([k,t,a])=>'<details id="mr_'+k+'" class="box"><summary><b>'+t+'</b> ('+a.length+')</summary>'+a.map((e,i)=>'<details id="mrf_'+k+i+'"><summary><b>'+esc(e.n||'(sin nombre)')+'</b></summary><p style="white-space:pre-wrap">'+esc(uni(e.t||''))+'</p></details>').join('')+'</details>').join('');
- miBody.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true})}
+ if(pre.length)h+='<details id="mdConj" class="mdet"><summary><b>✨ Conjuros preparados</b> <small>('+pre.length+')</small></summary>'+[...new Set(pre.map(c=>c.nv))].map(n=>'<h5 style="margin:6px 0 2px">'+(n==0?'Trucos':'Nivel '+n)+'</h5>'+pre.filter(c=>c.nv==n).map(c=>'<details id="mc'+c.id+'"><summary><b>'+esc(c.n)+'</b> <small>'+esc(c.esc||'')+'</small></summary>'+cartaCj(c)+'</details>').join('')).join('')+'</details>';
+ if(grs.length)h+='<details id="mdRas" class="mdet"><summary><b>📘 Rasgos y talentos</b> <small>('+grs.reduce((s,g)=>s+g[2].length,0)+')</small></summary>'+grs.map(([k,t,a])=>'<details id="mr_'+k+'" class="box"><summary><b>'+t+'</b> ('+a.length+')</summary>'+a.map((e,i)=>'<details id="mrf_'+k+i+'"><summary><b>'+esc(e.n||'(sin nombre)')+'</b></summary><p style="white-space:pre-wrap">'+esc(uni(e.t||''))+'</p></details>').join('')+'</details>').join('')+'</details>';
+ miBody.innerHTML=h;miBody.querySelectorAll('details[id]').forEach(e=>{if(ab.has(e.id))e.open=true})}
 async function setComp(on){if(!F)return;pend=true;const{error}=await sb.from('fichas').update({compartida:on}).eq('user_id',ME.id);pend=false;
  if(error){aviso(error);F.compartida=!on;pintarMio();return}F.compartida=on;aviso(null);cargar();rtPing('combate')}
 const RG=[['rasgosEsp','Rasgos de especie'],['dotes','Dotes'],['rasgosClase','Rasgos de clase'],['rasgosSub','Rasgos de subclase']];
