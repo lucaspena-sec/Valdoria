@@ -1418,6 +1418,120 @@ async function guardarPosEnc(id){const e=ENCT.find(x=>x.id==id);if(!e){aviso('El
  e.datos=nd;opcionesEnc();estado('📍 Posiciones de «'+e.nombre+'» guardadas.')}
 $('encPoner').onclick=()=>ponerEnc(+$('encSel').value);
 $('encGuardar').onclick=()=>guardarPosEnc(+$('encSel').value);
+// 💾 lo que hay en el tablero como encuentro nuevo: criaturas del bestiario agrupadas (cid + alias + visible) y sus posiciones en este mapa
+const baseNom=s=>String(s||'').replace(/\s+\d+$/,'').trim();
+function encDeTablero(){const L=[],G={},orden=[],fuera=[];
+ S.fichas.forEach(f=>{if(f.tipo==='pj')return;if(f.tipo!=='criatura'||f.cid==null){fuera.push(f.nombre||'NPC');return}
+  const cr=CRS.find(x=>x.id==f.cid),b=baseNom(f.nombre),nom=cr?cr.nombre:(b||'Criatura'),alias=cr&&b&&b.toLowerCase()!==cr.nombre.toLowerCase()?b.slice(0,40):'',vis=f.vis!==false,k=f.cid+'|'+alias+'|'+vis;
+  if(!G[k]){G[k]={e:{cid:f.cid,nombre:nom,cant:0,alias,visible:vis,vs:vis,vb:vis,vn:false,pg:'prom'},f:[]};orden.push(k)}
+  G[k].e.cant++;G[k].f.push(f)});
+ const c={};orden.forEach(k=>{L.push(G[k].e);G[k].f.forEach(f=>{const q=String(f.cid);(c[q]=c[q]||[]).push([f.a,f.b,f.vis===false?0:1])})});
+ return{L,c,fuera}}
+async function guardarEncNuevo(){const{L,c,fuera}=encDeTablero();
+ if(!L.length){aviso('No hay criaturas del bestiario en el tablero.'+(fuera.length?' Los NPC no se guardan en los encuentros.':''));return}
+ await ENCTP;
+ const res=L.map(e=>(e.cant>1?e.cant+'× ':'')+(e.alias||e.nombre)+(e.visible?'':' 🙈')).join(', ');
+ const n=prompt('Nombre del encuentro\n('+res+')'+(fuera.length?'\nNo entran los NPC: '+fuera.join(', '):''));if(!n||!n.trim())return;
+ const nom=n.trim().slice(0,80),datos={criaturas:L,pos:{m:MAPA,c}},ya=ENCT.find(e=>String(e.nombre||'').trim().toLowerCase()===nom.toLowerCase());
+ let r,id=null;
+ if(ya){if(!confirm('Ya existe el encuentro «'+ya.nombre+'». ¿Reemplazarlo con lo que hay en el tablero?'))return;
+  r=await sb.from('encuentros').update({datos:{...(ya.datos||{}),...datos}}).eq('id',ya.id).select('id');
+  if(!r.error&&Array.isArray(r.data)&&!r.data.length){aviso('«'+ya.nombre+'» es de otro DM y no lo podés cambiar. Usá otro nombre.');return}
+  id=ya.id}
+ else{r=await sb.from('encuentros').insert({nombre:nom,datos}).select('id');if(!r.error&&r.data&&r.data[0])id=r.data[0].id}
+ if(r.error){aviso(r.error.message);return}
+ await cargarEncT();if(id!=null&&ENCT.some(e=>e.id===id)){$('encSel').value=String(id);pintarEncInfo()}
+ aviso('',true);estado('💾 Encuentro «'+nom+'» '+(ya?'reemplazado':'guardado')+' con '+L.reduce((s,e)=>s+e.cant,0)+' criatura'+(L.reduce((s,e)=>s+e.cant,0)>1?'s':'')+(MAPA!=null?' y sus posiciones en «'+nomMapa(MAPA)+'»':'')+'.'+(fuera.length?' Los NPC no entran en los encuentros.':''))}
+$('encNuevo').onclick=guardarEncNuevo;
+// ⚔ iniciar combate con lo que hay en el tablero (misma forma de cargar que combate.html: un insert con todas las filas y después arranca la ronda 1)
+let CMBF=[],CMBX=null;
+const d20=()=>Math.floor(Math.random()*20)+1,dmod=s=>Math.floor(((s==null||s===''||isNaN(+s)?10:+s)-10)/2);
+function cmbDados(s,max){const r=String(s||'').match(/(\d+)\s*d\s*(\d+)\s*([+\-]\s*\d+)?/i);if(!r)return 0;let t=0;for(let i=0;i<+r[1];i++)t+=max?+r[2]:1+Math.floor(Math.random()*+r[2]);return Math.max(1,t+(r[3]?parseInt(r[3].replace(/\s/g,'')):0))}
+function cmbPG(d,m){d=d||{};if(m==='max')return Math.max(1,cmbDados(d.dados,true)||+d.pg||1);if(m==='tirar')return Math.max(1,cmbDados(d.dados,false)||+d.pg||1);return Math.max(1,+d.pg||1)}
+const cmbCol=c=>sb.from('combatientes').select(c).limit(1).then(r=>!r.error,()=>false);
+async function abrirCmb(){
+ const F=S.fichas.filter(f=>(f.tipo==='pj'&&f.jugador)||f.tipo==='criatura'||f.tipo==='npc');
+ if(!F.length){aviso('No hay fichas en el tablero.');return}
+ estado('⚔ Preparando el combate…');
+ const pjs=[...new Set(F.filter(f=>f.tipo==='pj').map(f=>f.jugador))],cids=[...new Set(F.filter(f=>f.tipo==='criatura'&&f.cid!=null).map(f=>f.cid))];
+ const[es,cb,cr,fi,v3,pg,fk]=await Promise.all([
+  sb.from('combate_estado').select('activo,ronda').eq('id',1).maybeSingle(),
+  sb.from('combatientes').select('id,tipo,jugador,criatura_id,nombre,alias,hp_max'),
+  cids.length?sb.from('criaturas').select('id,nombre,imagen,datos').in('id',cids):Promise.resolve({data:[]}),
+  pjs.length?sb.from('fichas').select('user_id,des:datos->car->>des').in('user_id',pjs):Promise.resolve({data:[]}),
+  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha')]);
+ const err=es.error||cb.error||cr.error;if(err){aviso(err.message);estado('');return}
+ const CB=cb.data||[],CRD=cr.data||[],DX={};(fi.data||[]).forEach(x=>DX[x.user_id]=dmod(x.des));
+ CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk};
+ const pj=[],crs=[],npc=[];
+ F.forEach(f=>{const vis=f.vis!==false;
+  if(f.tipo==='pj'){const dex=DX[f.jugador]??0,ya=CB.some(c=>c.tipo==='pj'&&c.jugador===f.jugador);pj.push({f,k:'pj',dex,ini:d20()+dex,ya,on:!ya,vis:true});return}
+  const c=f.tipo==='criatura'&&f.cid!=null?CRD.find(x=>x.id==f.cid):null;
+  if(c){const dex=dmod(((c.datos||{}).car||{}).des),nn=String(f.nombre||'').toLowerCase(),ya=CB.some(x=>x.tipo==='criatura'&&x.criatura_id==c.id&&(String(x.nombre||'').toLowerCase()===nn||String(x.alias||'').toLowerCase()===nn));
+   crs.push({f,k:'cr',cr:c,dex,ini:d20()+dex,ya,on:!ya,vis});return}
+  {const nn=String(f.nombre||'').toLowerCase(),y=CB.find(x=>x.tipo==='criatura'&&x.criatura_id==null&&String(x.nombre||'').toLowerCase()===nn);npc.push({f,k:'npc',dex:0,ini:d20(),ya:!!y,pg0:y?y.hp_max:null,on:false,vis,sinBes:f.tipo==='criatura'})}});
+ CMBF=[...pj,...crs,...npc];pintarCmbOv();$('cmbOv').hidden=false;estado('')}
+function cmbFila(r,i){const f=r.f,ic=r.k==='pj'?'🧙':r.k==='cr'?'👹':(f.em||'🧑');
+ return '<div class="cfi'+(r.on?'':' off')+'" id="cr'+i+'"><label><input type="checkbox" id="cf'+i+'"'+(r.on?' checked':'')+' data-i="'+i+'"> '+ic+' '+esc(f.nombre||'?')+
+  (r.vis?'':' <small>🙈 oculta</small>')+(r.ya?' <small>(ya está en Combate)</small>':'')+(r.sinBes?' <small>(ya no está en el bestiario)</small>':'')+'</label>'+
+  (r.k==='npc'?'<span class="cfk">PG <input type="number" id="cp'+i+'" min="1" max="9999" placeholder="?" data-i="'+i+'"'+(r.pg0?' value="'+r.pg0+'"':'')+'></span>':'')+
+  '<span class="cfk">Ini <input type="number" id="ci'+i+'" value="'+r.ini+'" min="-10" max="60"><button type="button" data-d="'+i+'" title="Volver a tirar (d20 '+(r.dex>=0?'+':'')+r.dex+')">🎲</button></span></div>'}
+function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):'').join(''),hay=k=>CMBF.some(r=>r.k===k),n=X.cb.length;
+ $('cmbBox').innerHTML='<h3>⚔ Iniciar combate</h3>'+
+  (X.act?'<p class="err" style="margin:4px 0">Ya hay un combate en curso (ronda '+X.ronda+'). Podés sumar lo tildado o reemplazarlo todo.</p>':n?'<p style="margin:4px 0">En Combate ya hay '+n+' combatiente'+(n>1?'s':'')+' preparado'+(n>1?'s':'')+' sin empezar.</p>':'')+
+  (hay('cr')?'<div class="trow"><label style="margin:0">PG de las criaturas: <select id="cmbPgM" style="width:auto;margin:0"><option value="prom">promedio</option><option value="tirar">tirar los dados</option><option value="max">máximo</option></select></label></div>':'')+
+  (hay('pj')?'<div class="cgr">🧙 Personajes</div>'+g('pj'):'')+
+  (hay('cr')?'<div class="cgr">👹 Criaturas</div>'+g('cr'):'')+
+  (hay('npc')?'<div class="cgr">🧑 NPC: ¿los sumás al combate?</div><small>Tildá los que pelean y poneles los PG.</small>'+g('npc'):'')+
+  '<div class="trow"><button type="button" id="cmbRe">🎲 Volver a tirar todas</button></div>'+
+  '<div class="trow">'+(X.act?'<button type="button" id="cmbSumar">➕ Sumar al combate</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar de nuevo</button>':
+   n?'<button type="button" id="cmbGo">⚔ Empezar (con los '+n+' que ya estaban)</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar</button>':'<button type="button" id="cmbGo">⚔ Empezar el combate</button>')+
+  '<button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
+ const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}}
+$('cmbIni').onclick=abrirCmb;
+$('cmbOv').addEventListener('click',e=>{const t=e.target;
+ if(t.id==='cmbOv'||t.id==='cmbNo'){$('cmbOv').hidden=true;return}
+ if(t.dataset&&t.dataset.d!=null){const r=CMBF[+t.dataset.d];$('ci'+t.dataset.d).value=d20()+r.dex;return}
+ if(t.id==='cmbRe'){CMBF.forEach((r,i)=>{$('ci'+i).value=d20()+r.dex});return}
+ if(t.id==='cmbGo')cmbHacer('empezar');else if(t.id==='cmbSumar')cmbHacer('sumar');else if(t.id==='cmbReem')cmbHacer('reemplazar')});
+$('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked)}
+ if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}});
+$('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off')}}});
+let CMB_HACIENDO=false;
+async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cmbMsg').textContent=t||''};msg('');
+ CMBF.forEach((r,i)=>{r.on=$('cf'+i).checked});
+ if(modoC==='reemplazar'){const fuera=CMBF.filter(r=>r.ya&&!r.on);
+  if(fuera.length&&confirm('Estos ya estaban en Combate y no están tildados: '+fuera.map(r=>r.f.nombre).join(', ')+'.\n¿Incluirlos también en el combate nuevo?'))fuera.forEach(r=>{r.on=true})}
+ const sel=CMBF.map((r,i)=>({r,i})).filter(x=>x.r.on);
+ if(!sel.length){msg('Tildá al menos un combatiente.');return}
+ const sinPg=sel.filter(x=>x.r.k==='npc'&&!((parseInt($('cp'+x.i).value)||0)>0));
+ if(sinPg.length){msg('Poneles los PG a: '+sinPg.map(x=>x.r.f.nombre).join(', ')+'.');return}
+ if(modoC==='reemplazar'&&!confirm('Se borra el combate que hay ahora en Combate ('+X.cb.length+' combatiente'+(X.cb.length>1?'s':'')+') y empieza uno nuevo con '+sel.length+'. ¿Seguir?'))return;
+ const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{};
+ const filas=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
+  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,true,false),...pgk('prom'),...fik(true)}}
+  if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=cmbPG(c.datos,pgm);
+   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk(pgm),...fik(!alias)}}
+  const hp=Math.min(9999,parseInt($('cp'+i).value));
+  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk('prom'),...fik(false)}});
+ CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
+ try{
+  if(modoC==='reemplazar'){const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar')}
+  const ins=await sb.from('combatientes').insert(filas);if(ins.error)throw ins.error;
+  let turnoN='';
+  if(modoC!=='sumar'){
+   const t=await sb.from('combatientes').select('id,tipo,jugador,nombre,alias,ini,dex,hp');if(t.error)throw t.error;
+   const vivos=(t.data||[]).filter(x=>!(x.tipo==='criatura'&&x.hp<=0)).sort((a,b)=>(b.ini-a.ini)||((b.dex||0)-(a.dex||0))||((a.tipo==='pj'?0:1)-(b.tipo==='pj'?0:1))||(a.id-b.id));
+   if(!vivos.length)throw{message:'No quedó ningún combatiente con vida.'};
+   if(modoC==='empezar')await sb.rpc('tiradas_limpiar');
+   const u=await sb.from('combate_estado').update({activo:true,ronda:1,turno:vivos[0].id,actualizado:new Date().toISOString()}).eq('id',1);if(u.error)throw u.error;
+   const v=vivos[0],p=v.tipo==='pj'?PJS.find(x=>x.id===v.jugador):null;turnoN=p?p.nombre:(v.alias||v.nombre)}
+  $('cmbOv').hidden=true;
+  try{rtPing('combate');rtPing('tablero')}catch(e){}
+  aviso('',true);estado(modoC==='sumar'?(filas.length>1?'➕ Se sumaron '+filas.length+' combatientes':'➕ Se sumó '+filas[0].nombre)+' al combate.':'⚔ ¡Combate iniciado! Ronda 1, turno de '+turnoN+'. Los PG y los turnos se manejan en Combate.');
+  ver(true)}
+ catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}
+ finally{CMB_HACIENDO=false}}
 // tablero.html?enc=ID (desde Dirigir sesión en Escenarios)
 async function encPedidoT(){if(ENCPED==null)return;const id=ENCPED;ENCPED=null;try{const u=new URL(location.href);u.searchParams.delete('enc');history.replaceState(null,'',u)}catch(e){}
  await Promise.all([ENCTP,CRP]);const e=ENCT.find(x=>x.id===id);if(!e){aviso('Ese encuentro no existe o es privado de otro DM.');return}
