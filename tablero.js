@@ -667,7 +667,7 @@ function pintarMapas(){
 const nomMapa=id=>(MAPS.find(x=>x.id===+id)||{}).n||'';
 // escritura de mapas: devuelve la respuesta (o null si falló, con el aviso a la vista)
 async function mres(p){pend++;let r=null;try{r=await p;if(r&&r.error){aviso(r.error.message);r=null}}catch(e){aviso(String(e.message||e));r=null}finally{pend--}if(r)rtPing('tablero');return r}
-async function mapaOp(p,msg,recargarTablero){const r=await mres(p);await cargarMapas();if(recargarTablero)await ver(true);if(msg&&r)estado(msg);return r}
+async function mapaOp(p,msg,recargarTablero){const r=await mres(p);if(recargarTablero)undoLimpiar();await cargarMapas();if(recargarTablero)await ver(true);if(msg&&r)estado(msg);return r}
 // carpeta elegida arriba para lo que se guarda nuevo
 async function aCarpeta(id){if(!MAPV2||!id)return '';
  if(MCARP==null||MCARP==='todas'||MCARP==='pl')return ' en 🧩 Plantillas';
@@ -912,7 +912,7 @@ function contorno(cs){const m=new Map(),K=p=>Math.round(p[0]*100)+','+Math.round
  let d='';m.forEach(e=>{if(e.n===1)d+='M'+e.p[0].toFixed(1)+' '+e.p[1].toFixed(1)+'L'+e.q[0].toFixed(1)+' '+e.q[1].toFixed(1)});return d}
 function pathCeldas(cs){return cs.map(c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z').join('')}
 function setHl(id,cs){const f=$(id+'f'),c=$(id+'c');if(!f||!c)return;const ok=cs&&cs.length;f.setAttribute('d',ok?pathCeldas(cs):'');c.setAttribute('d',ok?contorno(cs):'')}
-function pintarHl(){if(!$('hsf'))return;const f=ficha(sel);setHl('hs',f?huella(f):null);dibujarAlcance();pintarCmb()}
+function pintarHl(){pintarSel();if(!$('hsf'))return;const f=ficha(sel);setHl('hs',f?huella(f):null);dibujarAlcance();pintarCmb()}
 // c = celda ancla de destino; con la ficha f se muestra toda su huella ahí
 function mostrarHh(c,f){setHl('hh',c?(f?huella({...f,a:c.a,b:c.b,talla:f.talla,rot:f.rot}):[c]):null)}
 // tamaño del círculo de la ficha, según lo que ocupa
@@ -1018,7 +1018,7 @@ function cambiarGrid(fn){
  antes.forEach(o=>{const c=anclaDeCentro(o.c.x,o.c.y,o.f);o.f.a=c.a;o.f.b=c.b});
  if(antesAg.length){const vistos=new Set();S.agr=[];antesAg.forEach(o=>{const c=esObj(o.g)?anclaDeCentro(o.c.x,o.c.y,{talla:o.g.z||3,rot:o.g.r||0}):celdaEn(o.c.x,o.c.y),k=c.a+','+c.b+','+o.g.t;if(vistos.has(k))return;vistos.add(k);S.agr.push({...o.g,a:c.a,b:c.b,l:esCob(o.g.t)?todosLados():0})})}
  if(antesNb.length){const m=new Map();antesNb.forEach(o=>{const c=celdaEn(o.p.x,o.p.y),k=c.a+','+c.b;if(!m.has(k))m.set(k,{a:c.a,b:c.b,v:o.c.v,ok:true})});setNb([...m.values()])}
- AG_LADOS=1;todo();persistirF(S.fichas);pintarAgr();if(antesNb.length)enviarNb();
+ AG_LADOS=1;undoLimpiar();todo();persistirF(S.fichas);pintarAgr();if(antesNb.length)enviarNb();
  if(antesAg.length){if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(agFila)}))}}
 
 /* ---------- vista: zoom y arrastre del mapa ---------- */
@@ -1316,15 +1316,13 @@ const elegida=()=>{const f=ficha(sel);if(!f)aviso('Primero tocá una ficha para 
 $('bLimpiar').onclick=()=>{
  if(!S.fichas.length&&!S.bg.tipo){aviso('El tablero ya está vacío.',true);return}
  const n=S.fichas.length;
- if(n&&!confirm('¿Limpiar el tablero? Se quitan TODAS las fichas ('+n+'). No se puede deshacer.'))return;
+ if(n&&!confirm('¿Limpiar el tablero? Se quitan TODAS las fichas ('+n+'). Lo podés deshacer con ↶.'))return;
  const sinFondo=S.bg.tipo?confirm('¿Quitar también el fondo?\n\nAceptar = quitar el fondo también\nCancelar = dejar el fondo'):false;
  aviso('',true);S.fichas=[];sel=null;RG=null;pintarFichas();pintarHl();dibujarRegla();pintarPJs();
  if(n){if(modo==='dm')op(sb.from('tablero_fichas').delete().neq('id',''));else guardarLocal()}
  if(sinFondo){const viejo=S.bg.url;ponerBg('','',{save:true});if(modo==='dm'&&viejo)borrarArchivoBg(viejo)}
  estado('Tablero limpio'+(sinFondo?' (sin fondo).':'.'))};
-$('bDel').onclick=()=>{const f=elegida();if(!f||!confirm('¿Quitar a '+f.nombre+' del tablero?'))return;
- S.fichas=S.fichas.filter(x=>x.id!==f.id);sel=null;pintarFichas();pintarHl();pintarPJs();
- if(modo==='dm')op(sb.from('tablero_fichas').delete().eq('id',f.id));else guardarLocal();estado(ayuda())};
+$('bDel').onclick=()=>{const f=elegida();if(f)$('sbDel').click()};
 $('bRen').onclick=()=>{const f=elegida();if(!f)return;const n=prompt('Nombre de la ficha',f.nombre);if(n===null||!n.trim())return;f.nombre=n.trim().slice(0,30);pintarFichas();persistirF([f])};
 // tamaño de la ficha elegida (D&D 2024): el ancla no se mueve, así la ficha sigue ocupando la celda que ocupaba
 $('tamSel').innerHTML='<option value="">(elegí una ficha)</option>'+TALLAS.map((t,i)=>'<option value="'+(i+1)+'">'+t+'</option>').join('');
@@ -1691,7 +1689,64 @@ $('tvMandar').onclick=()=>{if(!TV_OK){aviso('Para usar el modo TV corré setup_t
  persistirCfg();pintarTV();estado('🎯 La TV ahora muestra lo mismo que ves vos. Tocá 🤖 para volver a la cámara automática.')};
 $('tvAuto').onclick=()=>{S.tvv=null;persistirCfg();pintarTV();estado('🤖 La TV volvió a la cámara automática.')};
 $('tvAbrirAca').onclick=()=>window.open('tablero.html?tv=1','_blank');
+/* ---------- deshacer (DM y modo local): fichas, agregados, paredes y niebla ---------- */
+// Antes de cada toque, clic, cambio o tecla se guarda cómo estaba el tablero; si después cambió, queda un paso para deshacer.
+var UNDO=[],UBASE=null,UTMS=[];
+function undoOk(){return modo==='dm'||modo==='local'}
+function snapU(){return{f:JSON.stringify(S.fichas),a:JSON.stringify(S.agr),
+ m:JSON.stringify(S.mu.map(m=>[m.a,m.b,m.l,m.t,m.k,m.s,m.cd])),n:JSON.stringify(S.nb.map(c=>[c.a,c.b,c.v]))}}
+const difU=(x,y)=>x.f!==y.f||x.a!==y.a||x.m!==y.m||x.n!==y.n;
+function pintarUndo(){const b=$('bUndo');if(!b)return;b.disabled=!UNDO.length;b.title=UNDO.length?'Deshacer ('+UNDO.length+')':'Deshacer: todavía no hay nada'}
+function undoLimpiar(){UNDO=[];UBASE=null;pintarUndo()}
+function undoPre(e){if(!undoOk()||(e&&e.target&&e.target.closest&&e.target.closest('#bUndo')))return;UTMS.forEach(clearTimeout);UTMS=[];if(!UBASE)UBASE=snapU()}
+function undoMira(fin){if(!UBASE)return;if(G)return;const c=snapU();
+ if(difU(UBASE,c)){UNDO.push(UBASE);if(UNDO.length>30)UNDO.shift();UBASE=null;pintarUndo()}else if(fin)UBASE=null}
+// se mira enseguida y otra vez al rato (algunas cosas se agregan después de pedir datos, como las criaturas)
+function undoPost(e){if(!undoOk()||(e&&e.target&&e.target.closest&&e.target.closest('#bUndo')))return;UTMS.forEach(clearTimeout);
+ UTMS=[setTimeout(()=>undoMira(false),80),setTimeout(()=>undoMira(false),1500),setTimeout(()=>undoMira(true),3000)]}
+['pointerdown','keydown','click','change'].forEach(t=>document.addEventListener(t,undoPre,true));
+['pointerup','pointercancel','keyup','click','change'].forEach(t=>document.addEventListener(t,undoPost,true));
+async function deshacer(){if(!undoOk())return;UTMS.forEach(clearTimeout);UTMS=[];
+ if(UBASE){const c=snapU();if(difU(UBASE,c)){UNDO.push(UBASE)}UBASE=null}
+ const p=UNDO.pop();pintarUndo();if(!p){estado('No hay nada para deshacer.');return}
+ const c=snapU(),que=[];
+ if(p.f!==c.f){const prev=JSON.parse(p.f),ids=new Set(prev.map(f=>f.id)),viejo=new Map(S.fichas.map(f=>[f.id,JSON.stringify(f)]));
+  const quitar=S.fichas.filter(f=>!ids.has(f.id)).map(f=>f.id),cambio=prev.filter(f=>viejo.get(f.id)!==JSON.stringify(f));
+  S.fichas=prev;if(sel&&!ids.has(sel))sel=null;
+  if(modo==='dm'){if(quitar.length)op(sb.from('tablero_fichas').delete().in('id',quitar));if(cambio.length)persistirF(cambio)}
+  que.push('fichas')}
+ if(p.a!==c.a){S.agr=JSON.parse(p.a);if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(agFila)}));dibujarAgr();que.push('agregados')}
+ if(p.m!==c.m){const ab=new Map(S.mu.map(m=>[m.a+','+m.b+','+m.l,m])),arr=JSON.parse(p.m).map(x=>{const o=ab.get(x[0]+','+x[1]+','+x[2]);
+   return normMu({a:x[0],b:x[1],l:x[2],t:x[3],k:x[4],s:x[5],cd:x[6],ab:o&&o.t===x[3]?o.ab:false,h:o?o.h:false})});
+  setMu(arr);dibujarMuros();
+  if(modo==='dm')op((async()=>{let r=await sb.rpc('tablero_muros_limpiar');if(r.error)return r;
+   for(let i=0;i<arr.length;i+=500){r=await sb.rpc('tablero_muros_poner',{p_items:arr.slice(i,i+500).map(x=>({a:x.a,b:x.b,l:x.l,t:x.t,k:x.k,s:x.s,cd:x.cd}))});if(r.error)return r}return r})());
+  que.push('paredes')}
+ if(p.n!==c.n){setNb(JSON.parse(p.n).map(x=>({a:x[0],b:x[1],v:x[2],ok:true})));enviarNb();que.push('niebla')}
+ if(modo==='local')guardarLocal();
+ VISC.k=null;pintarFichas();pintarHl();pintarPJs();dibujarNiebla();
+ estado('↶ Deshecho ('+(que.join(', ')||'nada cambió')+').'+(UNDO.length?' Quedan '+UNDO.length+' pasos.':''))}
+$('bUndo').onclick=deshacer;
+// la ficha elegida: barra con Renombrar y Quitar a la vista (DM y modo local)
+function pintarSel(){const b=$('selBar');if(!b)return;const f=ficha(sel);
+ if(!f||!undoOk()||TV){b.hidden=true;return}
+ b.hidden=false;$('selNom').textContent=(f.em&&!f.imagen?f.em+' ':'')+f.nombre}
+function quitarFichas(ids,msg){const s=new Set(ids);S.fichas=S.fichas.filter(x=>!s.has(x.id));if(sel&&s.has(sel))sel=null;
+ pintarFichas();pintarHl();pintarPJs();
+ if(modo==='dm')op(sb.from('tablero_fichas').delete().in('id',ids));else guardarLocal();estado(msg)}
+$('sbDel').onclick=()=>{const f=ficha(sel);if(!f)return;quitarFichas([f.id],'🗑 '+f.nombre+' quitado del tablero. (↶ para deshacer)')};
+$('sbRen').onclick=()=>$('bRen').click();
+$('sbNo').onclick=()=>{sel=null;pintarFichas();pintarHl()};
+$('bDelNpc').onclick=()=>{const l=S.fichas.filter(f=>f.tipo==='npc');if(!l.length){aviso('No hay NPC ni animales en el tablero.',true);return}
+ if(!confirm('¿Quitar los '+l.length+' NPC y animales del tablero?\n\n'+l.map(f=>f.nombre).slice(0,12).join(', ')+(l.length>12?'…':'')+'\n\n(Lo podés deshacer con ↶)'))return;
+ quitarFichas(l.map(f=>f.id),'🧹 '+l.length+' NPC quitados. (↶ para deshacer)')};
+// teclado: Supr/Delete quita la ficha elegida; Ctrl+Z deshace
+document.addEventListener('keydown',e=>{if(!undoOk()||TV)return;const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+ if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();deshacer()}
+ else if((e.key==='Delete'||e.key==='Supr')&&ficha(sel)){e.preventDefault();$('sbDel').click()}});
+pintarUndo();
 /* ---------- arranque ---------- */
+
 (async()=>{
  const p=await cabecera('Tablero');if(!p)return;
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');

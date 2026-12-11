@@ -135,7 +135,7 @@ body.tv #vacio{position:relative;z-index:2}
  <div class="trow"><input type="file" id="fileIn" accept="image/*,video/*"></div>
  <div class="trow"><input id="urlIn" placeholder="O pegá la URL de una foto, GIF o video (mp4/webm)" style="flex:1 1 220px;width:auto"><button id="bUrl">Usar URL</button><button id="bQuitarBg">Quitar fondo</button></div>
  <h4>Fichas</h4>
- <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
+ <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bDelNpc">🧹 Quitar los NPC</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
  <div class="trow"><label>📐 Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
  <details id="npcDet" class="box"><summary><b>＋ NPC y animales</b> <small>(gente, oficios, guardias, animales, monstruos…)</small></summary>
   <div class="trow"><input id="npcQ" placeholder="🔎 Buscar (nene, lobo, guardia, caballo…)" style="flex:1 1 180px;width:auto;margin:0"></div>
@@ -236,11 +236,12 @@ body.tv #vacio{position:relative;z-index:2}
 </details>
 <div id="vista">
  <div id="mundo"><div id="bgBox"></div><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="fichasEl"></div></div>
- <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bFs" title="Pantalla completa">⛶</button></div>
+ <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
  <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
+<div id="selBar" class="box trow" hidden style="align-items:center"><span style="flex:1 1 140px">Elegida: <b id="selNom"></b></span><button id="sbRen">✏ Renombrar</button><button id="sbDel">🗑 Quitar del tablero</button><button id="sbNo" title="Soltar la ficha">✖</button></div>
 <div id="luzBox" class="box" hidden><b>💡 Luz y altura de <span id="luzFNom"></span></b>
  <div class="trow" id="luzFR"><select id="luzF" style="flex:1 1 170px;width:auto;margin:0"></select>
   <label>Brillante <input type="number" id="luzFb" min="0" max="120" step="5" style="width:60px;margin:0"></label>
@@ -273,4 +274,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=26"></script></body></html>
+<script src="tablero.js?v=27"></script></body></html>
