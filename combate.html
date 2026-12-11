@@ -364,6 +364,12 @@ function filasEnc(e,existentes){const filas=[],falt=[];
    for(let i=1;i<=x.cant;i++){const hp=pgCalc(d,modo);
    filas.push({tipo:'criatura',jugador:null,criatura_id:c.id,nombre:(x.cant>1||ya>0)?c.nombre+' '+(ya+i):c.nombre,alias:x.alias||'',imagen:c.imagen||'',hp,hp_max:hp,ini:tirar20(dex),dex,visible:vs0||vb0,...v3k(vs0,vb0,vn0),...pgk(modo),...fik(!x.alias)})}});
  return{filas,falt}}
+// combate.html?enc=ID (desde Dirigir sesión en Escenarios): carga ese encuentro (o lo suma si ya hay combate)
+async function encPedido(){const v=+new URLSearchParams(location.search).get('enc');if(!v)return;try{const u=new URL(location.href);u.searchParams.delete('enc');history.replaceState(null,'',u)}catch(e){}
+ const e=ENC.find(x=>x.id==v);if(!e){aviso({message:'Ese encuentro ya no existe o es privado de otro DM.'});return}
+ if(ES.activo){if(confirm('Hay un combate en curso. ¿Sumar las criaturas de «'+e.nombre+'»?'))activarEnc(v,true);return}
+ if(CB.length){activarEnc(v,false);return}
+ if(confirm('¿Cargar el encuentro «'+e.nombre+'» para empezar el combate?'))activarEnc(v,false)}
 async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
  if(!sumar&&CB.length&&!confirm('Esto reemplaza el combate actual por «'+e.nombre+'». ¿Seguir?'))return;
  const{filas,falt}=filasEnc(e,sumar?CB:[]);
@@ -716,5 +722,5 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrarFicha()});
  ME=await cabecera('Combate');if(!ME)return;DM=!!ME.dirige;if(!DM)initDados();else{await probarV3();await probarEst();await probarPG();await probarFI();await probarCJ()}
  try{mi.open=localStorage.getItem('miCombate')!=='0';VC=localStorage.getItem('miConj')!=='0';VR=localStorage.getItem('miRasgos')!=='0'}catch(e){}
  if(DM){prep.style.display='block';const pr=await sb.from('criaturas').select('revelado').limit(1);REV_OK=!pr.error;const{data}=await sb.from('criaturas').select('id,nombre,tipo,imagen,datos'+(REV_OK?',revelado':''));CR=(data||[]).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));opcionesCR();YO=ME;await cargarNombresDM();fdmBox.innerHTML=selFiltroDM();await cargarEnc();loot.style.display='block';await ltIniciar()}
- await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();rtIniciar('combate',()=>{if(!document.hidden)cargar()});setInterval(()=>{if(!document.hidden&&rtTocaPoll(8))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})})();
+ await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();if(DM)encPedido();rtIniciar('combate',()=>{if(!document.hidden)cargar()});setInterval(()=>{if(!document.hidden&&rtTocaPoll(8))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})})();
 </script></body></html>
