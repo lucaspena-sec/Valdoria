@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=24"></script><script src="parsers.js?v=5"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.seslbl{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#000b;color:#fff;font-size:10px;padding:0 3px}.sesbox textarea{width:100%}.sesbox .escrow label{display:flex;gap:4px;align-items:center}.lugc.on{outline:3px solid #ffd54a}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=24"></script><script src="parsers.js?v=5"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.seslbl{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#000b;color:#fff;font-size:10px;padding:0 3px}.sesbox textarea{width:100%}.sesbox .escrow label{display:flex;gap:4px;align-items:center}.lugc.on{outline:3px solid #ffd54a}.kit h4{margin:8px 0 3px}.kit .kmini{width:96px;height:62px;object-fit:cover;vertical-align:middle;border:1px solid #555;background:#37474f}.kit .kav{color:#a15c00}.kit .kok{color:#2e7d32}.kit select,.kit input{max-width:100%}.kcam{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0;padding:3px;border:1px dashed #999}.kcam input{flex:1 1 140px;width:auto}.kdesde button{font-size:12px;padding:1px 6px}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🎬 Sesiones y escenas</h2>
 <a href="dm.html">← Volver al panel</a>
@@ -20,6 +20,8 @@ let LOOTS=[],JUG=[],PF=[],CBT=[],LT={sel:{},pre:null,sid:null,inf:''};
 let SES_OK=false,LUG=null,FSES='act',tmS=null;
 const SESEST=[['prep','✏️ Preparando'],['lista','✅ Lista para jugar'],['jugada','🎲 Jugada'],['arch','📦 Archivada']],SESICO={prep:'✏️',lista:'✅',jugada:'🎲',arch:'📦'};
 try{FSES=localStorage.getItem('escFses')||'act'}catch(e){}
+// kit de la escena (tanda B): mapa, encuentro, caminos "Puede llevar a…" y marca ✅. B_OK = está corrido setup_sesiones2.sql
+let B_OK=false,ENCS=[],MAPL=[],MAPV=false,KCAM={e:'',t:''};
 try{vivo=localStorage.getItem('escVivo')!=='0'}catch(e){}
 const nomEsc=id=>{const e=ES.find(x=>x.id==id);return e?e.nombre:''};
 const archivo=u=>decodeURIComponent((u||'').split('/').pop().split('?')[0]);
@@ -33,10 +35,15 @@ async function cargar(){
  if(a.error||b.error){msg.textContent=(a.error||b.error).message+' — ¿corriste setup_escenarios.sql?';return}
  ES=a.data||[];ALL=b.data||[];if(c.data)EST=c.data;
  if(!SES_OK){const t=await sb.from('escenarios').select('estado,fecha,notas').limit(1);let ok=!t.error;if(ok){const u=await sb.from('escenas').select('lugar').limit(1);ok=!u.error}SES_OK=ok}
+ if(SES_OK&&!B_OK){const u=await sb.from('escenas').select('lleva,lista,encuentro_id').limit(1);B_OK=!u.error}
+ await cargarKit();
  LOOTS=lo.data||[];JUG=(pr.data||[]).filter(x=>!x.is_dm&&x.es_actual!==false&&!x.borrado_en);PF=fi.data||[];CBT=cb.data||[];
  if(sel&&!ES.find(x=>x.id==sel))sel=null;
  recalc();pintar()}
 const delSel=()=>ALL.filter(s=>s.escenario_id==sel).sort((x,y)=>x.orden-y.orden);
+async function cargarKit(){
+ const[en,mp]=await Promise.all([sb.from('encuentros').select('id,nombre,datos,creador,compartido').order('nombre'),sb.rpc('tablero_mapas_lista')]);
+ ENCS=en.error?[]:(en.data||[]);MAPV=!mp.error&&mp.data&&(mp.data.v||0)>=2;MAPL=MAPV?(mp.data.maps||[]):[]}
 function recalc(){const t=delSel();if(LUG!=null&&!t.some(s=>(s.lugar||'').trim()===LUG))LUG=null;SC=LUG==null?t:t.filter(s=>(s.lugar||'').trim()===LUG);if(vista>=SC.length)vista=Math.max(0,SC.length-1)}
 const sesRango=e=>e.estado==='jugada'?1:e.estado==='arch'?2:0;
 const fCorta=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';
@@ -64,7 +71,7 @@ function panelHtml(){
  h+='<label><input type="checkbox" style="width:auto" '+(vivo?'checked':'')+' onchange="vivoSet(this.checked)"> 🔴 En vivo: al pasar con las flechas, los jugadores lo ven al instante</label>';
  h+='<div class="escprev" id="prev"><img src="'+esc(s.imagen)+'" alt="">'+(proy?'<span class="escbadge">📺 EN PANTALLA</span>':'')+'</div>';
  h+='<div class="escrow"><button onclick="mostrar()">📺 Mostrar esta escena</button><button onclick="ocultar()">⬛ Ocultar</button></div>';
- h+='<div class="escstrip">'+SC.map((x,i)=>'<div class="escth'+(i==vista?' on':'')+((EST.mostrando&&EST.escena_id==x.id)?' live':'')+'" onclick="irA('+i+')"><img src="'+esc(x.imagen)+'" loading="lazy" alt=""><b>'+(i+1)+'</b>'+(x.loot_id?'<span class="ltmark">🎁</span>':'')+(SES_OK&&x.lugar&&LUG==null?'<span class="seslbl">📍 '+esc(x.lugar)+'</span>':'')+'</div>').join('')+'</div>';
+ h+='<div class="escstrip">'+SC.map((x,i)=>'<div class="escth'+(i==vista?' on':'')+((EST.mostrando&&EST.escena_id==x.id)?' live':'')+'" onclick="irA('+i+')"><img src="'+esc(x.imagen)+'" loading="lazy" alt=""><b>'+(i+1)+'</b>'+(marcas(x)?'<span class="ltmark">'+marcas(x)+'</span>':'')+(SES_OK&&x.lugar&&LUG==null?'<span class="seslbl">📍 '+esc(x.lugar)+'</span>':'')+'</div>').join('')+'</div>';
  return h+(ro?'':editorHtml(s))}
 
 function editorHtml(s){
@@ -72,7 +79,7 @@ function editorHtml(s){
  return '<div class="box"><input id="s_tit" value="'+esc(s.titulo)+'" placeholder="Título de la escena (para ubicarte; los jugadores no lo ven)" oninput="setTit(this.value)">'+
   '<label><input type="checkbox" style="width:auto" '+(s.mostrar_titulo?'checked':'')+' onchange="setMT(this.checked)"> Mostrar el título a los jugadores</label>'+
   (SES_OK?'<label style="display:flex;gap:6px;align-items:center">📍 Lugar <input id="s_lug" value="'+esc(s.lugar||'')+'" maxlength="40" list="lugl" placeholder="ej. Castillo, Bosque, Taberna" oninput="setLug(this.value)" onchange="lugListo()" style="flex:1"></label><datalist id="lugl">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>':'')+
-  '<div class="escrow"><button onclick="mover(-1)">⬅ Mover antes</button><button onclick="mover(1)">Mover después ➡</button><button onclick="fc.click()">🖼 Cambiar foto</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)"><button onclick="borrarEscena()">🗑 Borrar escena</button></div></div>'+lootBoxHtml(s)+
+  '<div class="escrow"><button onclick="mover(-1)">⬅ Mover antes</button><button onclick="mover(1)">Mover después ➡</button><button onclick="fc.click()">🖼 Cambiar foto</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)"><button onclick="borrarEscena()">🗑 Borrar escena</button></div></div>'+kitHtml(s)+lootBoxHtml(s)+
   '<h3>📝 Narración <small id="gd"></small></h3><small>El ojo de cada bloque decide si lo ven los jugadores. Un bloque con 🔗 está en varias fotos: lo escribís una vez y se actualiza en todas.</small>'+
   '<div class="escrow"><button onclick="peAbrir()">📋 Pegar escena</button>'+(vacios?'<button onclick="limpiarVacios()">🧹 Quitar bloques vacíos ('+vacios+')</button>':'')+'</div>'+
   '<div id="pe">'+peHtml()+'</div>'+
@@ -103,7 +110,7 @@ function mod(){if(g('gd'))g('gd').textContent='…';clearTimeout(tmr);tmr=setTim
 async function flush(){
  const ids=[...pend];pend.clear();
  for(const id of ids){const s=ALL.find(x=>x.id==id);if(!s)continue;
-  const{error}=await sb.from('escenas').update({titulo:s.titulo,mostrar_titulo:s.mostrar_titulo,bloques:s.bloques,...(SES_OK?{lugar:(s.lugar||'').trim().slice(0,40)}:{})}).eq('id',id);
+  const{error}=await sb.from('escenas').update({titulo:s.titulo,mostrar_titulo:s.mostrar_titulo,bloques:s.bloques,...(SES_OK?{lugar:(s.lugar||'').trim().slice(0,40)}:{}),...(B_OK?{lleva:(s.lleva||[]).filter(c=>ALL.some(x=>x.id==c.e)).slice(0,20),lista:!!s.lista}:{})}).eq('id',id);
   if(error){msg.textContent=error.message;return}}
  if(EST.mostrando&&ids.includes(EST.escena_id))rtPing('escenario');
  if(g('gd'))g('gd').textContent='💾 guardado'}
@@ -248,6 +255,70 @@ function lugHtml(){if(!SES_OK)return '';const L=lugares();if(!L.length)return ''
   (sin?'<button class="lugc'+(LUG===''?' on':'')+'" onclick="setLugF(-2)">Sin lugar ('+sin+')</button>':'')+'</div>'}
 function setLugF(i){const s=scn();LUG=i===-1?null:i===-2?'':lugares()[i];if(LUG===undefined)LUG=null;recalc();const j=s?SC.findIndex(x=>x.id==s.id):-1;vista=j>=0?j:0;pintar()}
 
+/* ---- kit de la escena: mapa, encuentro, caminos y ✅ ---- */
+const fotoEnMapa=a=>!!a&&MAPL.some(m=>m.bu&&archivo(m.bu)===a);
+const mapaDe=s=>MAPL.find(m=>m.e==s.id)||null;
+const encDe=s=>s.encuentro_id?ENCS.find(e=>e.id==s.encuentro_id)||null:null;
+const escTit=x=>(x.titulo||'(sin título)');
+function marcas(x){return (B_OK&&x.lista?'✅':'')+(mapaDe(x)?'🗺':'')+(B_OK&&x.encuentro_id?'⚔':'')+(x.loot_id?'🎁':'')}
+function encResumen(e){const l=((e.datos||{}).criaturas||[]);return l.length?l.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', '):'(sin criaturas)'}
+function avisosKit(s){const a=[];
+ if(!(s.bloques||[]).some(b=>b.v&&(b.x||'').trim()))a.push('Los jugadores no ven ningún texto (ningún bloque con el ojo 👁 abierto).');
+ if(B_OK&&s.encuentro_id&&!encDe(s))a.push('El encuentro vinculado ya no existe.');
+ if(B_OK&&encDe(s)&&MAPV&&!mapaDe(s))a.push('Tiene encuentro pero no mapa.');
+ if(s.loot_id&&!lootDe(s))a.push('El loot vinculado ya no existe.');
+ const rotos=(s.lleva||[]).filter(c=>!ALL.some(x=>x.id==c.e)).length;if(rotos)a.push(rotos+' camino'+(rotos>1?'s llevan':' lleva')+' a escenas borradas (se quitan al guardar).');
+ return a}
+function kitHtml(s){
+ if(!SES_OK)return '';
+ const av=avisosKit(s);
+ let h='<div class="box kit"><h3>🧰 Kit de la escena</h3>';
+ if(B_OK)h+='<label><input type="checkbox" style="width:auto" '+(s.lista?'checked':'')+' onchange="setLista(this.checked)"> ✅ Escena lista para jugar</label>';
+ h+=av.length?av.map(x=>'<div class="kav">⚠ '+esc(x)+'</div>').join(''):'<div class="kok">✔ Todo en orden.</div>';
+ // mapa
+ h+='<h4>🗺 Mapa del tablero</h4>';
+ if(!MAPV)h+='<small><i>Para vincular mapas desde acá corré setup_sesiones.sql (y tené al menos un mapa guardado en el tablero).</i></small>';
+ else{const m=mapaDe(s);
+  if(m)h+='<div class="escrow">'+(m.mini||m.bu?'<img class="kmini" src="'+esc(m.mini||m.bu)+'" alt="">':'')+'<b>'+esc(m.n)+'</b>'+(m.nf?' <small>('+m.nf+' fichas)</small>':'')+'</div><div class="escrow"><a href="tablero.html?mapa='+m.id+'" target="_blank"><button>▶ Abrir en el tablero</button></a>'+(m.ed!==false?'<button onclick="kitMapa('+m.id+',null)">✖ Desvincular</button>':'')+'</div>';
+  else{const ses=MAPL.filter(x=>x.s==sel&&x.e==null&&x.ed!==false),pl=MAPL.filter(x=>x.s==null),otr=MAPL.filter(x=>x.s!=null&&x.s!=sel);
+   const o=(l,k)=>l.map(x=>'<option value="'+k+x.id+'">'+esc(x.n)+'</option>').join('');
+   h+='<div class="escrow"><select onchange="kitElegirMapa(this.value)"><option value="">Elegir un mapa…</option>'+(ses.length?'<optgroup label="Sueltos de esta sesión">'+o(ses,'v')+'</optgroup>':'')+(pl.length?'<optgroup label="🧩 Plantillas (se usa una copia)">'+o(pl,'c')+'</optgroup>':'')+(otr.length?'<optgroup label="De otras sesiones (se usa una copia)">'+o(otr,'c')+'</optgroup>':'')+'</select></div>'+
+    '<div class="escrow"><button onclick="kitCrear(true)">＋ Mapa con la foto de fondo</button><button onclick="kitCrear(false)">＋ Mapa vacío</button></div><small>El mapa se crea guardado (no cambia lo que ven los jugadores). Lo armás en el tablero con “Abrir en el tablero”.</small>'}}
+ if(!B_OK)return h+'<br><small><i>Para encuentro, caminos y ✅ corré setup_sesiones2.sql en Supabase.</i></small></div>';
+ // encuentro
+ const e=encDe(s);
+ h+='<h4>⚔ Encuentro</h4><select onchange="setEnc(this.value)"><option value="">Sin encuentro</option>'+ENCS.map(x=>'<option value="'+x.id+'"'+(s.encuentro_id==x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>'+
+  (e?'<br><small>'+encResumen(e)+'</small>':'')+(!ENCS.length?'<br><small>No hay encuentros guardados. Armalos en Combate › “Guardar como encuentro”.</small>':'');
+ // caminos
+ const L=s.lleva||[],aca=ALL.filter(x=>x.id!=s.id&&(x.lleva||[]).some(c=>c.e==s.id));
+ h+='<h4>🔀 Puede llevar a…</h4><small>Caminos posibles según lo que elijan los jugadores (no es un orden fijo).</small>';
+ h+=L.map((c,i)=>{const d=ALL.find(x=>x.id==c.e);if(!d)return '';return '<div class="kcam">➡ <button onclick="irEscena('+d.id+')" title="Ir a esa escena">'+esc(escTit(d))+(d.escenario_id!=sel?' <small>('+esc(nomEsc(d.escenario_id))+')</small>':'')+'</button><input value="'+esc(c.t||'')+'" maxlength="120" placeholder="Si… (condición, opcional)" oninput="setCam('+i+',this.value)"><button onclick="quitarCam('+i+')" title="Quitar">✖</button></div>'}).join('');
+ const otras=ES.filter(x=>x.id!=sel).sort(ordSes),misma=ALL.filter(x=>x.escenario_id==sel&&x.id!=s.id).sort((a,b)=>a.orden-b.orden);
+ const op=l=>l.filter(x=>!L.some(c=>c.e==x.id)).map(x=>'<option value="'+x.id+'"'+(KCAM.e==x.id?' selected':'')+'>'+(x.orden+1)+'. '+esc(escTit(x))+(x.lugar?' · 📍'+esc(x.lugar):'')+'</option>').join('');
+ if(L.length<20)h+='<div class="kcam"><select id="kcE" onchange="KCAM.e=this.value"><option value="">Elegí la escena…</option><optgroup label="'+esc(nomEsc(sel))+'">'+op(misma)+'</optgroup>'+otras.map(z=>{const q=op(ALL.filter(x=>x.escenario_id==z.id).sort((a,b)=>a.orden-b.orden));return q?'<optgroup label="'+esc(z.nombre)+'">'+q+'</optgroup>':''}).join('')+'</select><input id="kcT" maxlength="120" placeholder="Si… (opcional)" value="'+esc(KCAM.t)+'" oninput="KCAM.t=this.value"><button onclick="addCam()">＋ Agregar camino</button></div>';
+ if(aca.length)h+='<div class="kdesde"><small>↩ Llegan acá desde:</small> '+aca.map(x=>'<button onclick="irEscena('+x.id+')">'+esc(escTit(x))+(x.escenario_id!=sel?' ('+esc(nomEsc(x.escenario_id))+')':'')+'</button>').join(' ')+'</div>';
+ return h+'</div>'}
+async function setLista(v){const s=scn();s.lista=v;pend.add(s.id);await flushYa();pintar()}
+async function setEnc(v){const s=scn();if(!s)return;const id=v?+v:null;const{error}=await sb.from('escenas').update({encuentro_id:id}).eq('id',s.id);if(error){msg.textContent=error.message;pintar();return}msg.textContent='';s.encuentro_id=id;pintar()}
+function setCam(i,v){const s=scn();if(!s.lleva||!s.lleva[i])return;s.lleva[i].t=v.slice(0,120);pend.add(s.id);mod()}
+async function quitarCam(i){const s=scn();s.lleva=(s.lleva||[]).filter((c,j)=>j!==i);pend.add(s.id);await flushYa();pintar()}
+async function addCam(){const s=scn(),e=+KCAM.e;if(!e){msg.textContent='Elegí a qué escena puede llevar.';return}
+ s.lleva=(s.lleva||[]).filter(c=>c.e!=e).concat({e,t:(KCAM.t||'').trim().slice(0,120)});KCAM={e:'',t:''};msg.textContent='';pend.add(s.id);await flushYa();pintar()}
+async function irEscena(id){const d=ALL.find(x=>x.id==id);if(!d)return;await flushYa();sel=d.escenario_id;LUG=null;recalc();vista=Math.max(0,SC.findIndex(x=>x.id==id));pintar();window.scrollTo(0,0)}
+async function kitMapa(id,esc_){const{error}=await sb.rpc('tablero_mapa_escena',{p_id:id,p_escena:esc_});if(error){msg.textContent=error.message;return}msg.textContent='';await cargarKit();pintar()}
+async function kitElegirMapa(v){if(!v)return;const id=+v.slice(1),s=scn();
+ if(v[0]==='v')return kitMapa(id,s.id);
+ const m=MAPL.find(x=>x.id===id);await kitCrearDe(m?m.n:'Mapa',id,false)}
+async function kitCrear(foto){const s=scn();const n=(prompt('Nombre del mapa',escTit(s))||'').trim();if(!n)return;await kitCrearDe(n,null,foto)}
+async function kitCrearDe(n,plantilla,foto){const s=scn();if(!s)return;msg.textContent='Creando el mapa…';
+ const mini=foto?await miniFoto(s.imagen):null;
+ const{error}=await sb.rpc('tablero_mapa_crear',{p_nombre:n.slice(0,40),p_escena:s.id,p_plantilla:plantilla,p_foto:!!foto,p_mini:mini});
+ if(error){msg.textContent=/tablero_mapa_crear|PGRST202|Could not find/.test(error.message+(error.code||''))?'Para crear mapas desde acá corré setup_sesiones2.sql en Supabase.':error.message;return}
+ msg.textContent='Mapa creado y vinculado a la escena.';await cargarKit();pintar()}
+async function miniFoto(u){try{const i=await new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>no(),6000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);no()};im.src=u});
+ const k=Math.min(240/i.naturalWidth,170/i.naturalHeight,1),c=document.createElement('canvas');c.width=Math.max(8,Math.round(i.naturalWidth*k));c.height=Math.max(8,Math.round(i.naturalHeight*k));
+ c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}catch(e){return null}}
+
 /* ---- escenarios ---- */
 async function nuevoEsc(){const n=(prompt('Nombre de la sesión (por ej. Sesión 12: La cripta)')||'').trim();if(!n)return;
  const{error}=await sb.from('escenarios').insert({nombre:n});if(error){msg.textContent=error.message;return}
@@ -259,7 +330,7 @@ async function borrarEsc(){
  const T=delSel();if(!confirm('¿Borrar la sesión “'+nomEsc(sel)+'” con sus '+T.length+' escenas y fotos? No se puede deshacer.'+(SES_OK?'\n\nSus mapas del tablero no se borran: pasan a 🧩 Plantillas.':'')))return;
  const arch=T.map(s=>archivo(s.imagen)).filter(Boolean);
  const{error}=await sb.from('escenarios').delete().eq('id',sel);if(error){msg.textContent=error.message;return}
- if(arch.length)sb.storage.from('escenarios').remove(arch);
+ const archL=arch.filter(a=>!fotoEnMapa(a));if(archL.length)sb.storage.from('escenarios').remove(archL);
  sel=null;await cargar();rtPing('escenario')}
 
 /* ---- escenas ---- */
@@ -270,7 +341,7 @@ async function mover(d){const s=scn(),j=vista+d;if(!s||j<0||j>=SC.length)return;
  vista=j;await cargar()}
 async function borrarEscena(){const s=scn();if(!s||!confirm('¿Borrar esta escena y su foto? No se puede deshacer.'))return;
  const{error}=await sb.from('escenas').delete().eq('id',s.id);if(error){msg.textContent=error.message;return}
- sb.storage.from('escenarios').remove([archivo(s.imagen)]);await cargar();rtPing('escenario')}
+ if(!fotoEnMapa(archivo(s.imagen)))sb.storage.from('escenarios').remove([archivo(s.imagen)]);await cargar();rtPing('escenario')}
 
 /* ---- proyección ---- */
 async function setEstado(o){if(!DIRIGE){msg.textContent='Solo el DM que dirige la mesa puede mostrar escenas a los jugadores.';return false}const{error}=await sb.from('escenario_estado').update({...o,actualizado:new Date().toISOString()}).eq('id',1);
@@ -307,7 +378,7 @@ async function subirCambio(inp){
  const f=inp.files[0];inp.value='';const s=scn();if(!f||!s)return;
  try{const u=await subirUna(f),vieja=archivo(s.imagen);
   const{error}=await sb.from('escenas').update({imagen:u}).eq('id',s.id);if(error)throw error;
-  sb.storage.from('escenarios').remove([vieja]);msg.textContent='';await cargar();rtPing('escenario')}
+  if(!fotoEnMapa(vieja))sb.storage.from('escenarios').remove([vieja]);msg.textContent='';await cargar();rtPing('escenario')}
  catch(e){msg.textContent='No se pudo cambiar la foto: '+(e.message||e)}}
 
 (async()=>{const p=await cabecera('Escenarios DM');if(!p)return;DIRIGE=!!p.dirige;if(!p.master){location.href='main.html';return}

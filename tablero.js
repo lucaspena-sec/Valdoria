@@ -327,7 +327,13 @@ async function cargarMapas(){if(modo!=='dm')return;
  if(!SESS.length&&!ESCS.length)await cargarEscenas();
  if(MCARP==null){const m=MAPS.find(x=>x.id===MAPA);MCARP=m&&m.s!=null?String(m.s):'todas'}
  pintarMapas();
- const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniLuego()}
+ const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniLuego();mapaPedido()}
+// tablero.html?mapa=ID (desde el kit de la escena en Escenarios): ofrece abrir ese mapa
+let MPED=(()=>{const v=+new URLSearchParams(location.search).get('mapa');return v>0?v:null})();
+function mapaPedido(){if(MPED==null)return;const id=MPED;MPED=null;try{const u=new URL(location.href);u.searchParams.delete('mapa');history.replaceState(null,'',u)}catch(e){}
+ const m=MAPS.find(x=>x.id===id);if(!m){aviso('Ese mapa no existe o es privado de otro DM.');return}
+ if(id===MAPA){estado('«'+m.n+'» ya está en pantalla.');return}
+ if(confirm('¿Abrir el mapa «'+m.n+'» en el tablero? Se guarda el que está ahora y los jugadores ven el cambio al instante.'))abrirMapa(id)}
 // sesiones (escenarios) y sus escenas, para las carpetas y el vínculo con escenas
 const sesRango=s=>s.estado==='jugada'?1:s.estado==='arch'?2:0;
 async function cargarEscenas(){
@@ -1289,7 +1295,7 @@ $('tvAbrirAca').onclick=()=>window.open('tablero.html?tv=1','_blank');
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
   if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();cargarMapas();sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()})}}
- else $('panel').style.display='none';
+ else{$('panel').style.display='none';if(MPED!=null){MPED=null;aviso('Solo quien dirige la mesa puede abrir mapas en el tablero.')}}
  if(modo==='local'){
   estado(ayuda());pintarAgr();
   try{HIST=JSON.parse(localStorage.getItem(KEYLOG)||'[]')||[]}catch(e){HIST=[]}pintarHist();
