@@ -1066,6 +1066,53 @@ $('bCrB').onclick=()=>{const c=CRS.find(x=>String(x.id)===$('crSel').value);if(!
  const n=S.fichas.filter(f=>f.cid===c.id).length,tl=tallaDe(c.tam),p=celdaLibre(centroVista(),ocupadas(),tl);
  const f=normFicha({id:nuevoId(),tipo:'criatura',nombre:(c.nombre+(n?' '+(n+1):'')).slice(0,30),em:'👹',imagen:c.imagen||'',talla:tl,a:p.a,b:p.b,cid:c.id,vel:leerVel(c.vel)==null?30:leerVel(c.vel)});
  S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregada.')};
+// ⚔ encuentros guardados: poner sus criaturas donde arrancan y guardar esas posiciones (encuentros.datos.pos = {m: mapa, c: {cid: [[a,b,visible],…]}})
+let ENCT=[],ENCTP=null,CRP=null;
+let ENCPED=(()=>{const v=+new URLSearchParams(location.search).get('enc');return v>0?v:null})();
+function cargarEncT(){ENCTP=sb.from('encuentros').select('id,nombre,datos').order('nombre').then(x=>{ENCT=x.data||[];opcionesEnc()},()=>{});return ENCTP}
+function opcionesEnc(){const s=$('encSel'),v=s.value;s.innerHTML=ENCT.length?ENCT.map(e=>'<option value="'+e.id+'">'+esc(e.nombre)+((e.datos||{}).pos?' 📍':'')+'</option>').join(''):'<option value="">(no hay encuentros guardados)</option>';
+ if([...s.options].some(o=>o.value===v))s.value=v;pintarEncInfo()}
+function pintarEncInfo(){const e=ENCT.find(x=>String(x.id)===$('encSel').value),el=$('encInfo');if(!e){el.textContent='';return}
+ const d=e.datos||{},L=d.criaturas||[],p=d.pos,np=p&&p.c?Object.values(p.c).reduce((s,x)=>s+x.length,0):0;
+ el.innerHTML=(L.length?L.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', '):'(sin criaturas)')+'<br>'+
+  (np?'📍 '+np+' posici'+(np>1?'ones':'ón')+' guardada'+(np>1?'s':'')+(p.m!=null?' en el mapa «'+esc(nomMapa(p.m)||'borrado')+'»'+(p.m===MAPA?' (el de ahora)':''):''):'Sin posiciones guardadas: aparecen en el centro de la pantalla.')}
+$('encSel').onchange=pintarEncInfo;
+function libreCerca(c0,ocup,talla){const off=offsets(talla||3,0),ok=c=>!off.some(o=>ocup.has((c.a+o[0])+','+(c.b+o[1])));
+ for(let r=0;r<=25;r++)for(let da=-r;da<=r;da++)for(let db=-r;db<=r;db++){if(Math.max(Math.abs(da),Math.abs(db))!==r)continue;
+  const c={a:c0.a+da,b:c0.b+db};if(ok(c)){off.forEach(o=>ocup.add((c.a+o[0])+','+(c.b+o[1])));return c}}
+ return celdaLibre(c0,ocup,talla)}
+async function ponerEnc(id,pedido){const e=ENCT.find(x=>x.id==id);if(!e){aviso('Elegí un encuentro.');return}
+ const d=e.datos||{},L=d.criaturas||[],pos=d.pos||null;if(!L.length){aviso('Ese encuentro no tiene criaturas.');return}
+ if(pos&&pos.m!=null&&pos.m!==MAPA&&MAPS.some(m=>m.id===pos.m)&&confirm('Las posiciones de «'+e.nombre+'» se guardaron en el mapa «'+nomMapa(pos.m)+'». ¿Abrir ese mapa primero?'))await abrirMapa(pos.m);
+ const usar=pos&&(pos.m==null||pos.m===MAPA)?(pos.c||{}):{},ids=new Set(L.map(c=>String(c.cid)));
+ const ya=S.fichas.filter(f=>f.cid!=null&&ids.has(String(f.cid))).length;
+ if(ya){if(!confirm('Ya hay '+ya+' criatura'+(ya>1?'s':'')+' de «'+e.nombre+'» en el tablero. ¿Agregar otra tanda?'))return}
+ else if(pedido&&!confirm('¿Poner las criaturas de «'+e.nombre+'» en el tablero?'))return;
+ const tot=L.reduce((s,c)=>s+Math.max(1,+c.cant||1),0);if(S.fichas.length+tot>60){aviso('No entran: el tablero admite 60 fichas (hay '+S.fichas.length+').');return}
+ const ocul=$('encOcu').checked,ocup=ocupadas(),cen=centroVista(),cnt={},nv=[];let k0=0;
+ L.forEach(c=>{const cr=CRS.find(x=>x.id==c.cid)||{},n=Math.max(1,+c.cant||1),key=String(c.cid),P=usar[key]||[],base=c.alias||c.nombre||cr.nombre||'Criatura',tl=tallaDe(cr.tam),vl=leerVel(cr.vel);
+  for(let k=0;k<n;k++){const j=cnt[key]=(cnt[key]||0)+1,q=P[j-1],cel=libreCerca(q?{a:+q[0],b:+q[1]}:cen,ocup,tl);
+   nv.push(normFicha({id:nuevoId()+'e'+(k0++),tipo:'criatura',nombre:(base+(n>1?' '+(k+1):'')).slice(0,30),em:'👹',imagen:cr.imagen||'',talla:tl,a:cel.a,b:cel.b,cid:c.cid==null?null:c.cid,
+    vis:ocul?false:(q&&q.length>2?!!q[2]:true),vel:vl==null?30:vl}))}});
+ S.fichas.push(...nv);sel=null;aviso('',true);pintarFichas();pintarHl();persistirF(nv);pintarEncInfo();
+ estado('⚔ '+nv.length+' criatura'+(nv.length>1?'s':'')+' de «'+e.nombre+'» en el tablero'+(Object.keys(usar).length?', en sus posiciones':'')+(ocul?' (ocultas: revelalas con 👁 Visibilidad)':'')+'.')}
+async function guardarPosEnc(id){const e=ENCT.find(x=>x.id==id);if(!e){aviso('Elegí un encuentro.');return}
+ const d=e.datos||{},L=d.criaturas||[],ids=new Set(L.filter(c=>c.cid!=null).map(c=>String(c.cid)));
+ const F=S.fichas.filter(f=>f.tipo==='criatura'&&f.cid!=null&&ids.has(String(f.cid)));
+ if(!F.length){aviso('No hay en el tablero criaturas de «'+e.nombre+'». Ponelas con 📍 (o desde el bestiario), acomodalas y volvé a tocar 💾.');return}
+ if(!confirm('¿Guardar dónde arrancan '+F.length+' criatura'+(F.length>1?'s':'')+' de «'+e.nombre+'»'+(MAPA!=null?' en el mapa «'+nomMapa(MAPA)+'»':' (el tablero no está guardado como mapa)')+'?'))return;
+ const c={};F.forEach(f=>{const k=String(f.cid);(c[k]=c[k]||[]).push([f.a,f.b,f.vis===false?0:1])});
+ const nd={...d,pos:{m:MAPA,c}},r=await sb.from('encuentros').update({datos:nd}).eq('id',e.id).select('id');
+ if(r.error){aviso(r.error.message);return}
+ if(Array.isArray(r.data)&&!r.data.length){aviso('No podés cambiar ese encuentro: es de otro DM.');return}
+ e.datos=nd;opcionesEnc();estado('📍 Posiciones de «'+e.nombre+'» guardadas.')}
+$('encPoner').onclick=()=>ponerEnc(+$('encSel').value);
+$('encGuardar').onclick=()=>guardarPosEnc(+$('encSel').value);
+// tablero.html?enc=ID (desde Dirigir sesión en Escenarios)
+async function encPedidoT(){if(ENCPED==null)return;const id=ENCPED;ENCPED=null;try{const u=new URL(location.href);u.searchParams.delete('enc');history.replaceState(null,'',u)}catch(e){}
+ await Promise.all([ENCTP,CRP]);const e=ENCT.find(x=>x.id===id);if(!e){aviso('Ese encuentro no existe o es privado de otro DM.');return}
+ let p=$('encDet');while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement}
+ $('encSel').value=String(id);pintarEncInfo();$('encDet').scrollIntoView({block:'center'});ponerEnc(id,true)}
 // aplicar un agregado (o la goma) a la celda bajo el dedo; al soltar se manda todo junto
 const agDisponible=()=>modo==='local'||AG_OK;
 function itemAg(c){const T=AG_TOOL,cob=esCob(T),v=Math.max(5,Math.min(500,parseInt($('agrVal').value)||10));
@@ -1294,8 +1341,8 @@ $('tvAbrirAca').onclick=()=>window.open('tablero.html?tv=1','_blank');
  if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
-  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();cargarMapas();sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()})}}
- else{$('panel').style.display='none';if(MPED!=null){MPED=null;aviso('Solo quien dirige la mesa puede abrir mapas en el tablero.')}}
+  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();const mp=cargarMapas();CRP=sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}}
+ else{$('panel').style.display='none';if(MPED!=null||ENCPED!=null){MPED=ENCPED=null;aviso('Solo quien dirige la mesa puede abrir mapas o poner encuentros en el tablero.')}}
  if(modo==='local'){
   estado(ayuda());pintarAgr();
   try{HIST=JSON.parse(localStorage.getItem(KEYLOG)||'[]')||[]}catch(e){HIST=[]}pintarHist();

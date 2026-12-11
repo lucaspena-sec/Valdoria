@@ -147,6 +147,13 @@ body.tv #vacio{position:relative;z-index:2}
  <div class="trow sdm"><small id="live"></small></div>
  <div class="trow sdm"><button id="bVelSync">🔄 Velocidades desde las fichas y el bestiario</button><button id="bJugs">＋ Fichas de los jugadores</button><button id="bVis">👁 Mostrar / ocultar la elegida</button></div>
  <div class="trow sdm"><input id="crQ" placeholder="Buscar criatura del bestiario" style="flex:1 1 160px;width:auto"><select id="crSel" style="flex:1 1 160px;width:auto"></select><button id="bCrB">＋ Criatura del bestiario</button></div>
+ <details id="encDet" class="smap box"><summary><b>⚔ Encuentros</b> <small>(cada criatura en su lugar)</small></summary>
+  <div class="trow"><select id="encSel" style="flex:1 1 200px;width:auto;margin:0"></select></div>
+  <small id="encInfo"></small>
+  <div class="trow"><label><input type="checkbox" id="encOcu" style="width:auto;margin:0"> Ponerlas ocultas (después las revelás con 👁)</label></div>
+  <div class="trow"><button id="encPoner">📍 Poner en el tablero</button><button id="encGuardar">💾 Guardar posiciones</button></div>
+  <small>Para guardar dónde arrancan: poné las criaturas del encuentro, acomodalas y tocá 💾. La próxima vez van solas a su lugar; si la casilla está ocupada, a la libre más cercana.</small>
+ </details>
 <div id="visBox" class="box sdmb" hidden>
  <b>👁 Visibilidad de <span id="visNom"></span></b>
  <div class="trow"><label><input type="radio" name="visM" value="todos" style="width:auto;margin:0"> Todos la ven</label>
@@ -216,4 +223,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=21"></script></body></html>
+<script src="tablero.js?v=22"></script></body></html>

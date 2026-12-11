@@ -352,7 +352,7 @@ async function guardarEnc(){const ent=entradasActuales();if(!ent.length){aviso({
  const{error}=await sb.from('encuentros').insert({nombre:n.trim(),datos:{criaturas:ent}});aviso(error);cargarEnc()}
 async function reemplazarEnc(id){const ent=entradasActuales();if(!ent.length){aviso({message:'No hay criaturas armadas para guardar.'});return}
  const e=ENC.find(x=>x.id==id);if(!confirm('¿Reemplazar el contenido de «'+e.nombre+'» con lo que tenés armado ahora?'))return;
- const{error}=await sb.from('encuentros').update({datos:{criaturas:ent}}).eq('id',id);aviso(error);cargarEnc()}
+ const{error}=await sb.from('encuentros').update({datos:{...(((ENC.find(x=>x.id==id)||{}).datos)||{}),criaturas:ent}}).eq('id',id);aviso(error);cargarEnc()}
 async function renombrarEnc(id){const e=ENC.find(x=>x.id==id),n=prompt('Nuevo nombre',e.nombre);if(!n||!n.trim())return;
  const{error}=await sb.from('encuentros').update({nombre:n.trim()}).eq('id',id);aviso(error);cargarEnc()}
 async function borrarEnc(id){const e=ENC.find(x=>x.id==id);if(!confirm('¿Eliminar el encuentro «'+e.nombre+'»?'))return;

@@ -241,7 +241,7 @@ async function avisoCopia(){
  cpAviso.style.display='block';
  cpAviso.innerHTML='💾 '+(f?'Hace <b>'+d+' día'+(d==1?'':'s')+'</b> que no hacés una copia de seguridad.':'Todavía no hay copias de seguridad registradas.')+' <button onclick="respaldo()">Hacer copia ahora</button>'}
 const g=id=>document.getElementById(id).value;
-const RS_ORDEN=[['profiles','Jugadores (perfiles)'],['fichas','Fichas'],['inventario','Inventarios'],['items','Ítems del catálogo'],['mercaderes','Mercaderes'],['oferta','Ofertas de mercaderes'],['criaturas','Criaturas'],['encuentros','Encuentros'],['noticias','Noticias'],['alertas','Alertas'],['loots','Loots'],['escenarios','Escenarios'],['escenas','Escenas'],['subdms','Sub-DMs'],['conjuros_biblioteca','Biblioteca de conjuros']];
+const RS_ORDEN=[['profiles','Jugadores (perfiles)'],['fichas','Fichas'],['inventario','Inventarios'],['items','Ítems del catálogo'],['mercaderes','Mercaderes'],['oferta','Ofertas de mercaderes'],['criaturas','Criaturas'],['encuentros','Encuentros'],['noticias','Noticias'],['alertas','Alertas'],['loots','Loots'],['escenarios','Escenarios'],['escenas','Escenas'],['subdms','Sub-DMs'],['conjuros_biblioteca','Biblioteca de conjuros'],['tablero_mapas','Mapas del tablero'],['ganchos','Ganchos de la campaña']];
 async function restaurarCopia(inp){
  const f=inp.files[0];inp.value='';if(!f)return;
  let o;try{o=JSON.parse(await f.text())}catch(e){msg.className='err';msg.textContent='Ese archivo no es una copia válida (no se pudo leer el JSON).';return}
@@ -252,9 +252,10 @@ async function restaurarCopia(inp){
  msg.className='ok';const res=[];
  for(const [t,n] of hay){
   let ins=0,om=0,mot='';
-  for(let i=0;i<o[t].length;i+=200){
-   msg.textContent='Restaurando '+n+'… '+Math.min(i+200,o[t].length)+' de '+o[t].length;
-   const{data,error}=await sb.rpc('restaurar_tabla',{p_tabla:t,p_filas:o[t].slice(i,i+200)});
+  const TT=t==='tablero_mapas'?5:200;   // los mapas pesan: de a 5
+  for(let i=0;i<o[t].length;i+=TT){
+   msg.textContent='Restaurando '+n+'… '+Math.min(i+TT,o[t].length)+' de '+o[t].length;
+   const{data,error}=await sb.rpc('restaurar_tabla',{p_tabla:t,p_filas:o[t].slice(i,i+TT)});
    if(error){msg.className='err';msg.textContent=n+': '+error.message+' — ¿corriste setup_restaurar.sql? Se frenó acá.';rsOut.innerHTML=resumenRS(res);return}
    ins+=data.ins;om+=data.omit;if(!mot&&data.motivo)mot=data.motivo}
   res.push([n,ins,om,mot])}

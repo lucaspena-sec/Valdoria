@@ -4,7 +4,9 @@
 .dlist{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.dlist button{font-size:13px;padding:3px 7px}.dlist button.jug{opacity:.6}.dlist button.cur{outline:3px solid #ffd54a}.dlist button.live{outline:3px solid #d22}
 .dblq{border-top:1px dotted #aaa;padding:3px 0}.dblq summary{cursor:pointer}.dblq .tx{white-space:pre-wrap;font-size:13px;margin:3px 0 3px 30px}
 .ddia{font-size:13px;max-height:260px;overflow:auto}.ddia div{border-bottom:1px dotted #ccc;padding:2px 0}.ddia button{font-size:11px;padding:0 4px;float:right}
-.dfuera{border:2px solid #d22;padding:5px;margin:4px 0;background:#fff3f3}</style></head><body>
+.dfuera{border:2px solid #d22;padding:5px;margin:4px 0;background:#fff3f3}
+.gfila{border-top:1px dotted #aaa;padding:4px 0}.gfila.gcerrado{opacity:.6}.gfila.gcurso b{color:#b34700}.gnota{white-space:pre-wrap;font-size:13px;color:#444;margin:2px 0}
+.dlist button.on,.gan .escrow button.on{background:#ffe9a8;font-weight:bold}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🎬 Sesiones y escenas</h2>
 <a href="dm.html">← Volver al panel</a>
@@ -30,6 +32,8 @@ try{FSES=localStorage.getItem('escFses')||'act'}catch(e){}
 let B_OK=false,ENCS=[],MAPL=[],MAPV=false,KCAM={e:'',t:''};
 // dirigir sesión (tanda C). C_OK = está corrido setup_sesiones3.sql (diario y comodines). DIR = id de la sesión que se está dirigiendo
 let C_OK=false,DIR=null,DQ='',DFIN=null;
+// ganchos de la campaña (tanda D). G_OK = está corrido setup_ganchos.sql
+let G_OK=false,GAN=[],GED=null,GF='vivos';
 try{DIR=+sessionStorage.getItem('escDir')||null}catch(e){}
 try{vivo=localStorage.getItem('escVivo')!=='0'}catch(e){}
 const nomEsc=id=>{const e=ES.find(x=>x.id==id);return e?e.nombre:''};
@@ -52,7 +56,7 @@ async function cargar(){
  recalc();pintar()}
 const delSel=()=>ALL.filter(s=>s.escenario_id==sel).sort((x,y)=>x.orden-y.orden);
 async function cargarKit(){
- const[en,mp]=await Promise.all([sb.from('encuentros').select('id,nombre,datos,creador,compartido').order('nombre'),sb.rpc('tablero_mapas_lista')]);
+ const[en,mp]=await Promise.all([sb.from('encuentros').select('id,nombre,datos,creador,compartido').order('nombre'),sb.rpc('tablero_mapas_lista'),cargarGan()]);
  ENCS=en.error?[]:(en.data||[]);MAPV=!mp.error&&mp.data&&(mp.data.v||0)>=2;MAPL=MAPV?(mp.data.maps||[]):[]}
 function recalc(){const t=delSel();if(LUG!=null&&!t.some(s=>(s.lugar||'').trim()===LUG))LUG=null;SC=LUG==null?t:t.filter(s=>(s.lugar||'').trim()===LUG);if(vista>=SC.length)vista=Math.max(0,SC.length-1)}
 const sesRango=e=>e.estado==='jugada'?1:e.estado==='arch'?2:0;
@@ -76,7 +80,7 @@ function panelHtml(){
  const E_=ES.find(x=>x.id==sel),ro=!puedeEd(E_);let h=ro?'<div class="box"><b>'+esc(nomEsc(sel))+'</b>'+chipDM('escenarios',E_)+'<small>Solo lectura: lo creó otro DM. Si dirigís la mesa, podés proyectarlo.</small></div>':'<div class="box"><b>'+esc(nomEsc(sel))+'</b>'+chipDM('escenarios',E_)+' <button onclick="renombrarEsc()" title="Renombrar">✏</button> <button onclick="borrarEsc()" title="Borrar el escenario">🗑</button><br>'+
   '<button onclick="fi.click()">📷 Agregar fotos</button><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="subirFotos(this)"> <span id="sub"></span> <a href="tablero.html" target="_blank">🗺 Abrir el tablero</a></div>';
  if(SES_OK)h+='<div class="escrow"><button onclick="dirSet(true)"><b>🎲 Dirigir esta sesión</b></button><small>Pantalla de juego: opciones, buscador, banco ⚡ de improvisación y diario.</small></div>';
- h+=sesBoxHtml(E_,ro)+lugHtml();
+ h+=sesBoxHtml(E_,ro)+ganBoxHtml()+lugHtml();
  if(!SC.length)return h+'<p><i>Esta sesión todavía no tiene escenas. Tocá “📷 Agregar fotos” y elegí varias de una vez (cada foto es una escena).</i></p>';
  h+='<div class="escctl"><button class="flecha" onclick="ir(-1)">◀</button><b>'+(vista+1)+' / '+SC.length+'</b><button class="flecha" onclick="ir(1)">▶</button></div>';
  h+='<label><input type="checkbox" style="width:auto" '+(vivo?'checked':'')+' onchange="vivoSet(this.checked)"> 🔴 En vivo: al pasar con las flechas, los jugadores lo ven al instante</label>';
@@ -274,7 +278,7 @@ const mapaDe=s=>MAPL.find(m=>m.e==s.id)||null;
 const encDe=s=>s.encuentro_id?ENCS.find(e=>e.id==s.encuentro_id)||null:null;
 const escTit=x=>(x.titulo||'(sin título)');
 function marcas(x){return (B_OK&&x.lista?'✅':'')+(mapaDe(x)?'🗺':'')+(B_OK&&x.encuentro_id?'⚔':'')+(x.loot_id?'🎁':'')}
-function encResumen(e){const l=((e.datos||{}).criaturas||[]);return l.length?l.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', '):'(sin criaturas)'}
+function encResumen(e){const l=((e.datos||{}).criaturas||[]);return l.length?l.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', ')+((e.datos||{}).pos?' · 📍 con posiciones en el tablero':''):'(sin criaturas)'}
 function avisosKit(s){const a=[];
  if(!(s.bloques||[]).some(b=>b.v&&(b.x||'').trim()))a.push('Los jugadores no ven ningún texto (ningún bloque con el ojo 👁 abierto).');
  if(B_OK&&s.encuentro_id&&!encDe(s))a.push('El encuentro vinculado ya no existe.');
@@ -310,6 +314,7 @@ function kitHtml(s){
  const op=l=>l.filter(x=>!L.some(c=>c.e==x.id)).map(x=>'<option value="'+x.id+'"'+(KCAM.e==x.id?' selected':'')+'>'+(x.orden+1)+'. '+esc(escTit(x))+(x.lugar?' · 📍'+esc(x.lugar):'')+'</option>').join('');
  if(L.length<20)h+='<div class="kcam"><select id="kcE" onchange="KCAM.e=this.value"><option value="">Elegí la escena…</option><optgroup label="'+esc(nomEsc(sel))+'">'+op(misma)+'</optgroup>'+otras.map(z=>{const q=op(ALL.filter(x=>x.escenario_id==z.id).sort((a,b)=>a.orden-b.orden));return q?'<optgroup label="'+esc(z.nombre)+'">'+q+'</optgroup>':''}).join('')+'</select><input id="kcT" maxlength="120" placeholder="Si… (opcional)" value="'+esc(KCAM.t)+'" oninput="KCAM.t=this.value"><button onclick="addCam()">＋ Agregar camino</button></div>';
  if(aca.length)h+='<div class="kdesde"><small>↩ Llegan acá desde:</small> '+aca.map(x=>'<button onclick="irEscena('+x.id+')">'+esc(escTit(x))+(x.escenario_id!=sel?' ('+esc(nomEsc(x.escenario_id))+')':'')+'</button>').join(' ')+'</div>';
+ h+=ganKitHtml(s);
  return h+'</div>'}
 async function setLista(v){const s=scn();s.lista=v;pend.add(s.id);await flushYa();pintar()}
 async function setEnc(v){const s=scn();if(!s)return;const id=v?+v:null;const{error}=await sb.from('escenas').update({encuentro_id:id}).eq('id',s.id);if(error){msg.textContent=error.message;pintar();return}msg.textContent='';s.encuentro_id=id;pintar()}
@@ -333,7 +338,8 @@ async function miniFoto(u){try{const i=await new Promise((ok,no)=>{const im=new 
  c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}catch(e){return null}}
 
 /* ---- dirigir sesión: la escena actual, a dónde puede ir, buscador, banco ⚡ y diario ---- */
-const DICO={esc:'🎬',enc:'⚔',loot:'🎁',mapa:'🗺',nota:'📝',ini:'▶',fin:'🏁'};
+const DICO={esc:'🎬',enc:'⚔',loot:'🎁',mapa:'🗺',nota:'📝',ini:'▶',fin:'🏁',gan:'🪝'};
+const encBot=e=>'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button>⚔ Preparar «'+esc(e.nombre)+'»</button></a><a href="tablero.html?enc='+e.id+'" target="_blank"><button title="Pone sus criaturas en el tablero (en sus posiciones si las guardaste)">📍 Al tablero</button></a>';
 const hhmm=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
 const sesDir=()=>ES.find(x=>x.id==DIR)||null;
 const jugadas=e=>new Set(((e&&e.diario)||[]).filter(x=>x.k==='esc'&&x.e).map(x=>+x.e));
@@ -372,16 +378,17 @@ function dirHtml(){
  h+=antesHtml(E);
  const en=ALL.find(x=>x.id==EST.escena_id);
  if(EST.mostrando&&en&&en.escenario_id!=sel){const m=mapaDe(en),e=encDe(en);
-  h+='<div class="dfuera">📺 <b>En pantalla:</b> '+esc(escTit(en))+' <small>('+esc(nomEsc(en.escenario_id))+')</small><div class="escrow">'+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir su mapa</button>':'')+(B_OK&&e?'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button>⚔ Preparar «'+esc(e.nombre)+'»</button></a>':'')+'<button onclick="ocultar()">⬛ Ocultar</button></div></div>'}
+  h+='<div class="dfuera">📺 <b>En pantalla:</b> '+esc(escTit(en))+' <small>('+esc(nomEsc(en.escenario_id))+')</small><div class="escrow">'+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir su mapa</button>':'')+(B_OK&&e?encBot(e):'')+'<button onclick="ocultar()">⬛ Ocultar</button></div></div>'}
  if(!T.length)h+='<div class="box"><i>Esta sesión no tiene escenas. Usá el banco ⚡ o una escena rápida.</i></div>';
  else if(s){const m=mapaDe(s),e=encDe(s),bq=s.bloques||[];
   h+='<div class="box"><h3>🎬 Escena actual</h3><div class="dcur'+(live(s)?' live':'')+'"><img src="'+esc(s.imagen)+'" alt=""><div><b>'+esc(escTit(s))+'</b>'+(s.lugar?'<br><small>📍 '+esc(s.lugar)+'</small>':'')+'<br><small>'+(live(s)?'📺 <b>Los jugadores la están viendo</b>':'No se está mostrando')+(J.has(s.id)?' · ✔ ya jugada':'')+'</small></div></div>'+
-   '<div class="escrow">'+(live(s)?'<button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button>⚔ Preparar «'+esc(e.nombre)+'»</button></a>':'')+'</div>';
+   '<div class="escrow">'+(live(s)?'<button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+'</div>';
   if(bq.length)h+='<details open><summary><b>📝 Textos</b> <small>(el ojo revela o esconde al instante)</small></summary>'+bq.map(b=>'<details class="dblq"><summary><button class="ojo'+(b.v?' on':'')+'" onclick="event.preventDefault();visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button> '+esc(b.t)+(b.p?' 🤫 '+esc(nomJ(b.p)):'')+'</summary><div class="tx">'+esc(b.x||'')+'</div></details>').join('')+'</details>';
   if(s.loot_id)h+='<details><summary><b>🎁 Loot de la escena</b></summary>'+lootBoxHtml(s)+'</details>';
   h+='</div>';
   const L=(s.lleva||[]).map(c=>({c,d:ALL.find(x=>x.id==c.e)})).filter(x=>x.d);
   h+='<div class="box"><h3>➡ ¿A dónde van?</h3>'+(L.length?L.map(({c,d})=>'<button class="dopt" onclick="jugar('+d.id+')">▶ '+esc(escTit(d))+(d.escenario_id!=sel?' <small>('+esc(nomEsc(d.escenario_id))+')</small>':'')+(J.has(d.id)?' ✔':'')+(c.t?'<small>'+esc(c.t)+'</small>':'')+'</button>').join(''):'<small><i>Esta escena no tiene caminos cargados. Elegí abajo cualquier escena o buscala.</i></small>')+'</div>'}
+ h+=ganDirHtml(s);
  // todas las escenas de la sesión, por lugar
  if(T.length){const grupos={};T.forEach(x=>{const k=(x.lugar||'').trim()||'—';(grupos[k]=grupos[k]||[]).push(x)});
   h+='<div class="box"><h3>🧭 Escenas de la sesión</h3><small>Tocá una para verla acá (no se muestra hasta que toques 📺 Mostrar). ✔ = ya jugada.</small>'+Object.keys(grupos).sort((a,b)=>a==='—'?1:b==='—'?-1:a.localeCompare(b)).map(k=>'<div><small>📍 '+esc(k)+'</small><div class="dlist">'+grupos[k].map(x=>'<button class="'+(J.has(x.id)?'jug ':'')+(s&&x.id==s.id?'cur ':'')+(live(x)?'live':'')+'" onclick="ver_('+x.id+')">'+(J.has(x.id)?'✔ ':'')+esc(escTit(x))+'</button>').join('')+'</div></div>').join('')+'</div>'}
@@ -398,7 +405,7 @@ function bancoHtml(){
  h+='<h4>🎬 Escenas comodín</h4>'+(com.length?'<div class="dlist">'+com.map(x=>'<button onclick="jugar('+x.id+')">▶ '+esc(escTit(x))+(marcas(x)?' '+marcas(x):'')+'</button>').join('')+'</div>':'<small><i>'+(C_OK?'Marcá una sesión como “⚡ Sesión comodín” (en su caja de fecha y estado) y sus escenas aparecen acá.':'Para escenas comodín corré setup_sesiones3.sql.')+'</i></small>');
  h+='<h4>📷 Escena rápida</h4><button onclick="g(\'drf\').click()">📷 Crear con una foto</button><input type="file" id="drf" accept="image/*" style="display:none" onchange="dirRapida(this)"> <small>Se guarda en esta sesión (📍 Improvisada).</small>';
  h+='<h4>🗺 Mapas plantilla</h4>'+(pl.length?'<div class="dlist">'+pl.map(m=>'<button onclick="dirPlantilla('+m.id+')">'+esc(m.n)+'</button>').join('')+'</div><small>Se usa una copia guardada en esta sesión.</small>':'<small><i>No hay plantillas (mapas sin sesión).</i></small>');
- h+='<h4>⚔ Encuentros</h4>'+(ENCS.length?'<div class="dlist">'+ENCS.map(e=>'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button title="'+esc(encResumen(e).replace(/<[^>]+>/g,''))+'">⚔ '+esc(e.nombre)+'</button></a>').join('')+'</div><small>Abre Combate con el encuentro cargado.</small>':'<small><i>No hay encuentros guardados.</i></small>');
+ h+='<h4>⚔ Encuentros</h4>'+(ENCS.length?'<div class="dlist">'+ENCS.map(e=>'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button title="'+esc(encResumen(e).replace(/<[^>]+>/g,''))+'">⚔ '+esc(e.nombre)+'</button></a><a href="tablero.html?enc='+e.id+'" target="_blank"><button title="Poner sus criaturas en el tablero">📍</button></a>').join('')+'</div><small>Abre Combate con el encuentro cargado.</small>':'<small><i>No hay encuentros guardados.</i></small>');
  return h+'</details>'}
 function antesHtml(E){if(!C_OK)return '';
  const P=ES.filter(e=>e.id!=sel&&!e.banco&&(e.diario||[]).some(x=>x.k==='esc'||x.k==='nota')).sort((a,b)=>String((b.diario.slice(-1)[0]||{}).ts).localeCompare(String((a.diario.slice(-1)[0]||{}).ts)))[0];
@@ -414,8 +421,10 @@ function diarioHtml(E){
 function finHtml(E){const J=jugadas(E),N=delSel().filter(x=>!J.has(x.id)),dest=ES.filter(e=>e.id!=sel&&!e.banco&&sesRango(e)===0).sort(ordSes);
  return '<div class="box"><b>🏁 Terminar la sesión</b><br><small>La sesión queda como 🎲 Jugada. Las escenas que no se usaron pueden pasar a otra sesión (con su mapa).</small>'+
   (N.length?'<div>'+N.map(x=>'<label style="display:block"><input type="checkbox" class="dfn" data-id="'+x.id+'" style="width:auto" checked> '+esc(escTit(x))+(x.lugar?' <small>📍 '+esc(x.lugar)+'</small>':'')+'</label>').join('')+'</div><label>Pasarlas a <select id="dfdest" style="width:auto"><option value="nueva">＋ Una sesión nueva</option>'+dest.map(e=>'<option value="'+e.id+'">'+esc((SESICO[e.estado]||'')+' '+e.nombre)+'</option>').join('')+'<option value="">(dejarlas acá)</option></select></label>':'<br><small>Se usaron todas las escenas. 🎉</small>')+
+  ganFinHtml(E)+
   '<div class="escrow"><button onclick="dirTerminar()"><b>✔ Terminar</b></button><button onclick="DFIN=null;pintar()">Cancelar</button></div></div>'}
 async function dirTerminar(){const ids=[...document.querySelectorAll('.dfn:checked')].map(c=>+c.dataset.id),dv=(g('dfdest')||{}).value;let dest=null;
+ const gc=[...document.querySelectorAll('.dgan')].map(s=>[+s.dataset.id,s.value]).filter(([id,v])=>{const x=GAN.find(z=>z.id==id);return x&&x.estado!==v});
  if(ids.length&&dv==='nueva'){const n=(prompt('Nombre de la sesión nueva',nomEsc(sel).replace(/\d+/,m=>+m+1))||'').trim();if(!n)return;
   const{error}=await sb.from('escenarios').insert({nombre:n});if(error){msg.textContent=error.message;return}
   const r=await sb.from('escenarios').select('*').order('nombre');const nu=(r.data||[]).filter(x=>x.nombre==n).sort((a,b)=>b.id-a.id)[0];if(!nu){msg.textContent='No encontré la sesión nueva.';return}dest=nu.id}
@@ -423,10 +432,55 @@ async function dirTerminar(){const ids=[...document.querySelectorAll('.dfn:check
  if(dest){const D=ALL.filter(x=>x.escenario_id==dest);let o=D.length?Math.max(...D.map(x=>x.orden))+1:0;
   for(const id of ids){const{error}=await sb.from('escenas').update({escenario_id:dest,orden:o++}).eq('id',id);if(error){msg.textContent=error.message;return}
    const m=MAPL.find(x=>x.e==id);if(m&&m.ed!==false)await sb.rpc('tablero_mapa_carpeta',{p_id:m.id,p_sesion:dest})}}
- await dirLog('fin','Terminó la sesión'+(dest&&ids.length?' · '+ids.length+' escena'+(ids.length>1?'s pasaron':' pasó')+' a «'+nomEsc(dest)+'»':''),null,true);
+ let gcerr=0;for(const [id,v] of gc)if(await ganUpd(id,{estado:v})&&v==='cerrado')gcerr++;
+ await dirLog('fin','Terminó la sesión'+(gcerr?' · '+gcerr+' gancho'+(gcerr>1?'s cerrados':' cerrado'):'')+(dest&&ids.length?' · '+ids.length+' escena'+(ids.length>1?'s pasaron':' pasó')+' a «'+nomEsc(dest)+'»':''),null,true);
  await sb.from('escenarios').update({estado:'jugada'}).eq('id',sel);
  DFIN=null;DIR=null;try{sessionStorage.removeItem('escDir')}catch(e){}
  await cargar();msg.textContent='🏁 Sesión terminada.'+(dest&&ids.length?' Las escenas sin usar están en «'+nomEsc(dest)+'».':'');pintar();window.scrollTo(0,0)}
+
+/* ---- ganchos de la campaña ---- */
+const GEST={abierto:'🪝 Abierto',curso:'🔥 En curso',cerrado:'✔ Cerrado'},GICO={abierto:'🪝',curso:'🔥',cerrado:'✔'};
+const ganVivos=()=>GAN.filter(x=>x.estado!=='cerrado');
+async function cargarGan(){const r=await sb.from('ganchos').select('*').order('id');G_OK=!r.error;GAN=r.error?[]:(r.data||[])}
+async function ganUpd(id,o){const x=GAN.find(z=>z.id==id);if(!x)return false;const{error}=await sb.from('ganchos').update({...o,actualizado:new Date().toISOString()}).eq('id',id);
+ if(error){msg.textContent=error.message;return false}Object.assign(x,o);msg.textContent='';return true}
+function ganBoxHtml(){if(!SES_OK)return '';
+ if(!G_OK)return '<div class="box"><small>🪝 Para los ganchos de la campaña corré setup_ganchos.sql en Supabase.</small></div>';
+ const L=GAN.filter(x=>GF==='todos'||(GF==='cerrados'?x.estado==='cerrado':x.estado!=='cerrado'));
+ let h='<details class="box gan"'+(GED!=null?' open':'')+'><summary><b>🪝 Ganchos de la campaña</b> <small>('+ganVivos().length+' sin cerrar)</small></summary><small>Hilos sueltos: promesas, deudas, misterios, PNJ que van a volver. Son de toda la campaña, no de una sesión.</small><div class="escrow">'+
+  [['vivos','Sin cerrar'],['cerrados','Cerrados'],['todos','Todos']].map(([k,x])=>'<button class="'+(GF===k?'on':'')+'" onclick="GF=\''+k+'\';pintar()">'+x+'</button>').join('')+'</div>';
+ h+=L.length?L.map(ganFila).join(''):'<small><i>No hay ganchos acá.</i></small>';
+ h+=GED==='n'?ganEdHtml(null):'<div class="escrow"><button onclick="GED=\'n\';pintar()">＋ Nuevo gancho</button></div>';
+ return h+'</details>'}
+function ganFila(x){if(GED==x.id)return ganEdHtml(x);const E=(x.escenas||[]).map(id=>ALL.find(s=>s.id==id)).filter(Boolean);
+ return '<div class="gfila g'+x.estado+'"><b>'+GICO[x.estado]+' '+esc(x.titulo)+'</b> <button onclick="GED='+x.id+';pintar()" title="Editar">✏</button>'+(x.nota?'<div class="gnota">'+esc(x.nota)+'</div>':'')+
+  (E.length?'<div class="dlist">'+E.map(s=>'<button onclick="irEscena('+s.id+')">🎬 '+esc(escTit(s))+'</button>').join('')+'</div>':'')+'</div>'}
+function ganEdHtml(x){return '<div class="gfila"><input id="gT" maxlength="80" placeholder="Ej.: Le deben un favor a Mara" value="'+esc(x?x.titulo:'')+'"><textarea id="gN" rows="3" maxlength="1000" placeholder="Detalles, pistas, qué puede pasar…">'+esc(x?x.nota:'')+'</textarea>'+
+  '<select id="gE" style="width:auto">'+Object.keys(GEST).map(e=>'<option value="'+e+'"'+((x?x.estado:'abierto')===e?' selected':'')+'>'+GEST[e]+'</option>').join('')+'</select>'+
+  '<div class="escrow"><button onclick="ganGuardar('+(x?x.id:'null')+')"><b>✔ Guardar</b></button><button onclick="GED=null;pintar()">Cancelar</button>'+(x?'<button onclick="ganBorrar('+x.id+')">🗑 Borrar</button>':'')+'</div><small>Para atarlo a escenas usá el 🧰 Kit de cada escena.</small></div>'}
+async function ganGuardar(id){const t=(g('gT').value||'').trim().slice(0,80),n=(g('gN').value||'').slice(0,1000),e=g('gE').value;if(!t){msg.textContent='Poné un título al gancho.';return}
+ if(id==null){const{error}=await sb.from('ganchos').insert({titulo:t,nota:n,estado:e});if(error){msg.textContent=error.message;return}await cargarGan()}
+ else if(!await ganUpd(id,{titulo:t,nota:n,estado:e}))return;
+ GED=null;pintar()}
+async function ganBorrar(id){const x=GAN.find(z=>z.id==id);if(!x||!confirm('¿Borrar el gancho «'+x.titulo+'»?'))return;
+ const{error}=await sb.from('ganchos').delete().eq('id',id);if(error){msg.textContent=error.message;return}GAN=GAN.filter(z=>z.id!=id);GED=null;pintar()}
+function ganKitHtml(s){if(!G_OK)return '';const L=GAN.filter(x=>x.estado!=='cerrado'||(x.escenas||[]).includes(s.id));
+ return '<h4>🪝 Ganchos</h4>'+(L.length?'<div class="dlist">'+L.map(x=>{const on=(x.escenas||[]).includes(s.id);return '<button class="'+(on?'on':'')+'" onclick="ganEsc('+x.id+')">'+(on?'✔ ':'')+GICO[x.estado]+' '+esc(x.titulo)+'</button>'}).join('')+'</div><small>Tocá un gancho para atarlo o soltarlo de esta escena: al dirigir aparece arriba.</small>':'<small><i>No hay ganchos. Crealos en 🪝 Ganchos de la campaña.</i></small>')}
+async function ganEsc(id){const s=scn(),x=GAN.find(z=>z.id==id);if(!s||!x)return;const a=x.escenas||[],n=a.includes(s.id)?a.filter(v=>v!=s.id):a.concat(s.id).slice(-30);if(await ganUpd(id,{escenas:n}))pintar()}
+function ganDirHtml(s){if(!G_OK)return '';const V=ganVivos(),aqui=s?V.filter(x=>(x.escenas||[]).includes(s.id)):[],otros=V.filter(x=>!aqui.includes(x));
+ const fila=x=>'<div class="gfila g'+x.estado+'"><b>'+GICO[x.estado]+' '+esc(x.titulo)+'</b>'+(x.nota?'<div class="gnota">'+esc(x.nota)+'</div>':'')+'<div class="escrow"><button onclick="ganAparecio('+x.id+')">🪝 Apareció</button><button onclick="ganCerrar('+x.id+')">✔ Se cerró</button></div></div>';
+ let h='<div class="box"><h3>🪝 Ganchos</h3>';
+ if(aqui.length)h+='<small><b>Atados a esta escena:</b></small>'+aqui.map(fila).join('');
+ if(otros.length)h+='<details'+(aqui.length?'':' open')+'><summary><small><b>Otros sin cerrar ('+otros.length+')</b></small></summary>'+otros.map(fila).join('')+'</details>';
+ if(!V.length)h+='<small><i>No hay ganchos sin cerrar.</i></small>';
+ return h+'<div class="escrow"><button onclick="ganImpro()">＋ Gancho nuevo (improvisado)</button></div></div>'}
+async function ganAparecio(id){const x=GAN.find(z=>z.id==id);if(!x)return;if(x.estado==='abierto'&&!await ganUpd(id,{estado:'curso'}))return;const s=scn();await dirLog('gan','Apareció «'+x.titulo+'»',s&&s.id,true);pintar()}
+async function ganCerrar(id){const x=GAN.find(z=>z.id==id);if(!x||!confirm('¿Cerrar el gancho «'+x.titulo+'»?'))return;if(await ganUpd(id,{estado:'cerrado'}))await dirLog('gan','Se cerró «'+x.titulo+'»',null,true);pintar()}
+async function ganImpro(){const t=(prompt('Gancho nuevo (algo que inventaste o que quedó pendiente)')||'').trim().slice(0,80);if(!t)return;const s=scn();
+ const{error}=await sb.from('ganchos').insert({titulo:t,estado:'curso',escenas:s?[s.id]:[]});if(error){msg.textContent=error.message;return}
+ await cargarGan();await dirLog('gan','Gancho nuevo «'+t+'»',s&&s.id,true);pintar()}
+function ganFinHtml(E){const V=G_OK?ganVivos():[];if(!V.length)return '';const dia=((E&&E.diario)||[]).filter(x=>x.k==='gan').map(x=>x.x).join('\n'),hoy=x=>dia.includes('«'+x.titulo+'»');
+ return '<div><b>🪝 ¿Cómo quedaron los ganchos?</b>'+V.slice().sort((a,b)=>hoy(b)-hoy(a)).map(x=>'<label style="display:block">'+(hoy(x)?'⭐ ':'')+esc(x.titulo)+' <select class="dgan" data-id="'+x.id+'" style="width:auto">'+Object.keys(GEST).map(e=>'<option value="'+e+'"'+(x.estado===e?' selected':'')+'>'+GEST[e]+'</option>').join('')+'</select></label>').join('')+'<small>⭐ = apareció en esta sesión.</small></div>'}
 
 /* ---- escenarios ---- */
 async function nuevoEsc(){const n=(prompt('Nombre de la sesión (por ej. Sesión 12: La cripta)')||'').trim();if(!n)return;
