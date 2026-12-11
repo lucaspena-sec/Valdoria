@@ -190,6 +190,17 @@ body.tv #vacio{position:relative;z-index:2}
   <div id="memTools" class="trow"></div>
   <div class="trow"><button id="bMemClr">🕳 Olvidar todo lo explorado</button></div>
   <small>En gris se ve el mapa y las paredes, pero NO las fichas ni las trampas que haya ahí (eso solo con la vista). “🗺 Revelar zona” sirve para lo que ya conocen (un mapa, una ciudad que recorrieron); “🕳 Olvidar zona” lo vuelve a negro. Con “👁 Ver como un jugador” ves en gris lo que ese jugador recuerda.</small>
+  <h4>💡 Luz y oscuridad</h4>
+  <div class="trow"><label>Luz del mapa <select id="luzMapa" style="width:auto;margin:0"><option value="dia">☀ De día (todo iluminado)</option><option value="tenue">🌆 Penumbra (luz tenue)</option><option value="oscuro">🌑 Oscuro (noche, cueva)</option></select></label></div>
+  <small id="luzInfo"></small>
+  <div id="luzTools" class="trow"></div>
+  <div id="luzOpts" class="trow" style="display:none">
+   <div id="luzPre" class="objgrid" style="flex-basis:100%"></div>
+   <label>Brillante <input type="number" id="luzB" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
+   <label>+ tenue <input type="number" id="luzT" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
+   <input id="luzNom" maxlength="30" placeholder="Nombre" style="flex:1 1 140px;margin:0">
+  </div>
+  <small>Con el mapa oscuro, cada PJ ve solo lo iluminado o lo que alcanza su <b>visión en la oscuridad</b> (sale de la especie en la Ficha PJ; la podés corregir al elegir la ficha). Las paredes cortan la luz. Una ficha puede llevar luz (antorcha, farol…): elegila y usá “💡 Luz”; los jugadores pueden prender la de su PJ. En penumbra se ve más oscuro; con visión en la oscuridad, azulado. La 🌑 oscuridad mágica no la atraviesa nadie con la vista. Para sacar una luz o la oscuridad usá la 🧽 Goma de Agregados. Moverse no depende de la luz, solo de las paredes.</small>
   <h4 class="sfog">🌫 Niebla</h4>
   <div id="fogTools" class="trow sfog"></div>
   <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
@@ -227,6 +238,13 @@ body.tv #vacio{position:relative;z-index:2}
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
  <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
+<div id="luzBox" class="box" hidden><b>💡 Luz de <span id="luzFNom"></span></b>
+ <div class="trow"><select id="luzF" style="flex:1 1 170px;width:auto;margin:0"></select>
+  <label>Brillante <input type="number" id="luzFb" min="0" max="120" step="5" style="width:60px;margin:0"></label>
+  <label>+ tenue <input type="number" id="luzFt" min="0" max="120" step="5" style="width:60px;margin:0"> pies</label></div>
+ <div class="trow" id="voR" style="display:none"><label>🌙 Visión en la oscuridad <input type="number" id="voF" min="0" max="300" step="5" placeholder="auto" style="width:70px;margin:0"> pies</label></div>
+ <small id="voInfo"></small><small id="voJ"></small>
+</div>
 <div id="areaBar" class="box" style="display:none">
  <div id="areaModos" class="trow"></div>
  <div id="areaMed" class="trow" style="display:none">
@@ -251,4 +269,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=24"></script></body></html>
+<script src="tablero.js?v=25"></script></body></html>

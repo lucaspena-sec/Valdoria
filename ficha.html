@@ -95,6 +95,17 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
 const PERC=11,SIM=['○','●','◆'];
 const DEF=()=>({ocultarVacias:false,rasgosEsp:[],dotes:[],rasgosClase:[],rasgosSub:[],conjuros:[],verLista:true,nombre:'',clase:'',sub:'',esp:'',tras:'',ali:'',nivel:1,xp:0,ca:'',vel:'',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),conj:'',cmb:Array.from({length:15},()=>({n:'',max:0,act:0})),muerte:{ok:0,fail:0},idiomas:'',rasgos:'',notas:'',equipo:{}});
 let S={hp:10,hpmax:10,tmp:0,insp:0,datos:DEF()},RO=false,UID=null;
+// visión en la oscuridad (pies): si un rasgo la dice ("Visión en la oscuridad 60 pies", "darkvision 120 ft", "18 m") manda eso; si no, por la especie (2024)
+function voCalc(d){
+ const tx=[].concat(d.rasgosEsp||[],d.dotes||[],d.rasgosClase||[],d.rasgosSub||[]).map(r=>(r&&r.n||'')+' '+(r&&r.t||'')).join(' ')+' '+(d.rasgos||'')+' '+(d.notas||'');
+ const re=/(visi[oó]n en la oscuridad|darkvision)[^0-9]{0,40}?(\d{1,3}(?:[.,]\d)?)\s*(pies|ft|feet|foot|metros|m\b)/gi;let m=0,x;
+ while((x=re.exec(tx))){let n=parseFloat(x[2].replace(',','.'));if(/^m/i.test(x[3]))n=Math.round(n/1.5)*5;m=Math.max(m,Math.round(n))}
+ if(m)return Math.min(300,m);
+ const e=String(d.esp||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ if(/semi ?orco|half-?orc|semi ?elfo|half-?elf/.test(e))return 60;
+ if(/drow|duergar|svirfneblin|enano|dwarf|orco|\borc/.test(e))return 120;
+ if(/elf|gnom|tiefling|tiflin|aasimar|dracon|dragonborn|tabaxi|kobold|goblin|bugbear|osgo|hobgoblin|firbolg|satiro|satyr/.test(e))return 60;
+ return 0}
 const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,parseInt(v)||a));
 function aviso(error){msg.textContent=error?error.message:''}
@@ -141,6 +152,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  HAB.forEach(([n,a],i)=>{const v=d.hab[i]||0;set('hb'+i,SIM[v]);set('hv'+i,sgn(vHab(i))+ob(t.hb[i]||carE(a)!==carB(a)))});
  set('c_pb','+'+pb);set('c_ini',sgn(vIni())+ob(t.ini||carE('des')!==carB('des')));set('c_pp',10+vHab(PERC));
  {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
+ {const vo=voCalc(d);if(!RO&&UID&&d.vo!==vo){d.vo=vo;guardarD()}}   // visión en la oscuridad (pies): el Tablero la usa con el mapa a oscuras
  set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};

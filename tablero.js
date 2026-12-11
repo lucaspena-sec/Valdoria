@@ -35,8 +35,13 @@ const COBN=['Sin cobertura','Cobertura media','Cobertura 3/4','Cobertura total']
 const FTOOLS=[['niebla','🌫 Pintar niebla','#90a4ae','celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ'],['niebla_x','☀ Quitar niebla','#ffb300','despeja las celdas que toques']];
 // sombras (solo el DM): paredes, ventanas y puertas sobre los BORDES de las celdas
 const MTOOLS=[['mu_muro','🧱 Pared','#5d4037','arrastrá por las líneas de la cuadrícula, de esquina a esquina'],['mu_ventana','🪟 Ventana / reja','#4fc3f7','deja ver pero no pasar; se traza igual que la pared'],['mu_puerta','🚪 Puerta','#8d6e63','tocá un borde para poner la puerta (si había pared, la reemplaza); después, sin herramienta, tocala para abrirla o cerrarla'],['mu_x','🧽 Borrar','#666','pasá el dedo por los bordes que querés borrar']];
+// luz (setup_tablero17.sql): fuentes de luz en el mapa (agregado 'luz': v = pies de luz brillante, l = pies extra de tenue) y oscuridad mágica ('oscuro')
+const LTOOLS=[['luz','💡 Fuente de luz','#ffca28','ilumina alrededor (brillante y después tenue); las paredes la cortan'],['oscuro','🌑 Oscuridad mágica','#6a1b9a','nadie ve ahí, ni con visión en la oscuridad; la luz no la aclara']];
+// [icono, nombre, pies de luz brillante, pies extra de luz tenue] (reglas 2024)
+const LUZPRE=[['🔥','Antorcha',20,20],['🏮','Farol',30,30],['🪔','Lámpara',15,30],['🕯️','Vela',5,5],['✨','Luz (truco)',20,20],['☀️','Luz del día (conjuro)',60,60],['🔥','Fogata',20,20],['💎','Cristal que brilla',10,10]];
+let LUZ_OK=false,LUZ_I=0,LUZ_B=20,LUZ_T=20,LUZC={k:null,h:''},LUZFSIG='';
 const MEMTOOLS=[['mem_rev','🗺 Revelar zona','#90a4ae','pinta como “ya explorado” para todos (se ve el mapa en gris, no lo que hay ahí)'],['mem_x','🕳 Olvidar zona','#37474f','vuelve a negro lo explorado o revelado']];
-const ALLT=ATOOLS.concat(FTOOLS,MTOOLS,MEMTOOLS);
+const ALLT=ATOOLS.concat(FTOOLS,MTOOLS,MEMTOOLS,LTOOLS);
 const TRAMPAS=[['💣','Bomba'],['🪤','Atrapa osos'],['🔥','Fuego'],['🗡️','Pinchos'],['☠️','Veneno'],['⚡','Descarga'],['🕸️','Red'],['🕳️','Foso'],['🪨','Derrumbe'],['❄️','Hielo'],['🔔','Alarma'],['🌀','Glifo mágico'],['💧','Ácido'],['⚙️','Mecanismo'],['🪓','Hoja oscilante'],['❓','Otra']];
 const trapNombre=i=>(TRAMPAS.find(x=>x[0]===i)||[0,'Trampa'])[1];
 // NPC y animales: [icono, nombre, categoría, tamaño (1 Diminuto … 6 Gargantuesco)]. Solo agregar al final (los recientes guardan icono y nombre).
@@ -64,11 +69,13 @@ const NPCS=[
  ['🧞','Genio','mon',4],['🧜‍♀️','Sirena','mon',3],['🧚','Hada','mon',1],['🐉','Dragón','mon',5],['🐲','Dragoncito','mon',3],['🦄','Unicornio','mon',4],['🎃','Calabaza animada','mon',2],['🦖','Tiranosaurio','mon',5],['🦕','Saurio gigante','mon',6]];
 const NPCCAT=[['','Todos'],['gen','🧑 Gente'],['ofi','🧑‍🔧 Oficios'],['nob','👑 Nobleza y clero'],['gua','💂 Guardias'],['dom','🐄 Domésticos'],['sal','🐺 Salvajes'],['ave','🦅 Aves'],['bic','🕷️ Bichos y agua'],['mon','👻 Monstruos']];
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
-const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],mu:[],som:false,mem:true,mg:true,deleg:false,delegado:null,
+const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],mu:[],som:false,mem:true,mg:true,luz:'dia',lz:[],deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',talla:3,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',talla:3,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',talla:4,a:7,b:5,jugador:null,cid:null,vis:true}]});
 // talla: 1 Diminuto · 2 Pequeño · 3 Mediano · 4 Grande · 5 Enorme · 6 Gargantuesco (si viene solo "tam" de antes: 2 = Grande, el resto Mediano)
 const normFicha=f=>{const t=f.talla!=null?clamp(Math.round(+f.talla)||3,1,6):(f.tam==2?4:3);
- return{tipo:'criatura',nombre:'?',em:'❓',imagen:'',a:0,b:0,jugador:null,cid:null,...f,talla:t,rot:((Math.round(+f.rot||0)%6)+6)%6,tam:t>=4?2:1,vis:f.vis!==false,vel:f.vel==null?30:clamp(+f.vel||0,0,600),oc:Array.isArray(f.oc)?f.oc:[],sg:(f.sg==null||f.sg==='')?null:clamp(+f.sg|0||1,1,40)}};
+ return{tipo:'criatura',nombre:'?',em:'❓',imagen:'',a:0,b:0,jugador:null,cid:null,...f,talla:t,rot:((Math.round(+f.rot||0)%6)+6)%6,tam:t>=4?2:1,vis:f.vis!==false,vel:f.vel==null?30:clamp(+f.vel||0,0,600),oc:Array.isArray(f.oc)?f.oc:[],sg:(f.sg==null||f.sg==='')?null:clamp(+f.sg|0||1,1,40),
+  lb:clamp(+f.lb|0,0,120),lt:clamp(+f.lt|0,0,120),vo:f.vo==null?null:clamp(+f.vo|0,0,300),vx:(f.vx==null||f.vx==='')?null:clamp(+f.vx|0,0,300)}};
+const voDe=f=>f.vx!=null?f.vx:(f.vo|0);   // visión en la oscuridad (pies): la que puso el DM, si no la de la ficha del personaje
 let S=DEF(),V={x:0,y:0,k:1},sel=null,G=null,blobUrl='',tG=null;
 let modo='local';        // 'local' (sin SQL) · 'dm' (dirige la mesa: edita) · 'jug' (mira y, si se permite, mueve la suya)
 let pend=0,tmC=null,ULT='',primera=true,CRS=[],PJS=[],ultPJ=0,REG_ON=false,RG=null;
@@ -97,7 +104,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
   S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3)}));
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
-  setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;S.mem=j.mem!==false;S.mg=j.mg!==false;
+  setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;S.mem=j.mem!==false;S.mg=j.mg!==false;S.luz=['dia','tenue','oscuro'].includes(j.luz)?j.luz:'dia';S.lz=[];
   const cel=x=>Array.isArray(x)?x.filter(c=>Array.isArray(c)&&Number.isInteger(c[0])&&Number.isInteger(c[1])).map(c=>c[0]+','+c[1]):[];
   MEMJ=new Set(cel(j.exl));MEMR=new Set(cel(j.rev));delete S.exl;delete S.rev;
   S.cw=j.cw==null?null:clamp(+j.cw||20,4,120);S.ch=j.ch==null?null:clamp(+j.ch||20,4,120);S.ex=clamp(j.ex|0,-120,120);S.ey=clamp(j.ey|0,-120,120);S.fit=!!j.fit;S.bgW=0;S.bgH=0;
@@ -245,9 +252,17 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
   h+='<polygon points="'+poligono(x.a,x.b)+'" fill="#b71c1c" fill-opacity=".16" stroke="#b71c1c" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"'+op+'/>'+
    '<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.12).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.46)+'"'+op+'>'+esc(x.i)+'</text>'+
    (x.n?'<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.42).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.19)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(S.size*.05)+'" paint-order="stroke" stroke-linejoin="round"'+op+'>'+esc(x.n)+'</text>':'')});
+ {const st=Math.hypot(centroLocal(1,0).x-centroLocal(0,0).x,centroLocal(1,0).y-centroLocal(0,0).y)||S.size,dm=modo!=='jug';
+  A.forEach(x=>{const op=x.vis===false?' opacity=".55"':'';
+   if(x.t==='oscuro'&&dm)h+='<polygon points="'+poligono(x.a,x.b)+'" fill="#4a148c" fill-opacity=".35" stroke="#6a1b9a" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"'+op+'/>';
+   if(x.t!=='luz')return;const c=centroLocal(x.a,x.b);
+   if(dm){const r1=((x.v|0)/FT+.5)*st,r2=(((x.v|0)+(x.l|0))/FT+.5)*st;
+    if(x.l)h+='<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+r2.toFixed(1)+'" fill="none" stroke="#ffca28" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"'+op+'/>';
+    if(x.v)h+='<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+r1.toFixed(1)+'" fill="none" stroke="#ffca28" stroke-opacity=".8" stroke-width="1.5" vector-effect="non-scaling-stroke"'+op+'/>'}
+   h+='<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.14).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.42)+'"'+op+'>'+esc(x.i||'🔥')+'</text>'})}
  g.innerHTML=h+dibujarObjs();
- const sig=S.agr.filter(x=>esObj(x)&&x.vis!==false&&(x.c|0)===3).map(x=>x.a+','+x.b+','+(x.z||3)+','+(x.r|0)).join(';');   // objetos que tapan la vista (para la sombra)
- if(sig!==AGSIG){AGSIG=sig;if(sombraOn())dibujarNiebla()}}
+ const sig=S.agr.filter(x=>(esObj(x)&&x.vis!==false&&(x.c|0)===3)||x.t==='luz'||x.t==='oscuro').map(x=>x.t[0]+x.a+','+x.b+','+(x.z||3)+','+(x.r|0)+','+(x.v|0)+','+(x.l|0)+(x.vis===false?'o':'')).join(';');   // objetos que tapan la vista (para la sombra)
+ if(sig!==AGSIG){AGSIG=sig;if(S.som)dibujarNiebla()}}
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
 // Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
 function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
@@ -269,15 +284,29 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
   if(gris.length)h+='<path d="'+gris.join('')+'" fill="#0b0f14" fill-opacity="'+(modo==='jug'?.62:.45)+'" stroke="#0b0f14" stroke-opacity="'+(modo==='jug'?.62:.45)+'" stroke-width="1"/>';
   S.nb.forEach(c=>{if(V.has(c.a+','+c.b))ver.push(cel(c))});
   if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
+  {const pe=[],ov=[];(VISC.nv||new Map()).forEach((n,k)=>{const q=k.split(',');(n===2?pe:ov).push(cel({a:+q[0],b:+q[1]}))});   // penumbra y lo que se ve solo con visión en la oscuridad
+   if(pe.length)h+='<path d="'+pe.join('')+'" fill="#05070a" fill-opacity="'+(modo==='jug'?.34:.25)+'" stroke="none"/>';
+   if(ov.length)h+='<path d="'+ov.join('')+'" fill="#0b1a2c" fill-opacity="'+(modo==='jug'?.55:.4)+'" stroke="none"/>'}
   if(tap.length)h+='<path d="'+tap.join('')+'" fill="#06080b" fill-opacity="'+(modo==='jug'?1:.8)+'" stroke="#06080b" stroke-opacity="'+(modo==='jug'?1:.8)+'" stroke-width="1"/>';
   g.innerHTML=h;return}
- if(!S.nb.length){g.innerHTML='';return}
+ const lzH=luzDM();
+ if(!S.nb.length){g.innerHTML=lzH;return}
  if(!verComoJug()){const gr={};S.nb.forEach(c=>{(gr[c.v]=gr[c.v]||[]).push(cel(c))});
   Object.keys(gr).forEach(v=>{h+='<path d="'+gr[v].join('')+'" fill="#90a4ae" fill-opacity="'+(.6-.35*Math.min(+v,60)/60).toFixed(2)+'" stroke="none"/>'})}
  else{const tap=[],ver=[];S.nb.forEach(c=>(celdaTapada(c)?tap:ver).push(cel(c)));
   if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
   if(tap.length)h+='<path d="'+tap.join('')+'" fill="#8d98a5" fill-opacity="1" stroke="none"/>'}
- g.innerHTML=h}
+ g.innerHTML=lzH+h}
+// lo que ve el DM (sin "Ver como un jugador"): un oscurecido suave donde no hay luz, para ubicar las luces
+function luzDM(){if(modo==='jug'||!S.som)return '';
+ const k=[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,luzSig()].join('|');if(LUZC.k===k)return LUZC.h;
+ const X=losCtx([]);let h='';
+ if(X.luz){const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z',o=[],t=[],m=[];
+  celdasMundo().forEach(c=>{const l=luzEn(X,c.a,c.b);if(l===0)o.push(cel(c));else if(l===1)t.push(cel(c));else if(l<0)m.push(cel(c))});
+  if(t.length)h+='<path d="'+t.join('')+'" fill="#05070a" fill-opacity=".2" stroke="none"/>';
+  if(o.length)h+='<path d="'+o.join('')+'" fill="#05070a" fill-opacity=".42" stroke="none"/>';
+  if(m.length)h+='<path d="'+m.join('')+'" fill="#2a0a3a" fill-opacity=".6" stroke="none"/>'}
+ LUZC={k,h};return h}
 async function cargarNiebla(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
  setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
 // todas las celdas que cubren el mapa (para "cubrir todo")
@@ -303,23 +332,28 @@ const ladoK=(a,b,l)=>{const c=ladoCanon(a,b,l);return c.a+','+c.b+','+c.l};
 const otraCelda=m=>S.forma==='hex'?{a:m.a+HED[m.l][0],b:m.b+HED[m.l][1]}:{a:m.a+(m.l===1?1:0),b:m.b+(m.l===2?1:0)};
 const sombraOn=()=>!!S.som&&(modo==='jug'||NB_PREV);   // el DM ve todo, salvo con "Ver como un jugador"
 // quiénes miran: el jugador, sus PJ; la TV, todos los PJ; el DM con la vista previa, el elegido o todos
-function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b}))}
+function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f)}))}
 // niebla: en la pantalla del DM se usa el espesor real; el jugador usa lo que le mandó el servidor (ok)
-function nbBloq(X,oa,ob,ca,cb){const n=NBM.get(ca+','+cb);if(!n)return false;
+function nbBloq(X,oa,ob,ca,cb){if(X.nl)return false;const n=NBM.get(ca+','+cb);if(!n)return false;
  if(!X.ex)return n.ok===false;
  return distancia({a:oa,b:ob},{a:ca,b:cb})*FT>n.v}
 function losCtx(obs){const W=new Set(),O=new Set();
  S.mu.forEach(m=>{if(m.t==='muro'||(m.t==='puerta'&&!m.ab))W.add(m.a+','+m.b+','+m.l)});
  S.agr.forEach(g=>{if(esObj(g)&&g.vis!==false&&(g.c|0)===3)huellaObj(g).forEach(h=>O.add(h.a+','+h.b))});
- return{hex:S.forma==='hex',W,O,obs,ex:modo!=='jug'}}
+ // luz: nivel del mapa (2 de día · 1 penumbra · 0 oscuro), fuentes Z [a,b,brillante,tenue] y oscuridad mágica K
+ const K=new Set(),Z=[],L=S.luz==='oscuro'?0:S.luz==='tenue'?1:2;
+ S.agr.forEach(g=>{if(g.vis===false)return;if(g.t==='oscuro')K.add(g.a+','+g.b);else if(g.t==='luz'&&(g.v|0)+(g.l|0)>0)Z.push([g.a,g.b,g.v|0,g.l|0])});
+ if(modo==='jug')(S.lz||[]).forEach(z=>{if(Array.isArray(z))Z.push([z[0]|0,z[1]|0,z[2]|0,z[3]|0])});
+ else S.fichas.forEach(f=>{if(f.vis!==false&&f.sg==null&&f.lb+f.lt>0)Z.push([f.a,f.b,f.lb,f.lt])});
+ return{hex:S.forma==='hex',W,O,obs,ex:modo!=='jug',K,Z,L,luz:!!S.som&&(L<2||K.size>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
 // ¿la vista pasa de la celda p a la vecina c? (en diagonal, alcanza con uno de los dos caminos en L)
-function pasoV(X,pa,pb,ca,cb,oa,ob){const da=ca-pa,db=cb-pb,w=(a,b,l)=>X.W.has(ladoK(a,b,l));
+function pasoV(X,pa,pb,ca,cb,oa,ob,nl){const da=ca-pa,db=cb-pb,w=(a,b,l)=>X.W.has(ladoK(a,b,l));
  if(X.hex){const l=HED.findIndex(d=>d[0]===da&&d[1]===db);return l<0||!w(pa,pb,l)}
  if(!da||!db)return !w(pa,pb,db===-1?0:da===1?1:db===1?2:3);
- const hx=da===1?1:3,vy=db===1?2:0,op=(a,b)=>X.O.has(a+','+b)||nbBloq(X,oa,ob,a,b);
+ const hx=da===1?1:3,vy=db===1?2:0,op=(a,b)=>X.O.has(a+','+b)||(X.kb&&X.K.has(a+','+b))||(!nl&&nbBloq(X,oa,ob,a,b));
  return(!w(pa,pb,hx)&&!w(pa+da,pb,vy)&&!op(pa+da,pb))||(!w(pa,pb,vy)&&!w(pa,pb+db,hx)&&!op(pa,pb+db))}
 // un rayo del centro de la celda o al centro de la celda t (sg = 1 o -1: apenas corrido a un lado o al otro)
-function rayo(X,oa,ob,ta,tb,sg){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Math.abs(ta-oa+tb-ob)+Math.abs(tb-ob))/2:Math.max(Math.abs(ta-oa),Math.abs(tb-ob));
+function rayo(X,oa,ob,ta,tb,sg,nl){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Math.abs(ta-oa+tb-ob)+Math.abs(tb-ob))/2:Math.max(Math.abs(ta-oa),Math.abs(tb-ob));
  if(n===0)return true;const e1=sg*1e-6,e2=sg*2e-6,e3=sg*3e-6;let pa=oa,pb=ob;
  for(let i=1;i<=n;i++){const k=i/n;let ca,cb;
   if(hex){const fx=oa+(ta-oa)*k+e1,fz=ob+(tb-ob)*k+e2,fy=(-oa-ob)+((-ta-tb)-(-oa-ob))*k-e3;
@@ -327,18 +361,33 @@ function rayo(X,oa,ob,ta,tb,sg){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Math.abs(
    if(dx>dy&&dx>dz)rx=-ry-rz;else if(dy>dz)ry=-rx-rz;else rz=-rx-ry;ca=rx+0;cb=rz+0}
   else{ca=Math.floor(oa+(ta-oa)*k+e1+.5);cb=Math.floor(ob+(tb-ob)*k+e2+.5)}
   if(ca===pa&&cb===pb)continue;
-  if(!pasoV(X,pa,pb,ca,cb,oa,ob))return false;
-  if(ca===ta&&cb===tb)return !nbBloq(X,oa,ob,ta,tb);
-  if(X.O.has(ca+','+cb)||nbBloq(X,oa,ob,ca,cb))return false;
+  if(!pasoV(X,pa,pb,ca,cb,oa,ob,nl))return false;
+  if(ca===ta&&cb===tb)return !!nl||!nbBloq(X,oa,ob,ta,tb);
+  if(X.O.has(ca+','+cb)||(X.kb&&X.K.has(ca+','+cb))||(!nl&&nbBloq(X,oa,ob,ca,cb)))return false;
   pa=ca;pb=cb}
  return true}
-function veCelda(X,a,b){for(const o of X.obs){if(o.a===a&&o.b===b)return true;if(rayo(X,o.a,o.b,a,b,1)||rayo(X,o.a,o.b,a,b,-1))return true}return false}
+// luz de una celda: 2 brillante · 1 tenue · 0 oscuro · -1 oscuridad mágica (igual que tablero_luz_en)
+function luzEn(X,a,b){const k=a+','+b;if(X.K.has(k))return -1;if(X.L>=2)return 2;
+ if(!X.LC)X.LC=new Map();const c=X.LC.get(k);if(c!=null)return c;let l=X.L;
+ for(const z of X.Z){const d=distancia({a:z[0],b:z[1]},{a,b})*FT;if(d>z[2]+z[3]||(d>z[2]&&l>=1))continue;
+  if(d===0||rayo(X,z[0],z[1],a,b,1,true)||rayo(X,z[0],z[1],a,b,-1,true)){l=Math.max(l,d<=z[2]?2:1);if(l>=2)break}}
+ X.LC.set(k,l);return l}
+// cómo se ve una celda: los = la tiene a la vista (paredes); n = 3 bien · 2 en penumbra · 1 solo con visión en la oscuridad · 0 no se ve
+function veNivel(X,a,b){let los=false,best=0;
+ for(const o of X.obs){const yo=o.a===a&&o.b===b;if(!yo&&!rayo(X,o.a,o.b,a,b,1)&&!rayo(X,o.a,o.b,a,b,-1))continue;los=true;
+  if(!X.luz||yo)return{los,n:3};
+  const l=luzEn(X,a,b),d=distancia(o,{a,b})*FT,vo=o.vo|0,n=l===2?3:l===1?(d<=vo?3:2):l===0?(d<=vo?1:0):0;
+  if(n>best)best=n;if(best===3)break}
+ if(!los&&X.kb){X.kb=false;for(const o of X.obs)if(rayo(X,o.a,o.b,a,b,1)||rayo(X,o.a,o.b,a,b,-1)){los=true;break}X.kb=true}   // para moverse cuentan solo las paredes
+ return{los,n:best}}
+function veCelda(X,a,b){return veNivel(X,a,b).n>0}
+const luzSig=()=>S.luz+'|'+(modo==='jug'?JSON.stringify(S.lz||[]):S.fichas.filter(f=>f.lb+f.lt>0&&f.vis!==false&&f.sg==null).map(f=>f.a+','+f.b+','+f.lb+','+f.lt).join(';'));
 // celdas del mapa a la vista (Set de "a,b"); se recalcula solo si cambió algo
-function visibles(){const obs=obsVista(),k=[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,PREV_J,obs.map(o=>o.a+','+o.b).join(';')].join('|');
+function visibles(){const obs=obsVista(),k=[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,PREV_J,S.som,luzSig(),obs.map(o=>o.a+','+o.b+','+o.vo).join(';')].join('|');
  if(VISC.k===k)return VISC.v;
- const X=losCtx(obs),v=new Set();
- if(obs.length)celdasMundo().forEach(c=>{if(veCelda(X,c.a,c.b))v.add(c.a+','+c.b)});
- VISC={k,v};return v}
+ const X=losCtx(obs),v=new Set(),los=new Set(),nv=new Map();
+ if(obs.length)celdasMundo().forEach(c=>{const r=veNivel(X,c.a,c.b),kk=c.a+','+c.b;if(r.los)los.add(kk);if(r.n>0)v.add(kk);if(r.n===1||r.n===2)nv.set(kk,r.n)});
+ VISC={k,v,los,nv};return v}
 const fichaALaVista=f=>{const V=visibles();return huella(f).some(h=>V.has(h.a+','+h.b))};
 // dibujo de paredes, ventanas y puertas (debajo de la sombra: lo que está a oscuras no se ve)
 function dibujarMuros(){const g=$('muros');if(!g)return;if(!S.mu.length){g.innerHTML='';return}
@@ -439,7 +488,7 @@ function memEnviar(){tmMem=null;if(!MEMQ.size)return;const arr=celdasArr(MEMQ);M
  for(let i=0;i<arr.length;i+=3000)sb.rpc('tablero_explorar',{p_cells:arr.slice(i,i+3000)}).then(r=>{if(!r.error)rtPing('tablero')},()=>{})}
 // el DM, al mover un PJ, anota lo que ese PJ ve desde su nuevo lugar (así queda explorado aunque el jugador no tenga el tablero abierto)
 function memDesdeDM(f){if(modo!=='dm'||!MEM_OK||!S.som||S.mem===false||f.tipo!=='pj'||!f.jugador||f.vis===false)return;
- const X=losCtx([{a:f.a,b:f.b}]),s=MEMP.get(f.jugador)||new Set(),nu=[];MEMP.set(f.jugador,s);
+ const X=losCtx([{a:f.a,b:f.b,vo:voDe(f)}]),s=MEMP.get(f.jugador)||new Set(),nu=[];MEMP.set(f.jugador,s);
  celdasMundo().forEach(c=>{const k=c.a+','+c.b;if(!s.has(k)&&veCelda(X,c.a,c.b)){s.add(k);nu.push([c.a,c.b])}});
  for(let i=0;i<nu.length;i+=3000)op(sb.rpc('tablero_explorar',{p_cells:nu.slice(i,i+3000),p_pj:f.jugador}))}
 async function cargarMem(){const r=await sb.rpc(TV?'tablero_memoria_tv':'tablero_memoria');if(r.error||!r.data)return;const d=r.data,k=c=>c[0]+','+c[1];
@@ -466,7 +515,27 @@ function pintarSom(){const c=$('somOn');if(!c)return;c.checked=!!S.som;
  $('memOn').checked=S.mem!==false;$('memGr').checked=S.mg!==false;$('memGrL').style.display=modo==='dm'?'':'none';
  $('memInfo').innerHTML=modo==='dm'&&!MEM_OK?'<i>Para la memoria de lo explorado corré setup_tablero16.sql en Supabase.</i>':
   (S.mem!==false?'🧠 Lo que ya vieron queda en <b>gris</b>: se ve el lugar, no lo que se mueve ahí.':'🧠 Memoria apagada: lo que no tienen a la vista queda en negro.')+
-  ' <small>('+memCuenta()+' celdas exploradas · '+MEMR.size+' reveladas)</small>'+(S.som?'':'<br><i>Funciona con las 🌑 Sombras activadas.</i>')}
+  ' <small>('+memCuenta()+' celdas exploradas · '+MEMR.size+' reveladas)</small>'+(S.som?'':'<br><i>Funciona con las 🌑 Sombras activadas.</i>');
+ $('luzMapa').value=S.luz||'dia';$('luzOpts').style.display=AG_TOOL==='luz'?'':'none';
+ $('luzInfo').innerHTML=modo==='dm'&&!LUZ_OK?'<i>Para la luz y la oscuridad corré setup_tablero17.sql en Supabase.</i>':
+  (S.luz==='dia'?'☀ De día: todo iluminado (la oscuridad mágica igual tapa).':S.luz==='tenue'?'🌆 Penumbra: se ve, pero en luz tenue.':'🌑 Oscuro: solo se ve donde hay luz o con visión en la oscuridad.')+(S.som?'':'<br><i>Funciona con las 🌑 Sombras activadas.</i>');
+ if(AG_TOOL==='luz'){if(!$('luzPre').innerHTML)$('luzPre').innerHTML=LUZPRE.map((x,i)=>'<button class="objic" data-i="'+i+'" title="'+x[1]+' ('+x[2]+'/'+x[3]+' pies)">'+x[0]+'</button>').join('');
+  $('luzPre').querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===LUZ_I));$('luzB').value=LUZ_B;$('luzT').value=LUZ_T;
+  $('luzNom').placeholder='Nombre (si lo dejás vacío: '+(LUZPRE[LUZ_I]||LUZPRE[0])[1]+')'}}
+// luz de una ficha: la ponen el DM, el ayudante o el dueño del PJ (antorcha, farol…); la visión en la oscuridad la corrige el DM
+function puedeLuz(f){return !!f&&(modo==='local'||modo==='dm'||(modo==='jug'&&!TV&&(S.deleg||(f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo))))}
+function pintarLuzF(){const b=$('luzBox');if(!b)return;const f=ficha(sel);
+ if(!(puedeLuz(f)&&(modo==='local'||LUZ_OK)&&(S.som||modo!=='jug'))){b.hidden=true;LUZFSIG='';return}
+ b.hidden=false;const sig=[f.id,f.nombre,f.lb,f.lt,f.vx,f.vo,modo,f.tipo].join('|');if(sig===LUZFSIG)return;LUZFSIG=sig;
+ $('luzFNom').textContent=f.nombre;const i=LUZPRE.findIndex(x=>x[2]===f.lb&&x[3]===f.lt);
+ $('luzF').innerHTML='<option value="-1">Sin luz</option>'+LUZPRE.map((x,j)=>'<option value="'+j+'">'+x[0]+' '+esc(x[1])+' ('+x[2]+' + '+x[3]+' pies)</option>').join('')+'<option value="-2">Otra (elegí los pies)</option>';
+ $('luzF').value=String(f.lb+f.lt===0?-1:i>=0?i:-2);$('luzFb').value=f.lb;$('luzFt').value=f.lt;
+ const pj=f.tipo==='pj',dm=modo==='dm'||modo==='local';$('voR').style.display=dm&&pj?'':'none';
+ $('voF').value=f.vx==null?'':f.vx;$('voInfo').textContent=f.vx==null?(modo==='dm'?'Vacío = automático: '+(f.vo|0)+' pies (de la ficha del personaje).':'Vacío = no ve en la oscuridad.'):'';
+ $('voJ').textContent=!dm&&pj?('🌙 Visión en la oscuridad: '+(voDe(f)?valTxt(voDe(f)):'no tiene')):''}
+function guardarLuzF(f){
+ if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f]);else op(sb.rpc('tablero_ficha_luz',{p_id:f.id,p_b:f.lb,p_t:f.lt})).then(()=>ver(true));
+ VISC.k=null;LUZC.k=null;dibujarNiebla();pintarFichas()}
 /* ---------- combate: velocidad, alcance de movimiento y turnos ---------- */
 let MOV={},MOVKEY='',ALC_ON=true,CMB_OK=false;   // MOV = pies gastados este turno por ficha (guía en pantalla, no lo guarda el servidor)
 // "9 m", "30 pies", "40 ft", "30" -> pies. Sin unidad, los números chicos (hasta 18) se toman como metros.
@@ -707,7 +776,7 @@ function programarEf(){clearTimeout(efTm);const f=EF.filter(x=>x.fin).map(x=>x.f
 function recalcEf(){
  EFAF={};const set=new Set();
  EF.forEach(g=>{const E=efGeom(g);EFAF[g.id]=S.fichas.filter(f=>tocaArea(f,(x,y)=>enEf(E,E.L,E.W,x,y)));EFAF[g.id].forEach(f=>set.add(f.id))});
- EFSET=set;dibujarEf();marcarAfec();pintarEfBox();pintarHab();pintarVis()}
+ EFSET=set;dibujarEf();marcarAfec();pintarEfBox();pintarHab();pintarVis();pintarLuzF()}
 function dibujarEf(){const g=$('efc');if(!g)return;
  g.innerHTML=EF.map(x=>{
   const E=efGeom(x),k=pxFt(),L=E.L*k,W=E.W*k,ca=Math.cos(E.ang),sa=Math.sin(E.ang),col=efCol(x),
@@ -871,7 +940,9 @@ function pintarFichas(){
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf()}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia()}
+// si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
+let NBVK='';function nieblaAlDia(){if(!S.som)return;const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo).join(';'):'')+'|'+luzSig();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
  $('bForma').textContent=S.forma==='hex'?'⬡ Hexágonos (tocá para cuadrados)':'▦ Cuadrados (tocá para hexágonos)';
  $('bOri').style.display=S.forma==='hex'?'':'none';
@@ -883,7 +954,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -909,7 +980,7 @@ async function op(p,resync){pend++;let rs=!!resync;
 function flushCfg(){tmC=null;
  op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
-const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{})});
+const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
 function moverRemoto(f,c0,d){
  const h={id:'t'+Date.now(),t:new Date().toISOString(),n:f.nombre,ty:f.tipo,p:modo==='local'?'':'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,c:d};
@@ -953,7 +1024,7 @@ function mover(f,c){
  const c0={a:f.a,b:f.b},kd=c.a+','+c.b,turnoDe=!!(S.cmb&&S.cmb.tipo==='pj'&&f.jugador&&f.jugador===S.cmb.jugador),limita=modo==='jug'&&!S.deleg&&!!S.cmb;
  let gasto=d*FT;
  if(modo==='jug'&&!S.deleg){   // un jugador no atraviesa paredes ni puertas cerradas (con sombras, tampoco va adonde no ve)
-  if(sombraOn()&&!visibles().has(kd)){estado('🌑 No ves hasta ahí: hay una pared o una puerta cerrada en el medio.');pintarFichas();return}
+  if(sombraOn()&&(visibles(),!VISC.los.has(kd))){estado('🌑 No ves hasta ahí: hay una pared o una puerta cerrada en el medio.');pintarFichas();return}
   if(S.mu.length&&!limita&&!alcance(f,600).cost.has(kd)){estado('🧱 No hay paso hasta ahí: hay paredes o puertas cerradas en el medio.');pintarFichas();return}}
  if(turnoDe||limita){const A=alcance(f),cs=A.cost.get(kd);if(cs!=null)gasto=cs;
   if(limita){const resta=Math.max(0,2*A.V-usado(f));if(cs==null||cs>resta){estado('🚫 No te alcanza el movimiento: te quedan '+valTxt(resta)+' (corriendo).');pintarFichas();return}}}
@@ -1107,12 +1178,13 @@ function aplicar(d){
  const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
  DIM_OK=c.ancho!==undefined;S.cw=c.ancho==null?null:+c.ancho;S.ch=c.alto==null?null:+c.alto;S.ex=c.ex|0;S.ey=c.ey|0;S.fit=!!c.fit;medidas();
- S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg}));
+ S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg,lb:f.lb,lt:f.lt,vo:f.vo,vx:f.vx}));
  MU_OK=d.mu!==undefined;{const s=!!d.som;if(s!==S.som){S.som=s;VISC.k=null}}
  if(MU_OK&&d.mu!==MUK){MUK=d.mu;cargarMuros()}
+ LUZ_OK=d.luz!==undefined;if(LUZ_OK){const l=['dia','tenue','oscuro'].includes(d.luz)?d.luz:'dia';if(l!==S.luz){S.luz=l;VISC.k=null}S.lz=Array.isArray(d.lz)?d.lz:[]}
  MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
- if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||f.jugador===S.yo)).map(f=>f.a+','+f.b).join(';');if(k!==PJSIG){PJSIG=k;cargarAgr()}}
+ if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||f.jugador===S.yo)).map(f=>f.a+','+f.b).join(';');if(k!==PJSIG){PJSIG=k;cargarAgr()}}
  if(modo==='dm')pintarSom();
  if(sel&&!ficha(sel))sel=null;setEf(d.ef);
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
@@ -1342,7 +1414,8 @@ async function encPedidoT(){if(ENCPED==null)return;const id=ENCPED;ENCPED=null;t
 const agDisponible=()=>modo==='local'||AG_OK;
 function itemAg(c){const T=AG_TOOL,cob=esCob(T),v=Math.max(5,Math.min(500,parseInt($('agrVal').value)||10));
  return{a:c.a,b:c.b,t:T,l:cob?AG_LADOS:0,v:(T==='altura'||T==='profundidad')?v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,
-  i:T==='trampa'?TRAP_IC:'',n:T==='trampa'?($('trapNom').value.trim().slice(0,30)||trapNombre(TRAP_IC)):''}}
+  i:T==='trampa'?TRAP_IC:T==='luz'?(LUZPRE[LUZ_I]||LUZPRE[0])[0]:'',n:T==='trampa'?($('trapNom').value.trim().slice(0,30)||trapNombre(TRAP_IC)):T==='luz'?($('luzNom').value.trim().slice(0,30)||(LUZPRE[LUZ_I]||LUZPRE[0])[1]):'',
+  ...(T==='luz'?{v:LUZ_B,l:LUZ_T}:{})}}
 const agFila=x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n,z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0});
 function itemObj(c){const o=OBJS[OBJ_I]||OBJS[0],nom=$('objNom').value.trim().slice(0,30);
  return{a:c.a,b:c.b,t:'objeto',l:0,v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,i:o[0],n:nom||o[1],z:OBJ_Z,r:OBJ_R,k:OBJ_K,c:OBJ_C}}
@@ -1449,6 +1522,7 @@ function elegirAg(t){
   return}
  const esMu=t.indexOf('mu_')===0||t.indexOf('mem_')===0;
  if(t.indexOf('mu_')===0&&modo!=='local'&&!MU_OK){aviso('Para usar paredes y puertas corré setup_tablero15.sql en Supabase.');return}
+ if((t==='luz'||t==='oscuro')&&modo!=='local'&&!LUZ_OK){aviso('Para luces y oscuridad corré setup_tablero17.sql en Supabase.');return}
  if(t.indexOf('mem_')===0&&modo!=='local'&&!MEM_OK){aviso('Para revelar zonas corré setup_tablero16.sql en Supabase.');return}
  if(!esMu&&modo!=='local'&&!(nuevo?NB_OK:AG_OK)){aviso(nuevo?'Para usar trampas y niebla corré setup_tablero5.sql en Supabase.':'Para usar Agregados corré setup_tablero4.sql en Supabase.');return}
  AG_TOOL=AG_TOOL===t?null:t;if(AG_TOOL){REG_ON=false;RG=null;dibujarRegla();pintarReg()}
@@ -1481,6 +1555,23 @@ $('bMemClr').onclick=()=>{if(modo==='dm'&&!MEM_OK){aviso('Para la memoria de lo 
  if(!confirm('¿Olvidar TODO lo explorado y lo revelado? Para los jugadores vuelve a negro todo lo que no tengan a la vista.'))return;
  MEMJ=new Set();MEMR=new Set();MEMP=new Map();MEMQ=new Set();dibujarNiebla();pintarSom();
  if(modo==='dm')op(sb.rpc('tablero_memoria_limpiar'));else guardarLocal();estado('🕳 Memoria borrada.')};
+// luz: la del mapa, las fuentes (pincel) y la de cada ficha
+$('luzTools').innerHTML=LTOOLS.map(x=>'<button class="agt" data-t="'+x[0]+'" style="border-left:6px solid '+x[2]+'" title="'+x[3]+'">'+x[1]+'</button>').join('');
+$('luzTools').onclick=e=>{const b=e.target.closest('.agt');if(b)elegirAg(b.dataset.t)};
+$('luzMapa').onchange=e=>{if(modo==='dm'&&!LUZ_OK){aviso('Para la luz corré setup_tablero17.sql en Supabase.');pintarSom();return}
+ S.luz=e.target.value;VISC.k=null;LUZC.k=null;dibujarNiebla();pintarFichas();pintarSom();
+ if(modo==='local')guardarLocal();else if(modo==='dm')op(sb.from('tablero_estado').update({luz:S.luz}).eq('id',1));
+ estado(S.luz==='dia'?'☀ Mapa de día: todo iluminado.':S.luz==='tenue'?'🌆 Mapa en penumbra.':'🌑 Mapa a oscuras: los jugadores ven solo donde hay luz o con visión en la oscuridad.'+(S.som?'':' (Activá las 🌑 Sombras para que cuente.)'))};
+$('luzOpts').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;LUZ_I=+b.dataset.i;const x=LUZPRE[LUZ_I];LUZ_B=x[2];LUZ_T=x[3];pintarSom()};
+$('luzOpts').oninput=e=>{if(e.target.id==='luzB')LUZ_B=clamp(parseInt(e.target.value)||0,0,120);else if(e.target.id==='luzT')LUZ_T=clamp(parseInt(e.target.value)||0,0,120)};
+$('luzBox').onchange=e=>{const f=ficha(sel);if(!f||!puedeLuz(f))return;const t=e.target;
+ if(t.id==='luzF'){const v=+t.value;if(v===-1){f.lb=0;f.lt=0}else if(v>=0){f.lb=LUZPRE[v][2];f.lt=LUZPRE[v][3]}else if(f.lb+f.lt===0){f.lb=20;f.lt=20}}
+ else if(t.id==='luzFb'||t.id==='luzFt'){f.lb=clamp(parseInt($('luzFb').value)||0,0,120);f.lt=clamp(parseInt($('luzFt').value)||0,0,120)}
+ else if(t.id==='voF'){f.vx=t.value===''?null:clamp(parseInt(t.value)||0,0,300)}
+ else return;
+ LUZFSIG='';pintarLuzF();guardarLuzF(f);
+ estado(t.id==='voF'?'🌙 '+f.nombre+(f.vx==null?': visión en la oscuridad automática ('+(f.vo|0)+' pies).':': ve en la oscuridad hasta '+f.vx+' pies.'):
+  f.lb+f.lt?'💡 '+f.nombre+' lleva luz: '+f.lb+' pies brillante + '+f.lt+' pies tenue.':'💡 '+f.nombre+' ya no lleva luz.')};
 // trampas: icono y nombre
 function pintarIconos(){$('trapIcons').innerHTML=TRAMPAS.map(([i,n])=>'<button class="trapic'+(i===TRAP_IC?' on':'')+'" data-i="'+i+'" title="'+n+'">'+i+'</button>').join('');$('trapNom').placeholder='Nombre (si lo dejás vacío: '+trapNombre(TRAP_IC)+')'}
 $('trapIcons').onclick=e=>{const b=e.target.closest('.trapic');if(b){TRAP_IC=b.dataset.i;pintarIconos()}};
