@@ -117,6 +117,14 @@ body.tv #vacio{position:relative;z-index:2}
 .dimlado button{min-width:44px;padding:2px 8px;margin:0}
 .dimmid{font-size:12px;text-align:center;padding:6px;border:1px dashed #999;border-radius:6px;min-width:90px}
 .dimgrid .off{opacity:.35;pointer-events:none}
+#concOv{position:fixed;left:50%;transform:translateX(-50%);bottom:8px;z-index:60;width:min(560px,calc(100% - 16px));max-height:55vh;overflow:auto;background:#fffdf3;color:#222;border:3px solid #5c6bc0;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.45);padding:6px 8px;font-size:14px}
+#concOv .conch{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#3949ab}
+#concOv .concr{border-top:1px dotted #999;padding:5px 0}
+#concOv .concr input{width:64px;margin:2px 4px 2px 0;display:inline-block}
+#concOv button{margin:2px 3px 2px 0;padding:3px 10px}
+#concOv .concmodo button.on{background:#5c6bc0;color:#fff}
+#concOv .concres{background:#eef0ff;border:1px solid #9fa8da;border-radius:5px;padding:4px 6px;margin:4px 0;display:flex;gap:6px;align-items:center;justify-content:space-between}
+body.tv #concOv{display:none}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -318,6 +326,7 @@ body.tv #vacio{position:relative;z-index:2}
  <div id="habRow" class="trow" style="display:none"><label><input type="checkbox" id="habOn" style="width:auto;margin:0"> 📣 Habilidad: lanzarla y que la vean todos</label></div>
  <div id="habOpts" style="display:none">
   <div class="trow"><input id="habNom" maxlength="40" placeholder="Nombre (ej. Bola de fuego)" style="flex:1 1 160px;width:auto"><select id="habDur" style="width:auto"><option value="turno">Hasta que pase el turno</option><option value="seg">15 segundos</option><option value="fija">Fija hasta quitarla</option></select><button id="bHabLanzar">📣 Lanzar</button></div>
+  <label id="habConcL" hidden style="margin:2px 0;display:block"><input type="checkbox" id="habConc" style="width:auto;margin:0"> 🧠 Pide concentración <small id="habConcI"></small></label>
   <div id="habFav" class="trow"></div>
   <small>Ubicá el área en el mapa (tocá o arrastrá) y tocá Lanzar. Antes de lanzar, solo la ves vos.</small>
  </div>
@@ -333,4 +342,5 @@ body.tv #vacio{position:relative;z-index:2}
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
-<script src="tablero.js?v=32"></script></body></html>
+<div id="concOv" hidden></div>
+<script src="tablero.js?v=33"></script></body></html>

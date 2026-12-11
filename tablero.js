@@ -832,7 +832,7 @@ function aplicarHabPend(){const f=HABPEND;if(!f||!(modo==='local'||modo==='dm'||
  HAB_ON=true;if(AREA)AREA.m=f.m;pintarAreaUI();recalcArea();estado('📣 «'+f.n+'» preparada desde el combate: ubicá el área en el mapa y tocá 📣 Lanzar.')}
 function pintarHab(){const r=$('habRow');if(!r)return;if(HABPEND)setTimeout(aplicarHabPend,0);
  const m=AREA_M!=='medir',vis=m&&(modo==='local'||modo==='dm'||(EF_OK&&puedeLanzar()));
- r.style.display=vis?'':'none';$('habOn').checked=HAB_ON&&vis;$('habOpts').style.display=(vis&&HAB_ON)?'':'none'}
+ r.style.display=vis?'':'none';$('habOn').checked=HAB_ON&&vis;$('habOpts').style.display=(vis&&HAB_ON)?'':'none';pintarHabConc()}
 $('habOn').onchange=e=>{
  if(modo!=='local'&&!EF_OK&&e.target.checked){e.target.checked=false;aviso('Para compartir habilidades corré setup_tablero9.sql en Supabase.');return}
  HAB_ON=e.target.checked;pintarHab()};
@@ -859,10 +859,94 @@ async function lanzarHab(){
  catch(e){r={error:e}}
  finally{pend--}
  if(r.error){const t=r.error.message||String(r.error);aviso(/tablero_efecto|PGRST202|could not find/i.test(t)?'Para compartir habilidades corré setup_tablero9.sql en Supabase.':t);ver(true);return}
- AREA=null;recalcArea();rtPing('tablero');estado('📣 '+nom+' lanzada.');ver()}
+ AREA=null;recalcArea();rtPing('tablero');estado('📣 '+nom+' lanzada.');ver();
+ if($('habConc')&&$('habConc').checked&&!$('habConcL').hidden)habConcFijar(nom)}
 $('bHabLanzar').onclick=lanzarHab;
 $('habNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lanzarHab()}};
 cargarHabs();pintarFavs();tomarHabPend();
+/* ---------- 🧠 concentración (setup_concentracion.sql): ventanita de la salvación, 🧠 en 🩹 Estados y áreas 📣 atadas ---------- */
+// El servidor anota una salvación pendiente (combatientes.conc_p) cada vez que alguien concentrado recibe daño, venga de donde venga.
+// Quien dirige las ve todas (VIDA); el jugador las suyas (conc_mias). Un área 📣 con el mismo nombre que la concentración se borra al perderla.
+var CONC_OK=null,CONCMIA=[],CONCM='n',CONCR=null,CONCOC=0,CONCVIB=0,CONCT=null,CONC_ROLL=false,CONCEF=new Set(),CMOD={};
+function concDeT(est){return(Array.isArray(est)?est:[]).find(e=>e&&e.k==='conc')||null}
+function concMioT(){if(!S.cmb||!Array.isArray(S.cmb.e)||!S.yo)return null;const x=S.cmb.e.find(o=>o.j===S.yo);return x?concDeT(x.s):null}
+function concCargar(forzar){if(modo==='local'||TV)return;
+ if(!S.cmb){if(CONCMIA.length||CONCR){CONCMIA=[];pintarConcT()}return}
+ if(modo==='dm'){vidaCargar(forzar);return}   // vidaCargar ya llama a pintarConcT y concEfMira
+ if(CONC_OK===false)return;
+ if(CONC_OK&&!concMioT()){if(CONCMIA.length){CONCMIA=[];pintarConcT()}concEfMira();return}
+ sb.rpc('conc_mias').then(r=>{if(r.error){CONC_OK=false;CONCMIA=[];return}CONC_OK=true;CONCMIA=Array.isArray(r.data)?r.data:[];pintarConcT();concEfMira()},()=>{})}
+function concPendT(){if(!CONC_OK||!S.cmb||TV)return[];
+ if(modo==='dm')return VIDA.cb.filter(c=>Array.isArray(c.conc_p)&&c.conc_p.length&&concDeT(c.estados)).flatMap(c=>c.conc_p.map(p=>({c,x:concDeT(c.estados).x,p})));
+ return CONCMIA.flatMap(r=>(r.p||[]).map(p=>({c:{id:r.c,tipo:'pj',jugador:S.yo},x:r.x,p})))}
+// bonificador de la salvación de Constitución: PJ = fichas.datos.scon (la ficha lo guarda con bonos) o Con + PB; criatura = Con + PB por VD si salva Con
+const pbV=v=>{const p=String(v||'0').split('/'),n=p.length>1?p[0]/p[1]:+p[0];return n<5?2:n<9?3:n<13?4:n<17?5:n<21?6:n<25?7:n<29?8:9};
+const mdV=s=>Math.floor(((+s||10)-10)/2);
+const concModK=c=>c.tipo==='pj'?'p'+c.jugador:'c'+(c.criatura_id||0);
+function concModCargar(L){L.forEach(({c})=>{const pj=c.tipo==='pj',k=concModK(c);if(k in CMOD)return;CMOD[k]=null;if(!pj&&!c.criatura_id)return;
+ (pj?sb.from('fichas').select('scon:datos->scon,con:datos->car->con,scc:datos->salv->con,nv:datos->nivel').eq('user_id',c.jugador)
+   :sb.from('criaturas').select('con:datos->car->con,scc:datos->salv->con,vd:datos->>vd').eq('id',c.criatura_id))
+  .then(r=>{const d=r&&r.data&&r.data[0];if(!d)return;
+   CMOD[k]=pj?(d.scon!=null&&isFinite(+d.scon)?+d.scon:mdV(d.con)+(d.scc?Math.ceil(clamp(+d.nv||1,1,20)/4)+1:0)):mdV(d.con)+(d.scc?pbV(d.vd):0);pintarConcT()},()=>{})})}
+// la ventanita (abajo, encima del mapa)
+function pintarConcT(){const ov=$('concOv');if(!ov)return;const a=document.activeElement;if(a&&ov.contains(a)&&a.tagName==='INPUT')return;
+ const L=concPendT(),nuevo=L.filter(x=>(+x.p.ts||0)>CONCOC),mx=Math.max(0,...L.map(x=>+x.p.ts||0));
+ if(mx>CONCVIB){if(nuevo.length&&navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}CONCVIB=mx}
+ if(!CONCR&&!nuevo.length){if(!ov.hidden){ov.hidden=true;ov.innerHTML=''}return}
+ concModCargar(nuevo);const dm=modo==='dm';
+ let h='<div class="conch"><b>🧠 Concentración</b>'+(nuevo.length?'<button type="button" data-cc="luego" title="Esconderla hasta el próximo daño">Más tarde</button>':'')+'</div>';
+ if(CONCR)h+='<div class="concres"><div>'+CONCR+'</div><button type="button" data-cc="ok">OK</button></div>';
+ if(nuevo.length){
+  h+='<div class="concmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button type="button" data-cm="'+k+'"'+(CONCM===k?' class="on"':'')+'>'+t+'</button>').join('')+'</div>';
+  nuevo.forEach(({c,x,p})=>{const k=c.id+'_'+p.i,m=CMOD[concModK(c)],at=' data-ct="'+c.id+'" data-ci="'+p.i+'"';
+   h+='<div class="concr">'+(dm?'<b>'+esc(nomComb(c.id)||c.alias||c.nombre||'?')+'</b> recibió <b>'+p.dn+'</b> de daño.':'¡Recibiste <b>'+p.dn+'</b> de daño!')+
+    ' Salvación de <b>Constitución CD '+p.cd+'</b> para no perder '+(x?'<i>'+esc(x)+'</i>':'la concentración')+'.<br>'+
+    'Bonificador <input type="number" id="ccm'+k+'" value="'+(m==null?0:m)+'"> <button type="button"'+at+' data-ck="'+k+'">🎲 Tirar'+(dm&&c.tipo==='pj'?' por él':'')+'</button>'+
+    (dm?'<button type="button"'+at+' data-ok="1">✔ Pasó</button><button type="button"'+at+' data-ok="0">✖ Falló</button>':'')+'</div>'})}
+ ov.innerHTML=h;ov.hidden=false}
+$('concOv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.cc==='luego'){CONCOC=Math.max(CONCOC,...concPendT().map(x=>+x.p.ts||0));pintarConcT();return}
+ if(b.dataset.cc==='ok'){CONCR=null;clearTimeout(CONCT);pintarConcT();return}
+ if(b.dataset.cm){CONCM=b.dataset.cm;pintarConcT();return}
+ if(!b.dataset.ct||CONC_ROLL)return;
+ const c=+b.dataset.ct,ok=b.dataset.ok==null?null:b.dataset.ok==='1',inp=b.dataset.ck?$('ccm'+b.dataset.ck):null;
+ CONC_ROLL=true;let r;
+ try{r=await sb.rpc('conc_salvar',{p_c:c,p_i:+b.dataset.ci,p_mod:inp?(parseInt(inp.value)||0):0,p_modo:CONCM,p_ok:ok})}catch(x){r={error:x}}
+ finally{CONC_ROLL=false}
+ if(r.error){aviso(r.error.message||String(r.error));return}
+ CONCM='n';const d=r.data||{},dm=modo==='dm';
+ if(d.ya)CONCR='Esa salvación ya estaba resuelta.';
+ else{const g=d.d&&d.d[0],nom=esc(nomComb(c)||'?'),xx=d.x?' en <i>'+esc(d.x)+'</i>':'';
+  CONCR=(g?'🎲 '+g.v.map((v,j)=>j===g.e?'<b>'+v+'</b>':'<s>'+v+'</s>').join(' / ')+(g.m?(g.m>0?' + ':' − ')+Math.abs(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')+' = <b>'+d.t+'</b> contra CD '+d.cd+'<br>':'')+
+   (d.ok?'✅ '+(dm?nom+' mantiene la concentración'+xx+'.':'¡Mantenés la concentración'+xx+'!'):'❌ '+(dm?nom+' pierde la concentración'+xx+'.':'Perdiste la concentración'+xx+'.'))}
+ clearTimeout(CONCT);CONCT=setTimeout(()=>{CONCR=null;pintarConcT()},20000);
+ try{rtPing('combate');rtPing('tablero')}catch(x){}
+ await ver(true);concCargar(true);pintarConcT()});
+// concentrarse o dejarla (x null = dejarla); cid null = el PJ del jugador
+async function concFijarT(x,r,cid){const R=await sb.rpc('conc_fijar',{p_x:x,p_r:r==null?null:r,p_c:cid==null?null:cid});
+ if(R.error){aviso(/conc_fijar|PGRST202|could not find/i.test(R.error.message||'')?'Para la concentración corré setup_concentracion.sql en Supabase.':R.error.message);return false}
+ try{rtPing('combate');rtPing('tablero')}catch(e){}
+ if(modo==='dm'){await vidaCargar(true);ESTSIG='';pintarEst();estIconos()}await ver(true);concCargar(true);return true}
+// fila de 🩹 Estados (quien dirige)
+function concFilaT(c){if(!CONC_OK)return '';const e=concDeT(c.estados);
+ return '<div class="trow" style="align-items:center">🧠 <b>Concentración</b>'+(e?'<input type="text" data-cx="1" maxlength="40" placeholder="¿En qué? (opcional)" value="'+esc(e.x||'')+'" style="flex:1 1 120px;width:auto;margin:0"><button type="button" data-cc="dejar">✖ Quitar</button>':
+  '<input type="text" id="estConcX" maxlength="40" placeholder="¿En qué? (opcional)" style="flex:1 1 120px;width:auto;margin:0"><button type="button" data-cc="poner">🧠 Concentrarse</button>')+'</div>'}
+// un área 📣 cuyo nombre coincide con una concentración queda atada: cuando nadie se concentra más en eso, se borra
+function concEfMira(){if(TV||modo==='local'||!S.cmb||!EF.length||!CONC_OK)return;let xs,puede;
+ if(modo==='dm'){if(!VIDA||!VIDA.t)return;xs=new Set(VIDA.cb.map(c=>concDeT(c.estados)).filter(e=>e&&e.x).map(e=>e.x.toLowerCase()));puede=()=>true}
+ else{const e=concMioT();xs=new Set(e&&e.x?[e.x.toLowerCase()]:[]);puede=x=>!!x.mio}
+ const fuera=[];EF.forEach(x=>{if(!puede(x))return;const n=String(x.n||'').toLowerCase();if(xs.has(n))CONCEF.add(x.id);else if(CONCEF.has(x.id))fuera.push(x)});
+ if(!fuera.length)return;const ids=fuera.map(x=>x.id);ids.forEach(id=>CONCEF.delete(id));EF=EF.filter(x=>!ids.includes(x.id));recalcEf();
+ Promise.all(ids.filter(id=>id>0).map(id=>sb.rpc('tablero_efecto_quitar',{p_id:id}))).then(()=>{try{rtPing('tablero')}catch(e){}ver(true)},()=>{});
+ estado('🧠 Se perdió la concentración: se borró del mapa '+fuera.map(x=>'📣 '+x.n).join(', ')+'.')}
+// casilla "🧠 Pide concentración" al lanzar una habilidad
+function pintarHabConc(){const l=$('habConcL');if(!l)return;const vis=!!S.cmb&&CONC_OK===true&&modo!=='local';l.hidden=!vis;if(!vis)return;
+ const f=modo==='dm'?ficha(sel):null;$('habConcI').textContent=modo==='dm'?(f?'(se concentra '+f.nombre+')':'(elegí antes la ficha de quien la lanza)'):''}
+async function habConcFijar(nom){let cid=null,ya=null;
+ if(modo==='dm'){const f=ficha(sel),c=f&&combDe(f);if(!c){aviso('Para la 🧠 elegí la ficha de quien la lanza (tiene que estar en el combate).');return}cid=c.id;ya=concDeT(c.estados)}
+ else ya=concMioT();
+ if(ya&&ya.x&&ya.x.toLowerCase()!==nom.toLowerCase()&&!confirm('Ya '+(cid?'se concentra':'te concentrás')+' en «'+ya.x+'». ¿Cambiar a «'+nom+'»? (la otra se pierde)'))return;
+ if(await concFijarT(nom,null,cid))estado('📣 '+nom+' lanzada · 🧠 concentración'+(modo==='dm'&&ficha(sel)?' de '+ficha(sel).nombre:'')+'. Si se pierde, el área se borra sola.')}
 /* ---------- visibilidad por ficha: oculta para todos o para ciertos jugadores (solo DM) ---------- */
 // f.vis=false -> nadie la ve; f.oc = ids de personajes que NO la ven (aunque sea visible para el resto). Lo oculto no sale del servidor.
 function marcaVis(f){return(f.al>0?'🪽'+f.al+' ':'')+marcaVis0(f)}
@@ -1213,7 +1297,7 @@ function aplicar(d){
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
  if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||f.jugador===S.yo)).map(f=>f.a+','+f.b).join(';');if(k!==PJSIG){PJSIG=k;cargarAgr()}}
  if(modo==='dm')pintarSom();
- if(sel&&!ficha(sel))sel=null;setEf(d.ef);
+ if(sel&&!ficha(sel))sel=null;setEf(d.ef);if(modo==='jug')concCargar();else concEfMira();
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}todo(false)}
  primera=false;camTV()}
@@ -1609,7 +1693,7 @@ function vidaCargar(forzar){if(modo!=='dm'||!S.cmb||!VIDA)return Promise.resolve
  if(!forzar&&(Date.now()-VIDA.t<4000||document.hidden))return VIDAP||Promise.resolve();
  VIDA.t=Date.now();
  VIDAP=Promise.all([sb.from('combatientes').select('*'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp')]).then(([c,f])=>{
-  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;estIconos();pintarVida();pintarDmg()},()=>{});
+  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira()},()=>{});
  return VIDAP}
 function combDe(f){if(!VIDA)return null;return VIDA.cb.find(c=>(c.ficha&&c.ficha===f.id)||(c.tipo==='pj'&&f.tipo==='pj'&&!!f.jugador&&c.jugador===f.jugador))||null}
 function hpDe(f){const c=combDe(f);if(!c)return null;
@@ -1655,7 +1739,7 @@ function pintarDmg(){const b=$('dmgDet');if(!b||!VIDA||!DMGST)return;
  const sig=fs.map(f=>{const v=hpDe(f);return f.id+':'+(v?v.hp:'-')}).join(',');if(sig===DMGSIG)return;DMGSIG=sig;
  const n=$('dmgN')?$('dmgN').value:'',ev=$('dmgEst')?$('dmgEst').value:'',dv=$('dmgDurT')?$('dmgDurT').value:'',dr=$('dmgDurR')?$('dmgDurR').value:'10',dq=$('dmgDurO')?$('dmgDurO').value:'cada',tn=S.cmb&&(nomComb(S.cmb.id)||S.cmb.n);
  $('dmgIn').innerHTML='<div class="trow"><input type="number" id="dmgN" min="1" max="999" placeholder="Daño" value="'+esc(n)+'" style="width:80px;margin:0"><button type="button" data-g="dano">🗡 Aplicar daño</button><button type="button" data-g="cura">💚 Curar</button></div>'+
-  '<div class="trow" style="align-items:center"><label style="margin:0">y además: <select id="dmgEst" style="width:auto;margin:0"><option value="">(ningún estado)</option>'+ETS.map(s=>'<option value="'+s[0]+'"'+(ev===s[0]?' selected':'')+'>'+s[2]+' '+esc(s[1])+'</option>').join('')+'</select></label><small style="flex:1 1 160px">🩹 a los tildados que NO salvaron (con “🗡 Aplicar daño”; sirve sin daño, por ejemplo una Red).</small></div>'+
+  '<div class="trow" style="align-items:center"><label style="margin:0">y además: <select id="dmgEst" style="width:auto;margin:0"><option value="">(ningún estado)</option>'+ETS.filter(s=>s[0]!=='conc').map(s=>'<option value="'+s[0]+'"'+(ev===s[0]?' selected':'')+'>'+s[2]+' '+esc(s[1])+'</option>').join('')+'</select></label><small style="flex:1 1 160px">🩹 a los tildados que NO salvaron (con “🗡 Aplicar daño”; sirve sin daño, por ejemplo una Red).</small></div>'+
   '<div class="trow" style="align-items:center"'+(ev?'':' hidden')+' id="dmgDurRow"><label style="margin:0">⏳ <select id="dmgDurT" style="width:auto;margin:0">'+durOpts(dv)+'</select></label>'+
    '<label style="margin:0"'+(dv==='r'?'':' hidden')+' id="dmgDurRL"><input type="number" id="dmgDurR" min="1" max="100" value="'+esc(dr)+'" style="width:60px;margin:0"> rondas</label>'+
    '<label style="margin:0"'+(dv?'':' hidden')+' id="dmgDurOL">contando el turno de <select id="dmgDurO" style="width:auto;margin:0"><option value="cada"'+(dq==='cada'?' selected':'')+'>cada uno</option><option value="turno"'+(dq==='turno'?' selected':'')+'>'+esc(tn||'quien tiene el turno')+' (tiene el turno)</option></select></label></div>'+
@@ -1683,7 +1767,8 @@ var ETS=[['agarrado','Agarrado','✊','Velocidad 0. Desventaja al atacar a quien
  ['agotado','Agotado','😩',''],['incapacitado','Incapacitado','🚫','Sin acciones ni reacciones; pierde la concentración; desventaja en iniciativa.'],
  ['inconsciente','Inconsciente','💤','Incapacitado y derribado, velocidad 0. Ataques con ventaja; cuerpo a cuerpo a 5 pies o menos son críticos.'],['invisible','Invisible','👻','Ataques en su contra con desventaja; los suyos con ventaja.'],
  ['paralizado','Paralizado','🧊','Incapacitado, velocidad 0. Ataques con ventaja; cuerpo a cuerpo a 5 pies o menos son críticos.'],['petrificado','Petrificado','🗿','Convertido en piedra: incapacitado, inmóvil, resistente a todo daño. Ataques en su contra con ventaja.'],
- ['derribado','Derribado','🛌','Solo se arrastra. Desventaja al atacar; cuerpo a cuerpo a 5 pies o menos en su contra con ventaja, a más distancia con desventaja.']];
+ ['derribado','Derribado','🛌','Solo se arrastra. Desventaja al atacar; cuerpo a cuerpo a 5 pies o menos en su contra con ventaja, a más distancia con desventaja.'],
+ ['conc','Concentración','🧠','Si recibe daño, salvación de Constitución (CD 10 o la mitad del daño, hasta 30). La pierde si queda en 0 PG o Incapacitado.']];
 var ETK={};ETS.forEach(s=>{ETK[s[0]]={k:s[0],n:s[1],ic:s[2],r:s[3]}});
 var ETINC={aturdido:['incapacitado'],inconsciente:['incapacitado','derribado'],paralizado:['incapacitado'],petrificado:['incapacitado']},
  ETQUIETO=['agarrado','apresado','paralizado','petrificado','inconsciente'],agN=e=>clamp(parseInt(e&&e.n)||1,1,6);
@@ -1705,13 +1790,14 @@ function durTxtT(d,self){if(!d||!d.t)return '';const o=d.o==null?self:d.o,de=sel
 // aviso de lo que se venció solo (S.cmb.v, solo a quien dirige; "visto" compartido con Combate)
 function vencHtmlT(){const L=(S.cmb&&Array.isArray(S.cmb.v)?S.cmb.v:[]),vis=(()=>{try{return +localStorage.getItem('valdoriaVenc')||0}catch(e){return 0}})(),
   N=L.filter(v=>v&&v.ts>vis&&ETK&&ETK[v.k]);if(!N.length)return '';
- return '<div style="margin-top:4px;background:#e8f4ff;color:#123;border:2px solid #4a90c2;padding:3px 6px;border-radius:4px">⏳ <b>Se terminó:</b> '+N.map(v=>ETK[v.k].ic+' '+esc(ETK[v.k].n)+' de <b>'+esc(v.n)+'</b>').join(' · ')+' <button type="button" id="vencOk" style="padding:1px 10px;margin:0 0 0 4px">OK</button></div>'}
+ return '<div style="margin-top:4px;background:#e8f4ff;color:#123;border:2px solid #4a90c2;padding:3px 6px;border-radius:4px">⏳ <b>Se terminó:</b> '+N.map(v=>ETK[v.k].ic+' '+esc(ETK[v.k].n)+(v.x?' ('+esc(v.x)+')':'')+' de <b>'+esc(v.n)+'</b>'+(v.m?': '+esc(v.m):'')).join(' · ')+' <button type="button" id="vencOk" style="padding:1px 10px;margin:0 0 0 4px">OK</button></div>'}
 function estEf(est){const dir=(est||[]).filter(e=>e&&ETK[e.k]),set=new Set(dir.map(e=>e.k)),der=[];
  dir.forEach(e=>(ETINC[e.k]||[]).forEach(h=>{if(!set.has(h)&&!der.includes(h))der.push(h)}));return{dir,der}}
 var estIco=e=>ETK[e.k].ic+(e.k==='agotado'?agN(e):'');
 function estTxt(f){const X=estFC(f),E=estEf(X&&X.s);if(!E.dir.length)return '';
  const du=e=>e.d&&e.d.t?' '+durTxtT(e.d,X.c):'';
  return '🩹 '+f.nombre+': '+E.dir.map(e=>{const s=ETK[e.k];if(e.k==='agotado'){const n=agN(e);return s.ic+' Agotado '+n+du(e)+' (−'+2*n+' a las tiradas de d20 y −'+5*n+' pies'+(n>=6?', ¡muere!':'')+')'}
+  if(e.k==='conc')return s.ic+' Concentración'+(e.x?' en '+e.x:'')+du(e);
   return s.ic+' '+s.n+(e.f?' por '+e.f:'')+du(e)+' ('+s.r+')'}).join(' · ')+(E.der.length?' · Incluye '+E.der.map(k=>ETK[k].ic+' '+ETK[k].n).join(', ')+'.':'')}
 // velocidad con los estados (solo guía para el alcance: el movimiento no se frena)
 function velEf(f){const V=velDe(f),E=estEf(estF(f)),all=E.dir.map(e=>e.k).concat(E.der),q=ETQUIETO.find(k=>all.includes(k));
@@ -1735,12 +1821,12 @@ function pintarEst(){const b=$('estBox');if(!b)return;const f=ficha(sel);
  if(!c){$('estIn').innerHTML=ya?'<div class="trow" style="align-items:center"><small style="flex:1 1 160px">'+esc(f.nombre)+' no está en el combate (los estados viven ahí).</small><button type="button" data-e="sumar">⚔ Sumarla al combate</button></div>':'<small>Cargando…</small>';return}
  const act=new Set(E.dir.map(e=>e.k)),ag=E.dir.find(e=>e.k==='agotado'),n=ag?agN(ag):0,
   de=k=>Object.keys(ETINC).filter(s=>ETINC[s].includes(k)&&act.has(s)).map(s=>ETK[s].n).join(', ');
- $('estIn').innerHTML='<div class="etg">'+ETS.filter(s=>s[0]!=='agotado').map(s=>{const k=s[0],on=act.has(k),her=!on&&E.der.includes(k);
+ $('estIn').innerHTML='<div class="etg">'+ETS.filter(s=>s[0]!=='agotado'&&s[0]!=='conc').map(s=>{const k=s[0],on=act.has(k),her=!on&&E.der.includes(k);
    return '<button type="button" class="etb'+(on?' on':'')+(her?' her':'')+'" data-k="'+k+'" title="'+esc(s[3])+(her?' · Ya lo trae '+esc(de(k)):'')+'">'+s[2]+' '+esc(s[1])+'</button>'}).join('')+'</div>'+
   '<div class="trow" style="align-items:center">😩 Agotado <button type="button" data-ag="-1" style="padding:2px 12px">−</button><b>'+n+'</b><button type="button" data-ag="1" style="padding:2px 12px">+</button><small style="flex:1 1 150px">'+(n?'−'+2*n+' a las tiradas de d20 y −'+5*n+' pies'+(n>=6?' (¡muere!)':''):'De 1 a 6 niveles.')+'</small></div>'+
   ['asustado','encantado','agarrado'].filter(k=>act.has(k)).map(k=>{const e=E.dir.find(x=>x.k===k);return '<input type="text" data-fu="'+k+'" maxlength="40" placeholder="'+ETK[k].ic+' '+ETK[k].n+' por… (opcional)" value="'+esc(e.f||'')+'">'}).join('')+
   '<label style="margin:4px 0 0;display:block"><input type="checkbox" id="estVer"'+(c.ver_est===false?'':' checked')+' style="width:auto;margin:0"> Mostrar estados a los jugadores</label>'+
-  '<small>'+(E.der.length?'En gris: vienen incluidos en otro. ':'')+'Son los mismos de Combate: lo que marques acá se ve allá.</small>'+durEdT(c,E.dir)}
+  concFilaT(c)+'<small>'+(E.der.length?'En gris: vienen incluidos en otro. ':'')+'Son los mismos de Combate: lo que marques acá se ve allá.</small>'+durEdT(c,E.dir)}
 // ⏳ duración de cada estado prendido (se guarda en el estado; la cuenta el servidor al pasar el turno)
 var DUR_AB=false;
 const durOk=()=>!!S.cmb&&S.cmb.v!==undefined;
@@ -1764,13 +1850,16 @@ async function estGuardar(c,o){if(ET_YA)return;ET_YA=true;
  finally{ET_YA=false}}
 $('estIn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const f=ficha(sel);if(!f)return;
  if(t.dataset.e==='sumar'){abrirCmb(new Set([f.id]));return}
- const c=combDe(f);if(!c)return;const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x}));
+ const c=combDe(f);if(!c)return;
+ if(t.dataset.cc==='poner'){const i=$('estConcX'),x=i?i.value.trim():'';concFijarT(x,null,c.id).then(o=>{if(o)estado(f.nombre+': 🧠 se concentra'+(x?' en '+x:'')+'.')});return}
+ if(t.dataset.cc==='dejar'){concFijarT(null,null,c.id).then(o=>{if(o)estado(f.nombre+': ya no se concentra.')});return}const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x}));
  if(t.dataset.k){const k=t.dataset.k,i=a.findIndex(x=>x.k===k);if(i>=0)a.splice(i,1);else a.push({k});
   estGuardar(c,{estados:a});estado(f.nombre+(i>=0?': ya no está ':': ')+ETK[k].ic+' '+ETK[k].n+'.');return}
  if(t.dataset.ag){const i=a.findIndex(x=>x.k==='agotado'),n=clamp((i>=0?agN(a[i]):0)+(+t.dataset.ag),0,6);
   if(n===0){if(i>=0)a.splice(i,1)}else if(i>=0)a[i].n=n;else a.push({k:'agotado',n});estGuardar(c,{estados:a})}});
 $('estIn').addEventListener('change',e=>{const t=e.target,f=ficha(sel),c=f&&combDe(f);if(!c)return;
  if(t.id==='estVer'){estGuardar(c,{ver_est:t.checked});return}
+ if(t.dataset.cx){const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x})),x=a.find(o=>o.k==='conc');if(!x)return;const v=t.value.trim().replace(/\s+/g,' ').slice(0,40);if(v)x.x=v;else delete x.x;estGuardar(c,{estados:a});return}
  if(t.dataset.fu){const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x})),x=a.find(o=>o.k===t.dataset.fu);if(!x)return;
   const v=t.value.trim().slice(0,40);if(v)x.f=v;else delete x.f;estGuardar(c,{estados:a})}
  const dk=t.dataset.dt||t.dataset.dr||t.dataset.do;
@@ -2140,7 +2229,7 @@ pintarUndo();
  if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
-  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();cargarCuentas();const mp=cargarMapas();CRP=sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}}
+  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();sb.from('combatientes').select('conc_p').limit(1).then(x=>{CONC_OK=!x.error},()=>{CONC_OK=false});cargarCuentas();const mp=cargarMapas();CRP=sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}}
  else{$('panel').style.display='none';if(MPED!=null||ENCPED!=null){MPED=ENCPED=null;aviso('Solo quien dirige la mesa puede abrir mapas o poner encuentros en el tablero.')}}
  if(modo==='local'){
   estado(ayuda());pintarAgr();
@@ -2155,6 +2244,7 @@ pintarUndo();
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
  rtIniciar('combate',()=>ver(true));   // cambia el turno del combate
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);
+ setInterval(()=>{if(modo==='jug'&&S.cmb&&CONC_OK&&concMioT()&&rtTocaPoll(4))concCargar()},4000);   // 🧠 salvaciones pendientes (el daño desde otra página no cambia tablero_ver)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver(true)});
 })();
 })();
