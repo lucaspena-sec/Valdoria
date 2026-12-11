@@ -586,7 +586,7 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
   const h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   (modo==='dm'&&!TV?' <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':''):'');
+   (modo==='dm'&&!TV?' <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
   if(t._h!==h){t._h=h;t.innerHTML=h}}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();
@@ -1601,7 +1601,8 @@ async function finHacer(loot){
   try{rtPing('combate')}catch(e){}
   estado('🏁 Combate terminado.'+(mu.length?' Se quitaron del tablero '+mu.length+' criatura'+(mu.length>1?'s muertas':' muerta')+' (↶ para deshacer).':''));ver(true)}
  catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}}
-$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbFinB')abrirFin()});
+$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbFinB')abrirFin();
+ if(e.target&&e.target.id==='vencOk'){const m=Math.max(0,...((S.cmb&&S.cmb.v)||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(x){}pintarCmb()}});
 // ❤ vida de la ficha elegida y ⚔ daño a los alcanzados (con combate en curso; solo quien dirige). Sin SQL nuevo: criaturas = combatientes.hp, PJ = dm_hp
 var VIDA={t:0,cb:[],pj:{}},VIDAP=null,VIDASIG='',DMGST={},DMGSIG='';
 function vidaCargar(forzar){if(modo!=='dm'||!S.cmb||!VIDA)return Promise.resolve();
@@ -1652,9 +1653,12 @@ function pintarDmg(){const b=$('dmgDet');if(!b||!VIDA||!DMGST)return;
  if(modo!=='dm'||TV||!S.cmb||!fs.length){b.hidden=true;DMGSIG='';DMGST={};return}
  b.hidden=false;$('dmgRes').textContent='('+fs.length+')';vidaCargar();
  const sig=fs.map(f=>{const v=hpDe(f);return f.id+':'+(v?v.hp:'-')}).join(',');if(sig===DMGSIG)return;DMGSIG=sig;
- const n=$('dmgN')?$('dmgN').value:'',ev=$('dmgEst')?$('dmgEst').value:'';
+ const n=$('dmgN')?$('dmgN').value:'',ev=$('dmgEst')?$('dmgEst').value:'',dv=$('dmgDurT')?$('dmgDurT').value:'',dr=$('dmgDurR')?$('dmgDurR').value:'10',dq=$('dmgDurO')?$('dmgDurO').value:'cada',tn=S.cmb&&(nomComb(S.cmb.id)||S.cmb.n);
  $('dmgIn').innerHTML='<div class="trow"><input type="number" id="dmgN" min="1" max="999" placeholder="Daño" value="'+esc(n)+'" style="width:80px;margin:0"><button type="button" data-g="dano">🗡 Aplicar daño</button><button type="button" data-g="cura">💚 Curar</button></div>'+
   '<div class="trow" style="align-items:center"><label style="margin:0">y además: <select id="dmgEst" style="width:auto;margin:0"><option value="">(ningún estado)</option>'+ETS.map(s=>'<option value="'+s[0]+'"'+(ev===s[0]?' selected':'')+'>'+s[2]+' '+esc(s[1])+'</option>').join('')+'</select></label><small style="flex:1 1 160px">🩹 a los tildados que NO salvaron (con “🗡 Aplicar daño”; sirve sin daño, por ejemplo una Red).</small></div>'+
+  '<div class="trow" style="align-items:center"'+(ev?'':' hidden')+' id="dmgDurRow"><label style="margin:0">⏳ <select id="dmgDurT" style="width:auto;margin:0">'+durOpts(dv)+'</select></label>'+
+   '<label style="margin:0"'+(dv==='r'?'':' hidden')+' id="dmgDurRL"><input type="number" id="dmgDurR" min="1" max="100" value="'+esc(dr)+'" style="width:60px;margin:0"> rondas</label>'+
+   '<label style="margin:0"'+(dv?'':' hidden')+' id="dmgDurOL">contando el turno de <select id="dmgDurO" style="width:auto;margin:0"><option value="cada"'+(dq==='cada'?' selected':'')+'>cada uno</option><option value="turno"'+(dq==='turno'?' selected':'')+'>'+esc(tn||'quien tiene el turno')+' (tiene el turno)</option></select></label></div>'+
   fs.map(f=>{const v=hpDe(f),s0=DMGST[f.id]||{},st={on:s0.on!=null?s0.on:!!v,m:!!s0.m};
    return '<div class="trow" style="align-items:center;margin:2px 0;border-bottom:1px dotted #bbb"><label style="flex:1 1 150px;margin:0"><input type="checkbox" data-on="'+esc(f.id)+'"'+(st.on?' checked':'')+' style="width:auto;margin:0"> '+esc(f.nombre)+' <small>'+(v?hpTxt(v):'(no está en el combate)')+'</small></label>'+
     '<label style="margin:0;white-space:nowrap"><input type="checkbox" data-m="'+esc(f.id)+'"'+(st.m?' checked':'')+' style="width:auto;margin:0"> ½ salvó</label></div>'}).join('')+
@@ -1666,7 +1670,10 @@ $('dmgIn').addEventListener('click',async e=>{const t=e.target.closest('button[d
   L=x>0?T.map(f=>{const h=(DMGST[f.id]||{}).m?Math.floor(x/2):x;return{f,d:t.dataset.g==='cura'?h:-h}}).filter(o=>o.d!==0):[],
   P=ek?T.filter(f=>!(DMGST[f.id]||{}).m):[];
  if(!L.length&&!P.length){aviso(T.length&&ek?'Todos los tildados salvaron: nadie recibe el estado.':'Tildá al menos una ficha.');return}
- aviso('',true);if(L.length)await vidaAplicar(L);if(P.length)await estPoner(P,ek,L.length?$('estado').textContent:'');DMGSIG='';pintarDmg()});
+ const du=ek&&$('dmgDurT').value?{t:$('dmgDurT').value,r:$('dmgDurR').value,q:$('dmgDurO').value}:null;
+ aviso('',true);if(L.length)await vidaAplicar(L);if(P.length)await estPoner(P,ek,L.length?$('estado').textContent:'',du);DMGSIG='';pintarDmg()});
+$('dmgIn').addEventListener('change',e=>{const id=e.target&&e.target.id;if(id!=='dmgEst'&&id!=='dmgDurT')return;
+ const ev=$('dmgEst').value,dv=$('dmgDurT').value;$('dmgDurRow').hidden=!ev;$('dmgDurRL').hidden=dv!=='r';$('dmgDurOL').hidden=!dv});
 /* ---------- 🩹 estados del Combate en el tablero (los mismos de combate.html; setup_tablero20 para que los vean los jugadores) ---------- */
 // copia de ESTADOS de comun.js (tablero.html no lo carga): [clave, nombre, ícono, resumen]
 var ETS=[['agarrado','Agarrado','✊','Velocidad 0. Desventaja al atacar a quien no lo agarra.'],['apresado','Apresado','⛓','Velocidad 0. Ventaja en ataques contra él; desventaja en sus ataques y salvaciones de Destreza.'],
@@ -1681,16 +1688,31 @@ var ETK={};ETS.forEach(s=>{ETK[s[0]]={k:s[0],n:s[1],ic:s[2],r:s[3]}});
 var ETINC={aturdido:['incapacitado'],inconsciente:['incapacitado','derribado'],paralizado:['incapacitado'],petrificado:['incapacitado']},
  ETQUIETO=['agarrado','apresado','paralizado','petrificado','inconsciente'],agN=e=>clamp(parseInt(e&&e.n)||1,1,6);
 // estados de una ficha: quien dirige los lee de combatientes (VIDA); los demás, de lo que manda el servidor (cmb.e, ya filtrado)
-function estF(f){if(!f||!S.cmb)return null;
- if(modo==='dm'&&!TV&&VIDA&&VIDA.t){const c=combDe(f);return c?(Array.isArray(c.estados)?c.estados:[]):null}
+function estF(f){const x=estFC(f);return x?x.s:null}
+// {s: estados, c: id del combatiente (null si el servidor no lo manda)}
+function estFC(f){if(!f||!S.cmb)return null;
+ if(modo==='dm'&&!TV&&VIDA&&VIDA.t){const c=combDe(f);return c?{s:Array.isArray(c.estados)?c.estados:[],c:c.id}:null}
  const L=S.cmb.e;if(!Array.isArray(L))return null;
- const x=L.find(o=>(!!o.f&&o.f===f.id)||(f.tipo==='pj'&&!!f.jugador&&o.j===f.jugador));return x&&Array.isArray(x.s)?x.s:null}
+ const x=L.find(o=>(!!o.f&&o.f===f.id)||(f.tipo==='pj'&&!!f.jugador&&o.j===f.jugador));return x&&Array.isArray(x.s)?{s:x.s,c:x.c==null?null:x.c}:null}
+// ⏳ duración (setup_estados2): d = {t:'r'|'fin'|'ini', r, o: combatiente cuyo turno cuenta, s:1}
+function nomComb(o){if(o==null)return null;
+ if(modo==='dm'&&VIDA&&VIDA.t){const c=VIDA.cb.find(x=>x.id==o);if(c){const fp=c.tipo==='pj'?S.fichas.find(f=>f.tipo==='pj'&&f.jugador===c.jugador):null;return fp?fp.nombre:(c.alias||c.nombre||'?')}}
+ const e=S.cmb&&Array.isArray(S.cmb.e)?S.cmb.e.find(x=>x.c==o):null,f=e?S.fichas.find(g=>(e.f&&g.id===e.f)||(e.j&&g.tipo==='pj'&&g.jugador===e.j)):null;
+ if(f)return f.nombre;if(S.cmb&&S.cmb.id==o&&S.cmb.n)return S.cmb.n;return null}
+function durTxtT(d,self){if(!d||!d.t)return '';const o=d.o==null?self:d.o,de=self!=null&&o==self?null:(nomComb(o)||'otro');
+ if(d.t==='r'){const r=Math.max(1,parseInt(d.r)||1);return '⏳ '+r+' ronda'+(r>1?'s':'')+(de?' (cuenta el turno de '+de+')':'')}
+ return '⏳ hasta el '+(d.t==='ini'?'inicio':'final')+(de?' del próximo turno de '+de:' de su próximo turno')}
+// aviso de lo que se venció solo (S.cmb.v, solo a quien dirige; "visto" compartido con Combate)
+function vencHtmlT(){const L=(S.cmb&&Array.isArray(S.cmb.v)?S.cmb.v:[]),vis=(()=>{try{return +localStorage.getItem('valdoriaVenc')||0}catch(e){return 0}})(),
+  N=L.filter(v=>v&&v.ts>vis&&ETK&&ETK[v.k]);if(!N.length)return '';
+ return '<div style="margin-top:4px;background:#e8f4ff;color:#123;border:2px solid #4a90c2;padding:3px 6px;border-radius:4px">⏳ <b>Se terminó:</b> '+N.map(v=>ETK[v.k].ic+' '+esc(ETK[v.k].n)+' de <b>'+esc(v.n)+'</b>').join(' · ')+' <button type="button" id="vencOk" style="padding:1px 10px;margin:0 0 0 4px">OK</button></div>'}
 function estEf(est){const dir=(est||[]).filter(e=>e&&ETK[e.k]),set=new Set(dir.map(e=>e.k)),der=[];
  dir.forEach(e=>(ETINC[e.k]||[]).forEach(h=>{if(!set.has(h)&&!der.includes(h))der.push(h)}));return{dir,der}}
 var estIco=e=>ETK[e.k].ic+(e.k==='agotado'?agN(e):'');
-function estTxt(f){const E=estEf(estF(f));if(!E.dir.length)return '';
- return '🩹 '+f.nombre+': '+E.dir.map(e=>{const s=ETK[e.k];if(e.k==='agotado'){const n=agN(e);return s.ic+' Agotado '+n+' (−'+2*n+' a las tiradas de d20 y −'+5*n+' pies'+(n>=6?', ¡muere!':'')+')'}
-  return s.ic+' '+s.n+(e.f?' por '+e.f:'')+' ('+s.r+')'}).join(' · ')+(E.der.length?' · Incluye '+E.der.map(k=>ETK[k].ic+' '+ETK[k].n).join(', ')+'.':'')}
+function estTxt(f){const X=estFC(f),E=estEf(X&&X.s);if(!E.dir.length)return '';
+ const du=e=>e.d&&e.d.t?' '+durTxtT(e.d,X.c):'';
+ return '🩹 '+f.nombre+': '+E.dir.map(e=>{const s=ETK[e.k];if(e.k==='agotado'){const n=agN(e);return s.ic+' Agotado '+n+du(e)+' (−'+2*n+' a las tiradas de d20 y −'+5*n+' pies'+(n>=6?', ¡muere!':'')+')'}
+  return s.ic+' '+s.n+(e.f?' por '+e.f:'')+du(e)+' ('+s.r+')'}).join(' · ')+(E.der.length?' · Incluye '+E.der.map(k=>ETK[k].ic+' '+ETK[k].n).join(', ')+'.':'')}
 // velocidad con los estados (solo guía para el alcance: el movimiento no se frena)
 function velEf(f){const V=velDe(f),E=estEf(estF(f)),all=E.dir.map(e=>e.k).concat(E.der),q=ETQUIETO.find(k=>all.includes(k));
  if(q)return{v:0,txt:'🩹 '+ETK[q].n+': velocidad 0'};
@@ -1709,7 +1731,7 @@ function pintarEst(){const b=$('estBox');if(!b)return;const f=ficha(sel);
  b.hidden=false;const ya=!!(VIDA&&VIDA.t),c=ya?combDe(f):null,est=c&&Array.isArray(c.estados)?c.estados:[],E=estEf(est);
  $('estRes').innerHTML=E.dir.map(e=>esc(estIco(e))).join(' ')+(E.der.length?' <span style="opacity:.5">'+E.der.map(k=>ETK[k].ic).join('')+'</span>':'');
  const sig=f.id+'|'+(c?c.id+JSON.stringify(est)+c.ver_est:ya?'-':'?'),ae=document.activeElement;
- if(sig===ESTSIG)return;if(ae&&ae.tagName==='INPUT'&&ae.type==='text'&&$('estIn').contains(ae))return;ESTSIG=sig;
+ if(sig===ESTSIG)return;if(ae&&ae.tagName==='INPUT'&&(ae.type==='text'||ae.type==='number')&&$('estIn').contains(ae))return;ESTSIG=sig;
  if(!c){$('estIn').innerHTML=ya?'<div class="trow" style="align-items:center"><small style="flex:1 1 160px">'+esc(f.nombre)+' no está en el combate (los estados viven ahí).</small><button type="button" data-e="sumar">⚔ Sumarla al combate</button></div>':'<small>Cargando…</small>';return}
  const act=new Set(E.dir.map(e=>e.k)),ag=E.dir.find(e=>e.k==='agotado'),n=ag?agN(ag):0,
   de=k=>Object.keys(ETINC).filter(s=>ETINC[s].includes(k)&&act.has(s)).map(s=>ETK[s].n).join(', ');
@@ -1718,7 +1740,24 @@ function pintarEst(){const b=$('estBox');if(!b)return;const f=ficha(sel);
   '<div class="trow" style="align-items:center">😩 Agotado <button type="button" data-ag="-1" style="padding:2px 12px">−</button><b>'+n+'</b><button type="button" data-ag="1" style="padding:2px 12px">+</button><small style="flex:1 1 150px">'+(n?'−'+2*n+' a las tiradas de d20 y −'+5*n+' pies'+(n>=6?' (¡muere!)':''):'De 1 a 6 niveles.')+'</small></div>'+
   ['asustado','encantado','agarrado'].filter(k=>act.has(k)).map(k=>{const e=E.dir.find(x=>x.k===k);return '<input type="text" data-fu="'+k+'" maxlength="40" placeholder="'+ETK[k].ic+' '+ETK[k].n+' por… (opcional)" value="'+esc(e.f||'')+'">'}).join('')+
   '<label style="margin:4px 0 0;display:block"><input type="checkbox" id="estVer"'+(c.ver_est===false?'':' checked')+' style="width:auto;margin:0"> Mostrar estados a los jugadores</label>'+
-  '<small>'+(E.der.length?'En gris: vienen incluidos en otro. ':'')+'Son los mismos de Combate: lo que marques acá se ve allá.</small>'}
+  '<small>'+(E.der.length?'En gris: vienen incluidos en otro. ':'')+'Son los mismos de Combate: lo que marques acá se ve allá.</small>'+durEdT(c,E.dir)}
+// ⏳ duración de cada estado prendido (se guarda en el estado; la cuenta el servidor al pasar el turno)
+var DUR_AB=false;
+const durOk=()=>!!S.cmb&&S.cmb.v!==undefined;
+function durOpts(t){return [['','Sin duración'],['r','Rondas'],['fin','Hasta el final de su próximo turno'],['ini','Hasta el inicio de su próximo turno']].map(([v,n])=>'<option value="'+v+'"'+(t===v?' selected':'')+'>'+n+'</option>').join('')}
+function durEdT(c,dir){if(!dir.length)return '';const nd=dir.filter(e=>e.d&&e.d.t).length;
+ const cbs=VIDA.cb.slice().sort((a,b)=>(b.ini-a.ini)||((b.dex||0)-(a.dex||0))||(a.id-b.id));
+ return '<details id="estDur"'+(DUR_AB?' open':'')+' style="margin-top:5px;border:1px dotted #888;padding:2px 5px"><summary style="cursor:pointer"><b>⏳ Duración</b>'+(nd?' ('+nd+')':'')+'</summary>'+
+  (durOk()?'':'<small class="err">Para que se descuente sola corré setup_estados2.sql.</small>')+
+  dir.map(e=>{const d=e.d||{},t=d.t||'',o=d.o==null?c.id:d.o,k=e.k;
+   return '<div style="margin:3px 0;padding-bottom:3px;border-bottom:1px dotted #bbb">'+ETK[k].ic+' <b>'+esc(ETK[k].n)+'</b> '+
+    '<select data-dt="'+k+'" style="width:auto;max-width:100%;margin:1px 0">'+durOpts(t)+'</select>'+
+    (t==='r'?' <input type="number" data-dr="'+k+'" min="1" max="100" value="'+Math.max(1,parseInt(d.r)||1)+'" style="width:60px;margin:1px 0"> rondas':'')+
+    (t?'<br><small>Cuenta el turno de</small> <select data-do="'+k+'" style="width:auto;max-width:100%;margin:1px 0">'+cbs.map(x=>'<option value="'+x.id+'"'+(o==x.id?' selected':'')+'>'+esc(nomComb(x.id)||x.nombre||'?')+(x.id===c.id?' (ella misma)':'')+'</option>').join('')+'</select>':'')+'</div>'}).join('')+
+  '<small>Se descuenta sola al pasar el turno (1 minuto = 10 rondas) y al terminar se apaga. Volver un turno atrás no la devuelve.</small></details>'}
+// arma la duración nueva (s:1 si se pone durante el turno del que cuenta: el final de ESE turno no se descuenta)
+function durArmar(d){if(!d||!d.t)return null;const n={t:d.t,o:parseInt(d.o)};if(d.t==='r')n.r=clamp(parseInt(d.r)||1,1,100);
+ if(d.t!=='ini'&&S.cmb&&S.cmb.id==n.o)n.s=1;return n}
 async function estGuardar(c,o){if(ET_YA)return;ET_YA=true;
  try{const r=await sb.from('combatientes').update(o).eq('id',c.id);if(r.error){aviso(r.error.message);return}
   Object.assign(c,o);ESTSIG='';pintarEst();estIconos();dibujarAlcance();pintarCmb();try{rtPing('combate');rtPing('tablero')}catch(e){}}
@@ -1733,15 +1772,22 @@ $('estIn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
 $('estIn').addEventListener('change',e=>{const t=e.target,f=ficha(sel),c=f&&combDe(f);if(!c)return;
  if(t.id==='estVer'){estGuardar(c,{ver_est:t.checked});return}
  if(t.dataset.fu){const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x})),x=a.find(o=>o.k===t.dataset.fu);if(!x)return;
-  const v=t.value.trim().slice(0,40);if(v)x.f=v;else delete x.f;estGuardar(c,{estados:a})}});
+  const v=t.value.trim().slice(0,40);if(v)x.f=v;else delete x.f;estGuardar(c,{estados:a})}
+ const dk=t.dataset.dt||t.dataset.dr||t.dataset.do;
+ if(dk){const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x})),x=a.find(o=>o.k===dk);if(!x)return;
+  const d=Object.assign({o:c.id},x.d||{});if(t.dataset.dt)d.t=t.value;else if(t.dataset.dr)d.r=t.value;else d.o=t.value;
+  const n=durArmar(d);if(n)x.d=n;else delete x.d;estGuardar(c,{estados:a})}});
+$('estIn').addEventListener('toggle',e=>{if(e.target&&e.target.id==='estDur')DUR_AB=e.target.open},true);
 // "y además: estado" del daño a los alcanzados (agotado suma un nivel; si ya lo tenía, no cambia)
-async function estPoner(fs,k,prev){await vidaCargar(true);const ok=[],mal=[];
- for(const f of fs){const c=combDe(f);if(!c)continue;const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x})),i=a.findIndex(x=>x.k===k);
-  if(k==='agotado'){if(i>=0)a[i].n=Math.min(6,agN(a[i])+1);else a.push({k,n:1})}else if(i>=0){ok.push(f.nombre+' (ya estaba)');continue}else a.push({k});
+async function estPoner(fs,k,prev,du){await vidaCargar(true);const ok=[],mal=[];
+ for(const f of fs){const c=combDe(f);if(!c)continue;const a=(Array.isArray(c.estados)?c.estados:[]).map(x=>({...x})),i=a.findIndex(x=>x.k===k),
+   dn=du?durArmar({t:du.t,r:du.r,o:du.q==='turno'&&S.cmb?S.cmb.id:c.id}):null;
+  if(k==='agotado'){if(i>=0){a[i].n=Math.min(6,agN(a[i])+1);if(dn)a[i].d=dn}else a.push(dn?{k,n:1,d:dn}:{k,n:1})}
+  else if(i>=0){if(!dn){ok.push(f.nombre+' (ya estaba)');continue}a[i].d=dn}else a.push(dn?{k,d:dn}:{k});
   const r=await sb.from('combatientes').update({estados:a}).eq('id',c.id);if(r.error){mal.push(f.nombre+': '+r.error.message);continue}c.estados=a;ok.push(f.nombre)}
  try{rtPing('combate');rtPing('tablero')}catch(e){}
  ESTSIG='';pintarEst();estIconos();dibujarAlcance();pintarCmb();
- estado((prev?prev+'  ·  ':'')+ETK[k].ic+' '+ETK[k].n+': '+ok.concat(mal).join(' · '));ver(true)}
+ estado((prev?prev+'  ·  ':'')+ETK[k].ic+' '+ETK[k].n+(du&&du.t?' '+durTxtT(durArmar({t:du.t,r:du.r,o:0}),0):'')+': '+ok.concat(mal).join(' · '));ver(true)}
 // desplegables que recuerdan si quedaron abiertos (en este dispositivo)
 (function(){let M={};try{M=JSON.parse(localStorage.getItem('valdoriaTabAb')||'{}')||{}}catch(e){}
  document.querySelectorAll('details.rec,#panel').forEach(d=>{if(!d.id)return;if(M[d.id]!=null)d.open=!!M[d.id];

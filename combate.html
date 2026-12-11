@@ -9,6 +9,11 @@
 .mdef{font-size:13px;margin:2px 0}.mdds{white-space:pre-wrap;margin:4px 0;font-size:13px}
 .mdres{background:#1d1830;color:#fff;border-radius:6px;padding:6px;margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mdres>div{flex:0 0 auto}.mdres button{margin:0}
 </style><style>
+/* ⏳ duración de los estados */
+.cdur{margin:4px 0;border:1px dotted #888;padding:2px 4px}.cdur>summary{cursor:pointer;font-weight:bold}
+.durr{margin:3px 0;padding-bottom:3px;border-bottom:1px dotted #bbb;font-size:12px}.durr select{width:auto;max-width:100%;margin:1px 0}
+.echip small{font-size:9px;margin-left:1px}
+.venc{margin-top:6px;font-size:13px;background:#e8f4ff;border:2px solid #4a90c2;padding:4px 6px}.venc button{padding:1px 10px;margin:2px 0 0}
 /* conjuros de criatura en ⚙ Controles: nombre a la izquierda (se parte en líneas si es largo) y controles de ancho fijo a la derecha */
 .cjp .cjg{margin-top:4px}
 .cjp .cjh{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
@@ -95,8 +100,8 @@ function pintar(){pintarTurno();pintarBar();pintarGrid();if(DM)pintarPrep();else
 function pintarTurno(){
  if(!ES.activo){turnoEl.innerHTML=DM?'Combate sin iniciar. Armalo en la preparación y tocá "Iniciar combate".':'No hay un combate en curso.';return}
  const t=LISTA.find(x=>x.id==ES.turno),mio=!DM&&t&&t.jugador==ME.id;
- const lst=t?estLista(t.est):[],et=(lst.length&&(DM||mio))?'<div class="turnoEst">'+lst.map(e=>ESTK[e.k].ic+' <b>'+esc(ESTK[e.k].n)+(e.k=='agotado'?' '+e.n:'')+'</b>: '+esc(uni(estResumen(e)))).join('<br>')+'</div>':'';
- turnoEl.innerHTML='<b>Ronda '+ES.ronda+'</b> · Turno de: <b>'+esc(t?t.nombre:'—')+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+et+(mio?'<div class="pasar"><button id="pasarBtn" onclick="pasarTurno()">➡ Pasar turno</button></div>':'');
+ const lst=t?estLista(t.est):[],et=(lst.length&&(DM||mio))?'<div class="turnoEst">'+lst.map(e=>ESTK[e.k].ic+' <b>'+esc(ESTK[e.k].n)+(e.k=='agotado'?' '+e.n:'')+'</b>: '+esc(uni(estResumen(e)))+(e.d?' <small>'+esc(durTxt(e.d,t.id))+'</small>':'')).join('<br>')+'</div>':'';
+ turnoEl.innerHTML='<b>Ronda '+ES.ronda+'</b> · Turno de: <b>'+esc(t?t.nombre:'—')+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+et+(DM?vencHtml():'')+(mio?'<div class="pasar"><button id="pasarBtn" onclick="pasarTurno()">➡ Pasar turno</button></div>':'');
  if(mio&&ES.turno!=ultTurno&&navigator.vibrate)navigator.vibrate([200,100,200]);
  ultTurno=ES.turno}
 function pintarBar(){if(!DM)return;
@@ -315,14 +320,14 @@ function estCard(it){
  const cls=' est'+(K.includes('invisible')?' inv':'')+(K.includes('petrificado')?' pet':'')+(n?' agot':'')+(n>=6?' agm':'');
  const st=' style="--e1:'+c1+';--e2:'+c2+(n?';--gs:'+(n*0.14).toFixed(2):'')+'"';
  const fx=todos.slice(0,2).map(k=>'<div class="cfx fx-'+k+'"></div>').join('');
- const chip=(k,i)=>{const S=ESTK[k],her=i>=K.length,ico=i>0;
-  return '<button class="echip'+(her?' her':'')+(ico?' ico':'')+'" style="--ec:'+S.c+'" title="'+esc(S.n)+'" onclick="verEstado('+it.id+',\''+k+'\')">'+S.ic+(ico?(k=='agotado'?'<b>'+n+'</b>':''):' '+esc(S.n)+(k=='agotado'?' '+n:''))+'</button>'};
+ const chip=(k,i)=>{const S=ESTK[k],her=i>=K.length,ico=i>0,dd=her?null:(D.find(e=>e.k==k)||{}).d;
+  return '<button class="echip'+(her?' her':'')+(ico?' ico':'')+'" style="--ec:'+S.c+'" title="'+esc(S.n+(dd?' · '+durTxt(dd,it.id):''))+'" onclick="verEstado('+it.id+',\''+k+'\')">'+S.ic+(ico?(k=='agotado'?'<b>'+n+'</b>':''):' '+esc(S.n)+(k=='agotado'?' '+n:''))+(dd?'<small>'+durCorto(dd)+'</small>':'')+'</button>'};
  const row='<div class="cest">'+todos.slice(0,6).map(chip).join('')+(todos.length>6?'<span class="echip ico">+'+(todos.length-6)+'</span>':'')+'</div>';
  return{cls,st,fx,row}}
 /* tocar un chip: la regla completa del estado */
 function verEstado(id,k){const it=LISTA.find(x=>x.id==id),S=ESTK[k];if(!it||!S)return;
  const e=(it.est||[]).find(x=>x.k==k);let h='<div class="sb">';
- if(e){h+='<p><i>Estado aplicado'+(k=='agotado'?' · nivel '+cl(e.n,1,6):'')+'</i></p>';if(e.f)h+='<p><b>Fuente:</b> '+esc(e.f)+'</p>'}
+ if(e){h+='<p><i>Estado aplicado'+(k=='agotado'?' · nivel '+cl(e.n,1,6):'')+'</i></p>';if(e.f)h+='<p><b>Fuente:</b> '+esc(e.f)+'</p>';if(e.d)h+='<p><b>Duración:</b> '+esc(durTxt(e.d,id))+'</p>'}
  else{const de=Object.keys(ESTINC).filter(s=>ESTINC[s].includes(k)&&(it.est||[]).some(x=>x.k==s)).map(s=>esc(ESTK[s].n));h+='<p><i>Heredado: lo trae '+de.join(', ')+'.</i></p>'}
  h+='<p>'+esc(uni(S.d))+'</p>';
  if(k=='agotado'&&e)h+='<p><b>Ahora:</b> '+esc(uni(estResumen(e)))+'</p>';
@@ -334,7 +339,29 @@ function estCtl(it){if(!EST_OK)return '';
  let h='<div class="estp"><b>Estados</b><div class="estg">'+ESTADOS.filter(s=>s.k!='agotado').map(s=>'<button class="eb'+(act.has(s.k)?' on':'')+'" style="--ec:'+s.c+'" title="'+esc(s.n)+'" onclick="togEst('+id+',\''+s.k+'\')">'+s.ic+' '+esc(s.n)+'</button>').join('')+'</div>'+
   '<div class="estag">😩 Agotado <button onclick="agotEst('+id+',-1)">−</button><b>'+n+'</b><button onclick="agotEst('+id+',1)">+</button></div>';
  ['asustado','encantado','agarrado'].forEach(k=>{const e=est.find(x=>x.k==k);if(e)h+='<input class="estf" placeholder="'+ESTK[k].n+' por… (opcional)" value="'+esc(e.f||'')+'" onchange="fuenteEst('+id+',\''+k+'\',this.value)">'});
- return h+'<label><input type="checkbox" style="width:auto" '+(it.vest===false?'':'checked')+' onchange="verEst('+id+',this.checked)"> Mostrar estados a los jugadores</label></div>'}
+ return h+'<label><input type="checkbox" style="width:auto" '+(it.vest===false?'':'checked')+' onchange="verEst('+id+',this.checked)"> Mostrar estados a los jugadores</label>'+durCtl(it)+'</div>'}
+/* ⏳ duración (setup_estados2): d = {t:'r'|'fin'|'ini', r: rondas que quedan, o: combatiente cuyo turno cuenta, s:1 = se puso en el turno de o} */
+function durTxt(d,self){if(!d||!d.t)return '';const o=d.o==null?self:d.o,x=o==self?null:LISTA.find(y=>y.id==o),de=o==self?null:(x?x.nombre:'otro');
+ if(d.t=='r'){const r=Math.max(1,parseInt(d.r)||1);return '⏳ '+r+' ronda'+(r>1?'s':'')+(de?' (cuenta el turno de '+de+')':'')}
+ return '⏳ hasta el '+(d.t=='ini'?'inicio':'final')+(de?' del próximo turno de '+de:' de su próximo turno')}
+const durCorto=d=>d&&d.t?'⏳'+(d.t=='r'?Math.max(1,parseInt(d.r)||1):'1'):'';
+function durCtl(it){const est=(it.est||[]).filter(e=>ESTK[e.k]),id=it.id;if(!est.length)return '';const nd=est.filter(e=>e.d&&e.d.t).length;
+ return '<details class="cdur" id="du'+id+'"><summary>⏳ Duración'+(nd?' ('+nd+')':'')+'</summary>'+est.map(e=>{const d=e.d||{},t=d.t||'',k=e.k,o=d.o==null?id:d.o;
+  return '<div class="durr">'+ESTK[k].ic+' <b>'+esc(ESTK[k].n)+'</b><br><select onchange="setDur('+id+',\''+k+'\',{t:this.value})">'+[['','Sin duración'],['r','Rondas'],['fin','Hasta el final de su próximo turno'],['ini','Hasta el inicio de su próximo turno']].map(([v,n])=>'<option value="'+v+'"'+(t==v?' selected':'')+'>'+n+'</option>').join('')+'</select>'+
+   (t=='r'?' <input type="number" id="dr'+id+'_'+k+'" min="1" max="100" value="'+Math.max(1,parseInt(d.r)||1)+'" style="width:56px" onchange="setDur('+id+',\''+k+'\',{r:this.value})">':'')+
+   (t?'<br>Cuenta el turno de <select onchange="setDur('+id+',\''+k+'\',{o:this.value})">'+LISTA.map(x=>'<option value="'+x.id+'"'+(o==x.id?' selected':'')+'>'+esc(x.nombre)+(x.id==id?' (él mismo)':'')+'</option>').join('')+'</select>':'')+'</div>'}).join('')+
+  (ES.vencidos===undefined?'<small class="err">Para que se descuente sola corré setup_estados2.sql. </small>':'')+'<small>Se descuenta sola al pasar el turno (1 minuto = 10 rondas) y al terminar se apaga. Volver un turno atrás no la devuelve.</small></details>'}
+function setDur(id,k,ch){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k==k);if(!e)return;
+ const d=Object.assign({o:id},e.d||{},ch);
+ if(!d.t)delete e.d;
+ else{d.o=parseInt(d.o)||id;if(d.t=='r')d.r=Math.max(1,Math.min(100,parseInt(d.r)||1));else delete d.r;
+  if(d.t!='ini'&&ES.activo&&ES.turno==d.o)d.s=1;else delete d.s;e.d=d}
+ upd(id,{estados:a})}
+/* aviso de lo que se venció solo (combate_estado.vencidos; "visto" compartido con el tablero) */
+const vencVisto=()=>{try{return +localStorage.getItem('valdoriaVenc')||0}catch(e){return 0}};
+function vencHtml(){const L=(Array.isArray(ES.vencidos)?ES.vencidos:[]).filter(v=>v&&v.ts>vencVisto()&&ESTK[v.k]);if(!L.length)return '';
+ return '<div class="venc">⏳ <b>Se terminó:</b> '+L.map(v=>ESTK[v.k].ic+' '+esc(ESTK[v.k].n)+' de <b>'+esc(v.n)+'</b>').join(' · ')+'<br><button onclick="vencOk()">OK</button></div>'}
+function vencOk(){const m=Math.max(0,...(ES.vencidos||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(e){}pintarTurno()}
 const estDe=id=>{const c=CB.find(x=>x.id==id);return c?(c.estados||[]).map(e=>({...e})):null};
 function togEst(id,k){const a=estDe(id);if(!a)return;const i=a.findIndex(e=>e.k==k);if(i>=0)a.splice(i,1);else a.push({k});upd(id,{estados:a})}
 function agotEst(id,d){const a=estDe(id);if(!a)return;const i=a.findIndex(e=>e.k=='agotado'),n=cl((i>=0?a[i].n:0)+d,0,6);
