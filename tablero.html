@@ -201,6 +201,8 @@ body.tv #vacio{position:relative;z-index:2}
    <input id="luzNom" maxlength="30" placeholder="Nombre" style="flex:1 1 140px;margin:0">
   </div>
   <small>Con el mapa oscuro, cada PJ ve solo lo iluminado o lo que alcanza su <b>visión en la oscuridad</b> (sale de la especie en la Ficha PJ; la podés corregir al elegir la ficha). Las paredes cortan la luz. Una ficha puede llevar luz (antorcha, farol…): elegila y usá “💡 Luz”; los jugadores pueden prender la de su PJ. En penumbra se ve más oscuro; con visión en la oscuridad, azulado. La 🌑 oscuridad mágica no la atraviesa nadie con la vista. Para sacar una luz o la oscuridad usá la 🧽 Goma de Agregados. Moverse no depende de la luz, solo de las paredes.</small>
+  <h4>⛰ Alturas</h4>
+  <small>Con las 🌑 Sombras activadas, las <b>alturas y profundidades</b> de Agregados cuentan para ver: desde arriba se ve por encima de lo que es más bajo, y desde un pozo casi no se ve afuera. Los objetos que tapan del todo (cobertura total) tienen su <b>↕ Alto</b> (vacío = hasta el techo). Una ficha que vuela o trepa se marca con 🪽 al elegirla (Está a … pies del suelo). Las paredes, puertas y ventanas siguen siendo de piso a techo, y moverse no depende de la altura.</small>
   <h4 class="sfog">🌫 Niebla</h4>
   <div id="fogTools" class="trow sfog"></div>
   <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
@@ -220,7 +222,8 @@ body.tv #vacio{position:relative;z-index:2}
    <div id="objIcons" class="objgrid"></div>
    <div class="trow"><label>Tamaño <select id="objZ" style="width:auto;margin:0"></select></label><button id="objRot" style="display:none">↻ Girar</button>
     <label><select id="objC" style="width:auto;margin:0"></select></label>
-    <label><input type="checkbox" id="objK" style="width:auto;margin:0"> 🚫 Bloquea el paso</label></div>
+    <label><input type="checkbox" id="objK" style="width:auto;margin:0"> 🚫 Bloquea el paso</label>
+    <label title="Solo cuenta para la vista si tiene cobertura total">↕ Alto <input type="number" id="objH" min="1" max="500" step="5" placeholder="techo" style="width:64px;margin:0"> pies</label></div>
    <label>Nombre <input id="objNom" maxlength="30" style="width:100%"></label>
    <small id="objInfo"></small>
   </div>
@@ -238,10 +241,11 @@ body.tv #vacio{position:relative;z-index:2}
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
  <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
-<div id="luzBox" class="box" hidden><b>💡 Luz de <span id="luzFNom"></span></b>
- <div class="trow"><select id="luzF" style="flex:1 1 170px;width:auto;margin:0"></select>
+<div id="luzBox" class="box" hidden><b>💡 Luz y altura de <span id="luzFNom"></span></b>
+ <div class="trow" id="luzFR"><select id="luzF" style="flex:1 1 170px;width:auto;margin:0"></select>
   <label>Brillante <input type="number" id="luzFb" min="0" max="120" step="5" style="width:60px;margin:0"></label>
   <label>+ tenue <input type="number" id="luzFt" min="0" max="120" step="5" style="width:60px;margin:0"> pies</label></div>
+ <div class="trow" id="altR" style="display:none"><label>🪽 Está a <input type="number" id="altF" min="0" max="500" step="5" placeholder="0" style="width:64px;margin:0"> pies del suelo</label><small>(vuela, trepa o está arriba de algo: ve más lejos por encima de lo bajo)</small></div>
  <div class="trow" id="voR" style="display:none"><label>🌙 Visión en la oscuridad <input type="number" id="voF" min="0" max="300" step="5" placeholder="auto" style="width:70px;margin:0"> pies</label></div>
  <small id="voInfo"></small><small id="voJ"></small>
 </div>
@@ -269,4 +273,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=25"></script></body></html>
+<script src="tablero.js?v=26"></script></body></html>

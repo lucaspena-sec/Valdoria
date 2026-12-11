@@ -74,13 +74,16 @@ const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ff
 // talla: 1 Diminuto · 2 Pequeño · 3 Mediano · 4 Grande · 5 Enorme · 6 Gargantuesco (si viene solo "tam" de antes: 2 = Grande, el resto Mediano)
 const normFicha=f=>{const t=f.talla!=null?clamp(Math.round(+f.talla)||3,1,6):(f.tam==2?4:3);
  return{tipo:'criatura',nombre:'?',em:'❓',imagen:'',a:0,b:0,jugador:null,cid:null,...f,talla:t,rot:((Math.round(+f.rot||0)%6)+6)%6,tam:t>=4?2:1,vis:f.vis!==false,vel:f.vel==null?30:clamp(+f.vel||0,0,600),oc:Array.isArray(f.oc)?f.oc:[],sg:(f.sg==null||f.sg==='')?null:clamp(+f.sg|0||1,1,40),
-  lb:clamp(+f.lb|0,0,120),lt:clamp(+f.lt|0,0,120),vo:f.vo==null?null:clamp(+f.vo|0,0,300),vx:(f.vx==null||f.vx==='')?null:clamp(+f.vx|0,0,300)}};
+  lb:clamp(+f.lb|0,0,120),lt:clamp(+f.lt|0,0,120),vo:f.vo==null?null:clamp(+f.vo|0,0,300),vx:(f.vx==null||f.vx==='')?null:clamp(+f.vx|0,0,300),al:clamp(+f.al|0,0,500)}};
 const voDe=f=>f.vx!=null?f.vx:(f.vo|0);   // visión en la oscuridad (pies): la que puso el DM, si no la de la ficha del personaje
 let S=DEF(),V={x:0,y:0,k:1},sel=null,G=null,blobUrl='',tG=null;
 let modo='local';        // 'local' (sin SQL) · 'dm' (dirige la mesa: edita) · 'jug' (mira y, si se permite, mueve la suya)
 let pend=0,tmC=null,ULT='',primera=true,CRS=[],PJS=[],ultPJ=0,REG_ON=false,RG=null;
 let HIST=[],LGK=-1,HIST_OK=false;
 let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];
+// alturas (setup_tablero18.sql): ojos por tamaño, alto por defecto de los objetos que tapan del todo (vacío = hasta el techo)
+const OJO=[5,1,3,5,10,15,20],OBJH={'Muro':10,'Puerta':8,'Carpa':8,'Choza':12,'Casa':20,'Templete':20,'Torre':40,'Peñasco':15};
+let ALT_OK=false,OBJ_H=null;
 let OBJ_I=0,OBJ_Z=3,OBJ_R=0,OBJ_K=true,OBJ_C=2,OBJ_CAT='',OBJ_OK=false,OBJ_REC=[];   // objetos: el elegido, tamaño, giro, bloquea, cobertura, filtro, ¿hay SQL?, recientes
 let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map();   // niebla y trampas: ¿hay SQL?, versión vista, vista de jugador, espesor, icono   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
@@ -226,7 +229,7 @@ function mapaObj(soloBloq){const m=new Map();S.agr.forEach(x=>{if(!esObj(x)||(so
 const objEn=c=>mapaObj(false).get(c.a+','+c.b)||null;
 // ¿la ficha f, parada en la celda c, pisaría un objeto que bloquea? devuelve el objeto o null
 function objBloquea(f,c){const m=mapaObj(true);if(!m.size)return null;for(const o of offsets(f.talla,f.rot)){const x=m.get((c.a+o[0])+','+(c.b+o[1]));if(x)return x}return null}
-const objTxt=x=>(x.vis===false?'🙈 ':'')+x.i+' '+nomObj(x)+' · '+tamObjTxt(x.z||3)+' · '+COBN[x.c|0].toLowerCase()+(x.k?' · 🚫 bloquea el paso':' · se puede pasar');
+const objTxt=x=>(x.vis===false?'🙈 ':'')+x.i+' '+nomObj(x)+' · '+tamObjTxt(x.z||3)+' · '+COBN[x.c|0].toLowerCase()+(x.k?' · 🚫 bloquea el paso':' · se puede pasar')+(x.h?' · '+x.h+' pies de alto':'');
 function dibujarObjs(){let h='';
  S.agr.forEach(x=>{if(!esObj(x))return;const cs=huellaObj(x),op=x.vis===false?' opacity=".5"':'';let cx=0,cy=0;
   cs.forEach(c=>{const p=centroLocal(c.a,c.b);cx+=p.x;cy+=p.y});cx/=cs.length;cy/=cs.length;
@@ -261,7 +264,7 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
     if(x.v)h+='<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+r1.toFixed(1)+'" fill="none" stroke="#ffca28" stroke-opacity=".8" stroke-width="1.5" vector-effect="non-scaling-stroke"'+op+'/>'}
    h+='<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.14).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.42)+'"'+op+'>'+esc(x.i||'🔥')+'</text>'})}
  g.innerHTML=h+dibujarObjs();
- const sig=S.agr.filter(x=>(esObj(x)&&x.vis!==false&&(x.c|0)===3)||x.t==='luz'||x.t==='oscuro').map(x=>x.t[0]+x.a+','+x.b+','+(x.z||3)+','+(x.r|0)+','+(x.v|0)+','+(x.l|0)+(x.vis===false?'o':'')).join(';');   // objetos que tapan la vista (para la sombra)
+ const sig=S.agr.filter(x=>(esObj(x)&&x.vis!==false&&(x.c|0)===3)||x.t==='luz'||x.t==='oscuro'||x.t==='altura'||x.t==='profundidad').map(x=>x.t.slice(0,2)+x.a+','+x.b+','+(x.z||3)+','+(x.r|0)+','+(x.v|0)+','+(x.l|0)+','+(x.h||'')+(x.vis===false?'o':'')).join(';');   // objetos que tapan la vista (para la sombra)
  if(sig!==AGSIG){AGSIG=sig;if(S.som)dibujarNiebla()}}
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
 // Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
@@ -332,58 +335,67 @@ const ladoK=(a,b,l)=>{const c=ladoCanon(a,b,l);return c.a+','+c.b+','+c.l};
 const otraCelda=m=>S.forma==='hex'?{a:m.a+HED[m.l][0],b:m.b+HED[m.l][1]}:{a:m.a+(m.l===1?1:0),b:m.b+(m.l===2?1:0)};
 const sombraOn=()=>!!S.som&&(modo==='jug'||NB_PREV);   // el DM ve todo, salvo con "Ver como un jugador"
 // quiénes miran: el jugador, sus PJ; la TV, todos los PJ; el DM con la vista previa, el elegido o todos
-function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f)}))}
+function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f),h:ojoDe(f)}))}
+// altura del suelo de una celda (altura +, profundidad −; solo lo visible) y de los ojos de una ficha (igual que tablero_elev / tablero_ojo)
+function elevDe(a,b){let v=null,p=null;for(const g of S.agr){if(g.a!==a||g.b!==b||g.vis===false)continue;if(g.t==='altura')v=g.v|0;else if(g.t==='profundidad')p=g.v|0}return v!=null?v:p!=null?-p:0}
+const ojoDe=f=>elevDe(f.a,f.b)+(f.al|0)+OJO[f.talla|0||3];
 // niebla: en la pantalla del DM se usa el espesor real; el jugador usa lo que le mandó el servidor (ok)
 function nbBloq(X,oa,ob,ca,cb){if(X.nl)return false;const n=NBM.get(ca+','+cb);if(!n)return false;
  if(!X.ex)return n.ok===false;
  return distancia({a:oa,b:ob},{a:ca,b:cb})*FT>n.v}
-function losCtx(obs){const W=new Set(),O=new Set();
+function losCtx(obs){const W=new Set(),O=new Map(),E=new Map();
  S.mu.forEach(m=>{if(m.t==='muro'||(m.t==='puerta'&&!m.ab))W.add(m.a+','+m.b+','+m.l)});
- S.agr.forEach(g=>{if(esObj(g)&&g.vis!==false&&(g.c|0)===3)huellaObj(g).forEach(h=>O.add(h.a+','+h.b))});
+ S.agr.forEach(g=>{if(esObj(g)&&g.vis!==false&&(g.c|0)===3){const t=g.h?g.h:1e5;huellaObj(g).forEach(h=>{const k=h.a+','+h.b;O.set(k,Math.max(O.get(k)||0,t))})}});
+ // alturas: nivel del suelo por celda (solo con sombras y si hay algo que tenga altura)
+ S.agr.forEach(g=>{if(g.vis!==false&&(g.t==='altura'||g.t==='profundidad')){const k=g.a+','+g.b;if(!E.has(k)){const v=elevDe(g.a,g.b);if(v)E.set(k,v)}}});
+ const hz=!!S.som&&(S.agr.some(g=>g.vis!==false&&(g.t==='altura'||g.t==='profundidad'||(esObj(g)&&(g.c|0)===3&&g.h)))||S.fichas.some(f=>f.vis!==false&&f.al>0));
  // luz: nivel del mapa (2 de día · 1 penumbra · 0 oscuro), fuentes Z [a,b,brillante,tenue] y oscuridad mágica K
  const K=new Set(),Z=[],L=S.luz==='oscuro'?0:S.luz==='tenue'?1:2;
- S.agr.forEach(g=>{if(g.vis===false)return;if(g.t==='oscuro')K.add(g.a+','+g.b);else if(g.t==='luz'&&(g.v|0)+(g.l|0)>0)Z.push([g.a,g.b,g.v|0,g.l|0])});
- if(modo==='jug')(S.lz||[]).forEach(z=>{if(Array.isArray(z))Z.push([z[0]|0,z[1]|0,z[2]|0,z[3]|0])});
- else S.fichas.forEach(f=>{if(f.vis!==false&&f.sg==null&&f.lb+f.lt>0)Z.push([f.a,f.b,f.lb,f.lt])});
- return{hex:S.forma==='hex',W,O,obs,ex:modo!=='jug',K,Z,L,luz:!!S.som&&(L<2||K.size>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
+ S.agr.forEach(g=>{if(g.vis===false)return;if(g.t==='oscuro')K.add(g.a+','+g.b);else if(g.t==='luz'&&(g.v|0)+(g.l|0)>0)Z.push([g.a,g.b,g.v|0,g.l|0,elevDe(g.a,g.b)+5])});
+ if(modo==='jug')(S.lz||[]).forEach(z=>{if(Array.isArray(z)){const a=z[0]|0,b=z[1]|0,f=S.fichas.find(x=>x.a===a&&x.b===b&&x.lb+x.lt>0);Z.push([a,b,z[2]|0,z[3]|0,f?ojoDe(f):elevDe(a,b)+5])}});
+ else S.fichas.forEach(f=>{if(f.vis!==false&&f.sg==null&&f.lb+f.lt>0)Z.push([f.a,f.b,f.lb,f.lt,ojoDe(f)])});
+ return{hex:S.forma==='hex',W,O,E,hz,obs,ex:modo!=='jug',K,Z,L,luz:!!S.som&&(L<2||K.size>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
 // ¿la vista pasa de la celda p a la vecina c? (en diagonal, alcanza con uno de los dos caminos en L)
-function pasoV(X,pa,pb,ca,cb,oa,ob,nl){const da=ca-pa,db=cb-pb,w=(a,b,l)=>X.W.has(ladoK(a,b,l));
+// ¿la celda tapa la vista a la altura hh? (sin alturas: solo los objetos que tapan del todo) — igual que tablero_tapa
+function tapa(X,a,b,hh){const k=a+','+b;if(hh==null)return X.O.has(k);const e=X.E.get(k)||0;return e>hh||(X.O.has(k)&&e+X.O.get(k)>hh)}
+function pasoV(X,pa,pb,ca,cb,oa,ob,nl,hh){const da=ca-pa,db=cb-pb,w=(a,b,l)=>X.W.has(ladoK(a,b,l));
  if(X.hex){const l=HED.findIndex(d=>d[0]===da&&d[1]===db);return l<0||!w(pa,pb,l)}
  if(!da||!db)return !w(pa,pb,db===-1?0:da===1?1:db===1?2:3);
- const hx=da===1?1:3,vy=db===1?2:0,op=(a,b)=>X.O.has(a+','+b)||(X.kb&&X.K.has(a+','+b))||(!nl&&nbBloq(X,oa,ob,a,b));
+ const hx=da===1?1:3,vy=db===1?2:0,op=(a,b)=>tapa(X,a,b,hh)||(X.kb&&X.K.has(a+','+b))||(!nl&&nbBloq(X,oa,ob,a,b));
  return(!w(pa,pb,hx)&&!w(pa+da,pb,vy)&&!op(pa+da,pb))||(!w(pa,pb,vy)&&!w(pa,pb+db,hx)&&!op(pa,pb+db))}
 // un rayo del centro de la celda o al centro de la celda t (sg = 1 o -1: apenas corrido a un lado o al otro)
-function rayo(X,oa,ob,ta,tb,sg,nl){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Math.abs(ta-oa+tb-ob)+Math.abs(tb-ob))/2:Math.max(Math.abs(ta-oa),Math.abs(tb-ob));
+function rayo(X,oa,ob,ta,tb,sg,nl,h0){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Math.abs(ta-oa+tb-ob)+Math.abs(tb-ob))/2:Math.max(Math.abs(ta-oa),Math.abs(tb-ob));
  if(n===0)return true;const e1=sg*1e-6,e2=sg*2e-6,e3=sg*3e-6;let pa=oa,pb=ob;
+ const hz=X.hz,H0=hz?(h0!=null?h0:(X.E.get(oa+','+ob)||0)+5):0,H1=hz?(X.E.get(ta+','+tb)||0)+5:0;
  for(let i=1;i<=n;i++){const k=i/n;let ca,cb;
   if(hex){const fx=oa+(ta-oa)*k+e1,fz=ob+(tb-ob)*k+e2,fy=(-oa-ob)+((-ta-tb)-(-oa-ob))*k-e3;
    let rx=Math.floor(fx+.5),ry=Math.floor(fy+.5),rz=Math.floor(fz+.5);const dx=Math.abs(rx-fx),dy=Math.abs(ry-fy),dz=Math.abs(rz-fz);
    if(dx>dy&&dx>dz)rx=-ry-rz;else if(dy>dz)ry=-rx-rz;else rz=-rx-ry;ca=rx+0;cb=rz+0}
   else{ca=Math.floor(oa+(ta-oa)*k+e1+.5);cb=Math.floor(ob+(tb-ob)*k+e2+.5)}
-  if(ca===pa&&cb===pb)continue;
-  if(!pasoV(X,pa,pb,ca,cb,oa,ob,nl))return false;
+  if(ca===pa&&cb===pb)continue;const hh=hz?H0+(H1-H0)*k:null;
+  if(!pasoV(X,pa,pb,ca,cb,oa,ob,nl,hh))return false;
   if(ca===ta&&cb===tb)return !!nl||!nbBloq(X,oa,ob,ta,tb);
-  if(X.O.has(ca+','+cb)||(X.kb&&X.K.has(ca+','+cb))||(!nl&&nbBloq(X,oa,ob,ca,cb)))return false;
+  if(tapa(X,ca,cb,hh)||(X.kb&&X.K.has(ca+','+cb))||(!nl&&nbBloq(X,oa,ob,ca,cb)))return false;
   pa=ca;pb=cb}
  return true}
 // luz de una celda: 2 brillante · 1 tenue · 0 oscuro · -1 oscuridad mágica (igual que tablero_luz_en)
 function luzEn(X,a,b){const k=a+','+b;if(X.K.has(k))return -1;if(X.L>=2)return 2;
  if(!X.LC)X.LC=new Map();const c=X.LC.get(k);if(c!=null)return c;let l=X.L;
  for(const z of X.Z){const d=distancia({a:z[0],b:z[1]},{a,b})*FT;if(d>z[2]+z[3]||(d>z[2]&&l>=1))continue;
-  if(d===0||rayo(X,z[0],z[1],a,b,1,true)||rayo(X,z[0],z[1],a,b,-1,true)){l=Math.max(l,d<=z[2]?2:1);if(l>=2)break}}
+  if(d===0||rayo(X,z[0],z[1],a,b,1,true,z[4])||rayo(X,z[0],z[1],a,b,-1,true,z[4])){l=Math.max(l,d<=z[2]?2:1);if(l>=2)break}}
  X.LC.set(k,l);return l}
 // cómo se ve una celda: los = la tiene a la vista (paredes); n = 3 bien · 2 en penumbra · 1 solo con visión en la oscuridad · 0 no se ve
 function veNivel(X,a,b){let los=false,best=0;
- for(const o of X.obs){const yo=o.a===a&&o.b===b;if(!yo&&!rayo(X,o.a,o.b,a,b,1)&&!rayo(X,o.a,o.b,a,b,-1))continue;los=true;
+ for(const o of X.obs){const yo=o.a===a&&o.b===b;if(!yo&&!rayo(X,o.a,o.b,a,b,1,false,o.h)&&!rayo(X,o.a,o.b,a,b,-1,false,o.h))continue;los=true;
   if(!X.luz||yo)return{los,n:3};
   const l=luzEn(X,a,b),d=distancia(o,{a,b})*FT,vo=o.vo|0,n=l===2?3:l===1?(d<=vo?3:2):l===0?(d<=vo?1:0):0;
   if(n>best)best=n;if(best===3)break}
- if(!los&&X.kb){X.kb=false;for(const o of X.obs)if(rayo(X,o.a,o.b,a,b,1)||rayo(X,o.a,o.b,a,b,-1)){los=true;break}X.kb=true}   // para moverse cuentan solo las paredes
+ if(!los&&(X.kb||X.hz)){const kb=X.kb,hz=X.hz;X.kb=false;X.hz=false;for(const o of X.obs)if(rayo(X,o.a,o.b,a,b,1)||rayo(X,o.a,o.b,a,b,-1)){los=true;break}X.kb=kb;X.hz=hz}   // para moverse cuentan solo las paredes
  return{los,n:best}}
 function veCelda(X,a,b){return veNivel(X,a,b).n>0}
 const luzSig=()=>S.luz+'|'+(modo==='jug'?JSON.stringify(S.lz||[]):S.fichas.filter(f=>f.lb+f.lt>0&&f.vis!==false&&f.sg==null).map(f=>f.a+','+f.b+','+f.lb+','+f.lt).join(';'));
 // celdas del mapa a la vista (Set de "a,b"); se recalcula solo si cambió algo
-function visibles(){const obs=obsVista(),k=[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,PREV_J,S.som,luzSig(),obs.map(o=>o.a+','+o.b+','+o.vo).join(';')].join('|');
+function visibles(){const obs=obsVista(),k=[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,PREV_J,S.som,luzSig(),obs.map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'),S.fichas.filter(f=>f.al>0&&f.vis!==false).map(f=>f.id+f.al).join()].join('|');
  if(VISC.k===k)return VISC.v;
  const X=losCtx(obs),v=new Set(),los=new Set(),nv=new Map();
  if(obs.length)celdasMundo().forEach(c=>{const r=veNivel(X,c.a,c.b),kk=c.a+','+c.b;if(r.los)los.add(kk);if(r.n>0)v.add(kk);if(r.n===1||r.n===2)nv.set(kk,r.n)});
@@ -525,9 +537,10 @@ function pintarSom(){const c=$('somOn');if(!c)return;c.checked=!!S.som;
 // luz de una ficha: la ponen el DM, el ayudante o el dueño del PJ (antorcha, farol…); la visión en la oscuridad la corrige el DM
 function puedeLuz(f){return !!f&&(modo==='local'||modo==='dm'||(modo==='jug'&&!TV&&(S.deleg||(f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo))))}
 function pintarLuzF(){const b=$('luzBox');if(!b)return;const f=ficha(sel);
- if(!(puedeLuz(f)&&(modo==='local'||LUZ_OK)&&(S.som||modo!=='jug'))){b.hidden=true;LUZFSIG='';return}
- b.hidden=false;const sig=[f.id,f.nombre,f.lb,f.lt,f.vx,f.vo,modo,f.tipo].join('|');if(sig===LUZFSIG)return;LUZFSIG=sig;
- $('luzFNom').textContent=f.nombre;const i=LUZPRE.findIndex(x=>x[2]===f.lb&&x[3]===f.lt);
+ const lok=modo==='local'||LUZ_OK,aok=modo==='local'||ALT_OK;
+ if(!(puedeLuz(f)&&(lok||aok))){b.hidden=true;LUZFSIG='';return}
+ b.hidden=false;const sig=[f.id,f.nombre,f.lb,f.lt,f.vx,f.vo,f.al,modo,f.tipo,lok,aok].join('|');if(sig===LUZFSIG)return;LUZFSIG=sig;
+ $('luzFNom').textContent=f.nombre;$('luzFR').style.display=lok?'':'none';$('altR').style.display=aok?'':'none';$('altF').value=f.al||'';const i=LUZPRE.findIndex(x=>x[2]===f.lb&&x[3]===f.lt);
  $('luzF').innerHTML='<option value="-1">Sin luz</option>'+LUZPRE.map((x,j)=>'<option value="'+j+'">'+x[0]+' '+esc(x[1])+' ('+x[2]+' + '+x[3]+' pies)</option>').join('')+'<option value="-2">Otra (elegí los pies)</option>';
  $('luzF').value=String(f.lb+f.lt===0?-1:i>=0?i:-2);$('luzFb').value=f.lb;$('luzFt').value=f.lt;
  const pj=f.tipo==='pj',dm=modo==='dm'||modo==='local';$('voR').style.display=dm&&pj?'':'none';
@@ -848,7 +861,8 @@ $('habNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lanzarHab()}};
 cargarHabs();pintarFavs();tomarHabPend();
 /* ---------- visibilidad por ficha: oculta para todos o para ciertos jugadores (solo DM) ---------- */
 // f.vis=false -> nadie la ve; f.oc = ids de personajes que NO la ven (aunque sea visible para el resto). Lo oculto no sale del servidor.
-function marcaVis(f){if(modo!=='jug'&&f.sg!=null)return(f.vis===false?'🙈':'')+'🥷'+f.sg+' ';
+function marcaVis(f){return(f.al>0?'🪽'+f.al+' ':'')+marcaVis0(f)}
+function marcaVis0(f){if(modo!=='jug'&&f.sg!=null)return(f.vis===false?'🙈':'')+'🥷'+f.sg+' ';
  if(f.vis===false)return '🙈 ';
  if(modo==='dm'&&f.oc&&f.oc.length){const t=PJS.length;return '👁 '+(t?Math.max(0,t-f.oc.length)+'/'+t+' ':'')}
  return ''}
@@ -942,7 +956,7 @@ function pintarFichas(){
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
  [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia()}
 // si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
-let NBVK='';function nieblaAlDia(){if(!S.som)return;const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo).join(';'):'')+'|'+luzSig();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
+let NBVK='';function nieblaAlDia(){if(!S.som)return;const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'):'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
  $('bForma').textContent=S.forma==='hex'?'⬡ Hexágonos (tocá para cuadrados)':'▦ Cuadrados (tocá para hexágonos)';
  $('bOri').style.display=S.forma==='hex'?'':'none';
@@ -980,7 +994,7 @@ async function op(p,resync){pend++;let rs=!!resync;
 function flushCfg(){tmC=null;
  op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
-const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{})});
+const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
 function moverRemoto(f,c0,d){
  const h={id:'t'+Date.now(),t:new Date().toISOString(),n:f.nombre,ty:f.tipo,p:modo==='local'?'':'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,c:d};
@@ -1178,7 +1192,8 @@ function aplicar(d){
  const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
  DIM_OK=c.ancho!==undefined;S.cw=c.ancho==null?null:+c.ancho;S.ch=c.alto==null?null:+c.alto;S.ex=c.ex|0;S.ey=c.ey|0;S.fit=!!c.fit;medidas();
- S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg,lb:f.lb,lt:f.lt,vo:f.vo,vx:f.vx}));
+ S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg,lb:f.lb,lt:f.lt,vo:f.vo,vx:f.vx,al:f.al}));
+ ALT_OK=d.alt!==undefined;
  MU_OK=d.mu!==undefined;{const s=!!d.som;if(s!==S.som){S.som=s;VISC.k=null}}
  if(MU_OK&&d.mu!==MUK){MUK=d.mu;cargarMuros()}
  LUZ_OK=d.luz!==undefined;if(LUZ_OK){const l=['dia','tenue','oscuro'].includes(d.luz)?d.luz:'dia';if(l!==S.luz){S.luz=l;VISC.k=null}S.lz=Array.isArray(d.lz)?d.lz:[]}
@@ -1416,9 +1431,9 @@ function itemAg(c){const T=AG_TOOL,cob=esCob(T),v=Math.max(5,Math.min(500,parseI
  return{a:c.a,b:c.b,t:T,l:cob?AG_LADOS:0,v:(T==='altura'||T==='profundidad')?v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,
   i:T==='trampa'?TRAP_IC:T==='luz'?(LUZPRE[LUZ_I]||LUZPRE[0])[0]:'',n:T==='trampa'?($('trapNom').value.trim().slice(0,30)||trapNombre(TRAP_IC)):T==='luz'?($('luzNom').value.trim().slice(0,30)||(LUZPRE[LUZ_I]||LUZPRE[0])[1]):'',
   ...(T==='luz'?{v:LUZ_B,l:LUZ_T}:{})}}
-const agFila=x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n,z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0});
+const agFila=x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n,z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0,...(ALT_OK&&esObj(x)?{h:x.h==null?null:x.h}:{})});
 function itemObj(c){const o=OBJS[OBJ_I]||OBJS[0],nom=$('objNom').value.trim().slice(0,30);
- return{a:c.a,b:c.b,t:'objeto',l:0,v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,i:o[0],n:nom||o[1],z:OBJ_Z,r:OBJ_R,k:OBJ_K,c:OBJ_C}}
+ return{a:c.a,b:c.b,t:'objeto',l:0,v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,i:o[0],n:nom||o[1],z:OBJ_Z,r:OBJ_R,k:OBJ_K,c:OBJ_C,h:OBJ_H}}
 // pone un objeto con el centro de su huella bajo el dedo; si se encimaría con otro objeto, no lo pone
 function ponerObj(w,g){
  const c=anclaDeCentro(w.x,w.y,{talla:OBJ_Z,rot:OBJ_R});c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);
@@ -1463,7 +1478,7 @@ function flushAg(g){
  for(let i=0;i<arr.length;i+=200){const parte=arr.slice(i,i+200);
   op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(agFila)}))}}
 async function cargarAgr(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
- S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0}));dibujarAgr();dibujarAlcance()}
+ S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0,h:x.h==null?null:x.h|0}));dibujarAgr();dibujarAlcance()}
 /* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
 const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function cargarObjRec(){try{OBJ_REC=JSON.parse(localStorage.getItem('valdoriaObjRec1')||'[]').filter(x=>Array.isArray(x)&&OBJS.some(o=>o[0]===x[0]&&o[1]===x[1])).slice(0,8)}catch(e){OBJ_REC=[]}}
@@ -1478,10 +1493,10 @@ function pintarObjLista(){const q=sinTil($('objQ').value.trim());
  $('objIcons').innerHTML=l.map(objBtn).join('')||'<small><i>No hay objetos con ese nombre.</i></small>';pintarObjRec()}
 function pintarObjOpts(){const hex=S.forma==='hex',o=OBJS[OBJ_I];
  $('objZ').innerHTML=[3,4,5].map(z=>'<option value="'+z+'">'+tamObjTxt(z)+'</option>').join('');$('objZ').value=OBJ_Z;
- $('objC').value=OBJ_C;$('objK').checked=OBJ_K;$('objRot').style.display=(hex&&OBJ_Z===4)?'':'none';
+ $('objC').value=OBJ_C;$('objK').checked=OBJ_K;$('objH').value=OBJ_H==null?'':OBJ_H;$('objRot').style.display=(hex&&OBJ_Z===4)?'':'none';
  $('objNom').placeholder='Nombre (si lo dejás vacío: '+o[1]+')';
- $('objInfo').textContent=o[0]+' '+o[1]+' · '+tamObjTxt(OBJ_Z)+' · '+COBN[OBJ_C].toLowerCase()+(OBJ_K?' · 🚫 nadie puede pararse ahí':' · se puede pasar')+'. Tocá el mapa para ponerlo; arrastrá para poner varios seguidos.'}
-function elegirObj(i){const o=OBJS[i];if(!o)return;OBJ_I=i;OBJ_Z=o[3];OBJ_C=o[4];OBJ_K=!!o[5];OBJ_R=0;$('objNom').value='';
+ $('objInfo').textContent=o[0]+' '+o[1]+' · '+tamObjTxt(OBJ_Z)+' · '+COBN[OBJ_C].toLowerCase()+(OBJ_K?' · 🚫 nadie puede pararse ahí':' · se puede pasar')+(OBJ_C===3?(OBJ_H?' · tapa la vista hasta '+OBJ_H+' pies':' · tapa la vista hasta el techo'):'')+'. Tocá el mapa para ponerlo; arrastrá para poner varios seguidos.'}
+function elegirObj(i){const o=OBJS[i];if(!o)return;OBJ_I=i;OBJ_Z=o[3];OBJ_C=o[4];OBJ_K=!!o[5];OBJ_R=0;OBJ_H=OBJH[o[1]]||null;$('objNom').value='';
  document.querySelectorAll('.objic').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));pintarObjOpts();estado(o[0]+' '+o[1]+': tocá el mapa para ponerlo.')}
 $('objCats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;OBJ_CAT=b.dataset.c;pintarObjLista()};
 $('objQ').oninput=pintarObjLista;
@@ -1491,6 +1506,7 @@ $('objRot').onclick=()=>{OBJ_R=(OBJ_R+1)%6;estado('Giro '+(OBJ_R+1)+' de 6: pas�
 $('objC').innerHTML=COBN.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('');
 $('objC').onchange=e=>{OBJ_C=clamp(+e.target.value||0,0,3);pintarObjOpts()};
 $('objK').onchange=e=>{OBJ_K=e.target.checked;pintarObjOpts()};
+$('objH').onchange=e=>{const v=parseInt(e.target.value);OBJ_H=v>0?clamp(v,1,500):null;pintarObjOpts()};
 cargarObjRec();
 // panel de Agregados: botones, lados de la cobertura y opciones
 function pintarLados(){const box=$('agrLados');
@@ -1568,6 +1584,9 @@ $('luzBox').onchange=e=>{const f=ficha(sel);if(!f||!puedeLuz(f))return;const t=e
  if(t.id==='luzF'){const v=+t.value;if(v===-1){f.lb=0;f.lt=0}else if(v>=0){f.lb=LUZPRE[v][2];f.lt=LUZPRE[v][3]}else if(f.lb+f.lt===0){f.lb=20;f.lt=20}}
  else if(t.id==='luzFb'||t.id==='luzFt'){f.lb=clamp(parseInt($('luzFb').value)||0,0,120);f.lt=clamp(parseInt($('luzFt').value)||0,0,120)}
  else if(t.id==='voF'){f.vx=t.value===''?null:clamp(parseInt(t.value)||0,0,300)}
+ else if(t.id==='altF'){f.al=clamp(parseInt(t.value)||0,0,500);LUZFSIG='';pintarLuzF();VISC.k=null;
+  if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f]);else op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:f.al})).then(()=>ver(true));
+  dibujarNiebla();pintarFichas();estado(f.al?'🪽 '+f.nombre+' está a '+f.al+' pies del suelo (vuela, trepa o está arriba de algo).':'🪽 '+f.nombre+' está en el suelo.');return}
  else return;
  LUZFSIG='';pintarLuzF();guardarLuzF(f);
  estado(t.id==='voF'?'🌙 '+f.nombre+(f.vx==null?': visión en la oscuridad automática ('+(f.vo|0)+' pies).':': ve en la oscuridad hasta '+f.vx+' pies.'):
