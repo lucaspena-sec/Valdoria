@@ -316,49 +316,122 @@ $('bVelSync').onclick=async()=>{
  const cam=[];S.fichas.forEach(f=>{const v=(f.tipo==='pj'&&f.jugador)?mp['p'+f.jugador]:(f.cid?mp['c'+f.cid]:null);if(v!=null&&v!==f.vel){f.vel=v;cam.push(f)}});
  if(!cam.length){aviso('Las velocidades ya están al día (o no se pudieron leer).',true);return}
  aviso('',true);persistirF(cam);pintarHl();estado('Velocidad actualizada en '+cam.length+' ficha'+(cam.length==1?'':'s')+'.')};
-/* ---------- mapas: copias guardadas del tablero, y vínculo con las escenas (solo DM) ---------- */
-let MAPS=[],MAPA=null,MAPS_OK=false,ESC_OPT='';
+/* ---------- mapas: biblioteca con carpetas por sesión, dueño y miniatura (solo quien dirige) ---------- */
+let MAPS=[],MAPA=null,MAPS_OK=false,MAPV2=false,SESS=[],ESCS=[],ESC_OPT='',MQ='',MDM='todos',MCARP=null,tmMini=null;
+const MOPEN=new Set(),SESICO={prep:'✏️',lista:'✅',jugada:'🎲',arch:'📦'};
+try{MCARP=localStorage.getItem('valdoriaMapCarp')}catch(e){}
 async function cargarMapas(){if(modo!=='dm')return;
  const r=await sb.rpc('tablero_mapas_lista');
  if(r.error||!r.data){MAPS_OK=false;$('mapActual').textContent='';$('mapLista').innerHTML='<small><i>Para usar mapas corré setup_tablero7.sql en Supabase.</i></small>';return}
- MAPS_OK=true;MAPS=r.data.maps||[];MAPA=r.data.actual;$('mapAuto').checked=r.data.auto!==false;
- if(!ESC_OPT)await cargarEscenas();pintarMapas()}
-// lista de escenas para vincular (agrupadas por escenario)
+ MAPS_OK=true;MAPV2=(r.data.v||0)>=2;MAPS=r.data.maps||[];MAPA=r.data.actual;$('mapAuto').checked=r.data.auto!==false;
+ if(!SESS.length&&!ESCS.length)await cargarEscenas();
+ if(MCARP==null){const m=MAPS.find(x=>x.id===MAPA);MCARP=m&&m.s!=null?String(m.s):'todas'}
+ pintarMapas();
+ const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniLuego()}
+// sesiones (escenarios) y sus escenas, para las carpetas y el vínculo con escenas
+const sesRango=s=>s.estado==='jugada'?1:s.estado==='arch'?2:0;
 async function cargarEscenas(){
- const[es,ec]=await Promise.all([sb.from('escenas').select('id,escenario_id,orden,titulo').order('orden'),sb.from('escenarios').select('id,nombre').order('nombre')]);
- if(es.error||ec.error){ESC_OPT='';return}
- ESC_OPT=(ec.data||[]).map(e=>{const l=(es.data||[]).filter(x=>x.escenario_id===e.id);
-  return l.length?'<optgroup label="'+esc(e.nombre)+'">'+l.map(x=>'<option value="'+x.id+'">'+(x.orden+1)+'. '+esc(x.titulo||'(sin título)')+'</option>').join('')+'</optgroup>':''}).join('')}
+ let ec=await sb.from('escenarios').select('id,nombre,estado,fecha').order('nombre');
+ if(ec.error)ec=await sb.from('escenarios').select('id,nombre').order('nombre');
+ const es=await sb.from('escenas').select('id,escenario_id,orden,titulo').order('orden');
+ SESS=ec.error?[]:(ec.data||[]).slice().sort((a,b)=>sesRango(a)-sesRango(b)||String(b.fecha||'9999').localeCompare(String(a.fecha||'9999'))||a.nombre.localeCompare(b.nombre));
+ ESCS=es.error?[]:(es.data||[]);
+ ESC_OPT=SESS.map(e=>{const l=ESCS.filter(x=>x.escenario_id===e.id);return l.length?'<optgroup label="'+esc(e.nombre)+'">'+l.map(escOpt).join('')+'</optgroup>':''}).join('')}
+const escOpt=x=>'<option value="'+x.id+'">'+(x.orden+1)+'. '+esc(x.titulo||'(sin título)')+'</option>';
+const fCorta=d=>d?String(d).slice(8,10)+'/'+String(d).slice(5,7):'';
+const sesNom=id=>{const s=SESS.find(x=>x.id===+id);return s?s.nombre:'(sesión borrada)'};
+const sesTxt=s=>(SESICO[s.estado]||'🎬')+' '+s.nombre+(s.fecha?' · '+fCorta(s.fecha):'');
+function opcSes(){const a=SESS.filter(s=>!sesRango(s)),b=SESS.filter(s=>sesRango(s));
+ return (a.length?'<optgroup label="Sesiones">'+a.map(s=>'<option value="'+s.id+'">'+esc(sesTxt(s))+'</option>').join('')+'</optgroup>':'')+
+  (b.length?'<optgroup label="Jugadas y archivadas">'+b.map(s=>'<option value="'+s.id+'">'+esc(sesTxt(s))+'</option>').join('')+'</optgroup>':'')}
+const opcCarp=todas=>(todas?'<option value="todas">📂 Todas las carpetas</option>':'')+'<option value="pl">🧩 Plantillas (sin sesión)</option>'+opcSes();
+const escOptsDe=x=>MAPV2&&x.s!=null?ESCS.filter(e=>e.escenario_id===x.s).map(escOpt).join(''):ESC_OPT;
+function cartaMapa(x){
+ const on=x.id===MAPA,bg=x.mini||(x.bt==='image'&&x.bu?x.bu:''),escN=x.e!=null?(ESCS.find(e=>e.id===x.e)||{}).titulo:null;
+ const quien=!MAPV2?'':x.mio?(x.comp?'👥':'🔒 privado'):'🎭 '+esc(x.cn||'otro DM')+(x.comp?'':' 🔒');
+ const info=[MCARP==='todas'&&MAPV2?(x.s==null?'🧩 Plantilla':esc(sesNom(x.s))):'',escN!==null&&x.e!=null?'🎬 '+esc(escN||'(escena)'):'',x.nf?x.nf+' ficha'+(x.nf>1?'s':''):'',quien,fechaHora(x.u)].filter(Boolean).join(' · ');
+ let h='<div class="mcard'+(on?' on':'')+'" data-id="'+x.id+'"><div class="mth"'+(bg?' style="background-image:url(\''+esc(bg)+'\')"':'')+'>'+(bg?'':(x.bt==='video'?'🎞':'🗺'))+(on?'<span class="mon">✅ en pantalla</span>':'')+'</div>'+
+  '<b>'+esc(x.n)+'</b><small>'+info+'</small><div class="trow">'+(on?'':'<button data-a="abrir">▶ Abrir</button>')+'<button data-a="dup" title="Duplicar">📋</button></div>';
+ if(MAPV2&&x.s==null&&SESS.length)h+='<label class="mlbl">➕ Usar en sesión <select data-a="usar"><option value="">(elegí)</option>'+opcSes()+'</select></label>';
+ h+='<details'+(MOPEN.has(x.id)?' open':'')+'><summary>⚙ Más</summary>';
+ if(x.ed!==false){
+  if(MAPV2)h+='<label class="mlbl">📁 Carpeta <select data-a="carp">'+opcCarp(false)+'</select></label>';
+  h+='<label class="mlbl">🎬 Escena <select data-a="esc"><option value="">(ninguna)</option>'+escOptsDe(x)+'</select></label>';
+  h+='<div class="trow">'+(MAPV2&&x.mio?'<button data-a="comp">'+(x.comp?'🔒 Hacer privado':'👥 Compartir')+'</button>':'')+'<button data-a="ren">✏</button><button data-a="del">🗑</button></div>'}
+ else h+='<small>Es de otro DM: podés abrirlo o duplicarlo (📋) para tener tu copia.</small>';
+ return h+'</details></div>'}
 function pintarMapas(){
- const m=MAPS.find(x=>x.id===MAPA);
+ const m=MAPS.find(x=>x.id===MAPA),cs=$('mapCarp');
  $('mapActual').textContent=m?'· en pantalla: '+m.n:'· en pantalla: sin guardar';
- $('mapLista').innerHTML=MAPS.length?MAPS.map(x=>'<div class="box"><b>'+esc(x.n)+'</b>'+(x.id===MAPA?' <span class="pto">✅ en pantalla</span>':'')+' <small>'+fechaHora(x.u)+'</small><br>'+
-  (x.id===MAPA?'':'<button data-a="abrir" data-id="'+x.id+'">▶ Abrir</button> ')+'<button data-a="dup" data-id="'+x.id+'" title="Duplicar">📋</button> <button data-a="ren" data-id="'+x.id+'" title="Renombrar">✏</button> <button data-a="del" data-id="'+x.id+'" title="Borrar">🗑</button>'+
-  '<br><label>🎬 Escena: <select data-a="esc" data-id="'+x.id+'" style="width:auto;max-width:100%"><option value="">(ninguna)</option>'+ESC_OPT+'</select></label></div>').join(''):'<small><i>Todavía no hay mapas guardados.</i></small>';
- MAPS.forEach(x=>{const sel=$('mapLista').querySelector('select[data-id="'+x.id+'"]');if(sel)sel.value=x.e==null?'':String(x.e)})}
+ cs.innerHTML=opcCarp(true);cs.value=MCARP;if(cs.value!==MCARP){MCARP='todas';cs.value='todas'}
+ cs.disabled=!MAPV2;$('mapDm').disabled=!MAPV2;$('mapDm').value=MDM;
+ $('mapAv').innerHTML=MAPV2?'':'<i>Para ordenar los mapas en carpetas por sesión, con dueño y miniatura, corré setup_sesiones.sql en Supabase.</i>';
+ const q=sinTil(MQ.trim().toLowerCase());
+ const L=MAPS.filter(x=>(!MAPV2||MCARP==='todas'||(MCARP==='pl'?x.s==null:String(x.s)===MCARP))&&(!MAPV2||MDM==='todos'||(MDM==='mios'?x.mio:!x.mio))&&(!q||sinTil(x.n.toLowerCase()).includes(q)));
+ L.sort((a,b)=>(b.id===MAPA)-(a.id===MAPA));
+ $('mapLista').innerHTML=L.length?L.map(cartaMapa).join(''):'<small><i>'+(MAPS.length?'No hay mapas en esta carpeta con ese filtro.':'Todavía no hay mapas guardados.')+'</i></small>';
+ L.forEach(x=>{const c=$('mapLista').querySelector('.mcard[data-id="'+x.id+'"]');if(!c)return;
+  const e=c.querySelector('select[data-a="esc"]');if(e)e.value=x.e==null?'':String(x.e);
+  const f=c.querySelector('select[data-a="carp"]');if(f)f.value=x.s==null?'pl':String(x.s)})}
 const nomMapa=id=>(MAPS.find(x=>x.id===+id)||{}).n||'';
-async function mapaOp(p,msg,recargarTablero){const e=await op(p);await cargarMapas();if(recargarTablero)await ver(true);if(msg)estado(msg)}
-$('mapLista').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=+b.dataset.id,a=b.dataset.a;
- if(a==='abrir'){if(!confirm('Se guardan los cambios del mapa en pantalla y se abre «'+nomMapa(id)+'». Los jugadores ven el cambio al instante. ¿Seguir?'))return;
-  mapaOp(sb.rpc('tablero_mapa_abrir',{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.',true)}
+// escritura de mapas: devuelve la respuesta (o null si falló, con el aviso a la vista)
+async function mres(p){pend++;let r=null;try{r=await p;if(r&&r.error){aviso(r.error.message);r=null}}catch(e){aviso(String(e.message||e));r=null}finally{pend--}if(r)rtPing('tablero');return r}
+async function mapaOp(p,msg,recargarTablero){const r=await mres(p);await cargarMapas();if(recargarTablero)await ver(true);if(msg&&r)estado(msg);return r}
+// carpeta elegida arriba para lo que se guarda nuevo
+async function aCarpeta(id){if(!MAPV2||!id)return '';
+ if(MCARP==null||MCARP==='todas'||MCARP==='pl')return ' en 🧩 Plantillas';
+ const r=await mres(sb.rpc('tablero_mapa_carpeta',{p_id:id,p_sesion:+MCARP}));return r?' en «'+sesNom(MCARP)+'»':''}
+async function abrirMapa(id){await miniSubir();await mapaOp(sb.rpc('tablero_mapa_abrir',{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.',true);miniLuego()}
+$('mapLista').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS')return;const c=d.closest('.mcard');if(!c)return;if(d.open)MOPEN.add(+c.dataset.id);else MOPEN.delete(+c.dataset.id)},true);
+$('mapLista').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.mcard');if(!c)return;const id=+c.dataset.id,a=b.dataset.a,x=MAPS.find(m=>m.id===id);if(!x)return;
+ if(a==='abrir'){if(!confirm('Se guardan los cambios del mapa en pantalla y se abre «'+x.n+'». Los jugadores ven el cambio al instante. ¿Seguir?'))return;abrirMapa(id)}
  else if(a==='dup')mapaOp(sb.rpc('tablero_mapa_duplicar',{p_id:id}),'Mapa duplicado.')
- else if(a==='ren'){const n=prompt('Nuevo nombre del mapa',nomMapa(id));if(n&&n.trim())mapaOp(sb.rpc('tablero_mapa_renombrar',{p_id:id,p_nombre:n.trim().slice(0,40)}))}
- else if(a==='del'){if(confirm('¿Borrar el mapa «'+nomMapa(id)+'»? No se puede deshacer.'))mapaOp(sb.rpc('tablero_mapa_borrar',{p_id:id}),'Mapa borrado.')}};
-$('mapLista').onchange=e=>{const s=e.target.closest('select[data-a="esc"]');if(!s)return;
- mapaOp(sb.rpc('tablero_mapa_escena',{p_id:+s.dataset.id,p_escena:s.value?+s.value:null}),s.value?'Mapa vinculado a la escena.':'Mapa desvinculado.')};
+ else if(a==='comp')mapaOp(sb.rpc('tablero_mapa_compartir',{p_id:id,p_on:!x.comp}),x.comp?'Ahora es privado: solo vos lo ves.':'Compartido: los otros DM lo ven y lo pueden duplicar.')
+ else if(a==='ren'){const n=prompt('Nuevo nombre del mapa',x.n);if(n&&n.trim())mapaOp(sb.rpc('tablero_mapa_renombrar',{p_id:id,p_nombre:n.trim().slice(0,40)}))}
+ else if(a==='del'){if(confirm('¿Borrar el mapa «'+x.n+'»? No se puede deshacer.'))mapaOp(sb.rpc('tablero_mapa_borrar',{p_id:id}),'Mapa borrado.')}};
+$('mapLista').onchange=e=>{const s=e.target.closest('select[data-a]');if(!s)return;const c=s.closest('.mcard');if(!c)return;const id=+c.dataset.id,a=s.dataset.a;
+ if(a==='esc')mapaOp(sb.rpc('tablero_mapa_escena',{p_id:id,p_escena:s.value?+s.value:null}),s.value?(MAPV2?'Mapa vinculado a la escena (queda en la carpeta de su sesión).':'Mapa vinculado a la escena.'):'Mapa desvinculado.');
+ else if(a==='carp')mapaOp(sb.rpc('tablero_mapa_carpeta',{p_id:id,p_sesion:s.value==='pl'?null:+s.value}),s.value==='pl'?'Mapa movido a 🧩 Plantillas.':'Mapa movido a «'+sesNom(s.value)+'».');
+ else if(a==='usar'&&s.value)mapaOp(sb.rpc('tablero_mapa_copiar',{p_id:id,p_sesion:+s.value}),'Copia de la plantilla guardada en «'+sesNom(s.value)+'».')};
+$('mapCarp').onchange=e=>{MCARP=e.target.value;try{localStorage.setItem('valdoriaMapCarp',MCARP)}catch(x){}pintarMapas()};
+$('mapDm').onchange=e=>{MDM=e.target.value;pintarMapas()};
+$('mapQ').oninput=e=>{MQ=e.target.value;pintarMapas()};
+$('mapDet').addEventListener('toggle',()=>{if($('mapDet').open&&modo==='dm'&&MAPS_OK)cargarEscenas().then(pintarMapas)});
 $('mapAuto').onchange=e=>{op(sb.rpc('tablero_auto_mapa_set',{p_on:e.target.checked}));estado(e.target.checked?'Al mostrar una escena se abre su mapa.':'Mostrar una escena ya no cambia el mapa.')};
-$('bMapGuardar').onclick=()=>{
+$('bMapGuardar').onclick=async()=>{
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
  let n=null;if(MAPA==null){n=prompt('Nombre para guardar este tablero como mapa');if(!n||!n.trim())return;n=n.trim().slice(0,40)}
- mapaOp(sb.rpc('tablero_mapa_guardar',{p_nombre:n,p_nuevo:false}),'Mapa guardado.')};
-$('bMapNuevoG').onclick=()=>{
+ const r=await mres(sb.rpc('tablero_mapa_guardar',{p_nombre:n,p_nuevo:false}));if(!r)return;
+ const donde=n?await aCarpeta(r.data):'';await cargarMapas();await miniSubir();estado('Mapa guardado'+donde+'.')};
+$('bMapNuevoG').onclick=async()=>{
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
  const n=prompt('Nombre del mapa nuevo (copia de lo que ves ahora)');if(!n||!n.trim())return;
- mapaOp(sb.rpc('tablero_mapa_guardar',{p_nombre:n.trim().slice(0,40),p_nuevo:true}),'Guardado como mapa nuevo.')};
-$('bMapVacio').onclick=()=>{
+ const r=await mres(sb.rpc('tablero_mapa_guardar',{p_nombre:n.trim().slice(0,40),p_nuevo:true}));if(!r)return;
+ const donde=await aCarpeta(r.data);await cargarMapas();await miniSubir();estado('Guardado como mapa nuevo'+donde+'.')};
+$('bMapVacio').onclick=async()=>{
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
  const n=prompt('Nombre del mapa vacío (se guarda el actual y se abre este)');if(!n||!n.trim())return;
- mapaOp(sb.rpc('tablero_mapa_nuevo',{p_nombre:n.trim().slice(0,40)}),'Mapa vacío abierto.',true)};
+ await miniSubir();
+ const r=await mres(sb.rpc('tablero_mapa_nuevo',{p_nombre:n.trim().slice(0,40)}));if(!r)return;
+ const donde=await aCarpeta(r.data);await cargarMapas();await ver(true);miniLuego();estado('Mapa vacío abierto'+donde+'.')};
+// miniatura: dibujo chico del mapa en pantalla (fondo, objetos y fichas). Si el fondo no deja copiarse, va sin fondo.
+async function miniHacer(sinBg){try{
+ const W=S.W||WD,H=S.H||HD,k=Math.min(240/W,170/H),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+ x.fillStyle='#37474f';x.fillRect(0,0,w,h);
+ if(!sinBg&&S.bg&&S.bg.tipo&&S.bg.url){const bw=(S.fit?S.W:S.bgW)||W,bh=(S.fit?S.H:S.bgH)||H;let src=null;
+  if(S.bg.tipo==='video'){const v=$('bgBox').querySelector('video');if(v&&v.readyState>=2)src=v}
+  else src=await new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const t=setTimeout(()=>ok(null),6000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);ok(null)};i.src=S.bg.url});
+  if(src)x.drawImage(src,0,0,bw*k,bh*k)}
+ const s=Math.max(2,S.size*k*.8);x.fillStyle='rgba(150,120,85,.9)';
+ S.agr.forEach(o=>{if(esObj(o))huellaObj(o).forEach(q=>{const p=centroCelda(q.a,q.b);x.fillRect(p.x*k-s/2,p.y*k-s/2,s,s)})});
+ S.fichas.forEach(f=>{const p=posFicha(f),r=Math.max(4,anchoFicha(f)*k*.6);x.beginPath();x.arc(p.x*k,p.y*k,r,0,Math.PI*2);
+  x.fillStyle=f.tipo==='pj'?'#42a5f5':f.tipo==='criatura'?'#ef5350':'#ffca28';x.fill();x.lineWidth=1;x.strokeStyle='#000';x.stroke()});
+ return c.toDataURL('image/jpeg',.72)}catch(e){return sinBg?null:miniHacer(true)}}
+async function miniSubir(){if(!MAPV2||MAPA==null||modo!=='dm')return;const u=await miniHacer();if(!u)return;
+ const r=await sb.rpc('tablero_mapa_mini',{p_id:MAPA,p_mini:u});
+ if(!r.error){const m=MAPS.find(x=>x.id===MAPA);if(m){m.mini=u;pintarMapas()}}}
+function miniLuego(){clearTimeout(tmMini);tmMini=setTimeout(miniSubir,3500)}
 /* ---------- áreas de efecto: radio, cubo, cono y línea (solo en tu pantalla, como la regla) ---------- */
 const AMODOS=[['medir','📏','Medir'],['radio','⚪','Radio'],['cubo','▢','Cubo'],['cono','🔺','Cono'],['linea','➖','Línea']];
 const ADEF={radio:20,cubo:30,cono:15,linea:30};

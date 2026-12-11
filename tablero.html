@@ -60,6 +60,7 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 #efBox .hl{font-size:13px}
 #efBox button{padding:2px 8px;margin:2px 0 2px 6px}
 #habOpts .trow input,#habOpts .trow select{margin:0}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:4px 0}.mcard{border:1px solid #888;background:rgba(255,255,255,.55);padding:4px;font-size:13px;min-width:0}.mcard.on{outline:2px solid #2e7d32}.mcard b{display:block;word-break:break-word}.mcard small{display:block;color:#444}.mth{height:86px;background:#37474f center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;position:relative;margin-bottom:3px}.mon{position:absolute;left:2px;top:2px;background:#2e7d32;color:#fff;font-size:11px;padding:1px 4px}.mcard summary{cursor:pointer;font-size:12px}.mlbl{display:block;font-size:12px}.mlbl select{width:100%}.mcard .trow button{padding:2px 6px}
 .objgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:4px;max-height:230px;overflow:auto;margin:4px 0;padding:2px}
 .objic{margin:0;padding:3px 2px;display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
 .objic span{font-size:24px}
@@ -98,8 +99,10 @@ body.tv #vacio{position:relative;z-index:2}
  <div id="mapBox" class="smap box"><details id="mapDet"><summary><b>📚 Mapas</b> <small id="mapActual"></small></summary>
   <div class="trow"><button id="bMapGuardar">💾 Guardar</button><button id="bMapNuevoG">📄 Guardar como nuevo…</button><button id="bMapVacio">＋ Mapa vacío…</button></div>
   <div class="trow"><label><input type="checkbox" id="mapAuto" style="width:auto;margin:0"> 🎬 Al mostrar una escena, abrir su mapa</label></div>
-  <div id="mapLista"></div>
-  <small>Cada mapa guarda su fondo, cuadrícula, fichas, agregados, niebla e historial. El que está en pantalla se guarda solo al abrir otro. Quién ve el tablero y la delegación no cambian.</small>
+  <div class="trow"><select id="mapCarp" style="flex:1 1 170px;width:auto"></select><select id="mapDm" style="flex:0 1 auto;width:auto"><option value="todos">👥 Todos los DM</option><option value="mios">🙋 Solo los míos</option><option value="otros">🎭 De otros DM</option></select><input id="mapQ" placeholder="🔎 Buscar mapa" style="flex:1 1 120px;width:auto"></div>
+  <small id="mapAv"></small>
+  <div id="mapLista" class="mgrid"></div>
+  <small>Las 🧩 plantillas son mapas sin sesión (taberna, bosque…): usalas con “➕ Usar en sesión”, que guarda una copia. Lo que guardás nuevo va a la carpeta elegida arriba. Cada mapa guarda su fondo, cuadrícula, fichas, agregados, niebla e historial. El que está en pantalla se guarda solo al abrir otro. Quién ve el tablero y la delegación no cambian.</small>
  </details></div>
  <div class="trow"><button id="bForma"></button><button id="bOri"></button>
   <label><input type="checkbox" id="verC" style="width:auto;margin:0"> Mostrar cuadrícula</label>
@@ -213,4 +216,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=19"></script></body></html>
+<script src="tablero.js?v=20"></script></body></html>
