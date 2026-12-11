@@ -83,6 +83,13 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 /* ⚔ iniciar combate desde el tablero */
 #cmbOv{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px 6px}
 #cmbOv[hidden],[hidden]{display:none!important}
+.ficha .es{position:absolute;top:-7px;right:-9px;line-height:1.1;background:#000c;color:#fff;font-weight:bold;border-radius:9px;padding:1px 3px;white-space:nowrap;pointer-events:none;z-index:1}
+.ficha .es i{font-style:normal;opacity:.5}
+.etg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:3px;margin:3px 0 6px}
+.etb{margin:0;padding:5px 4px;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.etb.on{background:#fff3c4;color:#222;border:2px solid #c9a227;font-weight:bold;opacity:1}
+.etb.her{opacity:.45;filter:grayscale(1)}
+#estIn input[type=text]{margin:3px 0}
 #cmbBox{background:#f4ecd8;color:#222;border:2px solid #8d6e63;border-radius:8px;padding:10px;width:100%;max-width:520px}
 #cmbBox h3{margin:0 0 6px}
 #cmbBox .cfi{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dotted #bbb;flex-wrap:wrap}
@@ -275,6 +282,7 @@ body.tv #vacio{position:relative;z-index:2}
  <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
 <div id="selBar" class="box trow" hidden style="align-items:center"><span style="flex:1 1 140px">Elegida: <b id="selNom"></b></span><button id="sbRen">✏ Renombrar</button><button id="sbDel">🗑 Quitar del tablero</button><button id="sbNo" title="Soltar la ficha">✖</button></div>
 <details id="vidaBox" class="box sdmb rec fdet" hidden><summary><b>❤ Vida</b> <span id="vidaRes"></span></summary><div id="vidaIn"></div></details>
+<details id="estBox" class="box sdmb rec fdet" hidden><summary><b>🩹 Estados</b> <span id="estRes"></span></summary><div id="estIn"></div></details>
 <details id="ftamDet" class="box rec fdet" hidden><summary><b>📐 Tamaño y velocidad</b> <small id="ftamRes"></small></summary>
  <div class="trow"><label>Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
  <div class="trow"><button id="bVel">⚡ Cambiar la velocidad</button><button id="bVis" class="sdmi">👁 Mostrar / ocultar</button><button id="bRen" hidden>✏</button><button id="bDel" hidden>🗑</button></div>
@@ -325,4 +333,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
-<script src="tablero.js?v=30"></script></body></html>
+<script src="tablero.js?v=31"></script></body></html>
