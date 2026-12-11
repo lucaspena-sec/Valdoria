@@ -140,7 +140,12 @@ function setAlias(id,v){v=v.trim();const c=CB.find(x=>x.id==id),o={alias:v},ocul
  if(oculta)o.ver_ficha=false;
  upd(id,o).then(()=>{if(oculta)aviso({message:'Le cambiaste el nombre: su ficha del bestiario quedó oculta a los jugadores. Destildá 🎭 cuando quieras revelarla.'})})}
 function verC(id){const c=CB.find(x=>x.id==id);if(c)upd(id,{visible:!c.visible})}
-async function quitarC(id){if(!confirm('¿Quitar del combate?'))return;const c=CB.find(x=>x.id==id),im=c?c.imagen:'';if(!(await liberarTurno(id)))return;await q(sb.from('combatientes').delete().eq('id',id));limpiarSkins([im])}
+async function quitarC(id){if(!confirm('¿Quitar del combate?'))return;const c=CB.find(x=>x.id==id),im=c?c.imagen:'';if(!(await liberarTurno(id)))return;await q(sb.from('combatientes').delete().eq('id',id));limpiarSkins([im]);if(c)tabQuitar([c],'¿Sacarla también del tablero?')}
+// combatientes atados a una ficha del tablero (setup_tablero19: combatientes.ficha): ofrecer sacarlas también del tablero
+async function tabQuitar(L,preg){const ids=L.map(c=>c.ficha).filter(Boolean);if(!ids.length)return;
+ const r=await sb.from('tablero_fichas').select('id,nombre').in('id',ids);if(r.error||!r.data||!r.data.length)return;
+ if(!confirm(preg+'\n\n'+r.data.map(f=>f.nombre).slice(0,12).join(', ')+(r.data.length>12?'…':'')))return;
+ const d=await sb.from('tablero_fichas').delete().in('id',r.data.map(f=>f.id));if(d.error){aviso(d.error);return}rtPing('tablero')}
 function hpC(id,s){const n=parseInt(gv('hn'+id));if(!(n>0)){aviso({message:'Escribí un número mayor a 0.'});return}
  const c=CB.find(x=>x.id==id);if(!c)return;
  if(c.tipo=='pj')return q(sb.rpc('dm_hp',{p_user:c.jugador,p_delta:s*n}));
@@ -191,7 +196,8 @@ async function anterior(){const l=LISTA;if(!l.length)return;let i=l.findIndex(x=
  do{i--;if(i<0){i=l.length-1;ronda=Math.max(1,ronda-1)}n++}while(n<=l.length&&l[i].tipo=='criatura'&&l[i].hp<=0);
  await sb.rpc('tiradas_limpiar');
  await q(sb.from('combate_estado').update({turno:l[i].id,ronda,actualizado:ahora()}).eq('id',1))}
-async function terminar(){if(!confirm('¿Terminar el combate? Se quitan todos los combatientes.'))return;const skins=CB.map(c=>c.imagen);
+async function terminar(){if(!confirm('¿Terminar el combate? Se quitan todos los combatientes.'))return;const skins=CB.map(c=>c.imagen),mu=CB.filter(c=>c.tipo=='criatura'&&c.hp<=0&&c.ficha);
+ if(mu.length)await tabQuitar(mu,'¿Quitar también del tablero las criaturas muertas?');
  await sb.from('combatientes').delete().gte('id',0);await sb.rpc('tiradas_limpiar');
  await q(sb.from('combate_estado').update({activo:false,ronda:1,turno:null,actualizado:ahora()}).eq('id',1));limpiarSkins(skins)}
 
@@ -722,5 +728,5 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrarFicha()});
  ME=await cabecera('Combate');if(!ME)return;DM=!!ME.dirige;if(!DM)initDados();else{await probarV3();await probarEst();await probarPG();await probarFI();await probarCJ()}
  try{mi.open=localStorage.getItem('miCombate')!=='0';VC=localStorage.getItem('miConj')!=='0';VR=localStorage.getItem('miRasgos')!=='0'}catch(e){}
  if(DM){prep.style.display='block';const pr=await sb.from('criaturas').select('revelado').limit(1);REV_OK=!pr.error;const{data}=await sb.from('criaturas').select('id,nombre,tipo,imagen,datos'+(REV_OK?',revelado':''));CR=(data||[]).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));opcionesCR();YO=ME;await cargarNombresDM();fdmBox.innerHTML=selFiltroDM();await cargarEnc();loot.style.display='block';await ltIniciar()}
- await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();if(DM)encPedido();rtIniciar('combate',()=>{if(!document.hidden)cargar()});setInterval(()=>{if(!document.hidden&&rtTocaPoll(8))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})})();
+ await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();if(DM){encPedido();if(new URLSearchParams(location.search).get('loot')==='1'){try{const u=new URL(location.href);u.searchParams.delete('loot');history.replaceState(null,'',u)}catch(e){}loot.open=true;setTimeout(()=>loot.scrollIntoView({block:'start'}),300)}}rtIniciar('combate',()=>{if(!document.hidden)cargar()});setInterval(()=>{if(!document.hidden&&rtTocaPoll(8))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})})();
 </script></body></html>

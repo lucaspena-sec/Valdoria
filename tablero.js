@@ -584,8 +584,11 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
   (w?'<path d="'+w+'" fill="rgba(33,150,243,.30)" stroke="rgba(33,150,243,.75)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')}
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
-  t.innerHTML='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')}
- else t.innerHTML='';
+  const h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
+   (modo==='dm'&&!TV?' <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':''):'');
+  if(t._h!==h){t._h=h;t.innerHTML=h}}
+ else if(t._h!==''){t._h='';t.innerHTML=''}
+ if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();
  if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
  const f=ficha(sel);
  if(f&&puedeMover(f)){const V=velDe(f),u=usado(f);i.textContent=f.nombre+': velocidad '+valTxt(V)+(u?' · gastaste '+valTxt(u):'')+' · alcance '+valTxt(Math.max(0,V-u))+' ('+valTxt(Math.min(600,Math.max(0,2*V-u)))+' corriendo)'}
@@ -939,6 +942,10 @@ function syncTam(){const s=$('tamSel');if(!s)return;const f=ficha(sel),hex=S.for
  s.value=f?String(f.talla):'';
  $('tamInfo').textContent=f?TALLAS[f.talla-1]+': ocupa '+(hex?INFO_T.hex:INFO_T.cuad)[f.talla-1]+'.':'Tocá una ficha para cambiarle el tamaño.';
  $('bRot').style.display=(f&&hex&&f.talla===4)?'':'none'}
+// combate atado al tablero (setup_tablero19): ficha del turno (también criaturas), criaturas en 0 PG y PJ caídos
+function esTurno(f){const c=S.cmb;return !!c&&((!!c.f&&f.id===c.f)||(c.tipo==='pj'&&f.tipo==='pj'&&!!f.jugador&&f.jugador===c.jugador))}
+function esMuerta(f){const c=S.cmb;return !!c&&f.tipo!=='pj'&&Array.isArray(c.m)&&c.m.includes(f.id)}
+function esCaido(f){const c=S.cmb;return !!c&&f.tipo==='pj'&&Array.isArray(c.k)&&c.k.includes(f.jugador)}
 function pintarFichas(){
  const box=$('fichasEl'),vivas=new Set();
  S.fichas.forEach(f=>{vivas.add(f.id);let el=elF(f.id);
@@ -949,7 +956,7 @@ function pintarFichas(){
   el.style.left=c.x+'px';el.style.top=c.y+'px';el.style.width=w+'px';el.style.height=w+'px';
   el.style.setProperty('--c',COL[f.tipo]||'#888');
   const em=el.firstChild,nm=el.lastChild;em.textContent=f.em;em.style.fontSize=(w*.55)+'px';
-  nm.textContent=marcaVis(f)+f.nombre;nm.style.fontSize=Math.max(9,S.size*.22)+'px';
+  nm.textContent=(esMuerta(f)?'💀 ':esCaido(f)?'🩸 ':'')+marcaVis(f)+f.nombre;el.classList.toggle('turnoF',esTurno(f));el.classList.toggle('muerta',esMuerta(f));el.classList.toggle('caido',esCaido(f));el.style.setProperty('--w',w+'px');nm.style.fontSize=Math.max(9,S.size*.22)+'px';
   el.classList.toggle('sel',f.id===sel);el.style.visibility=fichaTapada(f)?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('parcial',f.vis!==false&&!!(f.oc&&f.oc.length));el.classList.toggle('mia',modo==='jug'&&puedeMover(f));
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
@@ -1179,7 +1186,7 @@ function aplicar(d){
  $('vista').style.display=mostrar?'':'none';$('estado').style.display=mostrar?'':'none';$('histBox').style.display=mostrar?'':'none';$('cmbBar').style.display=mostrar?'':'none';$('vacio').style.display=mostrar?'none':'block';
  if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length){EF=[];recalcEf()}return}
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
- S.cmb=d.cmb||null;CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
+ S.cmb=d.cmb||null;if(modo==='dm'&&S.cmb&&S.cmb.m!==undefined)setTimeout(cmbVincular,300);CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
@@ -1277,7 +1284,7 @@ function agregar(tipo){
  if(S.fichas.length>=60){aviso('Máximo 60 fichas.');return}
  const n=S.fichas.filter(f=>f.tipo===tipo&&!f.jugador&&!f.cid).length,c=celdaLibre(centroVista(),ocupadas());
  const f=normFicha({id:nuevoId(),tipo,nombre:(tipo==='pj'?'PJ ':'Criatura ')+(n+1),em:EMO[tipo][n%EMO[tipo].length],a:c.a,b:c.b});
- S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregado.')}
+ S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregado.');alCmb([f])}
 $('bPJ').onclick=()=>agregar('pj');
 // agrega "cant" NPC iguales (con número si no se les puso nombre), cada uno en un lugar libre según su tamaño
 function agregarNPC(em,nom,auto,talla,cant){cant=clamp(cant|0||1,1,10);talla=talla||3;
@@ -1285,7 +1292,7 @@ function agregarNPC(em,nom,auto,talla,cant){cant=clamp(cant|0||1,1,10);talla=tal
  const ocup=ocupadas(),c0=centroVista(),nuevas=[];let n=S.fichas.filter(f=>f.tipo==='npc'&&f.em===em).length;
  for(let i=0;i<cant;i++){const c=celdaLibre(c0,ocup,talla),num=auto&&(n||cant>1)?' '+(n+1):'';n++;
   nuevas.push(normFicha({id:nuevoId()+i,tipo:'npc',nombre:(nom.slice(0,30-num.length)+num),em,talla,a:c.a,b:c.b}))}
- S.fichas.push(...nuevas);sel=nuevas[nuevas.length-1].id;aviso('',true);pintarFichas();pintarHl();persistirF(nuevas);
+ S.fichas.push(...nuevas);sel=nuevas[nuevas.length-1].id;aviso('',true);pintarFichas();pintarHl();persistirF(nuevas);alCmb(nuevas);
  estado(cant>1?'Se agregaron '+cant+' × '+em+' '+nom+'.':nuevas[0].nombre+' agregado.')}
 // NPC y animales: grilla con categorías, buscador y recientes (como los objetos). Se elige el icono y se toca ＋ Agregar.
 let NPC_I=0,NPC_CAT='',NPC_REC=[];
@@ -1318,7 +1325,7 @@ $('bLimpiar').onclick=()=>{
  const n=S.fichas.length;
  if(n&&!confirm('¿Limpiar el tablero? Se quitan TODAS las fichas ('+n+'). Lo podés deshacer con ↶.'))return;
  const sinFondo=S.bg.tipo?confirm('¿Quitar también el fondo?\n\nAceptar = quitar el fondo también\nCancelar = dejar el fondo'):false;
- aviso('',true);S.fichas=[];sel=null;RG=null;pintarFichas();pintarHl();dibujarRegla();pintarPJs();
+ const todas=S.fichas.slice();aviso('',true);S.fichas=[];sel=null;RG=null;pintarFichas();pintarHl();dibujarRegla();pintarPJs();if(n)cmbSacar(todas);
  if(n){if(modo==='dm')op(sb.from('tablero_fichas').delete().neq('id',''));else guardarLocal()}
  if(sinFondo){const viejo=S.bg.url;ponerBg('','',{save:true});if(modo==='dm'&&viejo)borrarArchivoBg(viejo)}
  estado('Tablero limpio'+(sinFondo?' (sin fondo).':'.'))};
@@ -1355,7 +1362,7 @@ $('bPJd').onclick=()=>{const p=PJS.find(x=>x.id===$('pjSel').value);if(!p){aviso
  if(S.fichas.some(f=>f.jugador===p.id)){aviso(p.nombre+' ya está en el tablero.');return}
  if(S.fichas.length>=60){aviso('Máximo 60 fichas.');return}
  const c=celdaLibre(centroVista(),ocupadas()),f=normFicha({id:nuevoId(),tipo:'pj',nombre:p.nombre.slice(0,30),em:'🧙',imagen:retrato(p.id),a:c.a,b:c.b,jugador:p.id,vel:p.vel});
- S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);pintarPJs();estado(f.nombre+' agregado.')};
+ S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);pintarPJs();estado(f.nombre+' agregado.');alCmb([f])};
 // una ficha por cada jugador que todavía no está
 $('bJugs').onclick=async()=>{
  const lista=await leerPJs();if(!lista)return;PJS=lista;
@@ -1365,7 +1372,7 @@ $('bJugs').onclick=async()=>{
   nuevas.push(normFicha({id:nuevoId(),tipo:'pj',nombre:p.nombre.slice(0,30),em:'🧙',imagen:retrato(p.id),a:c.a,b:c.b,jugador:p.id,vel:p.vel}))});
  if(!nuevas.length){aviso('Todos los jugadores ya tienen su ficha en el tablero.',true);return}
  if(S.fichas.length+nuevas.length>60){aviso('Se pasaría de 60 fichas.');return}
- aviso('',true);S.fichas.push(...nuevas);pintarFichas();persistirF(nuevas);pintarPJs();estado('Se agregaron '+nuevas.length+' ficha'+(nuevas.length==1?'':'s')+' de jugadores.')};
+ aviso('',true);S.fichas.push(...nuevas);pintarFichas();persistirF(nuevas);pintarPJs();alCmb(nuevas);estado('Se agregaron '+nuevas.length+' ficha'+(nuevas.length==1?'':'s')+' de jugadores.')};
 // criatura del bestiario (con su foto)
 function opcionesCR(){const q=$('crQ').value.trim().toLowerCase(),v=$('crSel').value;
  $('crSel').innerHTML=CRS.filter(c=>!q||c.nombre.toLowerCase().includes(q)).map(c=>'<option value="'+c.id+'">'+esc(c.nombre)+' · '+esc(c.tipo)+'</option>').join('')||'<option value="">(sin resultados)</option>';
@@ -1375,7 +1382,7 @@ $('bCrB').onclick=()=>{const c=CRS.find(x=>String(x.id)===$('crSel').value);if(!
  if(S.fichas.length>=60){aviso('Máximo 60 fichas.');return}
  const n=S.fichas.filter(f=>f.cid===c.id).length,tl=tallaDe(c.tam),p=celdaLibre(centroVista(),ocupadas(),tl);
  const f=normFicha({id:nuevoId(),tipo:'criatura',nombre:(c.nombre+(n?' '+(n+1):'')).slice(0,30),em:'👹',imagen:c.imagen||'',talla:tl,a:p.a,b:p.b,cid:c.id,vel:leerVel(c.vel)==null?30:leerVel(c.vel)});
- S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregada.')};
+ S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregada.');alCmb([f])};
 // ⚔ encuentros guardados: poner sus criaturas donde arrancan y guardar esas posiciones (encuentros.datos.pos = {m: mapa, c: {cid: [[a,b,visible],…]}})
 let ENCT=[],ENCTP=null,CRP=null;
 let ENCPED=(()=>{const v=+new URLSearchParams(location.search).get('enc');return v>0?v:null})();
@@ -1404,7 +1411,7 @@ async function ponerEnc(id,pedido){const e=ENCT.find(x=>x.id==id);if(!e){aviso('
   for(let k=0;k<n;k++){const j=cnt[key]=(cnt[key]||0)+1,q=P[j-1],cel=libreCerca(q?{a:+q[0],b:+q[1]}:cen,ocup,tl);
    nv.push(normFicha({id:nuevoId()+'e'+(k0++),tipo:'criatura',nombre:(base+(n>1?' '+(k+1):'')).slice(0,30),em:'👹',imagen:cr.imagen||'',talla:tl,a:cel.a,b:cel.b,cid:c.cid==null?null:c.cid,
     vis:ocul?false:(q&&q.length>2?!!q[2]:true),vel:vl==null?30:vl}))}});
- S.fichas.push(...nv);sel=null;aviso('',true);pintarFichas();pintarHl();persistirF(nv);pintarEncInfo();
+ S.fichas.push(...nv);sel=null;aviso('',true);pintarFichas();pintarHl();persistirF(nv);pintarEncInfo();alCmb(nv);
  estado('⚔ '+nv.length+' criatura'+(nv.length>1?'s':'')+' de «'+e.nombre+'» en el tablero'+(Object.keys(usar).length?', en sus posiciones':'')+(ocul?' (ocultas: revelalas con 👁 Visibilidad)':'')+'.')}
 async function guardarPosEnc(id){const e=ENCT.find(x=>x.id==id);if(!e){aviso('Elegí un encuentro.');return}
  const d=e.datos||{},L=d.criaturas||[],ids=new Set(L.filter(c=>c.cid!=null).map(c=>String(c.cid)));
@@ -1449,27 +1456,28 @@ const d20=()=>Math.floor(Math.random()*20)+1,dmod=s=>Math.floor(((s==null||s==='
 function cmbDados(s,max){const r=String(s||'').match(/(\d+)\s*d\s*(\d+)\s*([+\-]\s*\d+)?/i);if(!r)return 0;let t=0;for(let i=0;i<+r[1];i++)t+=max?+r[2]:1+Math.floor(Math.random()*+r[2]);return Math.max(1,t+(r[3]?parseInt(r[3].replace(/\s/g,'')):0))}
 function cmbPG(d,m){d=d||{};if(m==='max')return Math.max(1,cmbDados(d.dados,true)||+d.pg||1);if(m==='tirar')return Math.max(1,cmbDados(d.dados,false)||+d.pg||1);return Math.max(1,+d.pg||1)}
 const cmbCol=c=>sb.from('combatientes').select(c).limit(1).then(r=>!r.error,()=>false);
-async function abrirCmb(){
+async function abrirCmb(pre){
  const F=S.fichas.filter(f=>(f.tipo==='pj'&&f.jugador)||f.tipo==='criatura'||f.tipo==='npc');
  if(!F.length){aviso('No hay fichas en el tablero.');return}
  estado('⚔ Preparando el combate…');
  const pjs=[...new Set(F.filter(f=>f.tipo==='pj').map(f=>f.jugador))],cids=[...new Set(F.filter(f=>f.tipo==='criatura'&&f.cid!=null).map(f=>f.cid))];
- const[es,cb,cr,fi,v3,pg,fk]=await Promise.all([
+ const[es,cb,cr,fi,v3,pg,fk,fc]=await Promise.all([
   sb.from('combate_estado').select('activo,ronda').eq('id',1).maybeSingle(),
-  sb.from('combatientes').select('id,tipo,jugador,criatura_id,nombre,alias,hp_max'),
+  sb.from('combatientes').select('*'),
   cids.length?sb.from('criaturas').select('id,nombre,imagen,datos').in('id',cids):Promise.resolve({data:[]}),
   pjs.length?sb.from('fichas').select('user_id,des:datos->car->>des').in('user_id',pjs):Promise.resolve({data:[]}),
-  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha')]);
+  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha'),cmbCol('ficha')]);
  const err=es.error||cb.error||cr.error;if(err){aviso(err.message);estado('');return}
  const CB=cb.data||[],CRD=cr.data||[],DX={};(fi.data||[]).forEach(x=>DX[x.user_id]=dmod(x.des));
- CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk};
+ CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk,fc,pre:!!pre};
+ const ON=(f,ya)=>pre?(pre.has(f.id)&&!ya):!ya;
  const pj=[],crs=[],npc=[];
  F.forEach(f=>{const vis=f.vis!==false;
-  if(f.tipo==='pj'){const dex=DX[f.jugador]??0,ya=CB.some(c=>c.tipo==='pj'&&c.jugador===f.jugador);pj.push({f,k:'pj',dex,ini:d20()+dex,ya,on:!ya,vis:true});return}
+  if(f.tipo==='pj'){const dex=DX[f.jugador]??0,ya=CB.some(c=>c.tipo==='pj'&&c.jugador===f.jugador);pj.push({f,k:'pj',dex,ini:d20()+dex,ya,on:ON(f,ya),vis:true});return}
   const c=f.tipo==='criatura'&&f.cid!=null?CRD.find(x=>x.id==f.cid):null;
-  if(c){const dex=dmod(((c.datos||{}).car||{}).des),nn=String(f.nombre||'').toLowerCase(),ya=CB.some(x=>x.tipo==='criatura'&&x.criatura_id==c.id&&(String(x.nombre||'').toLowerCase()===nn||String(x.alias||'').toLowerCase()===nn));
-   crs.push({f,k:'cr',cr:c,dex,ini:d20()+dex,ya,on:!ya,vis});return}
-  {const nn=String(f.nombre||'').toLowerCase(),y=CB.find(x=>x.tipo==='criatura'&&x.criatura_id==null&&String(x.nombre||'').toLowerCase()===nn);npc.push({f,k:'npc',dex:0,ini:d20(),ya:!!y,pg0:y?y.hp_max:null,on:false,vis,sinBes:f.tipo==='criatura'})}});
+  if(c){const dex=dmod(((c.datos||{}).car||{}).des),nn=String(f.nombre||'').toLowerCase(),ya=CB.some(x=>x.ficha?x.ficha===f.id:(x.tipo==='criatura'&&x.criatura_id==c.id&&(String(x.nombre||'').toLowerCase()===nn||String(x.alias||'').toLowerCase()===nn)));
+   crs.push({f,k:'cr',cr:c,dex,ini:d20()+dex,ya,on:ON(f,ya),vis});return}
+  {const nn=String(f.nombre||'').toLowerCase(),y=CB.find(x=>x.ficha?x.ficha===f.id:(x.tipo==='criatura'&&x.criatura_id==null&&String(x.nombre||'').toLowerCase()===nn));npc.push({f,k:'npc',dex:0,ini:d20(),ya:!!y,pg0:y?y.hp_max:null,on:!!pre&&pre.has(f.id)&&!y,vis,sinBes:f.tipo==='criatura'})}});
  CMBF=[...pj,...crs,...npc];pintarCmbOv();$('cmbOv').hidden=false;estado('')}
 function cmbFila(r,i){const f=r.f,ic=r.k==='pj'?'🧙':r.k==='cr'?'👹':(f.em||'🧑');
  return '<div class="cfi'+(r.on?'':' off')+'" id="cr'+i+'"><label><input type="checkbox" id="cf'+i+'"'+(r.on?' checked':'')+' data-i="'+i+'"> '+ic+' '+esc(f.nombre||'?')+
@@ -1477,7 +1485,7 @@ function cmbFila(r,i){const f=r.f,ic=r.k==='pj'?'🧙':r.k==='cr'?'👹':(f.em||
   (r.k==='npc'?'<span class="cfk">PG <input type="number" id="cp'+i+'" min="1" max="9999" placeholder="?" data-i="'+i+'"'+(r.pg0?' value="'+r.pg0+'"':'')+'></span>':'')+
   '<span class="cfk">Ini <input type="number" id="ci'+i+'" value="'+r.ini+'" min="-10" max="60"><button type="button" data-d="'+i+'" title="Volver a tirar (d20 '+(r.dex>=0?'+':'')+r.dex+')">🎲</button></span></div>'}
 function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):'').join(''),hay=k=>CMBF.some(r=>r.k===k),n=X.cb.length;
- $('cmbBox').innerHTML='<h3>⚔ Iniciar combate</h3>'+
+ $('cmbBox').innerHTML='<h3>⚔ '+(X.pre?'Sumar al combate':'Iniciar combate')+'</h3>'+(X.pre?'<p style="margin:4px 0">Quedaron tildadas las fichas que acabás de poner.</p>':'')+
   (X.act?'<p class="err" style="margin:4px 0">Ya hay un combate en curso (ronda '+X.ronda+'). Podés sumar lo tildado o reemplazarlo todo.</p>':n?'<p style="margin:4px 0">En Combate ya hay '+n+' combatiente'+(n>1?'s':'')+' preparado'+(n>1?'s':'')+' sin empezar.</p>':'')+
   (hay('cr')?'<div class="trow"><label style="margin:0">PG de las criaturas: <select id="cmbPgM" style="width:auto;margin:0"><option value="prom">promedio</option><option value="tirar">tirar los dados</option><option value="max">máximo</option></select></label></div>':'')+
   (hay('pj')?'<div class="cgr">🧙 Personajes</div>'+g('pj'):'')+
@@ -1488,12 +1496,13 @@ function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):''
    n?'<button type="button" id="cmbGo">⚔ Empezar (con los '+n+' que ya estaban)</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar</button>':'<button type="button" id="cmbGo">⚔ Empezar el combate</button>')+
   '<button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
  const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}}
-$('cmbIni').onclick=abrirCmb;
+$('cmbIni').onclick=()=>abrirCmb();
 $('cmbOv').addEventListener('click',e=>{const t=e.target;
  if(t.id==='cmbOv'||t.id==='cmbNo'){$('cmbOv').hidden=true;return}
  if(t.dataset&&t.dataset.d!=null){const r=CMBF[+t.dataset.d];$('ci'+t.dataset.d).value=d20()+r.dex;return}
  if(t.id==='cmbRe'){CMBF.forEach((r,i)=>{$('ci'+i).value=d20()+r.dex});return}
- if(t.id==='cmbGo')cmbHacer('empezar');else if(t.id==='cmbSumar')cmbHacer('sumar');else if(t.id==='cmbReem')cmbHacer('reemplazar')});
+ if(t.id==='cmbGo')cmbHacer('empezar');else if(t.id==='cmbSumar')cmbHacer('sumar');else if(t.id==='cmbReem')cmbHacer('reemplazar');
+ else if(t.id==='finGo')finHacer(false);else if(t.id==='finLoot')finHacer(true)});
 $('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked)}
  if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}});
 $('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off')}}});
@@ -1507,13 +1516,13 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
  const sinPg=sel.filter(x=>x.r.k==='npc'&&!((parseInt($('cp'+x.i).value)||0)>0));
  if(sinPg.length){msg('Poneles los PG a: '+sinPg.map(x=>x.r.f.nombre).join(', ')+'.');return}
  if(modoC==='reemplazar'&&!confirm('Se borra el combate que hay ahora en Combate ('+X.cb.length+' combatiente'+(X.cb.length>1?'s':'')+') y empieza uno nuevo con '+sel.length+'. ¿Seguir?'))return;
- const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{};
+ const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{},fck=f=>X.fc?{ficha:f.id}:{};
  const filas=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
-  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,true,false),...pgk('prom'),...fik(true)}}
+  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,true,false),...pgk('prom'),...fik(true),...fck(f)}}
   if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=cmbPG(c.datos,pgm);
-   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk(pgm),...fik(!alias)}}
+   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk(pgm),...fik(!alias),...fck(f)}}
   const hp=Math.min(9999,parseInt($('cp'+i).value));
-  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk('prom'),...fik(false)}});
+  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk('prom'),...fik(false),...fck(f)}});
  CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
  try{
   if(modoC==='reemplazar'){const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar')}
@@ -1526,12 +1535,72 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
    if(modoC==='empezar')await sb.rpc('tiradas_limpiar');
    const u=await sb.from('combate_estado').update({activo:true,ronda:1,turno:vivos[0].id,actualizado:new Date().toISOString()}).eq('id',1);if(u.error)throw u.error;
    const v=vivos[0],p=v.tipo==='pj'?PJS.find(x=>x.id===v.jugador):null;turnoN=p?p.nombre:(v.alias||v.nombre)}
-  $('cmbOv').hidden=true;
+  $('cmbOv').hidden=true;if(X.pre)sumCerrar();
   try{rtPing('combate');rtPing('tablero')}catch(e){}
   aviso('',true);estado(modoC==='sumar'?(filas.length>1?'➕ Se sumaron '+filas.length+' combatientes':'➕ Se sumó '+filas[0].nombre)+' al combate.':'⚔ ¡Combate iniciado! Ronda 1, turno de '+turnoN+'. Los PG y los turnos se manejan en Combate.');
   ver(true)}
  catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}
  finally{CMB_HACIENDO=false}}
+// ⚔ tablero y combate atados (setup_tablero19): cada combatiente recuerda su ficha (combatientes.ficha)
+// vincular solos los combatientes sin ficha (combate armado en Combate): PJ por jugador, después mismo nombre, después misma criatura en orden
+var VINK='',VINT=0;
+async function cmbVincular(){if(modo!=='dm'||!S.cmb||S.cmb.m===undefined)return;
+ const k=S.cmb.ronda+':'+S.cmb.id;if(k===VINK&&Date.now()-VINT<20000)return;VINK=k;VINT=Date.now();
+ const r=await sb.from('combatientes').select('id,tipo,jugador,criatura_id,nombre,alias,ficha');if(r.error||!Array.isArray(r.data))return;
+ const usadas=new Set(r.data.filter(c=>c.ficha).map(c=>c.ficha)),libres=S.fichas.filter(f=>!usadas.has(f.id)),ups=[],lw=s=>String(s||'').trim().toLowerCase();
+ const toma=(c,f)=>{libres.splice(libres.indexOf(f),1);ups.push([c.id,f.id]);c._ok=1};
+ const sin=r.data.filter(c=>!c.ficha);
+ sin.forEach(c=>{let f=null;
+  if(c.tipo==='pj')f=libres.find(x=>x.tipo==='pj'&&x.jugador===c.jugador);
+  else{const n=[lw(c.alias),lw(c.nombre)].filter(Boolean);f=libres.find(x=>x.tipo!=='pj'&&(c.criatura_id==null?x.cid==null:x.cid==c.criatura_id)&&n.includes(lw(x.nombre)))}
+  if(f)toma(c,f)});
+ sin.filter(c=>!c._ok&&c.tipo==='criatura'&&c.criatura_id!=null).forEach(c=>{const f=libres.find(x=>x.tipo==='criatura'&&x.cid==c.criatura_id);if(f)toma(c,f)});
+ if(!ups.length)return;
+ await Promise.all(ups.map(([id,fid])=>sb.from('combatientes').update({ficha:fid}).eq('id',id)));
+ ver(true)}
+// quitar fichas del tablero con combate en curso → ¿también del combate? (si alguno tiene el turno, primero pasa al siguiente)
+async function cmbSacar(fs){if(modo!=='dm'||!S.cmb||!fs||!fs.length)return;
+ const r=await sb.from('combatientes').select('id,tipo,jugador,nombre,alias,ficha');if(r.error||!Array.isArray(r.data))return;
+ const sid=new Set(fs.map(f=>f.id)),sj=new Set(fs.filter(f=>f.tipo==='pj'&&f.jugador).map(f=>f.jugador));
+ const L=r.data.filter(c=>(c.ficha&&sid.has(c.ficha))||(c.tipo==='pj'&&sj.has(c.jugador)));if(!L.length)return;
+ const nom=c=>{const f=fs.find(x=>x.id===c.ficha||(c.tipo==='pj'&&x.tipo==='pj'&&x.jugador===c.jugador));return f?f.nombre:(c.alias||c.nombre)};
+ if(!confirm('Hay un combate en curso.\n¿Sacar también del combate a '+L.map(nom).join(', ')+'?'))return;
+ const fuera=new Set(L.map(c=>c.id));
+ if(L.length<r.data.length)for(let i=0;i<=L.length;i++){const e=await sb.from('combate_estado').select('activo,turno').eq('id',1).maybeSingle();
+  if(e.error||!e.data||!e.data.activo||!fuera.has(e.data.turno))break;
+  const p=await sb.rpc('pasar_turno',{p_turno:e.data.turno});if(p.error){aviso(p.error.message);return}}
+ const d=await sb.from('combatientes').delete().in('id',[...fuera]);if(d.error){aviso(d.error.message);return}
+ try{rtPing('combate')}catch(e){}
+ estado('⚔ '+(L.length>1?L.length+' combatientes salieron':nom(L[0])+' salió')+' del combate.'+(L.length>=r.data.length?' No queda nadie: terminalo con 🏁.':''));ver(true)}
+// poner fichas con combate en curso → barra "¿sumar al combate?" (abre la ventanita con esas tildadas)
+var SUMP=new Set();
+function alCmb(fs){if(modo!=='dm'||!S.cmb||TV||!fs||!fs.length)return;fs.forEach(f=>SUMP.add(f.id));pintarSum()}
+function pintarSum(){const b=$('sumBar');if(!b)return;const l=S.fichas.filter(f=>SUMP.has(f.id));
+ if(!l.length||!S.cmb||modo!=='dm'){b.hidden=true;if(!S.cmb)SUMP.clear();return}
+ b.hidden=false;$('sumTxt').textContent='⚔ Hay un combate en curso: ¿sumar '+(l.length>1?'las '+l.length+' fichas nuevas':'a '+l[0].nombre)+'?'}
+function sumCerrar(){SUMP.clear();pintarSum()}
+$('sumSi').onclick=()=>abrirCmb(new Set(SUMP));$('sumNo').onclick=sumCerrar;
+// 🏁 terminar el combate desde el tablero
+function abrirFin(){if(modo!=='dm'||!S.cmb)return;const m=S.fichas.filter(esMuerta);
+ $('cmbBox').innerHTML='<h3>🏁 Terminar el combate</h3><p style="margin:4px 0">Se quitan todos los combatientes de Combate. Las fichas del tablero se quedan donde están.</p>'+
+  (m.length?'<label style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="finMu" checked style="width:auto;margin:0"> Quitar del tablero las criaturas muertas ('+m.length+': '+esc(m.map(f=>f.nombre).slice(0,8).join(', '))+(m.length>8?'…':'')+')</label>':'')+
+  '<div class="trow"><button type="button" id="finLoot">🎁 Primero repartir el loot</button><button type="button" id="finGo">🏁 Terminar ahora</button><button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
+ $('cmbOv').hidden=false}
+async function finHacer(loot){
+ if(loot){window.open('combate.html?loot=1','_blank');$('cmbOv').hidden=true;estado('🎁 Combate quedó abierto en otra pestaña: repartí el loot y después terminá el combate (acá o allá).');return}
+ const mu=$('finMu')&&$('finMu').checked?S.fichas.filter(esMuerta).map(f=>f.id):[];
+ $('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Terminando…';
+ try{const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar');
+  const u=await sb.from('combate_estado').update({activo:false,ronda:1,turno:null,actualizado:new Date().toISOString()}).eq('id',1);if(u.error)throw u.error;
+  $('cmbOv').hidden=true;S.cmb=null;sumCerrar();if(mu.length)quitarFichas(mu,'',true);else pintarFichas();
+  try{rtPing('combate')}catch(e){}
+  estado('🏁 Combate terminado.'+(mu.length?' Se quitaron del tablero '+mu.length+' criatura'+(mu.length>1?'s muertas':' muerta')+' (↶ para deshacer).':''));ver(true)}
+ catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}}
+$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbFinB')abrirFin()});
+$('bDelMu').onclick=()=>{const l=S.fichas.filter(esMuerta);
+ if(!l.length){aviso(S.cmb&&S.cmb.m===undefined?'Corré setup_tablero19.sql para que el tablero sepa quién murió en Combate.':'No hay criaturas muertas en el tablero (se marcan con 💀 cuando llegan a 0 PG en Combate).',true);return}
+ if(!confirm('¿Quitar del tablero las '+l.length+' criaturas muertas?\n\n'+l.map(f=>f.nombre).slice(0,12).join(', ')+(l.length>12?'…':'')+'\n\n(Lo podés deshacer con ↶)'))return;
+ quitarFichas(l.map(f=>f.id),'💀 '+l.length+' criatura'+(l.length>1?'s muertas quitadas':' muerta quitada')+' del tablero. (↶ para deshacer)')};
 // tablero.html?enc=ID (desde Dirigir sesión en Escenarios)
 async function encPedidoT(){if(ENCPED==null)return;const id=ENCPED;ENCPED=null;try{const u=new URL(location.href);u.searchParams.delete('enc');history.replaceState(null,'',u)}catch(e){}
  await Promise.all([ENCTP,CRP]);const e=ENCT.find(x=>x.id===id);if(!e){aviso('Ese encuentro no existe o es privado de otro DM.');return}
@@ -1765,7 +1834,7 @@ function camTV(forzar){if(!TV||$('vista').style.display==='none')return;
  const r=rect();if(!r.width)return;let R=null;const v=S.tvv;
  if(v&&+v.w>0&&+v.h>0)R={x:+v.x,y:+v.y,w:+v.w,h:+v.h};
  else{let fs=[],turno=false;
-  if(S.cmb&&S.cmb.tipo==='pj'){fs=S.fichas.filter(f=>f.tipo==='pj'&&f.jugador===S.cmb.jugador);turno=fs.length>0}
+  if(S.cmb){fs=S.fichas.filter(f=>esTurno(f)&&!fichaTapada(f));turno=fs.length>0}
   if(!fs.length)fs=S.fichas.filter(f=>f.tipo==='pj');
   if(!fs.length)fs=S.fichas;
   if(fs.length){const ps=fs.map(centroFicha),xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),m=S.size*(turno?5:3),
@@ -1845,9 +1914,10 @@ $('bUndo').onclick=deshacer;
 function pintarSel(){const b=$('selBar');if(!b)return;const f=ficha(sel);
  if(!f||!undoOk()||TV){b.hidden=true;return}
  b.hidden=false;$('selNom').textContent=(f.em&&!f.imagen?f.em+' ':'')+f.nombre}
-function quitarFichas(ids,msg){const s=new Set(ids);S.fichas=S.fichas.filter(x=>!s.has(x.id));if(sel&&s.has(sel))sel=null;
+function quitarFichas(ids,msg,sinCmb){const s=new Set(ids),quit=S.fichas.filter(x=>s.has(x.id));S.fichas=S.fichas.filter(x=>!s.has(x.id));if(sel&&s.has(sel))sel=null;
  pintarFichas();pintarHl();pintarPJs();
- if(modo==='dm')op(sb.from('tablero_fichas').delete().in('id',ids));else guardarLocal();estado(msg)}
+ if(modo==='dm')op(sb.from('tablero_fichas').delete().in('id',ids));else guardarLocal();estado(msg);
+ if(!sinCmb)cmbSacar(quit)}
 $('sbDel').onclick=()=>{const f=ficha(sel);if(!f)return;quitarFichas([f.id],'🗑 '+f.nombre+' quitado del tablero. (↶ para deshacer)')};
 $('sbRen').onclick=()=>$('bRen').click();
 $('sbNo').onclick=()=>{sel=null;pintarFichas();pintarHl()};
