@@ -54,6 +54,9 @@ body.m-jug #panel>*:not(summary):not(#agrDet){display:none!important}
 .sdm{display:none!important}
 body.m-dm .sdm{display:flex!important}
 #panel{display:none}
+.sdmi{display:none!important}body.m-dm .sdmi{display:inline-block!important}
+#panel details.box>summary,.fdet>summary,#dmgDet>summary,#histBox>summary{cursor:pointer}
+#panel details.box details.box{margin:4px 0;background:rgba(255,255,255,.35)}
 .sdmb{display:none!important}
 body.m-dm .sdmb:not([hidden]){display:block!important}
 .ficha.parcial{opacity:.75;border-style:dashed}
@@ -79,7 +82,7 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 #npcRec{gap:4px}
 /* ⚔ iniciar combate desde el tablero */
 #cmbOv{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px 6px}
-#cmbOv[hidden]{display:none}
+#cmbOv[hidden],[hidden]{display:none!important}
 #cmbBox{background:#f4ecd8;color:#222;border:2px solid #8d6e63;border-radius:8px;padding:10px;width:100%;max-width:520px}
 #cmbBox h3{margin:0 0 6px}
 #cmbBox .cfi{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dotted #bbb;flex-wrap:wrap}
@@ -114,12 +117,17 @@ body.tv #vacio{position:relative;z-index:2}
 <div id="msg" class="err"></div>
 <div id="vacio" class="box" style="display:none;text-align:center"><div style="font-size:42px">🗺</div><b>El DM todavía no mostró el tablero.</b><br><small>Cuando lo muestre, aparece acá solo.</small></div>
 <details class="box" id="panel"><summary><b>⚙ Ajustes del tablero</b></summary>
- <details id="tvDet" class="smap box"><summary><b>📺 Modo TV</b> <small>(para la tele de la mesa)</small></summary>
-  <div class="trow"><label>Cuenta que transmite a la TV:</label><select id="tvSel" style="flex:1 1 150px;width:auto"></select></div>
-  <div class="trow"><button id="tvMandar">🎯 Mandar mi vista a la TV</button><button id="tvAuto">🤖 Cámara automática</button><button id="tvAbrirAca">📺 Abrir modo TV acá</button></div>
-  <small id="tvInfo"></small>
+ <details id="gMesa" class="smap box rec"><summary><b>📺 Mesa</b> <small>(qué ven los jugadores, delegar, TV)</small></summary>
+  <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
+  <div class="trow sdm"><small id="live"></small></div>
+  <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
+  <details id="tvDet" class="box rec"><summary><b>📺 Modo TV</b> <small>(para la tele de la mesa)</small></summary>
+   <div class="trow"><label>Cuenta que transmite a la TV:</label><select id="tvSel" style="flex:1 1 150px;width:auto"></select></div>
+   <div class="trow"><button id="tvMandar">🎯 Mandar mi vista a la TV</button><button id="tvAuto">🤖 Cámara automática</button><button id="tvAbrirAca">📺 Abrir modo TV acá</button></div>
+   <small id="tvInfo"></small>
+  </details>
  </details>
- <div id="mapBox" class="smap box"><details id="mapDet"><summary><b>📚 Mapas</b> <small id="mapActual"></small></summary>
+ <div id="mapBox" class="smap box"><details id="mapDet" class="rec"><summary><b>📚 Mapas</b> <small id="mapActual"></small></summary>
   <div class="trow"><button id="bMapGuardar">💾 Guardar</button><button id="bMapNuevoG">📄 Guardar como nuevo…</button><button id="bMapVacio">＋ Mapa vacío…</button></div>
   <div class="trow"><label><input type="checkbox" id="mapAuto" style="width:auto;margin:0"> 🎬 Al mostrar una escena, abrir su mapa</label></div>
   <div class="trow"><select id="mapCarp" style="flex:1 1 170px;width:auto"></select><select id="mapDm" style="flex:0 1 auto;width:auto"><option value="todos">👥 Todos los DM</option><option value="mios">🙋 Solo los míos</option><option value="otros">🎭 De otros DM</option></select><input id="mapQ" placeholder="🔎 Buscar mapa" style="flex:1 1 120px;width:auto"></div>
@@ -127,113 +135,115 @@ body.tv #vacio{position:relative;z-index:2}
   <div id="mapLista" class="mgrid"></div>
   <small>Las 🧩 plantillas son mapas sin sesión (taberna, bosque…): usalas con “➕ Usar en sesión”, que guarda una copia. Lo que guardás nuevo va a la carpeta elegida arriba. Cada mapa guarda su fondo, cuadrícula, fichas, agregados, niebla e historial. El que está en pantalla se guarda solo al abrir otro. Quién ve el tablero y la delegación no cambian.</small>
  </details></div>
- <div class="trow"><button id="bForma"></button><button id="bOri"></button>
-  <label><input type="checkbox" id="verC" style="width:auto;margin:0"> Mostrar cuadrícula</label>
-  <label>Color <input type="color" id="colC" style="width:48px;height:34px;padding:0;margin:0"></label></div>
- <div class="trow">
-  <div class="tcol"><label>Tamaño de celda: <b id="sizeL"></b></label><input type="range" id="sizeR" min="24" max="140" step="2"></div>
-  <div class="tcol"><label>Opacidad de las líneas</label><input type="range" id="alR" min="5" max="100"></div></div>
- <div class="trow">
-  <div class="tcol"><label>Mover la cuadrícula ←→</label><input type="range" id="oxR" min="-140" max="140"></div>
-  <div class="tcol"><label>Mover la cuadrícula ↑↓</label><input type="range" id="oyR" min="-140" max="140"></div></div>
- <small>Cada celda vale 5 pies (📏 mide con la regla).  Si tu mapa ya trae su propia cuadrícula, ajustá tamaño y posición hasta que coincidan.</small>
- <details id="dimDet" class="box"><summary><b>📐 Tamaño del mapa</b> <small id="dimRes"></small></summary>
-  <div class="trow"><label>Ancho <input type="number" id="dimW" min="4" max="120" style="width:64px;margin:0"></label><label>Alto <input type="number" id="dimH" min="4" max="120" style="width:64px;margin:0"></label><small>celdas</small><button id="dimOk">Aplicar</button></div>
-  <div class="trow" id="dimPre"><button data-w="15" data-h="10">Chico 15×10</button><button data-w="30" data-h="20">Mediano 30×20</button><button data-w="50" data-h="35">Grande 50×35</button><button data-w="80" data-h="60">Enorme 80×60</button></div>
-  <div class="trow"><small>Agregar o sacar de a</small><select id="dimPaso" style="width:auto;margin:0"><option value="1">1 celda</option><option value="5" selected>5 celdas</option><option value="10">10 celdas</option></select></div>
-  <div class="dimgrid">
-   <span></span><span class="dimlado"><b>Arriba</b><button data-l="t" data-d="1">＋</button><button data-l="t" data-d="-1">−</button></span><span></span>
-   <span class="dimlado"><b>Izquierda</b><button data-l="l" data-d="1">＋</button><button data-l="l" data-d="-1">−</button></span><span class="dimmid" id="dimTxt"></span><span class="dimlado"><b>Derecha</b><button data-l="r" data-d="1">＋</button><button data-l="r" data-d="-1">−</button></span>
-   <span></span><span class="dimlado"><b>Abajo</b><button data-l="b" data-d="1">＋</button><button data-l="b" data-d="-1">−</button></span><span></span>
-  </div>
-  <div id="dimFitL"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="dimFit" style="width:auto;margin:0"> Estirar la foto de fondo al tamaño elegido</label></div>
-  <div class="trow"><button id="dimAuto">↺ Tamaño automático</button></div>
-  <small id="dimInfo"></small>
+ <details id="gFichas" class="box rec"><summary><b>🧍 Fichas</b> <small>(personajes, criaturas, NPC)</small></summary>
+  <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button></div>
+  <details id="gPJ" class="box sdmb rec"><summary><b>🧙 Personajes</b></summary>
+   <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
+   <div class="trow sdm"><button id="bJugs">＋ Fichas de todos los jugadores</button></div>
+  </details>
+  <details id="gCR" class="box sdmb rec"><summary><b>👹 Criaturas del bestiario</b></summary>
+   <div class="trow sdm"><input id="crQ" placeholder="Buscar criatura del bestiario" style="flex:1 1 160px;width:auto"><select id="crSel" style="flex:1 1 160px;width:auto"></select><button id="bCrB">＋ Criatura del bestiario</button></div>
+  </details>
+  <details id="npcDet" class="box rec"><summary><b>🧑 NPC y animales</b> <small>(gente, oficios, guardias, animales, monstruos…)</small></summary>
+   <div class="trow"><input id="npcQ" placeholder="🔎 Buscar (nene, lobo, guardia, caballo…)" style="flex:1 1 180px;width:auto;margin:0"></div>
+   <div id="npcCats" class="trow"></div>
+   <div id="npcRec" class="trow"></div>
+   <div id="npcIcons" class="objgrid"></div>
+   <div class="trow"><input id="npcNom" maxlength="30" placeholder="Nombre (opcional)" style="flex:1 1 130px;width:auto;margin:0"><label>Cant. <input type="number" id="npcCant" min="1" max="10" value="1" style="width:56px;margin:0"></label><button id="bNpc" title="Agregar al tablero">＋ Agregar</button></div>
+   <small id="npcInfo"></small>
+  </details>
+  <details id="gLimp" class="box rec"><summary><b>🧹 Ordenar y limpiar</b></summary>
+   <div class="trow"><button id="bDelNpc">🧹 Quitar los NPC</button><button id="bDelMu">💀 Quitar los muertos</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
+   <div class="trow sdm"><button id="bVelSync">🔄 Velocidades desde las fichas y el bestiario</button></div>
+  </details>
+  <small>Lo de una ficha (renombrar, quitar, tamaño, velocidad, visibilidad, luz y vida) aparece debajo del mapa al tocarla.</small>
  </details>
- <h4>Fondo</h4>
- <div class="trow"><input type="file" id="fileIn" accept="image/*,video/*"></div>
- <div class="trow"><input id="urlIn" placeholder="O pegá la URL de una foto, GIF o video (mp4/webm)" style="flex:1 1 220px;width:auto"><button id="bUrl">Usar URL</button><button id="bQuitarBg">Quitar fondo</button></div>
- <h4>Fichas</h4>
- <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button><button id="bRen">✏ Renombrar</button><button id="bDel">🗑 Quitar</button><button id="bVel">⚡ Velocidad de la elegida</button><button id="bDelNpc">🧹 Quitar los NPC</button><button id="bDelMu">💀 Quitar los muertos</button><button id="bLimpiar">🧹 Limpiar tablero</button></div>
- <div class="trow"><label>📐 Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
- <details id="npcDet" class="box"><summary><b>＋ NPC y animales</b> <small>(gente, oficios, guardias, animales, monstruos…)</small></summary>
-  <div class="trow"><input id="npcQ" placeholder="🔎 Buscar (nene, lobo, guardia, caballo…)" style="flex:1 1 180px;width:auto;margin:0"></div>
-  <div id="npcCats" class="trow"></div>
-  <div id="npcRec" class="trow"></div>
-  <div id="npcIcons" class="objgrid"></div>
-  <div class="trow"><input id="npcNom" maxlength="30" placeholder="Nombre (opcional)" style="flex:1 1 130px;width:auto;margin:0"><label>Cant. <input type="number" id="npcCant" min="1" max="10" value="1" style="width:56px;margin:0"></label><button id="bNpc" title="Agregar al tablero">＋ Agregar</button></div>
-  <small id="npcInfo"></small>
- </details>
- <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
- <h4 class="sdm">Para la mesa</h4>
- <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
- <div class="trow sdm"><small id="live"></small></div>
- <div class="trow sdm"><button id="bVelSync">🔄 Velocidades desde las fichas y el bestiario</button><button id="bJugs">＋ Fichas de los jugadores</button><button id="bVis">👁 Mostrar / ocultar la elegida</button></div>
- <div class="trow sdm"><input id="crQ" placeholder="Buscar criatura del bestiario" style="flex:1 1 160px;width:auto"><select id="crSel" style="flex:1 1 160px;width:auto"></select><button id="bCrB">＋ Criatura del bestiario</button></div>
- <details id="encDet" class="smap box"><summary><b>⚔ Encuentros</b> <small>(cada criatura en su lugar)</small></summary>
+ <details id="encDet" class="smap box rec"><summary><b>⚔ Combate y encuentros</b> <small>(cada criatura en su lugar)</small></summary>
+  <div class="trow"><button id="encNuevo">💾 Guardar lo del tablero como encuentro</button><button id="cmbIni">⚔ Iniciar combate</button></div>
+  <small>💾 toma las criaturas del bestiario que están en el tablero (con sus posiciones). ⚔ carga en Combate los PJ y las criaturas, tira la iniciativa y arranca la ronda 1. Con el combate en curso, 🏁 Terminar está en la barra del turno.</small>
+  <hr style="margin:6px 0">
+  <b>Encuentros guardados</b>
   <div class="trow"><select id="encSel" style="flex:1 1 200px;width:auto;margin:0"></select></div>
   <small id="encInfo"></small>
   <div class="trow"><label><input type="checkbox" id="encOcu" style="width:auto;margin:0"> Ponerlas ocultas (después las revelás con 👁)</label></div>
   <div class="trow"><button id="encPoner">📍 Poner en el tablero</button><button id="encGuardar">💾 Guardar posiciones</button></div>
   <small>Para guardar dónde arrancan: poné las criaturas del encuentro, acomodalas y tocá 💾. La próxima vez van solas a su lugar; si la casilla está ocupada, a la libre más cercana.</small>
-  <hr style="margin:6px 0">
-  <b>Lo que hay en el tablero</b>
-  <div class="trow"><button id="encNuevo">💾 Guardar como encuentro nuevo</button><button id="cmbIni">⚔ Iniciar combate</button></div>
-  <small>💾 toma las criaturas del bestiario que están en el tablero (con sus posiciones). ⚔ carga en Combate los PJ y las criaturas, tira la iniciativa y arranca la ronda 1.</small>
  </details>
-<div id="visBox" class="box sdmb" hidden>
- <b>👁 Visibilidad de <span id="visNom"></span></b>
- <div class="trow"><label><input type="radio" name="visM" value="todos" style="width:auto;margin:0"> Todos la ven</label>
-  <label><input type="radio" name="visM" value="nadie" style="width:auto;margin:0"> Nadie (solo el DM)</label>
-  <label><input type="radio" name="visM" value="algunos" style="width:auto;margin:0"> Oculta para…</label></div>
- <div id="visJug" class="trow"></div>
- <div id="visSgR" class="trow" style="display:none"><label><input type="checkbox" id="visSg" style="width:auto;margin:0"> 🥷 Escondida</label>
-  <label>CD (Sigilo) <input type="number" id="visCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
-  <small style="flex-basis:100%">Solo la ven los jugadores con Percepción pasiva igual o mayor a la CD (y, con 🌑 sombras, que la tengan a la vista). Su propio dueño siempre la ve.</small></div>
- <div class="trow"><button id="bVisRev">✨ Revelar a todos</button></div>
- <small>Se combina con la niebla: la niebla tapa por zona; esto, por ficha y por jugador. Con 👁 ves en el mapa a cuántos jugadores les llega (ej. 👁 2/4).</small>
-</div>
-<details id="somDet" class="box ssom"><summary><b>🌑 Sombras, paredes y puertas</b> <small>(lo que ve cada PJ) <span id="muCnt"></span></small></summary>
-  <div class="trow"><label><input type="checkbox" id="somOn" style="width:auto;margin:0"> 🌑 Sombras: cada jugador ve solo lo que tiene a la vista</label></div>
-  <small id="somInfo"></small>
-  <h4>🧱 Paredes, puertas y ventanas</h4>
-  <div id="muTools" class="trow"></div>
-  <div id="puOpts" class="trow" style="display:none">
-   <label><input type="radio" name="puT" value="normal" checked style="width:auto;margin:0"> 🚪 Normal</label>
-   <label><input type="radio" name="puT" value="llave" style="width:auto;margin:0"> 🔒 Con llave</label>
-   <label><input type="radio" name="puT" value="secreta" style="width:auto;margin:0"> 🕵 Secreta</label>
-   <label id="puCdL" style="display:none">CD para encontrarla <input type="number" id="puCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
-  </div>
-  <div class="trow"><button id="bMuClr">🧹 Quitar todas las paredes</button></div>
-  <small>Las paredes van sobre las líneas de la cuadrícula. Cortan la vista: paredes, puertas cerradas, objetos con cobertura total y la niebla. Las ventanas dejan ver pero no pasar. Nadie atraviesa una pared ni una puerta cerrada.<br>Una puerta se abre o cierra tocándola (sin herramienta elegida). Los jugadores la abren si su PJ está pegado a ella; la 🔒 con llave solo la abrís vos. La 🕵 secreta es una pared para los jugadores hasta que la encuentran: pasa sola cuando un PJ se mueve a 30 pies o menos, la tiene a la vista y su Percepción pasiva llega a la CD.</small>
-  <h4>🧠 Memoria de lo explorado</h4>
-  <div class="trow"><label><input type="checkbox" id="memOn" style="width:auto;margin:0"> Lo que ya vieron queda en gris</label>
-   <label id="memGrL"><input type="checkbox" id="memGr" style="width:auto;margin:0"> 👥 El grupo comparte lo explorado</label></div>
-  <small id="memInfo"></small>
-  <div id="memTools" class="trow"></div>
-  <div class="trow"><button id="bMemClr">🕳 Olvidar todo lo explorado</button></div>
-  <small>En gris se ve el mapa y las paredes, pero NO las fichas ni las trampas que haya ahí (eso solo con la vista). “🗺 Revelar zona” sirve para lo que ya conocen (un mapa, una ciudad que recorrieron); “🕳 Olvidar zona” lo vuelve a negro. Con “👁 Ver como un jugador” ves en gris lo que ese jugador recuerda.</small>
-  <h4>💡 Luz y oscuridad</h4>
-  <div class="trow"><label>Luz del mapa <select id="luzMapa" style="width:auto;margin:0"><option value="dia">☀ De día (todo iluminado)</option><option value="tenue">🌆 Penumbra (luz tenue)</option><option value="oscuro">🌑 Oscuro (noche, cueva)</option></select></label></div>
-  <small id="luzInfo"></small>
-  <div id="luzTools" class="trow"></div>
-  <div id="luzOpts" class="trow" style="display:none">
-   <div id="luzPre" class="objgrid" style="flex-basis:100%"></div>
-   <label>Brillante <input type="number" id="luzB" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
-   <label>+ tenue <input type="number" id="luzT" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
-   <input id="luzNom" maxlength="30" placeholder="Nombre" style="flex:1 1 140px;margin:0">
-  </div>
-  <small>Con el mapa oscuro, cada PJ ve solo lo iluminado o lo que alcanza su <b>visión en la oscuridad</b> (sale de la especie en la Ficha PJ; la podés corregir al elegir la ficha). Las paredes cortan la luz. Una ficha puede llevar luz (antorcha, farol…): elegila y usá “💡 Luz”; los jugadores pueden prender la de su PJ. En penumbra se ve más oscuro; con visión en la oscuridad, azulado. La 🌑 oscuridad mágica no la atraviesa nadie con la vista. Para sacar una luz o la oscuridad usá la 🧽 Goma de Agregados. Moverse no depende de la luz, solo de las paredes.</small>
-  <h4>⛰ Alturas</h4>
-  <small>Con las 🌑 Sombras activadas, las <b>alturas y profundidades</b> de Agregados cuentan para ver: desde arriba se ve por encima de lo que es más bajo, y desde un pozo casi no se ve afuera. Los objetos que tapan del todo (cobertura total) tienen su <b>↕ Alto</b> (vacío = hasta el techo). Una ficha que vuela o trepa se marca con 🪽 al elegirla (Está a … pies del suelo). Las paredes, puertas y ventanas siguen siendo de piso a techo, y moverse no depende de la altura.</small>
-  <h4 class="sfog">🌫 Niebla</h4>
-  <div id="fogTools" class="trow sfog"></div>
-  <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
-  <div class="trow sfog"><button id="bFogAll">🌫 Cubrir todo el mapa</button><button id="bFogClr">☀ Quitar toda la niebla</button></div>
-  <small class="sfog">Cada jugador ve dentro de la niebla hasta ese espesor, medido desde su propio personaje. Con 🌑 sombras, la niebla además tapa lo que hay detrás.</small>
+ <details id="gGrid" class="box rec"><summary><b>🗺 Cuadrícula y fondo</b></summary>
+  <div class="trow"><button id="bForma"></button><button id="bOri"></button>
+   <label><input type="checkbox" id="verC" style="width:auto;margin:0"> Mostrar cuadrícula</label>
+   <label>Color <input type="color" id="colC" style="width:48px;height:34px;padding:0;margin:0"></label></div>
+  <div class="trow">
+   <div class="tcol"><label>Tamaño de celda: <b id="sizeL"></b></label><input type="range" id="sizeR" min="24" max="140" step="2"></div>
+   <div class="tcol"><label>Opacidad de las líneas</label><input type="range" id="alR" min="5" max="100"></div></div>
+  <div class="trow">
+   <div class="tcol"><label>Mover la cuadrícula ←→</label><input type="range" id="oxR" min="-140" max="140"></div>
+   <div class="tcol"><label>Mover la cuadrícula ↑↓</label><input type="range" id="oyR" min="-140" max="140"></div></div>
+  <small>Cada celda vale 5 pies (📏 mide con la regla).  Si tu mapa ya trae su propia cuadrícula, ajustá tamaño y posición hasta que coincidan.</small>
+  <details id="dimDet" class="box rec"><summary><b>📐 Tamaño del mapa</b> <small id="dimRes"></small></summary>
+   <div class="trow"><label>Ancho <input type="number" id="dimW" min="4" max="120" style="width:64px;margin:0"></label><label>Alto <input type="number" id="dimH" min="4" max="120" style="width:64px;margin:0"></label><small>celdas</small><button id="dimOk">Aplicar</button></div>
+   <div class="trow" id="dimPre"><button data-w="15" data-h="10">Chico 15×10</button><button data-w="30" data-h="20">Mediano 30×20</button><button data-w="50" data-h="35">Grande 50×35</button><button data-w="80" data-h="60">Enorme 80×60</button></div>
+   <div class="trow"><small>Agregar o sacar de a</small><select id="dimPaso" style="width:auto;margin:0"><option value="1">1 celda</option><option value="5" selected>5 celdas</option><option value="10">10 celdas</option></select></div>
+   <div class="dimgrid">
+    <span></span><span class="dimlado"><b>Arriba</b><button data-l="t" data-d="1">＋</button><button data-l="t" data-d="-1">−</button></span><span></span>
+    <span class="dimlado"><b>Izquierda</b><button data-l="l" data-d="1">＋</button><button data-l="l" data-d="-1">−</button></span><span class="dimmid" id="dimTxt"></span><span class="dimlado"><b>Derecha</b><button data-l="r" data-d="1">＋</button><button data-l="r" data-d="-1">−</button></span>
+    <span></span><span class="dimlado"><b>Abajo</b><button data-l="b" data-d="1">＋</button><button data-l="b" data-d="-1">−</button></span><span></span>
+   </div>
+   <div id="dimFitL"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="dimFit" style="width:auto;margin:0"> Estirar la foto de fondo al tamaño elegido</label></div>
+   <div class="trow"><button id="dimAuto">↺ Tamaño automático</button></div>
+   <small id="dimInfo"></small>
+  </details>
+  <details id="gBg" class="box rec"><summary><b>🖼 Fondo</b> <small>(foto, GIF o video)</small></summary>
+   <div class="trow"><input type="file" id="fileIn" accept="image/*,video/*"></div>
+   <div class="trow"><input id="urlIn" placeholder="O pegá la URL de una foto, GIF o video (mp4/webm)" style="flex:1 1 220px;width:auto"><button id="bUrl">Usar URL</button><button id="bQuitarBg">Quitar fondo</button></div>
+  </details>
+ </details>
+ <details id="somDet" class="box ssom rec"><summary><b>🌑 Visión</b> <small>(sombras, paredes, luz, niebla) <span id="muCnt"></span></small></summary>
+  <details id="gSom" class="box rec"><summary><b>🧱 Sombras, paredes y puertas</b></summary>
+   <div class="trow"><label><input type="checkbox" id="somOn" style="width:auto;margin:0"> 🌑 Sombras: cada jugador ve solo lo que tiene a la vista</label></div>
+   <small id="somInfo"></small>
+   <div id="muTools" class="trow"></div>
+   <div id="puOpts" class="trow" style="display:none">
+    <label><input type="radio" name="puT" value="normal" checked style="width:auto;margin:0"> 🚪 Normal</label>
+    <label><input type="radio" name="puT" value="llave" style="width:auto;margin:0"> 🔒 Con llave</label>
+    <label><input type="radio" name="puT" value="secreta" style="width:auto;margin:0"> 🕵 Secreta</label>
+    <label id="puCdL" style="display:none">CD para encontrarla <input type="number" id="puCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
+   </div>
+   <div class="trow"><button id="bMuClr">🧹 Quitar todas las paredes</button></div>
+   <small>Las paredes van sobre las líneas de la cuadrícula. Cortan la vista: paredes, puertas cerradas, objetos con cobertura total y la niebla. Las ventanas dejan ver pero no pasar. Nadie atraviesa una pared ni una puerta cerrada.<br>Una puerta se abre o cierra tocándola (sin herramienta elegida). Los jugadores la abren si su PJ está pegado a ella; la 🔒 con llave solo la abrís vos. La 🕵 secreta es una pared para los jugadores hasta que la encuentran: pasa sola cuando un PJ se mueve a 30 pies o menos, la tiene a la vista y su Percepción pasiva llega a la CD.</small>
+  </details>
+  <details id="gMem" class="box rec"><summary><b>🧠 Memoria de lo explorado</b></summary>
+   <div class="trow"><label><input type="checkbox" id="memOn" style="width:auto;margin:0"> Lo que ya vieron queda en gris</label>
+    <label id="memGrL"><input type="checkbox" id="memGr" style="width:auto;margin:0"> 👥 El grupo comparte lo explorado</label></div>
+   <small id="memInfo"></small>
+   <div id="memTools" class="trow"></div>
+   <div class="trow"><button id="bMemClr">🕳 Olvidar todo lo explorado</button></div>
+   <small>En gris se ve el mapa y las paredes, pero NO las fichas ni las trampas que haya ahí (eso solo con la vista). “🗺 Revelar zona” sirve para lo que ya conocen (un mapa, una ciudad que recorrieron); “🕳 Olvidar zona” lo vuelve a negro. Con “👁 Ver como un jugador” ves en gris lo que ese jugador recuerda.</small>
+  </details>
+  <details id="gLuz" class="box rec"><summary><b>💡 Luz y oscuridad</b></summary>
+   <div class="trow"><label>Luz del mapa <select id="luzMapa" style="width:auto;margin:0"><option value="dia">☀ De día (todo iluminado)</option><option value="tenue">🌆 Penumbra (luz tenue)</option><option value="oscuro">🌑 Oscuro (noche, cueva)</option></select></label></div>
+   <small id="luzInfo"></small>
+   <div id="luzTools" class="trow"></div>
+   <div id="luzOpts" class="trow" style="display:none">
+    <div id="luzPre" class="objgrid" style="flex-basis:100%"></div>
+    <label>Brillante <input type="number" id="luzB" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
+    <label>+ tenue <input type="number" id="luzT" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
+    <input id="luzNom" maxlength="30" placeholder="Nombre" style="flex:1 1 140px;margin:0">
+   </div>
+   <small>Con el mapa oscuro, cada PJ ve solo lo iluminado o lo que alcanza su <b>visión en la oscuridad</b> (sale de la especie en la Ficha PJ; la podés corregir al elegir la ficha). Las paredes cortan la luz. Una ficha puede llevar luz (antorcha, farol…): elegila y usá “💡 Luz”; los jugadores pueden prender la de su PJ. En penumbra se ve más oscuro; con visión en la oscuridad, azulado. La 🌑 oscuridad mágica no la atraviesa nadie con la vista. Para sacar una luz o la oscuridad usá la 🧽 Goma de Agregados. Moverse no depende de la luz, solo de las paredes.</small>
+  </details>
+  <details id="gAlt" class="box rec"><summary><b>⛰ Alturas</b></summary>
+   <small>Con las 🌑 Sombras activadas, las <b>alturas y profundidades</b> de Agregados cuentan para ver: desde arriba se ve por encima de lo que es más bajo, y desde un pozo casi no se ve afuera. Los objetos que tapan del todo (cobertura total) tienen su <b>↕ Alto</b> (vacío = hasta el techo). Una ficha que vuela o trepa se marca con 🪽 al elegirla (Está a … pies del suelo). Las paredes, puertas y ventanas siguen siendo de piso a techo, y moverse no depende de la altura.</small>
+  </details>
+  <details id="gFog" class="box rec"><summary><b>🌫 Niebla</b></summary>
+   <div id="fogTools" class="trow sfog"></div>
+   <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
+   <div class="trow sfog"><button id="bFogAll">🌫 Cubrir todo el mapa</button><button id="bFogClr">☀ Quitar toda la niebla</button></div>
+   <small class="sfog">Cada jugador ve dentro de la niebla hasta ese espesor, medido desde su propio personaje. Con 🌑 sombras, la niebla además tapa lo que hay detrás.</small>
+  </details>
   <div class="trow sfog"><label><input type="checkbox" id="fogPrev" style="width:auto;margin:0"> 👁 Ver como un jugador</label><select id="fogPrevSel" style="flex:1 1 150px;width:auto;display:none"></select></div>
  </details>
-<details id="agrDet" class="box"><summary><b>🧱 Agregados</b> <small>(coberturas, terreno, altura…)</small></summary>
+<details id="agrDet" class="box rec"><summary><b>🧱 Agregados</b> <small>(coberturas, terreno, objetos, trampas…)</small></summary>
   <div id="agrTools" class="trow"></div>
   <div class="trow"><label>Altura: <input type="number" id="agrVal" min="5" max="500" step="5" value="10" style="width:80px"> pies</label></div>
   <div id="agrLados"></div>
@@ -252,7 +262,6 @@ body.tv #vacio{position:relative;z-index:2}
   </div>
   <div class="trow sdm"><label><input type="checkbox" id="agrOculto" style="width:auto;margin:0"> 🙈 Ocultos para los jugadores (trampas, etc.)</label></div>
   <small id="agrAyuda"></small>
-  <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
   <div class="trow sdm"><button id="bAgrRev">👁 Revelar los ocultos</button><button id="bAgrLimp">🧹 Quitar todos los agregados</button></div>
   <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.<br>🏛️ Objetos: con borde oscuro bloquean el paso (nadie puede pararse ahí); con borde punteado se puede pasar. El punto de color es su cobertura. Tocá un objeto para ver qué es.</small>
  </details>
@@ -265,15 +274,31 @@ body.tv #vacio{position:relative;z-index:2}
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
  <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
 <div id="selBar" class="box trow" hidden style="align-items:center"><span style="flex:1 1 140px">Elegida: <b id="selNom"></b></span><button id="sbRen">✏ Renombrar</button><button id="sbDel">🗑 Quitar del tablero</button><button id="sbNo" title="Soltar la ficha">✖</button></div>
-<div id="sumBar" class="box trow" hidden style="align-items:center;border-color:#c9a227"><span id="sumTxt" style="flex:1 1 160px"></span><button id="sumSi">⚔ Sumar al combate</button><button id="sumNo" title="No sumar">✖</button></div>
-<div id="luzBox" class="box" hidden><b>💡 Luz y altura de <span id="luzFNom"></span></b>
+<details id="vidaBox" class="box sdmb rec fdet" hidden><summary><b>❤ Vida</b> <span id="vidaRes"></span></summary><div id="vidaIn"></div></details>
+<details id="ftamDet" class="box rec fdet" hidden><summary><b>📐 Tamaño y velocidad</b> <small id="ftamRes"></small></summary>
+ <div class="trow"><label>Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
+ <div class="trow"><button id="bVel">⚡ Cambiar la velocidad</button><button id="bVis" class="sdmi">👁 Mostrar / ocultar</button><button id="bRen" hidden>✏</button><button id="bDel" hidden>🗑</button></div>
+</details>
+<details id="visBox" class="box sdmb rec fdet" hidden><summary><b>👁 Visibilidad de <span id="visNom"></span></b></summary>
+ <div class="trow"><label><input type="radio" name="visM" value="todos" style="width:auto;margin:0"> Todos la ven</label>
+  <label><input type="radio" name="visM" value="nadie" style="width:auto;margin:0"> Nadie (solo el DM)</label>
+  <label><input type="radio" name="visM" value="algunos" style="width:auto;margin:0"> Oculta para…</label></div>
+ <div id="visJug" class="trow"></div>
+ <div id="visSgR" class="trow" style="display:none"><label><input type="checkbox" id="visSg" style="width:auto;margin:0"> 🥷 Escondida</label>
+  <label>CD (Sigilo) <input type="number" id="visCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
+  <small style="flex-basis:100%">Solo la ven los jugadores con Percepción pasiva igual o mayor a la CD (y, con 🌑 sombras, que la tengan a la vista). Su propio dueño siempre la ve.</small></div>
+ <div class="trow"><button id="bVisRev">✨ Revelar a todos</button></div>
+ <small>Se combina con la niebla: la niebla tapa por zona; esto, por ficha y por jugador. Con 👁 ves en el mapa a cuántos jugadores les llega (ej. 👁 2/4).</small>
+</details>
+<details id="luzBox" class="box rec fdet" hidden><summary><b>💡 Luz y altura de <span id="luzFNom"></span></b></summary>
  <div class="trow" id="luzFR"><select id="luzF" style="flex:1 1 170px;width:auto;margin:0"></select>
   <label>Brillante <input type="number" id="luzFb" min="0" max="120" step="5" style="width:60px;margin:0"></label>
   <label>+ tenue <input type="number" id="luzFt" min="0" max="120" step="5" style="width:60px;margin:0"> pies</label></div>
  <div class="trow" id="altR" style="display:none"><label>🪽 Está a <input type="number" id="altF" min="0" max="500" step="5" placeholder="0" style="width:64px;margin:0"> pies del suelo</label><small>(vuela, trepa o está arriba de algo: ve más lejos por encima de lo bajo)</small></div>
  <div class="trow" id="voR" style="display:none"><label>🌙 Visión en la oscuridad <input type="number" id="voF" min="0" max="300" step="5" placeholder="auto" style="width:70px;margin:0"> pies</label></div>
  <small id="voInfo"></small><small id="voJ"></small>
-</div>
+</details>
+<div id="sumBar" class="box trow" hidden style="align-items:center;border-color:#c9a227"><span id="sumTxt" style="flex:1 1 160px"></span><button id="sumSi">⚔ Sumar al combate</button><button id="sumNo" title="No sumar">✖</button></div>
 <div id="areaBar" class="box" style="display:none">
  <div id="areaModos" class="trow"></div>
  <div id="areaMed" class="trow" style="display:none">
@@ -291,12 +316,13 @@ body.tv #vacio{position:relative;z-index:2}
  <small id="areaAyuda"></small><div id="areaInfo" style="margin-top:4px;font-size:13px"></div>
 </div>
 <div id="efBox" class="box" style="display:none"></div>
+<details id="dmgDet" class="box sdmb rec" hidden><summary><b>⚔ Daño a los alcanzados</b> <small id="dmgRes"></small></summary><div id="dmgIn"></div></details>
 <div id="estado" class="box"></div>
-<div id="histBox" class="box"><b>📜 Historial de movimientos</b>
+<details id="histBox" class="box rec"><summary><b>📜 Historial de movimientos</b> <small id="histUlt1"></small></summary>
  <div id="histUlt"></div>
  <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
-</div>
+</details>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
-<script src="tablero.js?v=29"></script></body></html>
+<script src="tablero.js?v=30"></script></body></html>
