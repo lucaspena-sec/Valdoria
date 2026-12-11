@@ -183,6 +183,13 @@ body.tv #vacio{position:relative;z-index:2}
   </div>
   <div class="trow"><button id="bMuClr">🧹 Quitar todas las paredes</button></div>
   <small>Las paredes van sobre las líneas de la cuadrícula. Cortan la vista: paredes, puertas cerradas, objetos con cobertura total y la niebla. Las ventanas dejan ver pero no pasar. Nadie atraviesa una pared ni una puerta cerrada.<br>Una puerta se abre o cierra tocándola (sin herramienta elegida). Los jugadores la abren si su PJ está pegado a ella; la 🔒 con llave solo la abrís vos. La 🕵 secreta es una pared para los jugadores hasta que la encuentran: pasa sola cuando un PJ se mueve a 30 pies o menos, la tiene a la vista y su Percepción pasiva llega a la CD.</small>
+  <h4>🧠 Memoria de lo explorado</h4>
+  <div class="trow"><label><input type="checkbox" id="memOn" style="width:auto;margin:0"> Lo que ya vieron queda en gris</label>
+   <label id="memGrL"><input type="checkbox" id="memGr" style="width:auto;margin:0"> 👥 El grupo comparte lo explorado</label></div>
+  <small id="memInfo"></small>
+  <div id="memTools" class="trow"></div>
+  <div class="trow"><button id="bMemClr">🕳 Olvidar todo lo explorado</button></div>
+  <small>En gris se ve el mapa y las paredes, pero NO las fichas ni las trampas que haya ahí (eso solo con la vista). “🗺 Revelar zona” sirve para lo que ya conocen (un mapa, una ciudad que recorrieron); “🕳 Olvidar zona” lo vuelve a negro. Con “👁 Ver como un jugador” ves en gris lo que ese jugador recuerda.</small>
   <h4 class="sfog">🌫 Niebla</h4>
   <div id="fogTools" class="trow sfog"></div>
   <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
@@ -244,4 +251,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=23"></script></body></html>
+<script src="tablero.js?v=24"></script></body></html>

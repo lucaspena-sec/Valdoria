@@ -35,7 +35,8 @@ const COBN=['Sin cobertura','Cobertura media','Cobertura 3/4','Cobertura total']
 const FTOOLS=[['niebla','🌫 Pintar niebla','#90a4ae','celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ'],['niebla_x','☀ Quitar niebla','#ffb300','despeja las celdas que toques']];
 // sombras (solo el DM): paredes, ventanas y puertas sobre los BORDES de las celdas
 const MTOOLS=[['mu_muro','🧱 Pared','#5d4037','arrastrá por las líneas de la cuadrícula, de esquina a esquina'],['mu_ventana','🪟 Ventana / reja','#4fc3f7','deja ver pero no pasar; se traza igual que la pared'],['mu_puerta','🚪 Puerta','#8d6e63','tocá un borde para poner la puerta (si había pared, la reemplaza); después, sin herramienta, tocala para abrirla o cerrarla'],['mu_x','🧽 Borrar','#666','pasá el dedo por los bordes que querés borrar']];
-const ALLT=ATOOLS.concat(FTOOLS,MTOOLS);
+const MEMTOOLS=[['mem_rev','🗺 Revelar zona','#90a4ae','pinta como “ya explorado” para todos (se ve el mapa en gris, no lo que hay ahí)'],['mem_x','🕳 Olvidar zona','#37474f','vuelve a negro lo explorado o revelado']];
+const ALLT=ATOOLS.concat(FTOOLS,MTOOLS,MEMTOOLS);
 const TRAMPAS=[['💣','Bomba'],['🪤','Atrapa osos'],['🔥','Fuego'],['🗡️','Pinchos'],['☠️','Veneno'],['⚡','Descarga'],['🕸️','Red'],['🕳️','Foso'],['🪨','Derrumbe'],['❄️','Hielo'],['🔔','Alarma'],['🌀','Glifo mágico'],['💧','Ácido'],['⚙️','Mecanismo'],['🪓','Hoja oscilante'],['❓','Otra']];
 const trapNombre=i=>(TRAMPAS.find(x=>x[0]===i)||[0,'Trampa'])[1];
 // NPC y animales: [icono, nombre, categoría, tamaño (1 Diminuto … 6 Gargantuesco)]. Solo agregar al final (los recientes guardan icono y nombre).
@@ -63,7 +64,7 @@ const NPCS=[
  ['🧞','Genio','mon',4],['🧜‍♀️','Sirena','mon',3],['🧚','Hada','mon',1],['🐉','Dragón','mon',5],['🐲','Dragoncito','mon',3],['🦄','Unicornio','mon',4],['🎃','Calabaza animada','mon',2],['🦖','Tiranosaurio','mon',5],['🦕','Saurio gigante','mon',6]];
 const NPCCAT=[['','Todos'],['gen','🧑 Gente'],['ofi','🧑‍🔧 Oficios'],['nob','👑 Nobleza y clero'],['gua','💂 Guardias'],['dom','🐄 Domésticos'],['sal','🐺 Salvajes'],['ave','🦅 Aves'],['bic','🕷️ Bichos y agua'],['mon','👻 Monstruos']];
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
-const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],mu:[],som:false,deleg:false,delegado:null,
+const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],mu:[],som:false,mem:true,mg:true,deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',talla:3,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',talla:3,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',talla:4,a:7,b:5,jugador:null,cid:null,vis:true}]});
 // talla: 1 Diminuto · 2 Pequeño · 3 Mediano · 4 Grande · 5 Enorme · 6 Gargantuesco (si viene solo "tam" de antes: 2 = Grande, el resto Mediano)
 const normFicha=f=>{const t=f.talla!=null?clamp(Math.round(+f.talla)||3,1,6):(f.tam==2?4:3);
@@ -84,6 +85,8 @@ let DIM_OK=false;   // ¿está corrido setup_tablero13.sql? (tamaño del mapa en
 // sombras: ¿está corrido setup_tablero15.sql? · versión de paredes vista · bordes por clave "a,b,l" · contador de cambios · firma de objetos y niebla · caché de lo visible
 let MU_OK=false,MUK=null,MUM=new Map(),MUV=0,AGSIG='',NBSIG='',VISC={k:null,v:null},PU_T='normal',PU_CD=15,MUPRI=true,PJSIG='';
 const MUT={muro:1,puerta:1,ventana:1};
+// memoria de lo explorado (setup_tablero16.sql): MEMJ = lo que el jugador ya vio (suyo o del grupo) · MEMR = revelado por el DM · MEMP = por personaje (DM) · MEMQ = por mandar
+let CARGAS=0,MULISTO=false,MEM_OK=false,MEMK=null,MEMJ=new Set(),MEMR=new Set(),MEMP=new Map(),MEMQ=new Set(),tmMem=null;
 const normMu=x=>({a:x.a|0,b:x.b|0,l:x.l|0,t:MUT[x.t]?x.t:'muro',ab:!!x.ab,k:!!x.k,s:!!x.s,h:!!x.h,cd:x.cd==null?null:clamp(+x.cd|0||15,1,40)});
 function setMu(arr){S.mu=arr;MUM=new Map(arr.map(m=>[m.a+','+m.b+','+m.l,m]));MUV++}
 function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -94,7 +97,9 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
   S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3)}));
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
-  setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;
+  setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;S.mem=j.mem!==false;S.mg=j.mg!==false;
+  const cel=x=>Array.isArray(x)?x.filter(c=>Array.isArray(c)&&Number.isInteger(c[0])&&Number.isInteger(c[1])).map(c=>c[0]+','+c[1]):[];
+  MEMJ=new Set(cel(j.exl));MEMR=new Set(cel(j.rev));delete S.exl;delete S.rev;
   S.cw=j.cw==null?null:clamp(+j.cw||20,4,120);S.ch=j.ch==null?null:clamp(+j.ch||20,4,120);S.ex=clamp(j.ex|0,-120,120);S.ey=clamp(j.ey|0,-120,120);S.fit=!!j.fit;S.bgW=0;S.bgH=0;
   S.W=WD;S.H=HD;S.activo=false;S.mover=false;S.yo=null;S.deleg=false;S.delegado=null}}catch(e){S=DEF()}}
 
@@ -259,11 +264,12 @@ const fogOcultaFicha=f=>sombraOn()?!fichaALaVista(f):huella(f).every(h=>{const c
 function dibujarNiebla(){const g=$('nieb');if(!g)return;
  {let s=S.nb.length;S.nb.forEach(c=>{s=(s*31+c.a*7+c.b*13+(c.v|0)+(c.ok===false?5:0))%1000000007});NBSIG=String(s)}
  const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
- if(sombraOn()){const V=visibles(),tap=[],ver=[];
-  celdasMundo().forEach(c=>{if(!V.has(c.a+','+c.b))tap.push(cel(c))});
+ if(sombraOn()){const V=visibles(),tap=[],ver=[],gris=[],M=memSet();memAnotar(V);
+  celdasMundo().forEach(c=>{const k=c.a+','+c.b;if(!V.has(k))(M&&M.has(k)?gris:tap).push(cel(c))});
+  if(gris.length)h+='<path d="'+gris.join('')+'" fill="#0b0f14" fill-opacity="'+(modo==='jug'?.62:.45)+'" stroke="#0b0f14" stroke-opacity="'+(modo==='jug'?.62:.45)+'" stroke-width="1"/>';
   S.nb.forEach(c=>{if(V.has(c.a+','+c.b))ver.push(cel(c))});
   if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
-  if(tap.length)h+='<path d="'+tap.join('')+'" fill="#06080b" fill-opacity="'+(modo==='jug'?1:.72)+'" stroke="#06080b" stroke-opacity="'+(modo==='jug'?1:.72)+'" stroke-width="1"/>';
+  if(tap.length)h+='<path d="'+tap.join('')+'" fill="#06080b" fill-opacity="'+(modo==='jug'?1:.8)+'" stroke="#06080b" stroke-opacity="'+(modo==='jug'?1:.8)+'" stroke-width="1"/>';
   g.innerHTML=h;return}
  if(!S.nb.length){g.innerHTML='';return}
  if(!verComoJug()){const gr={};S.nb.forEach(c=>{(gr[c.v]=gr[c.v]||[]).push(cel(c))});
@@ -272,7 +278,7 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
   if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
   if(tap.length)h+='<path d="'+tap.join('')+'" fill="#8d98a5" fill-opacity="1" stroke="none"/>'}
  g.innerHTML=h}
-async function cargarNiebla(){const r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla');if(r.error||!Array.isArray(r.data))return;
+async function cargarNiebla(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
  setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
 // todas las celdas que cubren el mapa (para "cubrir todo")
 function celdasMundo(){const s=S.size,W=S.W,H=S.H,ox=OX(),oy=OY(),out=[],ok=(a,b)=>{const c=centroCelda(a,b);return c.x>=-s/2&&c.x<=W+s/2&&c.y>=-s/2&&c.y<=H+s/2};
@@ -402,7 +408,7 @@ function puertaPuede(m){if(modo!=='jug')return true;
  if(!pega){estado('🚪 Para abrirla o cerrarla, tu personaje tiene que estar pegado a la puerta.');return false}
  if(S.cmb&&!(S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo)){estado('⚔ Todavía no es tu turno.');return false}
  return true}
-async function cargarMuros(){const r=await sb.rpc(TV?'tablero_muros_tv':'tablero_muros');if(r.error||!Array.isArray(r.data))return;
+async function cargarMuros(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_muros_tv':'tablero_muros')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;MULISTO=true;
  const ant=MUM,nv=r.data.map(normMu);setMu(nv);
  if(!MUPRI){const nuevas=nv.filter(m=>{const o=ant.get(m.a+','+m.b+','+m.l);return o&&(modo==='jug'?(o.t==='muro'&&m.t==='puerta'):(m.s&&m.h&&!o.h))});
   if(nuevas.length){estado('🔍 ¡'+(modo==='jug'?'Encontraron':'Los jugadores encontraron')+' '+(nuevas.length>1?nuevas.length+' puertas secretas':'una puerta secreta')+'!');if(modo==='jug'&&navigator.vibrate)navigator.vibrate([120,60,120])}}
@@ -413,13 +419,54 @@ function pasoMov(M,a,b,da,db){const w=l=>M.has(ladoK(a,b,l));
  if(S.forma==='hex'){const l=HED.findIndex(d=>d[0]===da&&d[1]===db);return l<0||!w(l)}
  if(!da||!db)return !w(db===-1?0:da===1?1:db===1?2:3);
  const hx=da===1?1:3,vy=db===1?2:0;return(!w(hx)&&!M.has(ladoK(a+da,b,vy)))||(!w(vy)&&!M.has(ladoK(a,b+db,hx)))}
+/* ---------- memoria de lo explorado (sombras tanda 2) ---------- */
+// lo que se dibuja en gris: lo explorado (del jugador, del grupo o del elegido en la vista previa) más lo revelado por el DM
+function memSet(){const J=[];
+ if(S.mem!==false){
+  if(modo==='dm'){if(PREV_J&&!S.mg){const s=MEMP.get(PREV_J);if(s)J.push(s)}else MEMP.forEach(s=>J.push(s))}
+  else J.push(MEMJ)}
+ if(MEMR.size)J.push(MEMR);
+ return J.length?{has:k=>J.some(s=>s.has(k))}:null}
+const celdasArr=s=>[...s].map(k=>k.split(',').map(Number));
+// el jugador anota lo que ve y lo manda (de a tandas); en modo local queda en el dispositivo
+function memAnotar(V){if(S.mem===false)return;
+ if(modo==='local'){let n=0;V.forEach(k=>{if(!MEMJ.has(k)){MEMJ.add(k);n++}});if(n)guardarLocal();return}
+ if(modo!=='jug'||TV||!MEM_OK||!S.activo)return;
+ if(CARGAS>0||(MU_OK&&!MULISTO)){if(!tmMem)tmMem=setTimeout(()=>{tmMem=null;dibujarNiebla()},700);return}   // recién con paredes, objetos y niebla al día
+ V.forEach(k=>{if(!MEMJ.has(k)){MEMJ.add(k);MEMQ.add(k)}});
+ if(MEMQ.size&&!tmMem)tmMem=setTimeout(memEnviar,900)}
+function memEnviar(){tmMem=null;if(!MEMQ.size)return;const arr=celdasArr(MEMQ);MEMQ=new Set();
+ for(let i=0;i<arr.length;i+=3000)sb.rpc('tablero_explorar',{p_cells:arr.slice(i,i+3000)}).then(r=>{if(!r.error)rtPing('tablero')},()=>{})}
+// el DM, al mover un PJ, anota lo que ese PJ ve desde su nuevo lugar (así queda explorado aunque el jugador no tenga el tablero abierto)
+function memDesdeDM(f){if(modo!=='dm'||!MEM_OK||!S.som||S.mem===false||f.tipo!=='pj'||!f.jugador||f.vis===false)return;
+ const X=losCtx([{a:f.a,b:f.b}]),s=MEMP.get(f.jugador)||new Set(),nu=[];MEMP.set(f.jugador,s);
+ celdasMundo().forEach(c=>{const k=c.a+','+c.b;if(!s.has(k)&&veCelda(X,c.a,c.b)){s.add(k);nu.push([c.a,c.b])}});
+ for(let i=0;i<nu.length;i+=3000)op(sb.rpc('tablero_explorar',{p_cells:nu.slice(i,i+3000),p_pj:f.jugador}))}
+async function cargarMem(){const r=await sb.rpc(TV?'tablero_memoria_tv':'tablero_memoria');if(r.error||!r.data)return;const d=r.data,k=c=>c[0]+','+c[1];
+ MEMR=new Set((d.rev||[]).map(k));
+ if(d.d){MEMP=new Map(Object.entries(d.pj||{}).map(([p,cs])=>[p,new Set(cs.map(k))]))}
+ else{const s=new Set((d.c||[]).map(k));MEMQ.forEach(x=>s.add(x));MEMJ=s}
+ dibujarNiebla();pintarSom()}
+// pincel del DM (revelar u olvidar celdas)
+function memPintar(c,g){const k=c.a+','+c.b;
+ if(g.mode==='mem_rev'){if(MEMR.has(k))return;MEMR.add(k)}
+ else{let hay=MEMR.delete(k);if(MEMJ.delete(k))hay=true;MEMP.forEach(s=>{if(s.delete(k))hay=true});if(!hay)return}
+ g.cells.set(k,[c.a,c.b]);dibujarNiebla();
+ estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='mem_rev'?' revelada'+(g.cells.size==1?'':'s')+' (los jugadores la ven en gris).':' olvidada'+(g.cells.size==1?'':'s')+'.'))}
+function memFlush(g,arr){if(modo==='local'){guardarLocal();return}
+ for(let i=0;i<arr.length;i+=3000)op(sb.rpc('tablero_revelar',{p_cells:arr.slice(i,i+3000),p_on:g.mode==='mem_rev'}))}
+const memCuenta=()=>{let n=0;MEMP.forEach(s=>n+=s.size);return modo==='dm'?n:MEMJ.size};
 // panel de sombras (solo DM y modo local)
 function pintarSom(){const c=$('somOn');if(!c)return;c.checked=!!S.som;
  $('somInfo').innerHTML=modo==='dm'&&!MU_OK?'<i>Para usar sombras, paredes y puertas corré setup_tablero15.sql en Supabase.</i>':
   S.som?'🌑 <b>Sombras activadas</b>: cada jugador ve solo lo que sus PJ tienen a la vista. Vos ves todo (tildá “Ver como un jugador” para ver lo que ve cada uno).':
   'Sin sombras los jugadores ven todo el mapa (salvo la niebla). Las paredes igual frenan el movimiento.';
  $('puOpts').style.display=AG_TOOL==='mu_puerta'?'':'none';$('puCdL').style.display=PU_T==='secreta'?'':'none';
- $('muCnt').textContent=S.mu.length?'('+S.mu.length+')':''}
+ $('muCnt').textContent=S.mu.length?'('+S.mu.length+')':'';
+ $('memOn').checked=S.mem!==false;$('memGr').checked=S.mg!==false;$('memGrL').style.display=modo==='dm'?'':'none';
+ $('memInfo').innerHTML=modo==='dm'&&!MEM_OK?'<i>Para la memoria de lo explorado corré setup_tablero16.sql en Supabase.</i>':
+  (S.mem!==false?'🧠 Lo que ya vieron queda en <b>gris</b>: se ve el lugar, no lo que se mueve ahí.':'🧠 Memoria apagada: lo que no tienen a la vista queda en negro.')+
+  ' <small>('+memCuenta()+' celdas exploradas · '+MEMR.size+' reveladas)</small>'+(S.som?'':'<br><i>Funciona con las 🌑 Sombras activadas.</i>')}
 /* ---------- combate: velocidad, alcance de movimiento y turnos ---------- */
 let MOV={},MOVKEY='',ALC_ON=true,CMB_OK=false;   // MOV = pies gastados este turno por ficha (guía en pantalla, no lo guarda el servidor)
 // "9 m", "30 pies", "40 ft", "30" -> pies. Sin unidad, los números chicos (hasta 18) se toman como metros.
@@ -836,7 +883,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -868,7 +915,7 @@ function moverRemoto(f,c0,d){
  const h={id:'t'+Date.now(),t:new Date().toISOString(),n:f.nombre,ty:f.tipo,p:modo==='local'?'':'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,c:d};
  if(modo==='local'){guardarLocal();HIST.unshift(h);HIST=HIST.slice(0,100);guardarLog();pintarHist()}
  else if(modo==='dm'){
-  op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()});
+  op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()});memDesdeDM(f);
   if(HIST_OK){HIST.unshift(h);pintarHist()}}
  else op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog();ver(true)})}
 function todo(g){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';pintarDim();dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg()}
@@ -876,6 +923,7 @@ function todo(g){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.hei
 function cambiarGrid(fn){
  if((S.agr.length||S.nb.length||S.mu.length)&&!confirm('Cambiar la forma o la orientación reubica los agregados y la niebla, y las coberturas quedan en todos los lados de su celda.'+(S.mu.length?' Las paredes, puertas y ventanas ('+S.mu.length+') se BORRAN: hay que volver a dibujarlas.':'')+' ¿Seguir?'))return;
  if(S.mu.length){setMu([]);dibujarMuros();if(modo==='dm')op(sb.rpc('tablero_muros_limpiar'))}
+ if(MEMJ.size||MEMR.size||MEMP.size){MEMJ=new Set();MEMR=new Set();MEMP=new Map();MEMQ=new Set();if(modo==='dm'&&MEM_OK)op(sb.rpc('tablero_memoria_limpiar'))}
  const antes=S.fichas.map(f=>({f,c:centroFicha(f)})),antesAg=S.agr.map(g=>{if(!esObj(g))return{g,c:centroCelda(g.a,g.b)};const cs=huellaObj(g);let x=0,y=0;cs.forEach(h=>{const p=centroCelda(h.a,h.b);x+=p.x;y+=p.y});return{g,c:{x:x/cs.length,y:y/cs.length}}}),antesNb=S.nb.map(c=>({c,p:centroCelda(c.a,c.b)}));
  const W0=S.W,H0=S.H,ex0=(S.ex|0)*colW(),ey0=(S.ey|0)*rowH();
  fn();
@@ -1062,6 +1110,7 @@ function aplicar(d){
  S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg}));
  MU_OK=d.mu!==undefined;{const s=!!d.som;if(s!==S.som){S.som=s;VISC.k=null}}
  if(MU_OK&&d.mu!==MUK){MUK=d.mu;cargarMuros()}
+ MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
  if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||f.jugador===S.yo)).map(f=>f.a+','+f.b).join(';');if(k!==PJSIG){PJSIG=k;cargarAgr()}}
  if(modo==='dm')pintarSom();
@@ -1073,7 +1122,7 @@ async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
- const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null;MUK=null}
+ const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null;MUK=null;MEMK=null}
  const antes=$('vista').style.display==='none';aplicar(r.data);
  if(antes&&$('vista').style.display!=='none'){encajar();CAMK='';camTV(true)}}
 
@@ -1311,6 +1360,7 @@ function pintarEn(cx,cy,g){
  const w=aMundo(cx,cy);if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
  if(g.mode==='objeto'){ponerObj(w,g);return}
  const c=celdaEn(w.x,w.y);c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);const k=c.a+','+c.b;if(g.ult===k)return;g.ult=k;
+ if(g.mode.indexOf('mem_')===0){memPintar(c,g);return}
  if(g.mode==='niebla'){
   if(S.nb.length>=3000&&!NBM.has(k)){aviso('Máximo 3000 celdas de niebla.');return}
   const o={a:c.a,b:c.b,v:FOG_VIS,ok:true},i=S.nb.findIndex(x=>x.a===c.a&&x.b===c.b);if(i>=0)S.nb[i]=o;else S.nb.push(o);NBM.set(k,o);g.cells.set(k,{a:c.a,b:c.b});
@@ -1330,6 +1380,7 @@ function pintarEn(cx,cy,g){
  aviso('',true);dibujarAgr();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='goma'?' borrada'+(g.cells.size==1?'':'s'):' con '+(ALLT.find(x=>x[0]===g.mode)||[])[1].toLowerCase())+'.')}
 function flushAg(g){
  const arr=[...g.cells.values()];g.cells=new Map();if(!arr.length)return;
+ if(g.mode.indexOf('mem_')===0){memFlush(g,arr);pintarSom();return}
  if(g.mode==='niebla'||g.mode==='niebla_x'){
   if(modo==='local'){guardarLocal();return}
   for(let i=0;i<arr.length;i+=500){const parte=arr.slice(i,i+500);op(g.mode==='niebla'?sb.rpc('tablero_niebla_poner',{p_cells:parte,p_vis:FOG_VIS}):sb.rpc('tablero_niebla_borrar',{p_cells:parte}))}
@@ -1338,7 +1389,7 @@ function flushAg(g){
  if(modo==='local'){guardarLocal();return}
  for(let i=0;i<arr.length;i+=200){const parte=arr.slice(i,i+200);
   op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(agFila)}))}}
-async function cargarAgr(){const r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados');if(r.error||!Array.isArray(r.data))return;
+async function cargarAgr(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
  S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0}));dibujarAgr();dibujarAlcance()}
 /* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
 const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -1396,8 +1447,9 @@ function elegirAg(t){
    if(OBJ_OK)elegirAg('objeto');
    else{const m='⚠ No se pueden usar objetos: '+((x.error&&x.error.message)||'error')+'. Corré setup_tablero12.sql en Supabase.';aviso(m);estado(m)}});
   return}
- const esMu=t.indexOf('mu_')===0;
- if(esMu&&modo!=='local'&&!MU_OK){aviso('Para usar paredes y puertas corré setup_tablero15.sql en Supabase.');return}
+ const esMu=t.indexOf('mu_')===0||t.indexOf('mem_')===0;
+ if(t.indexOf('mu_')===0&&modo!=='local'&&!MU_OK){aviso('Para usar paredes y puertas corré setup_tablero15.sql en Supabase.');return}
+ if(t.indexOf('mem_')===0&&modo!=='local'&&!MEM_OK){aviso('Para revelar zonas corré setup_tablero16.sql en Supabase.');return}
  if(!esMu&&modo!=='local'&&!(nuevo?NB_OK:AG_OK)){aviso(nuevo?'Para usar trampas y niebla corré setup_tablero5.sql en Supabase.':'Para usar Agregados corré setup_tablero4.sql en Supabase.');return}
  AG_TOOL=AG_TOOL===t?null:t;if(AG_TOOL){REG_ON=false;RG=null;dibujarRegla();pintarReg()}
  if(AG_TOOL&&esCob(AG_TOOL)&&!AG_LADOS)AG_LADOS=1;
@@ -1417,6 +1469,18 @@ $('somOn').onchange=e=>{if(modo==='dm'&&!MU_OK){e.target.checked=false;aviso('Pa
 $('bMuClr').onclick=()=>{if(!S.mu.length){aviso('No hay paredes ni puertas.',true);return}
  if(!confirm('¿Quitar TODAS las paredes, puertas y ventanas ('+S.mu.length+')?'))return;
  aviso('',true);setMu([]);dibujarMuros();dibujarNiebla();pintarFichas();pintarSom();if(modo==='dm')op(sb.rpc('tablero_muros_limpiar'));else guardarLocal();estado('Paredes y puertas quitadas.')};
+// memoria de lo explorado: encender, compartir en grupo, pincel y olvidar todo
+$('memTools').innerHTML=MEMTOOLS.map(x=>'<button class="agt" data-t="'+x[0]+'" style="border-left:6px solid '+x[2]+'" title="'+x[3]+'">'+x[1]+'</button>').join('');
+$('memTools').onclick=e=>{const b=e.target.closest('.agt');if(b)elegirAg(b.dataset.t)};
+function memCfg(k,v){if(modo==='dm'&&!MEM_OK){aviso('Para la memoria de lo explorado corré setup_tablero16.sql en Supabase.');pintarSom();return false}
+ S[k]=v;dibujarNiebla();pintarSom();
+ if(modo==='local')guardarLocal();else if(modo==='dm')op(sb.from('tablero_estado').update(k==='mem'?{memoria:v}:{mem_grupo:v}).eq('id',1));return true}
+$('memOn').onchange=e=>{if(memCfg('mem',e.target.checked))estado(S.mem?'🧠 Lo explorado queda en gris.':'🧠 Memoria apagada: lo que no ven queda en negro.')};
+$('memGr').onchange=e=>{if(memCfg('mg',e.target.checked))estado(S.mg?'👥 Todos ven en gris lo que exploró cualquiera del grupo.':'🙋 Cada jugador ve en gris solo lo que exploraron sus personajes.')};
+$('bMemClr').onclick=()=>{if(modo==='dm'&&!MEM_OK){aviso('Para la memoria de lo explorado corré setup_tablero16.sql en Supabase.');return}
+ if(!confirm('¿Olvidar TODO lo explorado y lo revelado? Para los jugadores vuelve a negro todo lo que no tengan a la vista.'))return;
+ MEMJ=new Set();MEMR=new Set();MEMP=new Map();MEMQ=new Set();dibujarNiebla();pintarSom();
+ if(modo==='dm')op(sb.rpc('tablero_memoria_limpiar'));else guardarLocal();estado('🕳 Memoria borrada.')};
 // trampas: icono y nombre
 function pintarIconos(){$('trapIcons').innerHTML=TRAMPAS.map(([i,n])=>'<button class="trapic'+(i===TRAP_IC?' on':'')+'" data-i="'+i+'" title="'+n+'">'+i+'</button>').join('');$('trapNom').placeholder='Nombre (si lo dejás vacío: '+trapNombre(TRAP_IC)+')'}
 $('trapIcons').onclick=e=>{const b=e.target.closest('.trapic');if(b){TRAP_IC=b.dataset.i;pintarIconos()}};
