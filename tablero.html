@@ -37,6 +37,10 @@ body.m-dm #bPJ{display:none}
 body.m-dm .smap{display:block!important}
 .sfog{display:none!important}
 body.m-dm .sfog,body.m-local .sfog{display:flex!important}
+.ssom{display:none!important}
+body.m-dm .ssom,body.m-local .ssom{display:block!important}
+#somDet h4{margin:8px 0 2px}
+#puOpts label{white-space:nowrap}
 .agt.on{background:#ffd54a;border-style:inset;font-weight:bold}
 body.m-jug #panel>*:not(summary):not(#agrDet){display:none!important}
 .ficha.conimg{background-size:cover;background-position:center}
@@ -160,9 +164,32 @@ body.tv #vacio{position:relative;z-index:2}
   <label><input type="radio" name="visM" value="nadie" style="width:auto;margin:0"> Nadie (solo el DM)</label>
   <label><input type="radio" name="visM" value="algunos" style="width:auto;margin:0"> Oculta para…</label></div>
  <div id="visJug" class="trow"></div>
+ <div id="visSgR" class="trow" style="display:none"><label><input type="checkbox" id="visSg" style="width:auto;margin:0"> 🥷 Escondida</label>
+  <label>CD (Sigilo) <input type="number" id="visCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
+  <small style="flex-basis:100%">Solo la ven los jugadores con Percepción pasiva igual o mayor a la CD (y, con 🌑 sombras, que la tengan a la vista). Su propio dueño siempre la ve.</small></div>
  <div class="trow"><button id="bVisRev">✨ Revelar a todos</button></div>
  <small>Se combina con la niebla: la niebla tapa por zona; esto, por ficha y por jugador. Con 👁 ves en el mapa a cuántos jugadores les llega (ej. 👁 2/4).</small>
 </div>
+<details id="somDet" class="box ssom"><summary><b>🌑 Sombras, paredes y puertas</b> <small>(lo que ve cada PJ) <span id="muCnt"></span></small></summary>
+  <div class="trow"><label><input type="checkbox" id="somOn" style="width:auto;margin:0"> 🌑 Sombras: cada jugador ve solo lo que tiene a la vista</label></div>
+  <small id="somInfo"></small>
+  <h4>🧱 Paredes, puertas y ventanas</h4>
+  <div id="muTools" class="trow"></div>
+  <div id="puOpts" class="trow" style="display:none">
+   <label><input type="radio" name="puT" value="normal" checked style="width:auto;margin:0"> 🚪 Normal</label>
+   <label><input type="radio" name="puT" value="llave" style="width:auto;margin:0"> 🔒 Con llave</label>
+   <label><input type="radio" name="puT" value="secreta" style="width:auto;margin:0"> 🕵 Secreta</label>
+   <label id="puCdL" style="display:none">CD para encontrarla <input type="number" id="puCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
+  </div>
+  <div class="trow"><button id="bMuClr">🧹 Quitar todas las paredes</button></div>
+  <small>Las paredes van sobre las líneas de la cuadrícula. Cortan la vista: paredes, puertas cerradas, objetos con cobertura total y la niebla. Las ventanas dejan ver pero no pasar. Nadie atraviesa una pared ni una puerta cerrada.<br>Una puerta se abre o cierra tocándola (sin herramienta elegida). Los jugadores la abren si su PJ está pegado a ella; la 🔒 con llave solo la abrís vos. La 🕵 secreta es una pared para los jugadores hasta que la encuentran: pasa sola cuando un PJ se mueve a 30 pies o menos, la tiene a la vista y su Percepción pasiva llega a la CD.</small>
+  <h4 class="sfog">🌫 Niebla</h4>
+  <div id="fogTools" class="trow sfog"></div>
+  <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
+  <div class="trow sfog"><button id="bFogAll">🌫 Cubrir todo el mapa</button><button id="bFogClr">☀ Quitar toda la niebla</button></div>
+  <small class="sfog">Cada jugador ve dentro de la niebla hasta ese espesor, medido desde su propio personaje. Con 🌑 sombras, la niebla además tapa lo que hay detrás.</small>
+  <div class="trow sfog"><label><input type="checkbox" id="fogPrev" style="width:auto;margin:0"> 👁 Ver como un jugador</label><select id="fogPrevSel" style="flex:1 1 150px;width:auto;display:none"></select></div>
+ </details>
 <details id="agrDet" class="box"><summary><b>🧱 Agregados</b> <small>(coberturas, terreno, altura…)</small></summary>
   <div id="agrTools" class="trow"></div>
   <div class="trow"><label>Altura: <input type="number" id="agrVal" min="5" max="500" step="5" value="10" style="width:80px"> pies</label></div>
@@ -183,12 +210,6 @@ body.tv #vacio{position:relative;z-index:2}
   <small id="agrAyuda"></small>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
   <div class="trow sdm"><button id="bAgrRev">👁 Revelar los ocultos</button><button id="bAgrLimp">🧹 Quitar todos los agregados</button></div>
-  <h4 class="sfog">🌫 Niebla</h4>
-  <div id="fogTools" class="trow sfog"></div>
-  <div class="trow sfog"><div class="tcol"><label>Se ve adentro de la niebla: <b id="fogVisL">10 pies</b></label><input type="range" id="fogVis" min="0" max="60" step="5" value="10"></div></div>
-  <div class="trow sfog"><button id="bFogAll">🌫 Cubrir todo el mapa</button><button id="bFogClr">☀ Quitar toda la niebla</button></div>
-  <div class="trow sfog"><label><input type="checkbox" id="fogPrev" style="width:auto;margin:0"> 👁 Ver como un jugador</label><select id="fogPrevSel" style="flex:1 1 150px;width:auto;display:none"></select></div>
-  <small class="sfog">Cada jugador ve dentro de la niebla hasta ese espesor, medido desde su propio personaje. Lo tapado no le llega.</small>
   <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.<br>🏛️ Objetos: con borde oscuro bloquean el paso (nadie puede pararse ahí); con borde punteado se puede pasar. El punto de color es su cobertura. Tocá un objeto para ver qué es.</small>
  </details>
 </details>
@@ -223,4 +244,4 @@ body.tv #vacio{position:relative;z-index:2}
 </div>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
-<script src="tablero.js?v=22"></script></body></html>
+<script src="tablero.js?v=23"></script></body></html>

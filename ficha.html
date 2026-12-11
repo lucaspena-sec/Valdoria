@@ -140,6 +140,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  AB.forEach(([k])=>{const e=carE(k);set('m_'+k,sgn(md(e))+(e!==carB(k)?' ('+e+')✨':''));set('sv_'+k,sgn(vSal(k))+ob(t.st||t.sv[k]||e!==carB(k)))});
  HAB.forEach(([n,a],i)=>{const v=d.hab[i]||0;set('hb'+i,SIM[v]);set('hv'+i,sgn(vHab(i))+ob(t.hb[i]||carE(a)!==carB(a)))});
  set('c_pb','+'+pb);set('c_ini',sgn(vIni())+ob(t.ini||carE('des')!==carB('des')));set('c_pp',10+vHab(PERC));
+ {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
  set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
