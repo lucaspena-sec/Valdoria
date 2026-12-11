@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=24"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=25"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -153,6 +153,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  set('c_pb','+'+pb);set('c_ini',sgn(vIni())+ob(t.ini||carE('des')!==carB('des')));set('c_pp',10+vHab(PERC));
  {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
  {const vo=voCalc(d);if(!RO&&UID&&d.vo!==vo){d.vo=vo;guardarD()}}   // visión en la oscuridad (pies): el Tablero la usa con el mapa a oscuras
+ {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
  set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
