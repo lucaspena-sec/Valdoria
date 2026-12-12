@@ -85,7 +85,7 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
   <small>Los conjuros que creás o pegás se comparten acá (podés dejarlos privados al guardar). Al agregar uno a tu ficha se guarda una copia tuya: si el original cambia, te aparece 🔄 Actualizar y vos decidís. Solo su creador y el DM pueden editarlos.</small></details>
  <h4>Idiomas y competencias</h4><div id="tx_idiomas"></div><div id="ted_idiomas" class="box" style="display:none"></div>
  <h4>Rasgos de especie</h4><div id="ft_rasgosEsp"></div><div id="fed_rasgosEsp" class="box" style="display:none"></div><button onclick="fa('rasgosEsp')">+ Agregar</button>
- <h4>Dotes</h4><div id="ft_dotes"></div><div id="fed_dotes" class="box" style="display:none"></div><button onclick="fa('dotes')">+ Agregar</button>
+ <h4>Dotes</h4><div id="ft_dotes"></div><div id="fed_dotes" class="box" style="display:none"></div><button onclick="fa('dotes')">+ Agregar</button> <button onclick="dtAbrir()">📗 Del catálogo</button><div id="dtPk" class="box" style="display:none"></div>
  <h4>Rasgos de clase</h4><div id="ft_rasgosClase"></div><div id="fed_rasgosClase" class="box" style="display:none"></div><button onclick="fa('rasgosClase')">+ Agregar</button>
  <h4>Rasgos de subclase</h4><div id="ft_rasgosSub"></div><div id="fed_rasgosSub" class="box" style="display:none"></div><button onclick="fa('rasgosSub')">+ Agregar</button>
  <h4>Trasfondo y notas</h4><div id="tx_notas"></div><div id="ted_notas" class="box" style="display:none"></div>
@@ -197,7 +197,7 @@ async function dLargo(){if(RO||DCROLL||!UID)return;
 function pintarIns(){ins.innerHTML=S.insp>0?'<span class="stars">'+'✦'.repeat(Math.min(S.insp,12))+'</span> <b>'+S.insp+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>'}
 
 function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ = lo cambia un objeto equipado
- AB.forEach(([k])=>{const e=carE(k);set('m_'+k,sgn(md(e))+(e!==carB(k)?' ('+e+')✨':''));set('sv_'+k,sgn(vSal(k))+ob(t.st||t.sv[k]||e!==carB(k)))});
+ AB.forEach(([k])=>{const e=carE(k);set('m_'+k,sgn(md(e))+(e!==carB(k)?' ('+e+')✨':''));set('sv_'+k,sgn(vSal(k))+ob(t.st||t.sv[k]||(t.svc[k]&&!d.salv[k])||e!==carB(k)))});
  HAB.forEach(([n,a],i)=>{const v=d.hab[i]||0;set('hb'+i,SIM[v]);set('hv'+i,sgn(vHab(i))+ob(t.hb[i]||carE(a)!==carB(a)))});
  set('c_pb','+'+pb);set('c_ini',sgn(vIni())+ob(t.ini||carE('des')!==carB('des')));set('c_pp',10+vHab(PERC));
  {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
@@ -205,6 +205,9 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
  {const x=dgAuto(d.clase);if(!RO&&UID&&(d.dgx??null)!==x){d.dgx=x;guardarD()}}   // dado de golpe por la clase y mod. de Con con bonos: los usa descanso_corto
  {const m=mc('con');if(!RO&&UID&&d.mcon!==m){d.mcon=m;guardarD()}}
+ {const cv=dtTiene('lanzador'),gp=dtTiene('agarrador');   // Combate y Tablero: concentración con ventaja · T8: arrastrar
+  if(!RO&&UID&&(!!d.concV!==cv||!!d.grap!==gp)){if(cv)d.concV=true;else delete d.concV;if(gp)d.grap=true;else delete d.grap;guardarD()}}
+ if(dtSuerte()){pintarCmb();guardarD()}
  pintarDg();
  set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
@@ -229,7 +232,7 @@ const lockRO=el=>{if(RO)el.querySelectorAll('input,textarea,select,button').forE
 const FEAT=['rasgosEsp','dotes','rasgosClase','rasgosSub'],TXT=['idiomas','notas'],FED={},TED={};
 function pintarFeat(k,abrir){
  const box=document.getElementById('ft_'+k),ab=[...box.querySelectorAll('details[open]')].map(d=>d.id),a=S.datos[k];
- box.innerHTML=a.map((e,i)=>'<details id="fd_'+k+i+'"'+(i===abrir?' open':'')+'><summary><b>'+esc(e.n||'(sin nombre)')+'</b></summary><p style="white-space:pre-wrap">'+(e.t?esc(uni(e.t)):'<i>Sin descripción.</i>')+'</p><button onclick="fedit(\''+k+'\','+i+')">✏ Editar</button> <button onclick="fq(\''+k+'\','+i+')">🗑 Eliminar</button></details>').join('')||'<small><i>Sin entradas.</i></small>';
+ box.innerHTML=a.map((e,i)=>'<details id="fd_'+k+i+'"'+(i===abrir?' open':'')+'><summary><b>'+esc(e.n||'(sin nombre)')+'</b>'+(k==='dotes'?dtMarca(e):'')+'</summary><p style="white-space:pre-wrap">'+(e.t?esc(uni(e.t)):'<i>Sin descripción.</i>')+'</p>'+(k==='dotes'?dtExtra(e,i):'')+'<button onclick="fedit(\''+k+'\','+i+')">✏ Editar</button> <button onclick="fq(\''+k+'\','+i+')">🗑 Eliminar</button></details>').join('')||'<small><i>Sin entradas.</i></small>';
  ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box)}
 function fedAbrir(k,i){
  const d=document.getElementById('fed_'+k),e=i>=0?S.datos[k][i]:{n:'',t:''};FED[k]=i;d.style.display='block';
@@ -242,7 +245,52 @@ function fedGuardar(k){
  if(!n&&!t.trim())return aviso({message:'Poné al menos un nombre o una descripción.'});
  aviso(null);const i=FED[k],a=S.datos[k];let ab;
  if(i>=0&&a[i]){a[i].n=n;a[i].t=t;ab=i}else{a.push({n,t});ab=a.length-1}
- fedCerrar(k);pintarFeat(k,ab);guardarD()}
+ fedCerrar(k);if(k==='dotes')dtEmparejar();pintarFeat(k,ab);guardarD()}
+// ---- Dotes del catálogo (setup_dotes.sql): copias con did/dv; ef.k = efecto automático (bonTot y calc) ----
+const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra'};
+const DTTIPO={origen:'🌱 Origen',general:'📘 General',estilo:'⚔ Estilo de combate',epica:'🌟 Épica'};
+let DCAT=null,DT_OK=true;
+const dtNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const dtK=e=>e&&e.ef&&DTEF[e.ef.k]?e.ef.k:'';
+const dtTiene=k=>(S.datos.dotes||[]).some(e=>dtK(e)===k);
+const dtCatDe=e=>DCAT&&e.did?DCAT.find(x=>x.id==e.did):null;
+function dtMarca(e){const k=dtK(e),c=dtCatDe(e);return (e.did?' <small title="Del catálogo">📗</small>':'')+(k?' <small class="eqb" style="display:inline">✨ '+DTEF[k]+'</small>':'')+(c&&c.ver>(e.dv||0)?' <small>🔄</small>':'')}
+function dtExtra(e,i){const k=dtK(e),c=dtCatDe(e);let h='';
+ if(k==='resiliente')h+='<p>Característica: <select style="width:auto" onchange="dtCar('+i+',this.value)"><option value="">— elegila —</option>'+AB.map(([a,n])=>'<option value="'+a+'"'+(e.car==a?' selected':'')+'>'+n+'</option>').join('')+'</select>'+(e.car?'':' <small style="color:#b00020">sin elegir no suma la competencia</small>')+'</p>';
+ if(k==='armpes')h+='<p><small>✨ Con armadura pesada: el daño contundente, perforante y cortante que recibís baja <b>'+pbf()+'</b>. Restalo vos al anotar el daño.</small></p>';
+ if(k==='duro')h+='<p><small>✨ +'+2*dgNiv()+' PG: aplicalo en ⚔ Combate (“Vida máx. por objetos y dotes”).</small></p>';
+ if(k==='afortunado')h+='<p><small>✨ Tus '+pbf()+' puntos de suerte están en “Usos y espacios” (vuelven con descanso largo).</small></p>';
+ if(c&&c.ver>(e.dv||0))h+='<p><button onclick="dtActualizar('+i+')">🔄 Actualizar desde el catálogo</button> <small>El DM la cambió.</small></p>';
+ return h}
+function dtCar(i,v){const e=S.datos.dotes[i];if(!e||RO)return;if(v)e.car=v;else delete e.car;calc();pintarFeat('dotes',i);guardarD()}
+function dtActualizar(i){const e=S.datos.dotes[i],c=dtCatDe(e);if(!e||!c||RO)return;
+ if(!confirm('¿Reemplazar el texto de «'+e.n+'» por el del catálogo? Se pierden los cambios que le hayas hecho.'))return;
+ e.n=c.nombre;e.t=c.texto;e.dv=c.ver;if((c.ef||{}).k)e.ef={k:c.ef.k};else delete e.ef;calc();pintarFeat('dotes',i);guardarD()}
+async function dtCargar(){const{data,error}=await sb.from('dotes').select('id,nombre,tipo,req,texto,ef,ver').order('nombre');
+ if(error){DT_OK=false;DCAT=[];return}DCAT=data||[];dtEmparejar();pintarFeat('dotes');if(dtPk.style.display!='none')dtPintar()}
+function dtEmparejar(){if(!DCAT)return;
+ // las dotes cargadas a mano se emparejan por nombre: quedan atadas al catálogo con su efecto y CONSERVAN su texto
+ let cambio=false;if(!RO)(S.datos.dotes||[]).forEach(e=>{if(e.did)return;const c=DCAT.find(x=>dtNorm(x.nombre)===dtNorm(e.n));if(!c)return;
+  e.did=c.id;e.dv=c.ver;if((c.ef||{}).k)e.ef={k:c.ef.k};cambio=true});
+ if(cambio){calc();guardarD();pintarFeat('dotes')}}
+function dtAbrir(){if(RO)return;dtPk.style.display=dtPk.style.display=='none'?'block':'none';if(dtPk.style.display=='none')return;
+ dtPk.innerHTML='<div class="cmbrow"><input id="dtQ" placeholder="Buscar dote" oninput="dtPintar()"><select id="dtT" style="width:auto" onchange="dtPintar()"><option value="">Todos los tipos</option>'+Object.entries(DTTIPO).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select><button onclick="dtPk.style.display=\'none\'">✖</button></div><div id="dtL"></div>';
+ if(!DCAT)dtCargar().then(dtPintar);else dtPintar();dtQ.focus()}
+function dtPintar(){const L=document.getElementById('dtL');if(!L)return;
+ if(!DCAT){L.innerHTML='<small><i>Cargando…</i></small>';return}
+ if(!DT_OK){L.innerHTML='<small>El catálogo de dotes todavía no está (el DM tiene que correr setup_dotes.sql).</small>';return}
+ const q=dtNorm(dtQ.value),t=dtT.value,ya=new Set((S.datos.dotes||[]).map(e=>dtNorm(e.n)));
+ const l=DCAT.filter(c=>(!q||dtNorm(c.nombre+' '+c.texto).includes(q))&&(!t||c.tipo==t)).slice(0,60);
+ L.innerHTML=l.map(c=>'<details><summary><b>'+esc(c.nombre)+'</b> <small>'+(DTTIPO[c.tipo]||'')+(c.req?' · '+esc(c.req):'')+((c.ef||{}).k&&DTEF[c.ef.k]?' · ✨':'')+'</small></summary><p style="white-space:pre-wrap">'+esc(c.texto||'')+'</p>'+
+  ((c.ef||{}).k&&DTEF[c.ef.k]?'<p><small>✨ En tu ficha: '+DTEF[c.ef.k]+'</small></p>':'')+(ya.has(dtNorm(c.nombre))?'<small>✔ Ya la tenés</small>':'<button onclick="dtAgregar('+c.id+')">＋ Agregar a mi ficha</button>')+'</details>').join('')||'<small><i>No hay dotes con eso.</i></small>'}
+function dtAgregar(id){const c=DCAT.find(x=>x.id==id);if(!c||RO)return;const o={n:c.nombre,t:c.texto,did:c.id,dv:c.ver};if((c.ef||{}).k)o.ef={k:c.ef.k};
+ S.datos.dotes.push(o);calc();pintarFeat('dotes',S.datos.dotes.length-1);dtPintar();guardarD();
+ if(dtK(o)==='resiliente')aviso({message:'Elegí la característica de Resiliente en la dote (y sumá el +1 a mano).'})}
+// Afortunado: fila propia en Usos con tantos puntos como tu competencia (vuelve con descanso largo)
+function dtSuerte(){if(RO||!UID||!dtTiene('afortunado'))return false;const pb=pbf(),L=S.datos.cmb;
+ let c=L.find(x=>dtNorm(x.n)==='afortunado'||dtNorm(x.n)==='puntos de suerte');
+ if(!c){c=L.find(x=>!(x.n||'').trim()&&!x.max);if(!c)return false;c.n='Afortunado';c.max=pb;c.act=pb;c.r='l';return true}
+ if(c.max!==pb){if(c.act==c.max)c.act=pb;c.max=pb;c.act=Math.min(c.act,pb);return true}return false}
 const fq=(k,i)=>{if(!confirm('¿Quitar esta entrada?'))return;S.datos[k].splice(i,1);if(k in FED)fedCerrar(k);pintarFeat(k);guardarD()};
 // idiomas y competencias, trasfondo y notas (un solo texto cada uno)
 function pintarTxt(k){
@@ -417,8 +465,15 @@ function bonPor(it){const d=eqD(it),o=eqOv(it.id);   // '' = se aplica; si no, e
  if(o.nobon)return 'apagados';if(d.sint&&!o.sint)return 'se activan al sintonizarlo';
  if(esArm(it)&&it.pos!==1)return 'la armadura cuenta solo en Cuerpo';if(esEsc(it)&&eqEsc()!==it)return 'solo cuenta un escudo';return ''}
 let BT=null,BTK='';
-function bonTot(){const k=EQSIG+'|'+JSON.stringify(S.datos.equipo||{});if(BT&&k===BTK)return BT;
- const t={ca:0,atk:0,dmg:0,cd:0,catk:0,ini:0,vel:0,pg:0,st:0,sv:{},car:{},cf:{},hb:{},src:[]};
+function bonTot(){const k=EQSIG+'|'+JSON.stringify(S.datos.equipo||{})+'|'+S.datos.nivel+'|'+JSON.stringify((S.datos.dotes||[]).map(e=>[dtK(e),e.car||'']));if(BT&&k===BTK)return BT;
+ const t={ca:0,atk:0,dmg:0,cd:0,catk:0,ini:0,vel:0,pg:0,st:0,sv:{},svc:{},car:{},cf:{},hb:{},src:[]};
+ (S.datos.dotes||[]).forEach(e=>{const x=dtK(e),pb=pbf(),an=k=>(AB.find(a=>a[0]==k)||[0,k])[1];   // efectos de dotes (ver dtCargar)
+  if(x==='alerta'){t.ini+=pb;t.src.push({n:e.n+' (dote)',l:[sgn(pb)+' iniciativa']})}
+  else if(x==='duro'){t.pg+=2*dgNiv();t.src.push({n:e.n+' (dote)',l:['+'+2*dgNiv()+' vida máxima']})}
+  else if(x==='veloz'){t.vel+=10;t.src.push({n:e.n+' (dote)',l:[uni('+10 pies')+' de velocidad']})}
+  else if(x==='resiliente'&&e.car){t.svc[e.car]=1;t.src.push({n:e.n+' (dote)',l:['competencia en salv. de '+an(e.car)]})}
+  else if(x==='lanzador')t.src.push({n:e.n+' (dote)',l:['ventaja para mantener la concentración']});
+  else if(x==='armpes')t.src.push({n:e.n+' (dote)',l:['con armadura pesada: −'+pb+' al daño contundente, perforante y cortante']})});
  (EQ||[]).forEach(it=>{const b=bonDe(it);if(!b||bonPor(it))return;
   ['ca','cd','catk','ini','vel','pg','st'].forEach(x=>t[x]+=BV(b,x));
   if(!esArma(it)){t.atk+=BV(b,'atk');t.dmg+=BV(b,'dmg')}
@@ -428,7 +483,7 @@ function bonTot(){const k=EQSIG+'|'+JSON.stringify(S.datos.equipo||{});if(BT&&k=
  BT=t;BTK=k;return t}
 const carB=k=>+S.datos.car[k]||10;
 function carE(k){const t=bonTot();return Math.max(1,Math.min(30,Math.max(carB(k),t.cf[k]||0)+(t.car[k]||0)))}
-const vSal=k=>{const t=bonTot();return md(carE(k))+(S.datos.salv[k]?pbf():0)+t.st+(t.sv[k]||0)};
+const vSal=k=>{const t=bonTot();return md(carE(k))+(S.datos.salv[k]||t.svc[k]?pbf():0)+t.st+(t.sv[k]||0)};
 const vHab=i=>md(carE(HAB[i][1]))+pbf()*(S.datos.hab[i]||0)+(bonTot().hb[i]||0);
 const vIni=()=>md(carE('des'))+bonTot().ini;
 const vCd=()=>8+pbf()+md(carE(S.datos.conj))+bonTot().cd;
@@ -515,10 +570,10 @@ function pintarEq(forzar){
  let h='<div class="eqtop"><div class="calc">CA calculada<b>'+ca.tot+'</b><small>'+esc(ca.det)+'</small>'+(RO?'':'<br><button data-ca="'+ca.tot+'" title="Copia este valor a tu Clase de armadura">Usar como mi CA</button>')+'</div>';
  if(d.conj)h+='<div class="calc">Conjuros<b>CD '+vCd()+'</b><small>Ataque de conjuro '+sgn(vCatk())+'</small></div>';
  if(sint.length)h+='<div class="calc">Sintonía<b'+(ns>3?' style="color:#b00020"':'')+'>'+ns+' / 3</b><small>'+(ns>3?'⚠ máximo 3':'objetos sintonizados')+'</small></div>';
- if(t.vel)h+='<div class="calc">Velocidad<b>'+esc(uni(sgn(t.vel)+' pies'))+'</b><small>por objetos: sumala a tu Velocidad</small></div>';
- if(t.pg||pa)h+='<div class="calc">Vida máx. por objetos<b>'+sgn(t.pg)+'</b>'+(t.pg!==pa?(RO?'<small>sin aplicar</small>':'<button data-pg="1" title="Ajusta tu Vida máxima">Aplicar ('+sgn(t.pg-pa)+')</button>'):'<small>ya aplicada a tu vida</small>')+'</div>';
+ if(t.vel)h+='<div class="calc">Velocidad<b>'+esc(uni(sgn(t.vel)+' pies'))+'</b><small>por objetos y dotes: sumala a tu Velocidad</small></div>';
+ if(t.pg||pa)h+='<div class="calc">Vida máx. por objetos y dotes<b>'+sgn(t.pg)+'</b>'+(t.pg!==pa?(RO?'<small>sin aplicar</small>':'<button data-pg="1" title="Ajusta tu Vida máxima">Aplicar ('+sgn(t.pg-pa)+')</button>'):'<small>ya aplicada a tu vida</small>')+'</div>';
  h+='</div>';
- if(t.src.length)h+='<details id="eqbt" class="eqbt"><summary>✨ Bonos de objetos activos ('+t.src.length+')</summary>'+t.src.map(s=>'<div><b>'+esc(s.n)+'</b>: '+esc(s.l.join(' · '))+'</div>').join('')+'<small>Ya están sumados en la ficha (los valores con ✨).</small></details>';
+ if(t.src.length)h+='<details id="eqbt" class="eqbt"><summary>✨ Bonos activos de objetos y dotes ('+t.src.length+')</summary>'+t.src.map(s=>'<div><b>'+esc(s.n)+'</b>: '+esc(s.l.join(' · '))+'</div>').join('')+'<small>Ya están sumados en la ficha (los valores con ✨).</small></details>';
  h+='<small>Si tenés Defensa sin armadura u otro rasgo que cambie la CA, ajustala a mano en la ficha.</small>';
  const vac=[];EQR=[];
  SLOTO.forEach(p=>{const it=eqAt(p);
@@ -713,6 +768,6 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
   S.insp=p?p.inspiracion:0;banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else S.insp=me.inspiracion||0;
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
- armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();setInterval(refrescar,15000);
+ armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
 })();
 </script></body></html>

@@ -1,0 +1,71 @@
+<!doctype html><html lang="es"><head><title>Valdoria - Dotes DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=16"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.dtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.dtop input,.dtop select{width:auto;flex:1 1 140px;min-width:0;margin:0}
+#lista h4{margin:12px 0 4px;border-bottom:2px solid #9a8f6a;color:#7a1f1f}
+.def{display:inline-block;background:#efe6ff;border:1px solid #8a6fc4;border-radius:8px;padding:0 6px;font-size:12px}
+</style></head><body>
+<div class="win"><div id="cab"></div><div class="body">
+<h2>📗 Dotes</h2>
+<a href="dm.html">← Volver al panel de jugadores</a>
+<div id="msg" class="err"></div>
+<p><small>Este catálogo lo ven todos los jugadores en su Ficha PJ (Dotes → ＋ Del catálogo) y se copian a la ficha: cada jugador puede retocar su texto. Solo el DM y los sub-DM crean, editan y borran acá. Si cambiás una dote, los que la tienen ven 🔄 Actualizar. Los textos de ejemplo son resúmenes propios: corregilos a gusto.</small></p>
+<button onclick="editar(0)">+ Nueva dote</button>
+
+<div id="ed" class="box" style="display:none">
+ <div id="e_modo" style="font-weight:bold"></div>
+ <input id="e_n" placeholder="Nombre de la dote" maxlength="60">
+ <div class="fg">
+  <label>Tipo<select id="e_t"></select></label>
+  <label>Requisito<input id="e_r" maxlength="120" placeholder="Nivel 4; Fue 13"></label>
+  <label>Efecto automático en la ficha<select id="e_ef"></select></label>
+ </div>
+ <textarea id="e_x" rows="7" maxlength="4000" placeholder="Qué hace (resumido)"></textarea>
+ <button onclick="guardar()">Guardar</button> <button onclick="cerrarEd()">Cancelar</button>
+</div>
+
+<div class="box">
+ <div class="dtop"><input id="fb" placeholder="Buscar por nombre o texto" oninput="pintar()"><select id="fty" onchange="pintar()"></select><select id="ffe" onchange="pintar()"><option value="">Con o sin efecto</option><option value="1">✨ Con efecto automático</option></select></div>
+ <small id="cnt"></small>
+</div>
+<div id="lista"></div>
+</div></div>
+<script>
+const DTIPO=[['origen','🌱 Origen'],['general','📘 Generales'],['estilo','⚔ Estilos de combate'],['epica','🌟 Épicas']];
+const DOTEF=[['','Ninguno'],['alerta','Alerta: + competencia a la iniciativa'],['duro','Duro: +2 PG por nivel'],['veloz','Veloz: +10 pies de velocidad'],['resiliente','Resiliente: competencia en una salvación'],['lanzador','Lanzador de guerra: ventaja para mantener la concentración'],['afortunado','Afortunado: puntos de suerte (= competencia)'],['armpes','Maestro de armadura pesada: aviso de daño reducido'],['agarrador','Agarrador: arrastrar sin costo extra']];
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const tipoN=k=>(DTIPO.find(x=>x[0]==k)||[k,k])[1];
+const efN=k=>(DOTEF.find(x=>x[0]==k)||['',''])[1];
+let DOT=[],EDIT=null;
+const aviso=(t,ok)=>{msg.className=ok?'ok':'err';msg.textContent=t||''};
+e_t.innerHTML=DTIPO.map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('');
+e_ef.innerHTML=DOTEF.map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('');
+fty.innerHTML='<option value="">Todos los tipos</option>'+DTIPO.map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('');
+
+async function cargar(){const{data,error}=await sb.from('dotes').select('*').order('nombre');
+ if(error){aviso(error.message+' — ¿corriste setup_dotes.sql?');lista.innerHTML='';return}DOT=data||[];pintar()}
+function fila(d){const ef=(d.ef||{}).k;
+ return '<details id="d'+d.id+'"><summary><b>'+esc(d.nombre)+'</b>'+(d.req?' <small>· '+esc(d.req)+'</small>':'')+(ef?' <span class="def">✨ '+esc(efN(ef).split(':')[0])+'</span>':'')+'</summary>'+
+  '<p style="white-space:pre-wrap">'+(d.texto?esc(d.texto):'<i>Sin texto.</i>')+'</p>'+(ef?'<p><small>✨ Efecto en la ficha: '+esc(efN(ef))+'</small></p>':'')+
+  '<button onclick="editar('+d.id+')">✏ Editar</button> <button onclick="dup('+d.id+')">📄 Duplicar</button> <button onclick="borrar('+d.id+')">🗑 Eliminar</button></details>'}
+function pintar(){const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id);
+ const q=norm(fb.value),ty=fty.value,fe=ffe.value;
+ const l=DOT.filter(d=>(!q||norm(d.nombre+' '+d.texto+' '+d.req).includes(q))&&(!ty||d.tipo==ty)&&(!fe||(d.ef||{}).k));
+ cnt.textContent='Mostrando '+l.length+' de '+DOT.length;
+ lista.innerHTML=DTIPO.filter(([k])=>l.some(d=>d.tipo==k)).map(([k,t])=>'<h4>'+t+'</h4>'+l.filter(d=>d.tipo==k).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(fila).join('')).join('')||
+  '<i>'+(DOT.length?'No hay dotes con esos filtros.':'Todavía no hay dotes. Creá la primera con “+ Nueva dote”.')+'</i>';
+ ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true})}
+function editar(id,base){const d=id?DOT.find(x=>x.id==id):(base||null);EDIT=id||null;
+ e_modo.textContent=id?'✏ Editando «'+d.nombre+'»':'+ Nueva dote';
+ e_n.value=d?d.nombre+(base?' (copia)':''):'';e_t.value=d?d.tipo:'general';e_r.value=d?d.req||'':'';e_ef.value=d?((d.ef||{}).k||''):'';e_x.value=d?d.texto||'':'';
+ ed.style.display='block';ed.scrollIntoView({block:'nearest'});e_n.focus()}
+const dup=id=>editar(0,DOT.find(x=>x.id==id));
+function cerrarEd(){ed.style.display='none';EDIT=null}
+async function guardar(){const n=e_n.value.trim().slice(0,60);if(!n)return aviso('Poné un nombre.');
+ const ya=DOT.find(x=>norm(x.nombre)==norm(n)&&x.id!=EDIT);if(ya)return aviso('Ya hay una dote llamada «'+ya.nombre+'».');
+ const o={nombre:n,tipo:e_t.value,req:e_r.value.trim().slice(0,120),texto:e_x.value.slice(0,4000),ef:e_ef.value?{k:e_ef.value}:{}};
+ const r=EDIT?await sb.from('dotes').update(o).eq('id',EDIT):await sb.from('dotes').insert(o);
+ if(r.error)return aviso(r.error.message);aviso(EDIT?'Guardada. Los jugadores que la tienen verán 🔄 Actualizar.':'Dote creada.',true);cerrarEd();cargar()}
+async function borrar(id){const d=DOT.find(x=>x.id==id);if(!d||!confirm('¿Eliminar «'+d.nombre+'» del catálogo?\n\nLas copias que ya están en las fichas no se borran.'))return;
+ const r=await sb.from('dotes').delete().eq('id',id);if(r.error)return aviso(r.error.message);aviso('Eliminada.',true);cargar()}
+(async()=>{const p=await cabecera('Dotes DM');if(!p)return;if(!p.master){location.href='main.html';return}cargar()})();
+</script></body></html>

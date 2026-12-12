@@ -421,7 +421,7 @@ const verEst=(id,on)=>upd(id,{ver_est:on});
 /* ---------- 🧠 concentración (setup_concentracion.sql) ----------
    Es un estado más ({k:'conc', x: conjuro, d: duración}). El servidor anota en combatientes.conc_p una salvación pendiente
    cada vez que alguien concentrado recibe daño (venga de donde venga); acá se muestra la ventanita y se tira con conc_salvar. */
-let CONC_OK=null,CONCM='n',CONCR=null,CONCMIA=[],CONC_ROLL=false,CONCOC=0,CONCVIB=0,CONCT=null;
+let CONC_OK=null,CONCM=null,CONCR=null,CONCMIA=[],CONC_ROLL=false,CONCOC=0,CONCVIB=0,CONCT=null;
 const concDe=it=>((it&&it.est)||[]).find(e=>e&&e.k=='conc');
 const yoC=()=>ME?LISTA.find(x=>x.tipo=='pj'&&x.jugador==ME.id):null;
 async function probarConc(){const{error}=await sb.from('combatientes').select('conc_p').limit(1);CONC_OK=!error}
@@ -452,6 +452,9 @@ function concMod(it){if(!it)return 0;
  if(it.tipo=='pj'){const f=DM?PF[it.jugador]:F,d=(f&&f.datos)||{};if(d.scon!=null&&isFinite(+d.scon))return +d.scon;
   const pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1;return md((d.car||{}).con??10)+((d.salv||{}).con?pb:0)}
  const d=cjDeCr(it.cid)||{};return md((d.car||{}).con??10)+((d.salv||{}).con?pbVD(d.vd):0)}
+// modo de la salvación: el que tocó el jugador o, si no, Ventaja si el PJ tiene la dote Lanzador de guerra (la ficha guarda datos.concV)
+const concVDe=it=>{if(!it||it.tipo!='pj')return false;const f=DM?PF[it.jugador]:F;return !!(f&&f.datos&&f.datos.concV)};
+function concME(){if(CONCM)return CONCM;return concPend().filter(x=>(+x.p.ts||0)>CONCOC).some(x=>concVDe(x.it))?'v':'n'}
 function concPend(){
  if(DM)return LISTA.filter(it=>(it.cp||[]).length&&concDe(it)).flatMap(it=>it.cp.map(p=>({it,c:it.id,x:concDe(it).x,p})));
  return (CONCMIA||[]).flatMap(r=>(r.p||[]).map(p=>({it:LISTA.find(x=>x.id==r.c),c:r.c,x:r.x,p})))}
@@ -464,7 +467,7 @@ function pintarConc(){const ov=document.getElementById('concOv');if(!ov)return;
  let h='<div class="conch"><b>🧠 Concentración</b>'+(nuevo.length?'<button onclick="concLuego()" title="Esconderla hasta el próximo daño">Más tarde</button>':'')+'</div>';
  if(CONCR)h+='<div class="mdres"><div>'+CONCR.h+'</div><button onclick="concResOk()">OK</button></div>';
  if(nuevo.length){
-  h+='<div class="mdmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(CONCM==k?'on':'')+'" onclick="CONCM=\''+k+'\';pintarConc()">'+t+'</button>').join('')+'</div>';
+  {const me=concME();h+='<div class="mdmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(me==k?'on':'')+'" onclick="CONCM=\''+k+'\';pintarConc()">'+t+'</button>').join('')+(!CONCM&&me=='v'?' <small>✨ Lanzador de guerra</small>':'')+'</div>'}
   nuevo.forEach(({it,c,x,p})=>{const pj=it&&it.tipo=='pj',k=c+'_'+p.i;
    h+='<div class="concr">'+(DM?'<b>'+esc(it?it.nombre:'?')+'</b> recibió <b>'+p.dn+'</b> de daño.':'¡Recibiste <b>'+p.dn+'</b> de daño!')+
     ' Salvación de <b>Constitución CD '+p.cd+'</b> para no perder '+(x?'<i>'+esc(x)+'</i>':'la concentración')+'.<br>'+
@@ -475,8 +478,8 @@ function concLuego(){CONCOC=Math.max(CONCOC,...concPend().map(x=>+x.p.ts||0));pi
 function concResOk(){CONCR=null;clearTimeout(CONCT);pintarConc()}
 async function concTirar(c,i,k,ok){if(CONC_ROLL)return;
  const mod=k?(parseInt(gv('cm'+k))||0):0;CONC_ROLL=true;
- const{data,error}=await sb.rpc('conc_salvar',{p_c:c,p_i:i,p_mod:mod,p_modo:CONCM,p_ok:ok===undefined?null:ok});CONC_ROLL=false;
- if(error){aviso(error);return}aviso(null);CONCM='n';
+ const{data,error}=await sb.rpc('conc_salvar',{p_c:c,p_i:i,p_mod:mod,p_modo:concME(),p_ok:ok===undefined?null:ok});CONC_ROLL=false;
+ if(error){aviso(error);return}aviso(null);CONCM=null;
  if(data&&data.ya)CONCR={h:'Esa salvación ya estaba resuelta.'};
  else if(data){const it=LISTA.find(x=>x.id==c),nom=esc(it?it.nombre:'?'),x=data.x?' en <i>'+esc(data.x)+'</i>':'';
   CONCR={h:(data.d?dadoHtml({d:data.d,t:data.t},26)+'<div>'+data.t+' contra CD '+data.cd+'</div>':'')+'<div><b>'+(data.ok?'✅ '+(DM?nom+' mantiene la concentración'+x+'.':'¡Mantenés la concentración'+x+'!'):'❌ '+(DM?nom+' pierde la concentración'+x+'.':'Perdiste la concentración'+x+'.'))+'</b></div>'}}

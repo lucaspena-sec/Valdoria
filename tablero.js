@@ -867,7 +867,7 @@ cargarHabs();pintarFavs();tomarHabPend();
 /* ---------- 🧠 concentración (setup_concentracion.sql): ventanita de la salvación, 🧠 en 🩹 Estados y áreas 📣 atadas ---------- */
 // El servidor anota una salvación pendiente (combatientes.conc_p) cada vez que alguien concentrado recibe daño, venga de donde venga.
 // Quien dirige las ve todas (VIDA); el jugador las suyas (conc_mias). Un área 📣 con el mismo nombre que la concentración se borra al perderla.
-var CONC_OK=null,CONCMIA=[],CONCM='n',CONCR=null,CONCOC=0,CONCVIB=0,CONCT=null,CONC_ROLL=false,CONCEF=new Set(),CMOD={};
+var CONC_OK=null,CONCMIA=[],CONCM=null,CONCV={},CONCR=null,CONCOC=0,CONCVIB=0,CONCT=null,CONC_ROLL=false,CONCEF=new Set(),CMOD={};
 function concDeT(est){return(Array.isArray(est)?est:[]).find(e=>e&&e.k==='conc')||null}
 function concMioT(){if(!S.cmb||!Array.isArray(S.cmb.e)||!S.yo)return null;const x=S.cmb.e.find(o=>o.j===S.yo);return x?concDeT(x.s):null}
 function concCargar(forzar){if(modo==='local'||TV)return;
@@ -884,10 +884,12 @@ const pbV=v=>{const p=String(v||'0').split('/'),n=p.length>1?p[0]/p[1]:+p[0];ret
 const mdV=s=>Math.floor(((+s||10)-10)/2);
 const concModK=c=>c.tipo==='pj'?'p'+c.jugador:'c'+(c.criatura_id||0);
 function concModCargar(L){L.forEach(({c})=>{const pj=c.tipo==='pj',k=concModK(c);if(k in CMOD)return;CMOD[k]=null;if(!pj&&!c.criatura_id)return;
- (pj?sb.from('fichas').select('scon:datos->scon,con:datos->car->con,scc:datos->salv->con,nv:datos->nivel').eq('user_id',c.jugador)
+ (pj?sb.from('fichas').select('scon:datos->scon,con:datos->car->con,scc:datos->salv->con,nv:datos->nivel,cv:datos->concV').eq('user_id',c.jugador)
    :sb.from('criaturas').select('con:datos->car->con,scc:datos->salv->con,vd:datos->>vd').eq('id',c.criatura_id))
   .then(r=>{const d=r&&r.data&&r.data[0];if(!d)return;
-   CMOD[k]=pj?(d.scon!=null&&isFinite(+d.scon)?+d.scon:mdV(d.con)+(d.scc?Math.ceil(clamp(+d.nv||1,1,20)/4)+1:0)):mdV(d.con)+(d.scc?pbV(d.vd):0);pintarConcT()},()=>{})})}
+   if(pj&&d.cv)CONCV[k]=true;CMOD[k]=pj?(d.scon!=null&&isFinite(+d.scon)?+d.scon:mdV(d.con)+(d.scc?Math.ceil(clamp(+d.nv||1,1,20)/4)+1:0)):mdV(d.con)+(d.scc?pbV(d.vd):0);pintarConcT()},()=>{})})}
+// modo: el que se tocó o, si no, Ventaja si el PJ tiene la dote Lanzador de guerra (fichas.datos.concV, lo lee concModCargar)
+function concMET(){if(CONCM)return CONCM;return concPendT().filter(x=>(+x.p.ts||0)>CONCOC).some(x=>x.c.tipo==='pj'&&CONCV[concModK(x.c)])?'v':'n'}
 // la ventanita (abajo, encima del mapa)
 function pintarConcT(){const ov=$('concOv');if(!ov)return;const a=document.activeElement;if(a&&ov.contains(a)&&a.tagName==='INPUT')return;
  const L=concPendT(),nuevo=L.filter(x=>(+x.p.ts||0)>CONCOC),mx=Math.max(0,...L.map(x=>+x.p.ts||0));
@@ -897,7 +899,7 @@ function pintarConcT(){const ov=$('concOv');if(!ov)return;const a=document.activ
  let h='<div class="conch"><b>🧠 Concentración</b>'+(nuevo.length?'<button type="button" data-cc="luego" title="Esconderla hasta el próximo daño">Más tarde</button>':'')+'</div>';
  if(CONCR)h+='<div class="concres"><div>'+CONCR+'</div><button type="button" data-cc="ok">OK</button></div>';
  if(nuevo.length){
-  h+='<div class="concmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button type="button" data-cm="'+k+'"'+(CONCM===k?' class="on"':'')+'>'+t+'</button>').join('')+'</div>';
+  {const me=concMET();h+='<div class="concmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button type="button" data-cm="'+k+'"'+(me===k?' class="on"':'')+'>'+t+'</button>').join('')+(!CONCM&&me==='v'?' <small>✨ Lanzador de guerra</small>':'')+'</div>'}
   nuevo.forEach(({c,x,p})=>{const k=c.id+'_'+p.i,m=CMOD[concModK(c)],at=' data-ct="'+c.id+'" data-ci="'+p.i+'"';
    h+='<div class="concr">'+(dm?'<b>'+esc(nomComb(c.id)||c.alias||c.nombre||'?')+'</b> recibió <b>'+p.dn+'</b> de daño.':'¡Recibiste <b>'+p.dn+'</b> de daño!')+
     ' Salvación de <b>Constitución CD '+p.cd+'</b> para no perder '+(x?'<i>'+esc(x)+'</i>':'la concentración')+'.<br>'+
@@ -911,10 +913,10 @@ $('concOv').addEventListener('click',async e=>{const b=e.target.closest('button'
  if(!b.dataset.ct||CONC_ROLL)return;
  const c=+b.dataset.ct,ok=b.dataset.ok==null?null:b.dataset.ok==='1',inp=b.dataset.ck?$('ccm'+b.dataset.ck):null;
  CONC_ROLL=true;let r;
- try{r=await sb.rpc('conc_salvar',{p_c:c,p_i:+b.dataset.ci,p_mod:inp?(parseInt(inp.value)||0):0,p_modo:CONCM,p_ok:ok})}catch(x){r={error:x}}
+ try{r=await sb.rpc('conc_salvar',{p_c:c,p_i:+b.dataset.ci,p_mod:inp?(parseInt(inp.value)||0):0,p_modo:concMET(),p_ok:ok})}catch(x){r={error:x}}
  finally{CONC_ROLL=false}
  if(r.error){aviso(r.error.message||String(r.error));return}
- CONCM='n';const d=r.data||{},dm=modo==='dm';
+ CONCM=null;const d=r.data||{},dm=modo==='dm';
  if(d.ya)CONCR='Esa salvación ya estaba resuelta.';
  else{const g=d.d&&d.d[0],nom=esc(nomComb(c)||'?'),xx=d.x?' en <i>'+esc(d.x)+'</i>':'';
   CONCR=(g?'🎲 '+g.v.map((v,j)=>j===g.e?'<b>'+v+'</b>':'<s>'+v+'</s>').join(' / ')+(g.m?(g.m>0?' + ':' − ')+Math.abs(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')+' = <b>'+d.t+'</b> contra CD '+d.cd+'<br>':'')+
