@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=25"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script><script src="comun.js?v=26"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -173,7 +173,7 @@ function pintarPrep(){
   return '<div class="fila"><input type="checkbox" style="width:auto;margin:0" '+(c?'checked':'')+' onchange="togglePJ(\''+p.id+'\',this.checked)"> <span class=\"pn\">'+esc(nomPJ(p))+'</span><span style="margin-left:auto">Ini <input type="number" id="pi'+p.id+'" value="'+(c?c.ini:'')+'" style="width:56px;margin:0" onchange="iniPJ(\''+p.id+'\',this.value)"> <button style="padding:0 6px" onclick="tirarPJ(\''+p.id+'\')">🎲</button></span></div>'}).join('')||'<i>No hay jugadores.</i>';
  Object.keys(gd).forEach(k=>{const e=document.getElementById(k);if(e&&!e.value)e.value=gd[k]})}
 async function togglePJ(id,on){
- if(on){const p=PERF.find(x=>x.id==id);await q(sb.from('combatientes').insert({tipo:'pj',jugador:id,nombre:p?p.username:'pj',ini:parseInt(gv('pi'+id))||0,dex:dexPJ(id)}))}
+ if(on){const p=PERF.find(x=>x.id==id);await q(sb.from('combatientes').insert({tipo:'pj',jugador:id,nombre:p?p.username:'pj',ini:parseInt(gv('pi'+id))||0,dex:dexPJ(id),...v3k(true,false,false)}))}
  else{const c=CB.find(x=>x.tipo=='pj'&&x.jugador==id);if(c){if(!(await liberarTurno(c.id)))return;await q(sb.from('combatientes').delete().eq('id',c.id))}}}
 function iniPJ(id,v){const c=CB.find(x=>x.tipo=='pj'&&x.jugador==id);if(c)upd(c.id,{ini:parseInt(v)||0})}
 function tirarPJ(id){const r=tirar20(dexPJ(id));document.getElementById('pi'+id).value=r;iniPJ(id,r)}
@@ -183,7 +183,7 @@ function opcionesCR(){const b=crq.value.trim().toLowerCase(),v=crs.value;
 async function agregarC(){const c=CR.find(x=>x.id==parseInt(crs.value));if(!c){aviso({message:'Elegí una criatura de la lista.'});return}
  const n=cl(cant.value,1,20),d=c.datos||{},dex=md((d.car||{}).des??10),filas=[],modo=pgmax.checked?'max':tpg.checked?'tirar':'prom';
  for(let i=1;i<=n;i++){const hp=pgCalc(d,modo),ini=cini.value.trim()===''?tirar20(dex):(parseInt(cini.value)||0);
-  filas.push({tipo:'criatura',criatura_id:c.id,nombre:n>1?c.nombre+' '+i:c.nombre,imagen:c.imagen||'',hp,hp_max:hp,ini,dex,visible:true,...v3k(true,true,false),...pgk(modo),...fik(true)})}
+  filas.push({tipo:'criatura',criatura_id:c.id,nombre:n>1?c.nombre+' '+i:c.nombre,imagen:c.imagen||'',hp,hp_max:hp,ini,dex,visible:true,...v3k(true,false,false),...pgk(modo),...fik(true)})}
  await q(sb.from('combatientes').insert(filas))}
 const ahora=()=>new Date().toISOString();
 async function iniciar(){const vivos=LISTA.filter(x=>!(x.tipo=='criatura'&&x.hp<=0));if(!vivos.length){aviso({message:'Agregá combatientes primero.'});return}
@@ -456,7 +456,7 @@ function pintarEnc(){encEl.innerHTML=ENC.filter(pasaF).map(e=>'<div class="box">
   '<button onclick="activarEnc('+e.id+')">▶ Activar</button> <button onclick="activarEnc('+e.id+',true)" title="Agrega sus criaturas al combate en curso">➕ Sumar</button> '+(puedeEd(e)?'<button onclick="reemplazarEnc('+e.id+')" title="Reemplaza su contenido con lo que tenés armado ahora">⟳ Actualizar</button> <button onclick="renombrarEnc('+e.id+')">✎</button> <button onclick="borrarEnc('+e.id+')">🗑</button>':'')+'<button onclick="dupEnc('+e.id+')" title="Duplicar (queda a tu nombre)">📄</button>'+chipDM('encuentros',e)+'</div>').join('')||'<i>Todavía no guardaste encuentros.</i>'}
 function entradasActuales(){const m={};
  CB.filter(c=>c.tipo=='criatura'&&c.criatura_id).forEach(c=>{const s=c.ver_sangre??c.visible,b=c.ver_barra??c.visible,n=c.ver_nums??false,k=c.criatura_id+'|'+(c.alias||'')+'|'+s+b+n+'|'+(c.pg_modo||'prom');
-  (m[k]=m[k]||{cid:c.criatura_id,nombre:nomCR({cid:c.criatura_id,nombre:c.nombre.replace(/ \d+$/,'')}),alias:c.alias||'',visible:s||b,vs:s,vb:b,vn:n,pg:PG_OK?(c.pg_modo||'prom'):undefined,cant:0}).cant++});
+  (m[k]=m[k]||{cid:c.criatura_id,nombre:nomCR({cid:c.criatura_id,nombre:c.nombre.replace(/ \d+$/,'')}),alias:c.alias||'',visible:s||b,vs:s,vb:b,vn:n,b2:1,pg:PG_OK?(c.pg_modo||'prom'):undefined,cant:0}).cant++});
  return Object.values(m)}
 async function guardarEnc(){const ent=entradasActuales();if(!ent.length){aviso({message:'Armá primero el combate con al menos una criatura.'});return}
  const n=prompt('Nombre del encuentro (por ejemplo: Emboscada en el camino)');if(!n||!n.trim())return;
@@ -471,7 +471,7 @@ async function borrarEnc(id){const e=ENC.find(x=>x.id==id);if(!confirm('¿Elimin
 function filasEnc(e,existentes){const filas=[],falt=[];
  (e.datos.criaturas||[]).forEach(x=>{const c=CR.find(y=>y.id==x.cid);if(!c){falt.push(x.nombre);return}
   const d=c.datos||{},dex=md((d.car||{}).des??10),ya=existentes.filter(z=>z.criatura_id==c.id).length;
-  const vs0=x.vs??(x.visible!==false),vb0=x.vb??(x.visible!==false),vn0=x.vn??false,modo=x.pg||(pgmax.checked?'max':tpg.checked?'tirar':'prom');
+  const vs0=x.vs??(x.visible!==false),vb0=x.b2?!!x.vb:false,vn0=x.vn??false,modo=x.pg||(pgmax.checked?'max':tpg.checked?'tirar':'prom');
    for(let i=1;i<=x.cant;i++){const hp=pgCalc(d,modo);
    filas.push({tipo:'criatura',jugador:null,criatura_id:c.id,nombre:(x.cant>1||ya>0)?c.nombre+' '+(ya+i):c.nombre,alias:x.alias||'',imagen:c.imagen||'',hp,hp_max:hp,ini:tirar20(dex),dex,visible:vs0||vb0,...v3k(vs0,vb0,vn0),...pgk(modo),...fik(!x.alias)})}});
  return{filas,falt}}
@@ -489,7 +489,7 @@ async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
  if(!sumar){
   await sb.from('combatientes').delete().gte('id',0);await sb.rpc('tiradas_limpiar');
   await sb.from('combate_estado').update({activo:false,ronda:1,turno:null,actualizado:ahora()}).eq('id',1);
-  if(encPJ.checked)PERF.filter(p=>!p.is_dm&&PF[p.id]).forEach(p=>filas.push({tipo:'pj',jugador:p.id,criatura_id:null,nombre:p.username,alias:'',imagen:'',hp:1,hp_max:1,ini:tirar20(dexPJ(p.id)),dex:dexPJ(p.id),visible:true,...v3k(true,true,false),...pgk('prom'),...fik(true)}))}
+  if(encPJ.checked)PERF.filter(p=>!p.is_dm&&PF[p.id]).forEach(p=>filas.push({tipo:'pj',jugador:p.id,criatura_id:null,nombre:p.username,alias:'',imagen:'',hp:1,hp_max:1,ini:tirar20(dexPJ(p.id)),dex:dexPJ(p.id),visible:true,...v3k(true,false,false),...pgk('prom'),...fik(true)}))}
  const{error}=await sb.from('combatientes').insert(filas);if(error){aviso(error);return}
  await cargar();rtPing('combate');limpiarSkins(skins);
  if(falt.length)aviso({message:'Estas criaturas ya no están en el bestiario y se omitieron: '+falt.join(', ')});
@@ -526,7 +526,8 @@ async function cinQuitarC(p){const{error}=await sb.rpc('cinturon_quitar',{p_pos:
 /* equipo: la ficha guarda en datos.cmbEq los mismos números que calcula (ataque con bonos, daño, CA) */
 const cxFirma=a=>(a||[]).slice().sort((x,y)=>x.pos-y.pos||x.id-y.id).map(x=>x.pos+':'+x.id+':'+x.nombre+':'+JSON.stringify(x.datos||{}).length).join('|');   // igual que eqFirma de la ficha
 let CXMODO='n',CXROLL=false,CXRESH='';
-function cxModo(k){CXMODO=k;pintarMio()}
+let CXMAN=false;const cxEf=()=>{if(CXMAN)return CXMODO;const y=yoC();return estModoAtq(y&&y.est)};
+function cxModo(k){CXMODO=k;CXMAN=true;pintarMio()}
 function cxExpr(s){const d={};let m=0,hay=false;   // igual que tzExpr de la ficha
  String(s||'').replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{const neg=sg=='-';
   if(c){c=+c;if(!neg&&[4,6,8,10,12,20,100].includes(c)){d[c]=(d[c]||0)+(+a||1);hay=true}}else if(f)m+=neg?-f:+f;return ''});
@@ -535,7 +536,7 @@ function eqHtml(d){const r=d.cmbEq;
  if(!r||!Array.isArray(r.l))return '<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b></summary><i>Abrí tu ficha una vez para ver acá tu equipo, tu CA y tus ataques.</i></details>';
  let h='<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b> <small>CA '+esc(r.ca)+'</small></summary>';
  if(MIEQ&&cxFirma(MIEQ)!==r.s)h+='<div class="mdav">⚠ Cambió tu equipo: abrí tu ficha para actualizar estos números.</div>';
- h+='<div class="mdmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(CXMODO==k?'on':'')+'" onclick="cxModo(\''+k+'\')">'+t+'</button>').join('')+'</div>'+
+ h+='<div class="mdmodo">Tirar: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(cxEf()==k?'on':'')+'" onclick="cxModo(\''+k+'\')">'+t+'</button>').join('')+'</div>'+(!CXMAN&&cxEf()!='n'?'<small>Elegido solo por tus estados (podés cambiarlo).</small>':'')+
   '<div id="cxRes">'+CXRESH+'</div><small>CA '+esc(r.ca)+(r.cad?': '+esc(r.cad):'')+'</small>';
  r.l.forEach((e,i)=>{const arma=e.a!=null;
   h+='<details id="mdE'+e.p+(e.u?'u':'')+'" class="mdslot r-'+esc(e.r||'comun')+'"><summary><b>'+esc(e.sl||'')+'</b> · '+(e.u?'🖐 ':'')+esc(e.n||'')+
@@ -564,10 +565,10 @@ async function cxListo(data,txt,boton){
  if(document.activeElement)document.activeElement.blur();pintarMio();
  if(data.cmb){await cargarTir();pintarGrid();rtPing('combate')}}
 async function cxAtq(i){const e=cxE(i);if(!e||CXROLL)return;
- const m=parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,modo=CXMODO;
+ const m=parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,modo=cxEf();
  CXROLL=true;const{data,error}=await sb.rpc('tirar_prueba',{p_etiqueta:(e.u?'Desarmado':'Ataque: '+e.n).slice(0,30),p_mod:m,p_modo:modo});
  if(error){CXROLL=false;aviso(error);return}
- const g=data.d[0],nat=g.v[g.e],mun=e.mun?await cxMun(e.n):'';CXROLL=false;CXMODO='n';
+ const g=data.d[0],nat=g.v[g.e],mun=e.mun?await cxMun(e.n):'';CXROLL=false;CXMODO='n';CXMAN=false;
  const txt=(nat==20?'¡CRÍTICO! ':nat==1?'¡Pifia! El ataque falla. ':'')+mun,dmg=nat!=1&&cxExpr(e.d);
  cxListo(data,txt,dmg?'<button onclick="cxDano('+i+','+(nat==20)+')">'+(nat==20?'💥 Tirar daño crítico':'🎲 Tirar daño')+'</button>':'')}
 async function cxDano(i,cr){const e=cxE(i),x=e&&cxExpr(e.d);if(!x||CXROLL)return;

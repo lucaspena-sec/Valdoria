@@ -1031,6 +1031,7 @@ function syncTam(){const s=$('tamSel');if(!s)return;const f=ficha(sel),hex=S.for
 function esTurno(f){const c=S.cmb;return !!c&&((!!c.f&&f.id===c.f)||(c.tipo==='pj'&&f.tipo==='pj'&&!!f.jugador&&f.jugador===c.jugador))}
 function esMuerta(f){const c=S.cmb;return !!c&&f.tipo!=='pj'&&Array.isArray(c.m)&&c.m.includes(f.id)}
 function esCaido(f){const c=S.cmb;return !!c&&f.tipo==='pj'&&Array.isArray(c.k)&&c.k.includes(f.jugador)}
+function esSangra(f){const c=S.cmb;if(!c||esMuerta(f)||esCaido(f))return false;return f.tipo==='pj'?Array.isArray(c.sk)&&c.sk.includes(f.jugador):Array.isArray(c.sg)&&c.sg.includes(f.id)}   // setup_tablero21: con la mitad de la vida o menos
 function pintarFichas(){
  const box=$('fichasEl'),vivas=new Set();
  S.fichas.forEach(f=>{vivas.add(f.id);let el=elF(f.id);
@@ -1041,7 +1042,7 @@ function pintarFichas(){
   el.style.left=c.x+'px';el.style.top=c.y+'px';el.style.width=w+'px';el.style.height=w+'px';
   el.style.setProperty('--c',COL[f.tipo]||'#888');
   const em=el.firstChild,nm=el.lastChild;em.textContent=f.em;em.style.fontSize=(w*.55)+'px';
-  nm.textContent=(esMuerta(f)?'💀 ':esCaido(f)?'🩸 ':'')+marcaVis(f)+f.nombre;el.classList.toggle('turnoF',esTurno(f));el.classList.toggle('muerta',esMuerta(f));el.classList.toggle('caido',esCaido(f));el.style.setProperty('--w',w+'px');nm.style.fontSize=Math.max(9,S.size*.22)+'px';
+  nm.textContent=(esMuerta(f)?'💀 ':esCaido(f)?'💔 ':esSangra(f)?'🩸 ':'')+marcaVis(f)+f.nombre;el.classList.toggle('turnoF',esTurno(f));el.classList.toggle('muerta',esMuerta(f));el.classList.toggle('caido',esCaido(f));el.classList.toggle('sangra',esSangra(f));el.style.setProperty('--w',w+'px');nm.style.fontSize=Math.max(9,S.size*.22)+'px';
   el.classList.toggle('sel',f.id===sel);el.style.visibility=fichaTapada(f)?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('parcial',f.vis!==false&&!!(f.oc&&f.oc.length));el.classList.toggle('mia',modo==='jug'&&puedeMover(f));estIcoEl(el,f);
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
@@ -1607,11 +1608,11 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
  if(modoC==='reemplazar'&&!confirm('Se borra el combate que hay ahora en Combate ('+X.cb.length+' combatiente'+(X.cb.length>1?'s':'')+') y empieza uno nuevo con '+sel.length+'. ¿Seguir?'))return;
  const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{},fck=f=>X.fc?{ficha:f.id}:{};
  const filas=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
-  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,true,false),...pgk('prom'),...fik(true),...fck(f)}}
+  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,false,false),...pgk('prom'),...fik(true),...fck(f)}}
   if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=cmbPG(c.datos,pgm);
-   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk(pgm),...fik(!alias),...fck(f)}}
+   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(pgm),...fik(!alias),...fck(f)}}
   const hp=Math.min(9999,parseInt($('cp'+i).value));
-  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,r.vis,false),...pgk('prom'),...fik(false),...fck(f)}});
+  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,false,false),...pgk('prom'),...fik(false),...fck(f)}});
  CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
  try{
   if(modoC==='reemplazar'){const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar')}
@@ -1768,6 +1769,7 @@ var ETS=[['agarrado','Agarrado','✊','Velocidad 0. Desventaja al atacar a quien
  ['inconsciente','Inconsciente','💤','Incapacitado y derribado, velocidad 0. Ataques con ventaja; cuerpo a cuerpo a 5 pies o menos son críticos.'],['invisible','Invisible','👻','Ataques en su contra con desventaja; los suyos con ventaja.'],
  ['paralizado','Paralizado','🧊','Incapacitado, velocidad 0. Ataques con ventaja; cuerpo a cuerpo a 5 pies o menos son críticos.'],['petrificado','Petrificado','🗿','Convertido en piedra: incapacitado, inmóvil, resistente a todo daño. Ataques en su contra con ventaja.'],
  ['derribado','Derribado','🛌','Solo se arrastra. Desventaja al atacar; cuerpo a cuerpo a 5 pies o menos en su contra con ventaja, a más distancia con desventaja.'],
+ ['ventaja','Ventaja','⬆','Tira 2d20 y se queda con el mayor (ataques, pruebas y salvaciones).'],['desventaja','Desventaja','⬇','Tira 2d20 y se queda con el menor (ataques, pruebas y salvaciones).'],
  ['conc','Concentración','🧠','Si recibe daño, salvación de Constitución (CD 10 o la mitad del daño, hasta 30). La pierde si queda en 0 PG o Incapacitado.']];
 var ETK={};ETS.forEach(s=>{ETK[s[0]]={k:s[0],n:s[1],ic:s[2],r:s[3]}});
 var ETINC={aturdido:['incapacitado'],inconsciente:['incapacitado','derribado'],paralizado:['incapacitado'],petrificado:['incapacitado']},

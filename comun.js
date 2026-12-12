@@ -108,19 +108,25 @@ function bloquePJ(f,o){o=o||{};
  const perc=10+m('sab')+pb*(hab[11]||0);
  const ln=(t,v)=>v?'<p><b>'+t+'</b> '+esc(uni(String(v)))+'</p>':'';
  const lim=a=>(a||[]).filter(e=>(e.n||'').trim()||(e.t||'').trim());
- const gr=(t,a)=>{a=lim(a);return a.length?'<h4>'+t+'</h4>'+a.map(e=>'<p><b><i>'+esc(e.n||'(sin nombre)')+'.</i></b> '+esc(uni(e.t||''))+'</p>').join(''):''};
+ // cada rasgo, dote, conjuro y ataque es un desplegable para leerlo desde Combate
+ const gr=(t,a)=>{a=lim(a);return a.length?'<h4>'+t+'</h4>'+a.map(e=>(e.t||'').trim()?'<details class="cjd"><summary><i>'+esc(e.n||'(sin nombre)')+'</i></summary><p style="white-space:pre-wrap">'+esc(uni(e.t))+'</p></details>':'<p><b><i>'+esc(e.n)+'</i></b></p>').join(''):''};
  const cab=[(d.clase||'')+(d.sub?' ('+d.sub+')':'')+' nivel '+nv,d.esp,d.tras,d.ali].filter(Boolean).map(esc).join(' · ');
  let cj='';
- if(d.conj){const ab=AB.find(x=>x[0]==d.conj),pre=(d.conjuros||[]).filter(x=>x.prep).sort((x,y)=>x.nv-y.nv||String(x.n).localeCompare(String(y.n),'es'));
-  cj='<p><b>Conjuros</b> ('+esc(ab?ab[1]:'')+') CD '+(8+pb+m(d.conj))+' · Ataque '+sgn(pb+m(d.conj))+'</p>'+
-   [...new Set(pre.map(x=>x.nv))].map(n=>'<p><b>'+(n==0?'Trucos':'Nivel '+n)+':</b> '+pre.filter(x=>x.nv==n).map(x=>esc(x.n)).join(', ')+'</p>').join('')}
+ const pre=(d.conjuros||[]).filter(x=>(x.n||'').trim()&&(x.prep||(+x.nv||0)==0)).sort((x,y)=>(+x.nv||0)-(+y.nv||0)||String(x.n).localeCompare(String(y.n),'es'));
+ if(d.conj||pre.length){const ab=AB.find(x=>x[0]==d.conj);
+  cj='<h4>Conjuros preparados</h4>'+(d.conj?'<p>'+esc(ab?ab[1]:'')+' · <b>CD</b> '+(8+pb+m(d.conj))+' · <b>Ataque</b> '+sgn(pb+m(d.conj))+'</p>':'')+
+   [...new Set(pre.map(x=>+x.nv||0))].map(n=>'<p><b>'+(n==0?'Trucos':'Nivel '+n)+'</b></p>'+pre.filter(x=>(+x.nv||0)==n).map(x=>'<details class="cjd"><summary><i>'+esc(x.n)+'</i>'+(x.conc?' <small>🧠</small>':'')+(x.rit?' <small>(ritual)</small>':'')+'</summary>'+cjCarta(x)+'</details>').join('')).join('')}
+ const eql=((d.cmbEq||{}).l||[]).filter(x=>x&&x.n);
+ const arm=eql.length?'<h4>Equipo y ataques</h4>'+eql.map(x=>'<details class="cjd"><summary><i>'+esc(x.n)+'</i> <small>'+(x.a!=null?esc(x.a)+(x.d?' · '+esc(x.d)+(x.t?' '+esc(x.t):''):''):esc(x.x||x.sl||''))+'</small></summary><div class="sb">'+
+  ((x.ch||[]).length?'<p><i>'+x.ch.map(esc).join(' · ')+'</i></p>':'')+(x.w?'<p>'+esc(x.w)+'</p>':'')+(x.b?'<p>✨ '+esc(x.b)+'</p>':'')+(x.ds?'<p style="white-space:pre-wrap">'+esc(uni(x.ds))+'</p>':'')+
+  (x.ef||[]).map(e=>'<p><b><i>'+esc(e.n||'')+'.</i></b> '+esc(uni(e.t||''))+'</p>').join('')+'</div></details>').join(''):'';
  const usos=(d.cmb||[]).filter(x=>(x.n||'').trim()).map(x=>esc(x.n)+' '+x.act+'/'+x.max).join(' · ');
  return '<div class="sb">'+(o.img?'<img class="foto-cr" src="'+esc(o.img)+'" alt="" onerror="this.style.display=\'none\'">':'')+
   '<p><i>'+cab+'</i></p>'+
   '<p><b>CA</b> '+esc(d.ca||'—')+' &nbsp; <b>Iniciativa</b> '+sgn(m('des'))+' ('+(10+m('des'))+')</p>'+
   '<p><b>PG</b> '+f.hp+'/'+f.hp_max+(f.hp_temp?' (+'+f.hp_temp+' temporales)':'')+'</p>'+
   ln('Velocidad',d.vel)+tabla+ln('Habilidades',habs)+ln('Percepción pasiva',perc)+ln('Idiomas',d.idiomas)+
-  '<p><b>Bonificador de competencia</b> +'+pb+'</p>'+cj+(usos?'<p><b>Usos y espacios</b> '+usos+'</p>':'')+
+  '<p><b>Bonificador de competencia</b> +'+pb+'</p>'+arm+cj+(usos?'<p><b>Usos y espacios</b> '+usos+'</p>':'')+
   gr('Rasgos de especie',d.rasgosEsp)+gr('Dotes',d.dotes)+gr('Rasgos de clase',d.rasgosClase)+gr('Rasgos de subclase',d.rasgosSub)+
   (o.notas&&d.notas?'<h4>Notas del jugador</h4><p style="white-space:pre-wrap">'+esc(uni(d.notas))+'</p>':'')+'<div style="clear:both"></div></div>'}
 
@@ -142,6 +148,8 @@ const ESTADOS=[
  {k:'paralizado',n:'Paralizado',ic:'🧊',c:'#00e5ff',r:'Incapacitado, velocidad 0. Ataques con ventaja; cuerpo a cuerpo a 5 pies o menos son críticos.',d:'Está Incapacitado y su velocidad es 0. Falla automáticamente salvaciones de Fuerza y Destreza; ataques contra ella tienen ventaja y los impactos cuerpo a cuerpo a 5 pies o menos son críticos.'},
  {k:'petrificado',n:'Petrificado',ic:'🗿',c:'#9e9e9e',r:'Convertido en piedra: incapacitado, inmóvil, resistente a todo daño. Ataques en su contra con ventaja.',d:'Se transforma (junto con su equipo no mágico) en una sustancia sólida inanimada (generalmente piedra), gana resistencia a todo daño y es inmune a veneno. Está Incapacitado, no puede moverse ni hablar, y los ataques en su contra tienen ventaja.'},
  {k:'derribado',n:'Derribado',ic:'🛌',c:'#a1887f',r:'Solo se arrastra. Desventaja al atacar; cuerpo a cuerpo a 5 pies o menos en su contra con ventaja, a más distancia con desventaja.',d:'Solo puede moverse arrastrándose (a menos que se ponga en pie gastando movimiento). Tiene desventaja en tiradas de ataque. Los ataques cuerpo a cuerpo contra ella a 5 pies o menos tienen ventaja; los ataques a más de 5 pies tienen desventaja.'},
+ {k:'ventaja',n:'Ventaja',ic:'⬆',c:'#43a047',r:'Tira 2d20 y se queda con el mayor (ataques, pruebas y salvaciones).',d:'Marca del DM (no es un estado oficial): por un efecto, un conjuro o la situación, tira 2d20 en ataques, pruebas de característica y salvaciones y se queda con el resultado mayor. Si al mismo tiempo tiene ventaja y desventaja, se cancelan y tira un solo d20, aunque tenga varias de cada una.'},
+ {k:'desventaja',n:'Desventaja',ic:'⬇',c:'#e53935',r:'Tira 2d20 y se queda con el menor (ataques, pruebas y salvaciones).',d:'Marca del DM (no es un estado oficial): por un efecto, un conjuro o la situación, tira 2d20 en ataques, pruebas de característica y salvaciones y se queda con el resultado menor. Si al mismo tiempo tiene ventaja y desventaja, se cancelan y tira un solo d20, aunque tenga varias de cada una.'},
  {k:'conc',n:'Concentración',ic:'🧠',c:'#5c6bc0',r:'Si recibe daño, salvación de Constitución (CD 10 o la mitad del daño, hasta 30). La pierde si queda en 0 PG o Incapacitado.',d:'Mantiene un conjuro o efecto que pide concentración. Solo puede mantener uno: si empieza otro, termina el anterior. Cada vez que recibe daño hace una salvación de Constitución con CD 10 o la mitad del daño recibido (la que sea mayor, hasta 30); si falla, la pierde. También la pierde si queda Incapacitado o en 0 puntos de golpe, y puede dejarla cuando quiera.'},
 ];
 const ESTK=Object.fromEntries(ESTADOS.map(e=>[e.k,e]));
@@ -154,6 +162,9 @@ function estLista(est){const E=estEfec(est);return E.dir.concat(E.der.map(k=>({k
 function estResumen(e){const s=ESTK[e.k];if(!s)return '';
  if(e.k=='agotado'){const n=Math.max(1,Math.min(6,parseInt(e.n)||1));return '−'+2*n+' a toda tirada de d20 y −'+5*n+' pies de velocidad'+(n>=6?' (¡muere!)':'')}
  return s.r}
+// Modo de las tiradas de ataque propias según los estados: 'v' ventaja · 'd' desventaja · 'n' normal (si hay de las dos, se cancelan)
+const EST_ATQV=['ventaja','invisible'],EST_ATQD=['desventaja','envenenado','cegado','derribado','apresado','asustado'];
+function estModoAtq(est){const ks=estLista(est).map(e=>e.k),v=ks.some(k=>EST_ATQV.includes(k)),d=ks.some(k=>EST_ATQD.includes(k));return v&&!d?'v':d&&!v?'d':'n'}
 
 // ===== Sub-DM: autor, compartir y filtro (Etapa B) =====
 // Cada página DM asigna YO=<perfil> y define refiltrarDM() y recargarDM(). Sin setup_subdm_b.sql nada de esto aparece.

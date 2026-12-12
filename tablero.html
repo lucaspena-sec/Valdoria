@@ -15,6 +15,8 @@
 .ficha.muerta{filter:grayscale(1)}
 .ficha.muerta::after{content:'💀';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:calc(var(--w,40px)*.6);line-height:1;pointer-events:none}
 .ficha.caido{filter:saturate(.25) brightness(.8)}
+.ficha.sangra{box-shadow:0 0 0 3px #c62828,0 0 10px 2px rgba(198,40,40,.75)}
+.ficha.turnoF.sangra{box-shadow:0 0 0 3px #c62828,0 0 0 6px #c9a227,0 0 18px 7px #c9a227}
 .ficha.drag{z-index:5;cursor:grabbing;transition:none!important;opacity:.9}
 .ficha .em{line-height:1;pointer-events:none}
 .ficha .nm{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;background:#000c;color:#fff;font-weight:bold;padding:0 4px;white-space:nowrap;pointer-events:none;border-radius:3px}
@@ -343,4 +345,4 @@ body.tv #concOv{display:none}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="tablero.js?v=33"></script></body></html>
+<script src="tablero.js?v=34"></script></body></html>
