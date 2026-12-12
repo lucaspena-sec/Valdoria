@@ -589,7 +589,7 @@ function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
    ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px" title="Pasa al siguiente en la iniciativa">⏭ '+(mio?'Terminar mi turno':'Pasar turno')+'</button>':'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
  else if(t._h!==''){t._h='';t.innerHTML=''}
- if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();
+ if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();
  if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
  const f=ficha(sel);
  if(f&&puedeMover(f)){const VE=velEf(f),V=VE.v,u=usado(f);i.textContent=f.nombre+': velocidad '+valTxt(V)+(u?' · gastaste '+valTxt(u):'')+' · alcance '+valTxt(Math.max(0,V-u))+' ('+valTxt(Math.min(600,Math.max(0,2*V-u)))+' corriendo)'+(VE.txt?' · '+VE.txt:'')}
@@ -2259,8 +2259,8 @@ pintarUndo();
 /* ---------- barra lateral en pantalla completa (T3 primera partida) ---------- */
 // Los cuadros que ya existen (regla, vida, estados, visibilidad…) se MUDAN al cajón mientras está abierto y vuelven a su lugar al cerrarlo.
 // En el iPhone (sin pantalla completa de verdad) el mapa ocupa toda la pantalla con la clase fsx.
-const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
-const SBOX={reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
+const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['acc','✅','Acción, adicional y reacción'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
+const SBOX={acc:['accBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
 function sbDevolver(){SBPH.forEach(([ph,el])=>{if(ph.parentNode)ph.replaceWith(el)});SBPH=[]}
@@ -2280,14 +2280,11 @@ function sbCentrar(){let f=null;
  if(!f&&S.yo)f=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo&&!fichaTapada(x));
  if(!f)f=ficha(sel);
  if(!f){sbAviso(S.cmb?'No veo la ficha del turno en el mapa.':'No hay una ficha tuya ni una elegida para centrar.');return}
- const r=rect(),p=centroFicha(f);if(!r.width)return;
- if(V.k<.5)V.k=clamp(.9,MIN_K,MAX_K);
- let x0=0,w=r.width,h=r.height;const dw=$('sdrw');   // si el cajón está abierto, centra en lo que queda libre (a su derecha, o arriba en el celular)
- if(dw.classList.contains('ab')){const d=dw.getBoundingClientRect();if(d.top-r.top>r.height*.3)h=d.top-r.top;else{x0=d.right-r.left;w=r.width-x0}}
- V.x=x0+w/2-p.x*V.k;V.y=h/2-p.y*V.k;aplicarV();sbAviso('🎯 '+f.nombre,true)}
+ centrarEn(f,'🎯 '+f.nombre)}
 function sbAviso(t,ok){const m=$('sMsg');if(!m)return;m.textContent=t||'';m.className=ok?'ok':'';m.style.display=t?'':'none';clearTimeout(SBMT);if(t)SBMT=setTimeout(()=>{m.style.display='none'},5000)}
 function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
  if(k==='pas')return {ver:!!c&&modo!=='local',ok:modo==='dm'||mio,tu:mio};
+ if(k==='acc')return {ver:!!S.cmb&&!TV&&accLista().length>0,ok:true};
  if(k==='fic')return {ver:modo==='jug'&&!!(window.MPJ&&MPJ.yo),ok:true};
  if(k==='dad')return {ver:modo!=='local'&&!!window.MPJ,ok:true};
  if(k==='vid'||k==='est'||k==='vis')return {ver:modo==='dm',ok:true};
@@ -2302,7 +2299,7 @@ function sbPintar(){const b=$('sbBtns');if(!b)return;
  const tg=$('sbTog');if(tg)tg.textContent=$('sbar').classList.contains('pleg')?'☰':'◀';
  // aviso dentro del cajón: lo que necesita una ficha elegida
  const no=$('sdrwNo');if(!no)return;let h='';
- if(SBK&&SBOX[SBK]&&SBK!=='reg'){const prin=$(SBOX[SBK][1]);if(!sbVisible(prin))h='<i>Tocá una ficha del mapa para elegirla.</i>'+(SBK==='vid'||SBK==='est'?' <small>(tiene que estar en el combate)</small>':'')}
+ if(SBK&&SBOX[SBK]&&SBK!=='reg'&&SBK!=='acc'){const prin=$(SBOX[SBK][1]);if(!sbVisible(prin))h='<i>Tocá una ficha del mapa para elegirla.</i>'+(SBK==='vid'||SBK==='est'?' <small>(tiene que estar en el combate)</small>':'')}
  if(SBK==='vis'&&modo==='dm'){const L=typeof escondidas==='function'?escondidas():[];if(L.length)h+='<div class="trow"><button type="button" id="sbRevE">👁 Revelar escondidas del combate ('+L.length+')</button></div>'}
  if(no._h!==h){no._h=h;no.innerHTML=h}}
 function sbTick(){if(!esFs()){clearInterval(SBTM);SBTM=null;return}sbPintar();
@@ -2323,7 +2320,7 @@ try{if(localStorage.getItem('valdoriaSbPleg')==='1')$('sbar').classList.add('ple
 $('sdrwX').onclick=sbCerrar;
 $('sdrw').addEventListener('click',e=>{if(e.target&&e.target.id==='sbRevE')revelarEsc()});
 // que tocar la barra o el cajón no mueva ni haga zoom en el mapa
-['sbar','sdrw','sMsg','cmbTurno'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+['sbar','sdrw','sMsg','cmbTurno','iniTira'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
 // pantalla completa: la de verdad si el navegador la tiene; si no (iPhone), la "simulada"
 $('bFs').style.display='';
 $('bFs').onclick=()=>{
@@ -2335,10 +2332,64 @@ document.addEventListener('fullscreenchange',fsCambio);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vista.classList.contains('fsx')){vista.classList.remove('fsx');fsCambio();setTimeout(encajar,60)}});
 // fuera de la pantalla completa: 🎲 abre "Mis dados / Mi ficha" en una ventanita
 $('bDad').onclick=()=>{if(!window.MPJ)return;if(MPJ.abierto()&&!SBK){MPJ.cerrar();return}MPJ.abrir()};
+/* ---------- 📋 tira de iniciativa y ✅ acción / adicional / reacción (setup_dados.sql) ---------- */
+var INI={ok:null,d:null,k:'',t:0,carg:false,otra:false};
+const ACCK=[['a','⚔','Acción'],['b','⏩','Adicional'],['r','↩','Reacción']];
+const faltaFn=er=>!!er&&(er.code==='PGRST202'||/Could not find the function|does not exist/i.test(er.message||''));
+async function iniCargar(forzar){
+ if(INI.ok===false||modo==='local')return;
+ if(!S.cmb){if(INI.d){INI.d=null;INI.k='';pintarIni()}return}
+ const k=S.cmb.ronda+'|'+S.cmb.id;if(!forzar&&k===INI.k&&Date.now()-INI.t<15000)return;
+ if(INI.carg){INI.otra=true;return}
+ INI.carg=true;let r;try{r=await sb.rpc('combate_orden',{p_tv:!!TV})}catch(x){r={error:x}}INI.carg=false;
+ if(r.error){if(faltaFn(r.error)){INI.ok=false;INI.d=null;pintarIni()}}
+ else{INI.ok=true;INI.k=k;INI.t=Date.now();INI.d=r.data&&r.data.a?r.data:null;pintarIni()}
+ if(INI.otra){INI.otra=false;iniCargar(true)}}
+function iniFicha(x){if(!x)return null;return (x.f&&S.fichas.find(z=>z.id===x.f))||(x.t==='pj'&&x.j?S.fichas.find(z=>z.tipo==='pj'&&z.jugador===x.j):null)||null}
+function iniImg(x){const f=iniFicha(x);
+ if(f&&f.imagen)return '<img src="'+esc(f.imagen)+'" alt="">';
+ if(f&&f.em)return esc(f.em);
+ if(x.t==='pj'&&x.j)return '<img src="'+esc(retrato(x.j))+'" alt="" onerror="this.replaceWith(\'🧙\')">';
+ if(x.img)return '<img src="'+esc(x.img)+'" alt="">';
+ return '👹'}
+function pintarIni(){const el=$('iniTira');if(!el)return;const d=INI.d,ver=!!(d&&S.cmb&&d.l&&d.l.length);
+ vista.classList.toggle('contira',ver);
+ if(!ver){if(el._h!==''){el._h='';el.innerHTML=''}pintarAcc();return}
+ const h=d.l.map(x=>{const tu=x.c===d.t,acc=x.acc;
+  return '<button type="button" class="ic'+(tu?' tu':'')+(x.m?' caido':'')+(x.x?' esc':'')+(modo==='jug'&&x.t==='pj'&&x.j===S.yo?' mio':'')+'" data-ic="'+x.c+'" title="'+
+   esc(x.n+(x.ini!=null?' · iniciativa '+x.ini:'')+(x.m?' · caído':'')+(x.x?' · escondida (los jugadores no la ven)':'')+' · tocá para centrar')+'"><i>'+iniImg(x)+'</i><b>'+(x.m?'💀':'')+esc(x.n)+'</b>'+
+   (acc?'<u>'+ACCK.map(([k,,t])=>'<s class="'+(acc[k]?'us':'')+'" title="'+t+(acc[k]?' usada':' disponible')+'"></s>').join('')+'</u>':'')+'</button>'}).join('');
+ if(el._h!==h){el._h=h;el.innerHTML=h;const t=el.querySelector('.tu');if(t)el.scrollLeft=Math.max(0,t.offsetLeft-el.clientWidth/2+t.offsetWidth/2)}
+ pintarAcc()}
+function accPuede(x){return !!x&&!!x.acc&&(modo==='dm'||(modo==='jug'&&x.t==='pj'&&x.j===S.yo))}
+function accLista(){const d=INI.d;if(!d||!S.cmb||TV)return [];const L=d.l.filter(accPuede);
+ if(modo==='dm'){const i=L.findIndex(x=>x.c===d.t);if(i>0)L.unshift(L.splice(i,1)[0])}return L}
+function pintarAcc(){const el=$('accBox');if(!el)return;const L=accLista(),d=INI.d;
+ el.hidden=!L.length;
+ const h=!L.length?'':'<b>✅ Acciones del turno</b> <small>Tocá la que usás; se limpian solas al empezar el turno de cada uno.</small>'+
+  L.map(x=>'<div class="accr'+(x.c===d.t?' tu':'')+'"><span>'+(x.c===d.t?'⚔ ':'')+esc(x.n)+'</span>'+ACCK.map(([k,ic,t])=>'<button type="button" data-acc="'+x.c+'" data-k="'+k+'" class="'+(x.acc[k]?'us':'')+'" title="'+
+   (x.acc[k]?t+' ya usada: tocá para devolverla':'Tocá cuando uses tu '+t.toLowerCase())+'">'+ic+' '+t+'</button>').join('')+'</div>').join('');
+ if(el._h!==h){el._h=h;el.innerHTML=h}}
+async function accMarcar(c,k){const x=INI.d&&INI.d.l.find(z=>z.c===c);if(!x||!accPuede(x))return;
+ const on=!x.acc[k];x.acc={...x.acc};if(on)x.acc[k]=1;else delete x.acc[k];pintarIni();
+ const r=await sb.rpc('acc_marcar',{p_c:c,p_k:k,p_on:on});
+ if(r.error){aviso(r.error.message);iniCargar(true);return}
+ x.acc=r.data||{};pintarIni();try{rtPing('combate')}catch(e){}}
+function centrarEn(f,txt){const r=rect(),p=centroFicha(f);if(!r.width)return;
+ if(V.k<.5)V.k=clamp(.9,MIN_K,MAX_K);
+ let x0=0,w=r.width,h=r.height;const dw=$('sdrw');   // si el cajón está abierto, centra en lo que queda libre (a su derecha, o arriba en el celular)
+ if(esFs()&&dw.classList.contains('ab')){const d=dw.getBoundingClientRect();if(d.top-r.top>r.height*.3)h=d.top-r.top;else{x0=d.right-r.left;w=r.width-x0}}
+ V.x=x0+w/2-p.x*V.k;V.y=h/2-p.y*V.k;aplicarV();if(txt){if(esFs())sbAviso(txt,true);else estado(txt)}}
+$('iniTira').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(!b||!INI.d)return;
+ const x=INI.d.l.find(z=>z.c===+b.dataset.ic),f=iniFicha(x);
+ if(!f||fichaTapada(f)){const t=(x?x.n:'Esa ficha')+' no está a la vista en este mapa.';if(esFs())sbAviso(t);else estado(t);return}
+ centrarEn(f,'🎯 '+f.nombre)});
+$('accBox').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(b)accMarcar(+b.dataset.acc,b.dataset.k)});
+
 /* ---------- arranque ---------- */
 
 (async()=>{
- const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;
+ const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;if(typeof DMESA!=='undefined')DMESA.iniciar();
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
  if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){
@@ -2362,7 +2413,7 @@ $('bDad').onclick=()=>{if(!window.MPJ)return;if(MPJ.abierto()&&!SBK){MPJ.cerrar(
  if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
- rtIniciar('combate',()=>ver(true));   // cambia el turno del combate
+ rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);
  setInterval(()=>{if(modo==='jug'&&S.cmb&&CONC_OK&&concMioT()&&rtTocaPoll(4))concCargar()},4000);   // 🧠 salvaciones pendientes (el daño desde otra página no cambia tablero_ver)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver(true)});

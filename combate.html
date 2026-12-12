@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=16"></script><script src="rt.js?v=2"></script><script src="comun.js?v=26"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=16"></script><script src="rt.js?v=2"></script><script src="comun.js?v=26"></script><script src="dados.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -37,12 +37,16 @@
 .concmi{background:#ece9ff;border:1px solid #5c6bc0;padding:3px 6px;margin:6px 0}.concmi button{margin:0 0 0 6px;padding:1px 8px}
 .cjp .cjt.con{background:#5c6bc0;color:#fff}.concb{padding:0 6px;margin:0 0 0 6px}.concb.on{background:#5c6bc0;color:#fff}
 .cds .tzno{opacity:.35}.ctot .tzlab{display:block;font-size:10px;color:#fff;font-weight:normal;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acxr{margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.acxr button{margin:0;padding:3px 8px}.acxr button.us{opacity:.6;text-decoration:line-through;background:#ccc}
+.dmlist{max-height:240px;overflow-y:auto;font-size:13px}.dmrow{padding:2px 0;border-bottom:1px dotted #c9b98a}.dmrow.yo{background:#eaf2ff}.dmrow.priv{background:#f1e8ff}
+.dmrow .dmt.n20{color:#1e7b34}.dmrow .dmt.n1{color:#b00020}.dmrow .dmts{color:#888}
 .ccard.escDM{outline:3px dashed #7e57c2;outline-offset:-3px;opacity:.8}.ccard.escDM .cnombre span::before{content:"🙈 "}.cfbtn.rev{background:#ede7f6;font-weight:bold}
 </style>
 </head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div id="msg" class="err"></div>
 <div id="dados" class="box" style="display:none"></div>
+<details id="mesaD" class="box" style="display:none"><summary><b>📜 Tiradas de la mesa</b> <small>(las de todos, también fuera de combate)</small></summary><div id="mesaL"></div></details>
 <div id="turnoEl" class="box"></div>
 <details id="mi" class="box" style="display:none"><summary id="miRes"></summary><div id="miBody"></div></details>
 <div id="dmBar" style="display:none;text-align:center;margin:6px 0"></div>
@@ -104,7 +108,22 @@ async function cargar(){
  if(DM)[ok]=await Promise.all([cargarDM(),cargarTir()]);
  else{ok=await cargarJug();if(ok&&!V2){await Promise.all([cargarTir(),cargarVis(),cargarComp()]);normalizarLegacy()}}
  if(!ok)return;
- pintar();if(!DM)await cargarMio()}
+ pintar();if(!DM){await acxCargar();await cargarMio()}}
+
+/* ---------- ✅ acción / adicional / reacción (setup_dados.sql) y 📜 tiradas de la mesa (dados.js) ---------- */
+let ACX_OK=null,ACXM=null;   // ACXM = {c: id de mi combatiente, acc} (jugador; el DM lo lee de CB)
+const ACXK=[['a','⚔','Acción'],['b','⏩','Adicional'],['r','↩','Reacción']];
+async function acxCargar(){if(DM||ACX_OK===false||!ES.activo){ACXM=null;return}const y=yoC();if(!y){ACXM=null;return}
+ const{data,error}=await sb.rpc('combate_orden',{p_tv:false});
+ if(error){if(error.code==='PGRST202'||/Could not find the function/i.test(error.message||''))ACX_OK=false;return}
+ ACX_OK=true;const x=data&&data.l&&data.l.find(z=>z.c==y.id);ACXM=x&&x.acc?{c:x.c,acc:x.acc}:null}
+function acxHtml(c,acc){return '<div class="acxr"><b>✅ Este turno:</b> '+ACXK.map(([k,ic,t])=>'<button class="'+(acc[k]?'us':'')+'" onclick="acxMarcar('+c+',\''+k+'\')" title="'+
+ (acc[k]?t+' ya usada: tocá para devolverla':'Tocá cuando uses '+(k=='r'?'la reacción':'la '+t.toLowerCase()))+'">'+ic+' '+t+'</button>').join('')+' <small>se limpian solas al empezar su turno</small></div>'}
+async function acxMarcar(c,k){const r=DM?CB.find(x=>x.id==c):null,acc=DM?(r&&r.acc)||{}:(ACXM&&ACXM.c==c?ACXM.acc:{});
+ const{data,error}=await sb.rpc('acc_marcar',{p_c:c,p_k:k,p_on:!acc[k]});if(error){aviso(error);return}aviso(null);
+ if(DM){if(r)r.acc=data||{};pintarTurno()}else{ACXM={c,acc:data||{}};pintarMio()}rtPing('combate')}
+function mesaPintar(){const d=document.getElementById('mesaD');if(!d||typeof DMESA=='undefined')return;
+ if(DMESA.ok===false&&!DM){d.style.display='none';return}d.style.display='';document.getElementById('mesaL').innerHTML=DMESA.lista(20)}
 
 /* ---------- pantalla ---------- */
 function pintar(){pintarTurno();pintarBar();pintarGrid();if(DM)pintarPrep();else pintarDadosVis();pintarConc()}
@@ -112,7 +131,7 @@ function pintarTurno(){
  if(!ES.activo){turnoEl.innerHTML=DM?'Combate sin iniciar. Armalo en la preparación y tocá "Iniciar combate".':'No hay un combate en curso.';return}
  const t=LISTA.find(x=>x.id==ES.turno),mio=!DM&&t&&t.jugador==ME.id;
  const lst=t?estLista(t.est):[],et=(lst.length&&(DM||mio))?'<div class="turnoEst">'+lst.map(e=>ESTK[e.k].ic+' <b>'+esc(ESTK[e.k].n)+(e.k=='agotado'?' '+e.n:'')+(e.k=='conc'&&e.x?' ('+esc(e.x)+')':'')+'</b>: '+esc(uni(estResumen(e)))+(e.d?' <small>'+esc(durTxt(e.d,t.id))+'</small>':'')).join('<br>')+'</div>':'';
- turnoEl.innerHTML='<b>Ronda '+ES.ronda+'</b> · Turno de: <b>'+esc(t?t.nombre:'—')+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+et+(DM?vencHtml():'')+(mio?'<div class="pasar"><button id="pasarBtn" onclick="pasarTurno()">➡ Pasar turno</button></div>':'');
+ turnoEl.innerHTML='<b>Ronda '+ES.ronda+'</b> · Turno de: <b>'+esc(t?t.nombre:'—')+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+et+(DM&&t?(()=>{const r=CB.find(x=>x.id==t.id);return r&&r.acc&&typeof r.acc=='object'?acxHtml(t.id,r.acc):''})():'')+(DM?vencHtml():'')+(mio?'<div class="pasar"><button id="pasarBtn" onclick="pasarTurno()">➡ Pasar turno</button></div>':'');
  if(mio&&ES.turno!=ultTurno&&navigator.vibrate)navigator.vibrate([200,100,200]);
  ultTurno=ES.turno}
 function pintarBar(){if(!DM)return;
@@ -602,7 +621,7 @@ function pintarMio(){
  const a=document.activeElement;if(a&&miBody.contains(a)&&a.tagName=='INPUT')return;
  const ab=miAbiertos();
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,m=d.muerte||{ok:0,fail:0},pct=F.hp_max>0?F.hp/F.hp_max*100:100;
- let h=(ce?'<div class="concmi">🧠 Concentrado'+(ce.x?' en <b>'+esc(ce.x)+'</b>':'')+(ce.d?' <small>'+esc(durTxt(ce.d,yc.id))+'</small>':'')+'<button onclick="concDejarMio()">Dejar</button></div>':'')+
+ let h=(ACXM&&ES.activo?acxHtml(ACXM.c,ACXM.acc):'')+(ce?'<div class="concmi">🧠 Concentrado'+(ce.x?' en <b>'+esc(ce.x)+'</b>':'')+(ce.d?' <small>'+esc(durTxt(ce.d,yc.id))+'</small>':'')+'<button onclick="concDejarMio()">Dejar</button></div>':'')+
   '<div class="hprow"><div class="bar"><div class="fill rojo" style="width:'+cl(pct,0,100)+'%"></div><span>HP '+F.hp+' / '+F.hp_max+'</span></div><div class="ctl"><input type="number" id="mh" min="1" value="1"><button onclick="mCambiar(\'hp\',-1)">−</button><button onclick="mCambiar(\'hp\',1)">+</button></div></div>'+
   '<div class="hprow"><div class="bar"><div class="fill azul" style="width:'+Math.min(100,F.hp_temp/Math.max(1,F.hp_max)*100)+'%"></div><span>HP temporales: '+F.hp_temp+'</span></div><div class="ctl"><input type="number" id="mt" min="1" value="1"><button onclick="mCambiar(\'tmp\',-1)">−</button><button onclick="mCambiar(\'tmp\',1)">+</button></div></div>'+
   '<div class="muerte">Salvaciones contra muerte — Éxitos: '+[0,1,2].map(i=>'<span onclick="mMu(\'ok\','+i+')">'+(i<m.ok?'☑':'☐')+'</span>').join('')+' Fallos: '+[0,1,2].map(i=>'<span onclick="mMu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')+'</div>'+
@@ -851,7 +870,7 @@ function cerrarFicha(){const ov=document.getElementById('fichaOv');ov.style.disp
 document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrarFicha()});
 
 (async()=>{
- ME=await cabecera('Combate');if(!ME)return;DM=!!ME.dirige;if(!DM)initDados();else{await probarV3();await probarEst();await probarPG();await probarFI();await probarCJ();await probarConc();await probarEsc()}
+ ME=await cabecera('Combate');if(!ME)return;DM=!!ME.dirige;if(typeof DMESA!='undefined'){DMESA.oyentes.push(mesaPintar);DMESA.iniciar()}if(!DM)initDados();else{await probarV3();await probarEst();await probarPG();await probarFI();await probarCJ();await probarConc();await probarEsc()}
  try{mi.open=localStorage.getItem('miCombate')!=='0';VC=localStorage.getItem('miConj')!=='0';VR=localStorage.getItem('miRasgos')!=='0'}catch(e){}
  if(DM){prep.style.display='block';const pr=await sb.from('criaturas').select('revelado').limit(1);REV_OK=!pr.error;const{data}=await sb.from('criaturas').select('id,nombre,tipo,imagen,datos'+(REV_OK?',revelado':''));CR=(data||[]).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));opcionesCR();YO=ME;await cargarNombresDM();fdmBox.innerHTML=selFiltroDM();await cargarEnc();loot.style.display='block';await ltIniciar()}
  await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();if(DM){encPedido();if(new URLSearchParams(location.search).get('loot')==='1'){try{const u=new URL(location.href);u.searchParams.delete('loot');history.replaceState(null,'',u)}catch(e){}loot.open=true;setTimeout(()=>loot.scrollIntoView({block:'start'}),300)}}rtIniciar('combate',()=>{if(!document.hidden)cargar()});document.addEventListener('valdoria-turno',()=>cargar());setInterval(()=>{if(!document.hidden&&rtTocaPoll(8))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})})();

@@ -74,15 +74,26 @@ async function gastarMun(nom){await cargarCin();if(!M.CIN)return '';   // munici
  const x=await sb.rpc('cinturon_usar',{p_pos:c.p,p_cant:1,p_ver:false});if(x.error)return '⚠ '+x.error.message;
  c.c=x.data.q;return '🏹 −1 '+c.n+' (te quedan '+x.data.q+')'}
 const totBD=()=>CARAS.reduce((a,c)=>a+(M.bd[c]||0),0);
-function sumar(c){if((M.bd[c]||0)>=10){msg('Máximo 10 dados de cada tipo.');return}if(totBD()>=20){msg('Máximo 20 dados por tirada.');return}msg('');M.bd[c]=(M.bd[c]||0)+1;pintar()}
+const mesa=()=>typeof DMESA!=='undefined'&&DMESA.ok!==false;   // dados compartidos (setup_dados.sql)
+const LIM=()=>mesa()?[20,60]:[10,20];
+function sumar(c){const[pt,tt]=LIM();if((M.bd[c]||0)>=pt){msg('Máximo '+pt+' dados de cada tipo.');return}if(totBD()>=tt){msg('Máximo '+tt+' dados por tirada.');return}msg('');M.bd[c]=(M.bd[c]||0)+1;pintar()}
+const etqLibre=()=>(M.etq||'').trim().slice(0,40);
 async function tirarLibre(){if(M.roll)return;if(!totBD()){msg('Tocá al menos un dado.');return}
  const pedido={};CARAS.forEach(c=>{if(M.bd[c])pedido[c]=M.bd[c]});M.roll=true;pintar();
- let data=null,local=false;
- if(enCmb()){const r=await sb.rpc('tirar_dados',{p_dados:pedido});if(!r.error&&r.data){data=r.data;data.cmb=true}}
+ let data=null,local=false,donde='';
+ if(mesa()){const r=await DMESA.tirar(pedido,etqLibre(),M.priv);
+  if(r.error){M.roll=false;msg(r.error.message);pintar();return}
+  if(r.data){data=r.data;donde=data.cmb?'':M.priv?'🔒 La ven solo vos y el DM.':'📢 La ve toda la mesa.'}}
+ if(!data&&enCmb()){if(Object.values(pedido).some(n=>n>10)||totBD()>20){M.roll=false;msg('Máximo 10 por tipo y 20 en total (corré setup_dados.sql para más).');pintar();return}
+  const r=await sb.rpc('tirar_dados',{p_dados:pedido});if(!r.error&&r.data){data=r.data;data.cmb=true}}
  if(!data){local=true;let t=0;data={d:CARAS.filter(c=>pedido[c]).map(c=>{const v=[];for(let i=0;i<pedido[c];i++){const x=azar(c);v.push(x);t+=x}return {c,v}}),t}}
- await new Promise(r=>setTimeout(r,350));M.roll=false;msg('');resultado(data,'','',local)}
-async function d20(){if(M.roll)return;const modo=modoEf(),a=azar(20),b=modo=='n'?null:azar(20),v=b==null?[a]:[a,b],e=b!=null&&((modo=='v'&&b>a)||(modo=='d'&&b<a))?1:0;
- M.modo='n';M.man=false;resultado({d:[{c:20,v,e,l:'d20',m:0,k:modo}],t:v[e]},'','',true)}
+ await new Promise(r=>setTimeout(r,350));M.roll=false;msg('');resultado(data,donde,'',local)}
+async function d20(){if(M.roll)return;const modo=modoEf();M.modo='n';M.man=false;
+ if(mesa()){M.roll=true;pintar();const r=await DMESA.tirar({20:1},etqLibre()||'d20',M.priv,modo);M.roll=false;
+  if(r.error){msg(r.error.message);pintar();return}
+  if(r.data){resultado(r.data,r.data.cmb?'':M.priv?'🔒 La ven solo vos y el DM.':'📢 La ve toda la mesa.');return}}
+ const a=azar(20),b=modo=='n'?null:azar(20),v=b==null?[a]:[a,b],e=b!=null&&((modo=='v'&&b>a)||(modo=='d'&&b<a))?1:0;
+ resultado({d:[{c:20,v,e,l:'d20',m:0,k:modo}],t:v[e]},'','',true)}
 
 /* ---------- cinturón y usos ---------- */
 async function cinUsar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
@@ -114,8 +125,11 @@ function htmlDados(){const L=armas(),m=modoEf();
  h+='</details><details id="mpL" class="mdet" open><summary><b>🎲 Dados a elección</b></summary>'+
   '<div class="dpal">'+CARAS.map(c=>'<button class="dpick" data-a="sum" data-c="'+c+'">'+svg(c,c,28)+'<span>d'+c+'</span></button>').join('')+'</div>'+
   '<div class="mpband">'+(totBD()?CARAS.filter(c=>M.bd[c]).map(c=>'<button class="chipd" data-a="res" data-c="'+c+'" title="Tocá para quitar uno">'+M.bd[c]+'d'+c+' ✖</button>').join(' + '):'<i>Tocá los dados para armar la tirada (podés mezclarlos).</i>')+'</div>'+
-  '<div><button data-a="tirar"'+(M.roll?' disabled':'')+'>🎲 Tirar</button> <button data-a="borrar">Borrar</button> <button data-a="d20" title="Un d20 rápido (con el modo de arriba)">d20 rápido</button></div>'+
-  '<small>'+(enCmb()?'Con combate en curso la tirada se ve en tu carta de Combate.':'Fuera de combate la tirada queda solo en tu pantalla.')+' Podés tirar aunque no sea tu turno.</small></details>';
+  (mesa()?'<div class="mprow"><input id="mpEtq" maxlength="40" placeholder="¿Para qué? (opcional: Percepción, Bola de fuego…)" value="'+e_(M.etq||'')+'" style="flex:1 1 160px;margin:2px 0">'+
+   '<span><button data-a="priv" data-p="0" class="'+(M.priv?'':'on')+'" title="La ven todos">📢 Mesa</button><button data-a="priv" data-p="1" class="'+(M.priv?'on':'')+'" title="La ven solo quien dirige y vos">🔒 Solo el DM</button></span></div>':'')+
+  '<div><button data-a="tirar"'+(M.roll?' disabled':'')+'>🎲 Tirar</button> <button data-a="borrar">Borrar</button> <button data-a="d20"'+(M.roll?' disabled':'')+' title="Un d20 rápido (con el modo de arriba)">d20 rápido</button></div>'+
+  '<small>'+(mesa()?(enCmb()?'En combate, lo que mandás a la mesa también se ve en tu carta. ':'')+'Hasta 20 dados de cada tipo.':enCmb()?'Con combate en curso la tirada se ve en tu carta de Combate.':'Fuera de combate la tirada queda solo en tu pantalla.')+' Podés tirar aunque no sea tu turno.</small></details>';
+ if(typeof DMESA!=='undefined')h+='<details id="mpM" class="mdet" open><summary><b>📜 Tiradas de la mesa</b></summary>'+DMESA.lista(15)+'</details>';
  return h}
 function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,pct=F.hp_max>0?F.hp/F.hp_max*100:100,r=d.cmbEq;
@@ -160,6 +174,7 @@ function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.cont
  else if(A==='borrar'){M.bd={};pintar()}
  else if(A==='tirar')tirarLibre();
  else if(A==='d20')d20();
+ else if(A==='priv'){M.priv=b.dataset.p==='1';pintar()}
  else if(A==='cin')cinUsar(+b.dataset.p);
  else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)}
 
@@ -178,4 +193,7 @@ window.MPJ={
  refrescar(){if(M.el)pintar()},
  alCerrar:null};
 document.addEventListener('fullscreenchange',()=>{if(M.ov){(document.fullscreenElement||document.body).appendChild(M.ov)}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='mpEtq')M.etq=e.target.value});
+// la lista de "Tiradas de la mesa" se actualiza sola (dados.js)
+if(typeof DMESA!=='undefined')DMESA.oyentes.push(()=>{if(M.el&&M.tab==='dados')pintar()});
 })();

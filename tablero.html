@@ -186,6 +186,40 @@ body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
 .mdres button{margin:0}
 .cds .tzno{opacity:.35}
 .ctot .tzlab{display:block;font-size:10px;color:#fff;font-weight:normal;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 📋 tira de iniciativa (arriba del mapa) */
+#iniTira{position:absolute;left:6px;right:52px;top:6px;z-index:10;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px;scrollbar-width:thin;touch-action:pan-x;cursor:auto}
+#iniTira:empty{display:none}
+#vista:fullscreen #iniTira,#vista.fsx #iniTira{left:52px}
+#iniTira .ic{flex:none;width:56px;margin:0;padding:2px 1px 3px;background:#000b;border:2px solid #6b5a2e;border-radius:8px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;line-height:1.15;min-height:0}
+#iniTira .ic i{width:30px;height:30px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;background:#2a2418;flex:none}
+#iniTira .ic img{width:100%;height:100%;object-fit:cover}
+#iniTira .ic b{max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:normal}
+#iniTira .ic.tu{border-color:#ffd54a;box-shadow:0 0 6px #ffd54a;background:#3a2c14ee}
+#iniTira .ic.tu b{color:#ffd54a;font-weight:bold}
+#iniTira .ic.mio{border-color:#4a90d9}
+#iniTira .ic.tu.mio{border-color:#ffd54a}
+#iniTira .ic.caido{opacity:.5;filter:grayscale(1)}
+#iniTira .ic.esc{border-style:dashed;border-color:#9c6ade}
+#iniTira .ic u{display:flex;gap:3px;text-decoration:none;height:7px}
+#iniTira .ic u s{width:7px;height:7px;border-radius:50%;background:#4caf50;text-decoration:none;box-sizing:border-box}
+#iniTira .ic u s.us{background:transparent;border:1px solid #999}
+#vista.contira>#cmbTurno{top:64px}
+#vista.contira #sdrw{top:64px;max-height:calc(100% - 70px)}
+@media (max-width:600px){#vista.contira #sdrw{top:auto;max-height:52%}}
+body.tv #iniTira{left:6px;right:6px}
+/* ✅ acción / adicional / reacción */
+#accBox .accr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
+#accBox .accr>span{flex:1 1 110px;font-weight:bold}
+#accBox .accr.tu>span{color:#9a6b00}
+#accBox button{margin:0;padding:3px 8px}
+#accBox button.us{opacity:.6;text-decoration:line-through;background:#ccc}
+/* 📜 tiradas de la mesa (dados.js) */
+.dmlist{max-height:240px;overflow-y:auto;font-size:13px}
+.dmrow{padding:2px 0;border-bottom:1px dotted #c9b98a}
+.dmrow.yo{background:#eaf2ff}
+.dmrow.priv{background:#f1e8ff}
+.dmrow .dmt.n20{color:#1e7b34}.dmrow .dmt.n1{color:#b00020}
+.dmrow .dmts{color:#888}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -348,10 +382,12 @@ body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
  <div id="sbar"><button type="button" id="sbTog" title="Plegar o desplegar la barra">◀</button><div id="sbBtns"></div></div>
  <div id="sdrw"><div id="sdrwH"><b id="sdrwT"></b><button type="button" id="sdrwX" title="Cerrar">✖</button></div><div id="sdrwIn"><div id="sdrwNo"></div><div id="sdrwBox"></div><div id="sdrwMp"></div></div></div>
  <div id="sMsg"></div>
+ <div id="iniTira"></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
  <div id="alcInfo" style="font-size:13px;margin-top:3px"></div></div>
+<div id="accBox" class="box" hidden></div>
 <div id="selBar" class="box trow" hidden style="align-items:center"><span style="flex:1 1 140px">Elegida: <b id="selNom"></b></span><button id="sbRen">✏ Renombrar</button><button id="sbDel">🗑 Quitar del tablero</button><button id="sbNo" title="Soltar la ficha">✖</button></div>
 <details id="vidaBox" class="box sdmb rec fdet" hidden><summary><b>❤ Vida</b> <span id="vidaRes"></span></summary><div id="vidaIn"></div></details>
 <details id="estBox" class="box sdmb rec fdet" hidden><summary><b>🩹 Estados</b> <span id="estRes"></span></summary><div id="estIn"></div></details>
@@ -407,4 +443,4 @@ body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="mipj.js?v=2"></script><script src="tablero.js?v=37"></script></body></html>
+<script src="dados.js?v=1"></script><script src="mipj.js?v=3"></script><script src="tablero.js?v=38"></script></body></html>
