@@ -127,6 +127,65 @@ body.tv #vacio{position:relative;z-index:2}
 #concOv .concmodo button.on{background:#5c6bc0;color:#fff}
 #concOv .concres{background:#eef0ff;border:1px solid #9fa8da;border-radius:5px;padding:4px 6px;margin:4px 0;display:flex;gap:6px;align-items:center;justify-content:space-between}
 body.tv #concOv{display:none}
+/* barra lateral en pantalla completa (T3) y ventanita "Mis dados / Mi ficha" (mipj.js) */
+#vista.fsx{position:fixed;inset:0;height:100vh;height:100dvh;min-height:0;border:0;z-index:55}
+body.fsx{overflow:hidden}
+#sbar{display:none;position:absolute;left:6px;top:6px;z-index:11;flex-direction:column;gap:4px;max-height:calc(100% - 12px);overflow-y:auto}
+#vista:fullscreen #sbar,#vista.fsx #sbar{display:flex}
+#sbar button{margin:0;width:40px;height:40px;padding:0;font-size:19px;flex:none}
+#sbar button.on{background:#ffd54a;border-style:inset}
+#sbar button.tu{box-shadow:0 0 0 3px #c9a227,0 0 10px 2px #c9a227}
+#sbar button:disabled{opacity:.4}
+#sbBtns{display:flex;flex-direction:column;gap:4px}
+#sbar.pleg #sbBtns{display:none}
+#sdrw{display:none;position:absolute;left:52px;top:6px;max-height:calc(100% - 12px);width:min(360px,calc(100% - 64px));z-index:12;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:8px;flex-direction:column;box-shadow:0 4px 16px #000a;touch-action:auto;user-select:text;-webkit-user-select:text;cursor:auto}
+#vista:fullscreen #sdrw.ab,#vista.fsx #sdrw.ab{display:flex}
+#sdrwH{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#3a2c14;color:#ffd54a;border-radius:6px 6px 0 0}
+#sdrwH b{flex:1}
+#sdrwH button{margin:0;padding:2px 9px}
+#sdrwIn{overflow-y:auto;padding:4px 6px;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#sdrwIn .box{margin:4px 0}
+@media (max-width:600px){#sdrw{top:auto;bottom:6px;max-height:52%;width:auto;right:6px}}
+#vista>#cmbTurno{position:absolute;top:6px;right:52px;z-index:10;max-width:calc(100% - 120px);background:#000c;color:#fff;border:2px solid #c9a227;border-radius:8px;padding:2px 8px;font-size:14px;cursor:auto;text-align:center}
+#vista>#cmbTurno:empty{display:none}
+#vista>#cmbTurno b{color:#ffd54a}
+#sMsg{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:13;max-width:80%;background:#000d;color:#ffb4b4;border:2px solid #c62828;border-radius:8px;padding:4px 10px;font-size:14px}
+#sMsg.ok{color:#c8f5c8;border-color:#2e7d32}
+#vista:fullscreen #bDad,#vista.fsx #bDad,#vista:fullscreen #bUndo,#vista.fsx #bUndo{display:none}
+body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
+#mpOv{position:fixed;inset:0;z-index:80;background:#0008;display:flex;align-items:flex-start;justify-content:center;padding:4vh 8px;overflow:auto}
+#mpBox{background:#f4ecd8;color:#222;border:3px ridge #c9a227;border-radius:8px;width:100%;max-width:460px;padding:6px 8px;max-height:92vh;overflow-y:auto}
+.mptabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.mptabs button{margin:0;padding:4px 10px}
+.mptabs button.on{background:#2a5a8a;color:#fff}
+.mptabs .mpx{margin-left:auto}
+.mpmsg{font-size:13px;min-height:0}
+.mpres:empty{display:none}
+.mpdet{font-size:11px;color:#ddd;flex-basis:100%}
+.mprow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px dotted #c9b98a}
+.mprow b{flex:1 1 120px}
+.mprow button{margin:1px 2px;padding:3px 8px}
+.mpband{margin:4px 0}
+.mpcj p{margin:3px 0;font-size:13px}
+.cjd{margin:3px 0;padding:2px 4px;background:#fff;border-left:3px solid #8a6a2a}
+.cjd>summary{cursor:pointer}
+.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
+.mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
+.mdslot{border-left:4px solid #bbb;padding:3px 6px;margin:5px 0;background:#fff}
+.mdslot>summary{cursor:pointer;font-size:14px}
+.mdmodo{margin:4px 0}
+.mdmodo button{padding:2px 8px;margin:0 2px 0 0}
+.mdmodo button.on{background:#2a5a8a;color:#fff}
+.mdch span{display:inline-block;font-size:11px;background:#eee;border-radius:3px;padding:0 4px;margin:1px 2px 1px 0}
+.mdw{color:#8a4a00;font-size:12px}
+.mdav{background:#fff3cd;border:1px solid #c90;padding:3px 5px;font-size:12px;margin:4px 0}
+.mdef{font-size:13px;margin:2px 0}
+.mdds{white-space:pre-wrap;margin:4px 0;font-size:13px}
+.mdres{background:#1d1830;color:#fff;border-radius:6px;padding:6px;margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mdres>div{flex:0 0 auto}
+.mdres button{margin:0}
+.cds .tzno{opacity:.35}
+.ctot .tzlab{display:block;font-size:10px;color:#fff;font-weight:normal;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -285,7 +344,10 @@ body.tv #concOv{display:none}
 </details>
 <div id="vista">
  <div id="mundo"><div id="bgBox"></div><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="fichasEl"></div></div>
- <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button></div>
+ <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button><button id="bDad" title="Mis dados y mi ficha">🎲</button></div>
+ <div id="sbar"><button type="button" id="sbTog" title="Plegar o desplegar la barra">◀</button><div id="sbBtns"></div></div>
+ <div id="sdrw"><div id="sdrwH"><b id="sdrwT"></b><button type="button" id="sdrwX" title="Cerrar">✖</button></div><div id="sdrwIn"><div id="sdrwNo"></div><div id="sdrwBox"></div><div id="sdrwMp"></div></div></div>
+ <div id="sMsg"></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
@@ -345,4 +407,4 @@ body.tv #concOv{display:none}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="tablero.js?v=35"></script></body></html>
+<script src="mipj.js?v=1"></script><script src="tablero.js?v=36"></script></body></html>

@@ -2250,10 +2250,89 @@ document.addEventListener('keydown',e=>{if(!undoOk()||TV)return;const t=e.target
  if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();deshacer()}
  else if((e.key==='Delete'||e.key==='Supr')&&ficha(sel)){e.preventDefault();$('sbDel').click()}});
 pintarUndo();
+/* ---------- barra lateral en pantalla completa (T3 primera partida) ---------- */
+// Los cuadros que ya existen (regla, vida, estados, visibilidad…) se MUDAN al cajón mientras está abierto y vuelven a su lugar al cerrarlo.
+// En el iPhone (sin pantalla completa de verdad) el mapa ocupa toda la pantalla con la clase fsx.
+const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
+const SBOX={reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
+let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
+const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
+function sbDevolver(){SBPH.forEach(([ph,el])=>{if(ph.parentNode)ph.replaceWith(el)});SBPH=[]}
+function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar()}
+function sbVisible(el){return !!el&&!el.hidden&&el.style.display!=='none'}
+function sbAbrir(k){if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
+ if((k==='dad'||k==='fic')&&SBK===k&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')){sbCerrar();return}
+ if(SBK&&SBK!==k){const era=SBK;if((era==='dad'||era==='fic')&&(k==='dad'||k==='fic')){}else{if(window.MPJ&&(era==='dad'||era==='fic'))MPJ.cerrar(true);sbDevolver()}}
+ SBK=k;const it=SBI.find(x=>x[0]===k);$('sdrwT').textContent=it[1]+' '+it[2];$('sdrw').classList.add('ab');
+ const box=$('sdrwBox');
+ if(k==='reg'&&!REG_ON)$('bReg').click();
+ if(SBOX[k]&&!SBPH.length)SBOX[k].forEach(id=>{const el=$(id);if(!el)return;const ph=document.createComment('sb');el.replaceWith(ph);box.appendChild(el);SBPH.push([ph,el]);if(el.tagName==='DETAILS')el.open=true});
+ if(k==='dad'||k==='fic'){if(window.MPJ)MPJ.abrir(k==='dad'?'dados':'ficha',$('sdrwMp'));else $('sdrwMp').innerHTML='<i>Falta mipj.js (recargá la página).</i>'}
+ sbPintar()}
+function sbCentrar(){let f=null;
+ if(S.cmb)f=S.fichas.find(x=>esTurno(x)&&!fichaTapada(x));
+ if(!f&&S.yo)f=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo&&!fichaTapada(x));
+ if(!f)f=ficha(sel);
+ if(!f){sbAviso(S.cmb?'No veo la ficha del turno en el mapa.':'No hay una ficha tuya ni una elegida para centrar.');return}
+ const r=rect(),p=centroFicha(f);if(!r.width)return;
+ if(V.k<.5)V.k=clamp(.9,MIN_K,MAX_K);
+ let x0=0,w=r.width,h=r.height;const dw=$('sdrw');   // si el cajón está abierto, centra en lo que queda libre (a su derecha, o arriba en el celular)
+ if(dw.classList.contains('ab')){const d=dw.getBoundingClientRect();if(d.top-r.top>r.height*.3)h=d.top-r.top;else{x0=d.right-r.left;w=r.width-x0}}
+ V.x=x0+w/2-p.x*V.k;V.y=h/2-p.y*V.k;aplicarV();sbAviso('🎯 '+f.nombre,true)}
+function sbAviso(t,ok){const m=$('sMsg');if(!m)return;m.textContent=t||'';m.className=ok?'ok':'';m.style.display=t?'':'none';clearTimeout(SBMT);if(t)SBMT=setTimeout(()=>{m.style.display='none'},5000)}
+function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
+ if(k==='pas')return {ver:!!c&&modo!=='local',ok:modo==='dm'||mio,tu:mio};
+ if(k==='fic')return {ver:modo==='jug'&&!!(window.MPJ&&MPJ.yo),ok:true};
+ if(k==='dad')return {ver:modo!=='local'&&!!window.MPJ,ok:true};
+ if(k==='vid'||k==='est'||k==='vis')return {ver:modo==='dm',ok:true};
+ if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
+ return {ver:true,ok:true}}
+function sbPintar(){const b=$('sbBtns');if(!b)return;
+ if(!b.children.length)b.innerHTML=SBI.map(([k,i,t])=>'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('');
+ b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);x.style.display=p.ver?'':'none';x.disabled=!p.ok;
+  const on=k==='reg'?REG_ON:(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
+  x.classList.toggle('on',!!on);x.classList.toggle('tu',!!p.tu);
+  if(k==='pas')x.title=p.tu?'Terminar mi turno':modo==='dm'?'Pasar turno':'Pasar turno (solo en tu turno)'});
+ const tg=$('sbTog');if(tg)tg.textContent=$('sbar').classList.contains('pleg')?'☰':'◀';
+ // aviso dentro del cajón: lo que necesita una ficha elegida
+ const no=$('sdrwNo');if(!no)return;let h='';
+ if(SBK&&SBOX[SBK]&&SBK!=='reg'){const prin=$(SBOX[SBK][1]);if(!sbVisible(prin))h='<i>Tocá una ficha del mapa para elegirla.</i>'+(SBK==='vid'||SBK==='est'?' <small>(tiene que estar en el combate)</small>':'')}
+ if(SBK==='vis'&&modo==='dm'){const L=typeof escondidas==='function'?escondidas():[];if(L.length)h+='<div class="trow"><button type="button" id="sbRevE">👁 Revelar escondidas del combate ('+L.length+')</button></div>'}
+ if(no._h!==h){no._h=h;no.innerHTML=h}}
+function sbTick(){if(!esFs()){clearInterval(SBTM);SBTM=null;return}sbPintar();
+ const m=$('msg'),t=m&&m.textContent||'';if(t!==SBMSG){SBMSG=t;if(t)sbAviso(t,m.className==='ok')}}
+function fsCambio(){const fs=esFs(),ct=$('cmbTurno');
+ document.body.classList.toggle('fsx',vista.classList.contains('fsx'));
+ if(fs){if(ct&&ct.parentNode!==vista){ct._ph=ct._ph||document.createComment('ct');ct.replaceWith(ct._ph);vista.appendChild(ct)}
+  if(!SBTM)SBTM=setInterval(sbTick,500);SBMSG=$('msg').textContent;sbPintar()}
+ else{sbCerrar();if(ct&&ct._ph&&ct._ph.parentNode)ct._ph.replaceWith(ct);sbAviso('')}
+ if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
+$('sbBtns').addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!b||b.disabled)return;const k=b.dataset.sb;
+ if(k==='pas'){pasarT();return}
+ if(k==='cen'){sbCentrar();return}
+ if(k==='und'){deshacer();setTimeout(sbPintar,300);return}
+ sbAbrir(k)});
+$('sbTog').onclick=()=>{const s=$('sbar');s.classList.toggle('pleg');if(s.classList.contains('pleg'))sbCerrar();try{localStorage.setItem('valdoriaSbPleg',s.classList.contains('pleg')?'1':'0')}catch(x){}sbPintar()};
+try{if(localStorage.getItem('valdoriaSbPleg')==='1')$('sbar').classList.add('pleg')}catch(x){}
+$('sdrwX').onclick=sbCerrar;
+$('sdrw').addEventListener('click',e=>{if(e.target&&e.target.id==='sbRevE')revelarEsc()});
+// que tocar la barra o el cajón no mueva ni haga zoom en el mapa
+['sbar','sdrw','sMsg','cmbTurno'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+// pantalla completa: la de verdad si el navegador la tiene; si no (iPhone), la "simulada"
+$('bFs').style.display='';
+$('bFs').onclick=()=>{
+ if(vista.classList.contains('fsx')){vista.classList.remove('fsx');fsCambio();setTimeout(encajar,60);return}
+ if(document.fullscreenElement){document.exitFullscreen();return}
+ if(vista.requestFullscreen)vista.requestFullscreen().catch(()=>{vista.classList.add('fsx');fsCambio();setTimeout(encajar,60)});
+ else{vista.classList.add('fsx');fsCambio();setTimeout(encajar,60)}};
+document.addEventListener('fullscreenchange',fsCambio);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vista.classList.contains('fsx')){vista.classList.remove('fsx');fsCambio();setTimeout(encajar,60)}});
+// fuera de la pantalla completa: 🎲 abre "Mis dados / Mi ficha" en una ventanita
+$('bDad').onclick=()=>{if(!window.MPJ)return;if(MPJ.abierto()&&!SBK){MPJ.cerrar();return}MPJ.abrir()};
 /* ---------- arranque ---------- */
 
 (async()=>{
- const p=await cabecera('Tablero');if(!p)return;
+ const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
  if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){
