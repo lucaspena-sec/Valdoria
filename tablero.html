@@ -230,7 +230,7 @@ body.tv #iniTira{left:6px;right:6px}
 <details class="box" id="panel"><summary><b>⚙ Ajustes del tablero</b></summary>
  <details id="gMesa" class="smap box rec"><summary><b>📺 Mesa</b> <small>(qué ven los jugadores, delegar, TV)</small></summary>
   <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
-  <div class="trow sdm" id="xpRow" style="display:none"><label title="Fuera de combate la ficha camina sola de a una casilla: no atraviesa paredes ni objetos y se frena si encuentra una puerta secreta. En combate siempre caminan con el movimiento del turno."><input type="checkbox" id="xpOn" style="width:auto;margin:0"> 🚶 Exploración: caminan casilla por casilla</label></div>
+  <div class="trow sdm" id="xpRow" style="display:none"><label title="Fuera de combate la ficha camina sola de a una casilla: no atraviesa paredes ni objetos y se frena si encuentra una puerta secreta. En combate siempre caminan con el movimiento del turno."><input type="checkbox" id="xpOn" style="width:auto;margin:0"> 🚶 Exploración: caminan casilla por casilla</label><label id="xp1L" style="display:none" title="Para niebla o un campo minado: el jugador solo puede tocar una celda vecina por vez (también se frenan al pisar una trampa)"><input type="checkbox" id="xp1On" style="width:auto;margin:0"> 👣 De a una casilla por toque</label></div>
   <div class="trow sdm"><small id="live"></small></div>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
   <details id="tvDet" class="box rec"><summary><b>📺 Modo TV</b> <small>(para la tele de la mesa)</small></summary>
@@ -393,6 +393,7 @@ body.tv #iniTira{left:6px;right:6px}
 <div id="selBar" class="box trow" hidden style="align-items:center"><span style="flex:1 1 140px">Elegida: <b id="selNom"></b></span><button id="sbRen">✏ Renombrar</button><button id="sbDel">🗑 Quitar del tablero</button><button id="sbNo" title="Soltar la ficha">✖</button></div>
 <details id="vidaBox" class="box sdmb rec fdet" hidden><summary><b>❤ Vida</b> <span id="vidaRes"></span></summary><div id="vidaIn"></div></details>
 <details id="estBox" class="box sdmb rec fdet" hidden><summary><b>🩹 Estados</b> <span id="estRes"></span></summary><div id="estIn"></div></details>
+<details id="vueBox" class="box rec fdet" hidden><summary><b>🪽 Volar y altura</b> <small id="vueRes"></small></summary><div id="vueIn"></div></details>
 <details id="ftamDet" class="box rec fdet" hidden><summary><b>📐 Tamaño y velocidad</b> <small id="ftamRes"></small></summary>
  <div class="trow"><label>Tamaño: <select id="tamSel" style="width:auto"></select></label><button id="bRot" style="display:none">↻ Girar</button><small id="tamInfo" style="flex:1 1 180px"></small></div>
  <div class="trow"><button id="bVel">⚡ Cambiar la velocidad</button><button id="bVis" class="sdmi">👁 Mostrar / ocultar</button><button id="bRen" hidden>✏</button><button id="bDel" hidden>🗑</button></div>
@@ -445,4 +446,4 @@ body.tv #iniTira{left:6px;right:6px}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="dados.js?v=1"></script><script src="mipj.js?v=4"></script><script src="tablero.js?v=40"></script></body></html>
+<script src="dados.js?v=1"></script><script src="mipj.js?v=4"></script><script src="tablero.js?v=41"></script></body></html>

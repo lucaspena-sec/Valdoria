@@ -386,7 +386,9 @@ function estCtl(it){if(!EST_OK)return '';
  const id=it.id,est=it.est||[],act=new Set(est.map(e=>e.k)),ag=est.find(e=>e.k=='agotado'),n=ag?cl(ag.n,1,6):0;
  let h='<div class="estp"><b>Estados</b><div class="estg">'+ESTADOS.filter(s=>s.k!='agotado'&&s.k!='conc').map(s=>'<button class="eb'+(act.has(s.k)?' on':'')+'" style="--ec:'+s.c+'" title="'+esc(s.n)+'" onclick="togEst('+id+',\''+s.k+'\')">'+s.ic+' '+esc(s.n)+'</button>').join('')+'</div>'+
   '<div class="estag">😩 Agotado <button onclick="agotEst('+id+',-1)">−</button><b>'+n+'</b><button onclick="agotEst('+id+',1)">+</button></div>';
- ['asustado','encantado','agarrado'].forEach(k=>{const e=est.find(x=>x.k==k);if(e)h+='<input class="estf" placeholder="'+ESTK[k].n+' por… (opcional)" value="'+esc(e.f||'')+'" onchange="fuenteEst('+id+',\''+k+'\',this.value)">'});
+ ['asustado','encantado','agarrado'].forEach(k=>{const e=est.find(x=>x.k==k);if(!e)return;
+  if(k=='agarrado'){h+='<label class="estf" style="display:block">✊ Agarrado por <select style="width:auto;max-width:100%" onchange="agarreEst('+id+',this.value)"><option value="">'+(e.f&&e.c==null?esc(e.f)+' (escrito a mano)':'(elegí quién lo agarra)')+'</option>'+LISTA.filter(x=>x.id!=id).map(x=>'<option value="'+x.id+'"'+(e.c==x.id?' selected':'')+'>'+esc(x.nombre||'?')+'</option>').join('')+'</select> <small>(en el Tablero lo puede arrastrar)</small></label>';return}
+  h+='<input class="estf" placeholder="'+ESTK[k].n+' por… (opcional)" value="'+esc(e.f||'')+'" onchange="fuenteEst('+id+',\''+k+'\',this.value)">'});
  h+=concCtl(it);
  return h+'<label><input type="checkbox" style="width:auto" '+(it.vest===false?'':'checked')+' onchange="verEst('+id+',this.checked)"> Mostrar estados a los jugadores</label>'+durCtl(it)+'</div>'}
 /* ⏳ duración (setup_estados2): d = {t:'r'|'fin'|'ini', r: rondas que quedan, o: combatiente cuyo turno cuenta, s:1 = se puso en el turno de o} */
@@ -416,6 +418,7 @@ function togEst(id,k){const a=estDe(id);if(!a)return;const i=a.findIndex(e=>e.k=
 function agotEst(id,d){const a=estDe(id);if(!a)return;const i=a.findIndex(e=>e.k=='agotado'),n=cl((i>=0?a[i].n:0)+d,0,6);
  if(n==0){if(i>=0)a.splice(i,1)}else if(i>=0)a[i].n=n;else a.push({k:'agotado',n});upd(id,{estados:a})}
 function fuenteEst(id,k,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k==k);if(!e)return;v=v.trim().slice(0,40);if(v)e.f=v;else delete e.f;upd(id,{estados:a})}
+function agarreEst(id,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k=='agarrado');if(!e)return;v=parseInt(v);if(v){e.c=v;const o=LISTA.find(x=>x.id==v);if(o&&o.nombre)e.f=String(o.nombre).slice(0,40)}else{delete e.c;delete e.f}upd(id,{estados:a})}
 const verEst=(id,on)=>upd(id,{ver_est:on});
 
 /* ---------- 🧠 concentración (setup_concentracion.sql) ----------
