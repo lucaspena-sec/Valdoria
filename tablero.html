@@ -149,6 +149,7 @@ body.fsx{overflow:hidden}
 #vista>#cmbTurno{position:absolute;top:6px;right:52px;z-index:10;max-width:calc(100% - 120px);background:#000c;color:#fff;border:2px solid #c9a227;border-radius:8px;padding:2px 8px;font-size:14px;cursor:auto;text-align:center}
 #vista>#cmbTurno:empty{display:none}
 #vista>#cmbTurno b{color:#ffd54a}
+.mvq{white-space:nowrap;font-weight:bold;color:#1565c0;margin:0 2px 0 6px}#vista>#cmbTurno .mvq{color:#9fd3ff}.corS{white-space:nowrap}
 #sMsg{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:13;max-width:80%;background:#000d;color:#ffb4b4;border:2px solid #c62828;border-radius:8px;padding:4px 10px;font-size:14px}
 #sMsg.ok{color:#c8f5c8;border-color:#2e7d32}
 #vista:fullscreen #bDad,#vista.fsx #bDad,#vista:fullscreen #bUndo,#vista.fsx #bUndo{display:none}
@@ -229,6 +230,7 @@ body.tv #iniTira{left:6px;right:6px}
 <details class="box" id="panel"><summary><b>⚙ Ajustes del tablero</b></summary>
  <details id="gMesa" class="smap box rec"><summary><b>📺 Mesa</b> <small>(qué ven los jugadores, delegar, TV)</small></summary>
   <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
+  <div class="trow sdm" id="xpRow" style="display:none"><label title="Fuera de combate la ficha camina sola de a una casilla: no atraviesa paredes ni objetos y se frena si encuentra una puerta secreta. En combate siempre caminan con el movimiento del turno."><input type="checkbox" id="xpOn" style="width:auto;margin:0"> 🚶 Exploración: caminan casilla por casilla</label></div>
   <div class="trow sdm"><small id="live"></small></div>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
   <details id="tvDet" class="box rec"><summary><b>📺 Modo TV</b> <small>(para la tele de la mesa)</small></summary>
@@ -443,4 +445,4 @@ body.tv #iniTira{left:6px;right:6px}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="dados.js?v=1"></script><script src="mipj.js?v=4"></script><script src="tablero.js?v=39"></script></body></html>
+<script src="dados.js?v=1"></script><script src="mipj.js?v=4"></script><script src="tablero.js?v=40"></script></body></html>

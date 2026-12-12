@@ -550,17 +550,24 @@ function guardarLuzF(f){
  if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f]);else op(sb.rpc('tablero_ficha_luz',{p_id:f.id,p_b:f.lb,p_t:f.lt})).then(()=>ver(true));
  VISC.k=null;LUZC.k=null;dibujarNiebla();pintarFichas()}
 /* ---------- combate: velocidad, alcance de movimiento y turnos ---------- */
-let MOV={},MOVKEY='',ALC_ON=true,CMB_OK=false;   // MOV = pies gastados este turno por ficha (guía en pantalla, no lo guarda el servidor)
+let MOV={},MOVKEY='',ALC_ON=true,CMB_OK=false;   // MOV = pies gastados este turno por ficha (solo modo local o sin setup_movimiento)
+// T7 (setup_movimiento): el servidor lleva el movimiento de la ficha del turno. MVI = {f ficha, c combatiente, g gastado, x extra por correr, r con qué corrió, v velocidad con estados}
+var MV_OK=false,XP_OK=false,MVI=null,CORAB=false,CORRIENDO=false;
+const mvDe=f=>MV_OK&&modo!=='local'?(MVI&&MVI.f===f.id?MVI:null):null;
 // "9 m", "30 pies", "40 ft", "30" -> pies. Sin unidad, los números chicos (hasta 18) se toman como metros.
 function leerVel(t){if(t==null)return null;const m=String(t).replace(',','.').match(/(\d+(?:\.\d+)?)\s*(metros?\b|mts?\b|m\b|ft\b|feet\b|foot\b|pies?\b)?/i);if(!m)return null;
  const n=parseFloat(m[1]),u=(m[2]||'').toLowerCase(),metros=u?u.charAt(0)==='m':n<=18;return clamp(Math.round(metros?n/.3:n),0,600)}
-const usado=f=>(S.cmb&&S.cmb.tipo==='pj'&&f.jugador&&f.jugador===S.cmb.jugador)?(MOV[f.id]||0):0;
+const usado=f=>{if(MV_OK&&modo!=='local'){const m=mvDe(f);return m?m.g|0:0}return(S.cmb&&S.cmb.tipo==='pj'&&f.jugador&&f.jugador===S.cmb.jugador)?(MOV[f.id]||0):0};
+// lo que le queda caminando (velocidad + lo de correr − lo gastado) y si todavía puede correr (sumaría su velocidad otra vez)
+function movResto(f,V){const m=mvDe(f),x=m?m.x|0:0,r=m?m.r||'':'';return{w:Math.max(0,V+x-usado(f)),corre:!MV_OK||modo==='local'||!m?true:r.length<2,x,r}}
+// el camino que encontró alcance() hasta una celda: [[a,b],…] sin la de partida
+function caminoA(A,k){const out=[];let c=k,n=0;while(A.prev.has(c)&&n++<200){const p=c.split(',');out.unshift([+p[0],+p[1]]);c=A.prev.get(c)}return out}
 const DIRS_HEX=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],DIRS_SQ=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 // terreno marcado con agregados: difícil (cuesta el doble) y niveles (altura +, profundidad −; subir cuesta 1 pie extra por pie)
 function terrenoMapas(){const dif=new Set(),niv=new Map(),bl=new Set(mapaObj(true).keys());   // bl = celdas con objetos que bloquean el paso
- S.agr.forEach(g=>{const k=g.a+','+g.b;if(g.t==='dificil')dif.add(k);else if(g.t==='altura')niv.set(k,g.v);else if(g.t==='profundidad'&&!niv.has(k))niv.set(k,-g.v)});return{dif,niv,bl}}
+ S.agr.forEach(g=>{if(g.vis===false)return;const k=g.a+','+g.b;if(g.t==='dificil')dif.add(k);else if(g.t==='altura')niv.set(k,g.v);else if(g.t==='profundidad'&&!niv.has(k))niv.set(k,-g.v)});return{dif,niv,bl}}
 // costo mínimo para llegar a cada celda, hasta el doble de la velocidad (carrera)
-function alcance(f,tope,vel){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),T=terrenoMapas(),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),B=Array.from({length:lim+1},()=>[]),off=offsets(f.talla,f.rot),memo=new Map(),
+function alcance(f,tope,vel){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),T=terrenoMapas(),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),off=offsets(f.talla,f.rot),memo=new Map(),
   M=S.mu.length?bordesMov():null,pasa=(a,b,da,db)=>!M||off.every(o=>pasoMov(M,a+o[0],b+o[1],da,db));   // paredes y puertas cerradas: toda la huella tiene que poder pasar
  // terreno bajo TODA la huella: si algo es difícil el paso cuesta doble; el nivel que cuenta es el más alto de la huella
  const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]);if(T.dif.has(q))d=true;if(T.bl.has(q))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r};
@@ -569,12 +576,14 @@ function alcance(f,tope,vel){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:
   for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,
    tt=ter(na,nb);if(tt.x||!pasa(a,b,da,db))continue;   // un objeto que bloquea o una pared: no se puede pasar
    const nc=c+5*(tt.d?2:1)+Math.max(0,tt.n-h0);
-   if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);B[nc].push([na,nb])}}}}
- return{cost,V,lim}}
+   if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
+ return{cost,V,lim,prev}}
 function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
- const VE=f?velEf(f).v:0;   // con 🩹 estados (agarrado, agotado…) es solo una guía: mover no lo frena
- if(!ALC_ON||!f||AG_TOOL||REG_ON||!puedeMover(f)||VE<=0){g.innerHTML='';return}
- const A=alcance(f,null,VE),u=usado(f),wm=Math.max(0,A.V-u),dm=Math.min(A.lim,Math.max(0,2*A.V-u)),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
+ if(!ALC_ON||!f||AG_TOOL||REG_ON||!puedeMover(f)){g.innerHTML='';return}
+ // velocidad con 🩹 estados (con setup_movimiento la calcula el servidor); lleno = lo que le queda caminando, punteado = si corre
+ const m=mvDe(f),VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),wm=R.w,dm=Math.min(600,wm+(R.corre?VE:0));
+ if(dm<=0){g.innerHTML='';return}
+ const A=alcance(f,dm,VE),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
  S.fichas.forEach(x=>{if(x.id===f.id||(f.talla===1&&x.talla===1))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
  const VS=sombraOn()?visibles():null;
  let w='',d='';A.cost.forEach((c,k)=>{if(c===0)return;const p=k.split(','),a=+p[0],b=+p[1];if(off.some(o=>oc.has((a+o[0])+','+(b+o[1]))))return;
@@ -583,16 +592,28 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
   if(c<=wm)w+=cel(a,b);else if(c<=dm)d+=cel(a,b)});
  g.innerHTML=(d?'<path d="'+d+'" fill="rgba(33,150,243,.11)" stroke="rgba(33,150,243,.35)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>':'')+
   (w?'<path d="'+w+'" fill="rgba(33,150,243,.30)" stroke="rgba(33,150,243,.75)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')}
+// 👣 lo que le queda a la ficha del turno y 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
+function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',dm=modo==='dm';
+ return ' <span class="mvq" title="Movimiento que le queda en este turno">👣 '+(dm?esc(f.nombre)+': ':'')+valTxt(R.w)+'</span> <button type="button" id="cmbCorB" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+' title="Correr: suma tu velocidad ('+valTxt(MVI.v|0)+') al movimiento de este turno">🏃 Correr'+(r?' ✓':'')+'</button>'+
+  (CORAB?' <span class="corS"><button type="button" data-cor="a" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('a')?'↩ Deshacer ⚔ Acción':'⚔ Como Acción')+'</button> <button type="button" data-cor="b" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('b')?'↩ Deshacer ⚡ Adicional':'⚡ Como Acción adicional')+'</button></span>':'')}
+async function correr(k){if(!MVI||CORRIENDO)return;const on=!(MVI.r||'').includes(k),f=ficha(MVI.f);CORRIENDO=true;pintarCmb();
+ let r;try{r=await sb.rpc('tablero_correr',{p_id:MVI.f,p_k:k,p_on:on})}catch(e){r={error:e}}CORRIENDO=false;
+ if(r.error){aviso(r.error.message||String(r.error));pintarCmb();return}
+ Object.assign(MVI,{g:r.data.g,x:r.data.x,v:r.data.v,r:r.data.r});CORAB=false;pintarCmb();dibujarAlcance();
+ estado(on?'🏃 '+(f?f.nombre:'')+' corre: +'+valTxt(r.data.v)+' (usó su '+(k==='a'?'Acción':'Acción adicional')+').':'↩ Se deshizo correr con la '+(k==='a'?'Acción':'Acción adicional')+'.');
+ try{rtPing('combate');rtPing('tablero')}catch(e){}if(typeof iniCargar==='function')iniCargar(true)}
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
   const h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px" title="Pasa al siguiente en la iniciativa">⏭ '+(mio?'Terminar mi turno':'Pasar turno')+'</button>':'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
+   ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px" title="Pasa al siguiente en la iniciativa">⏭ '+(mio?'Terminar mi turno':'Pasar turno')+'</button>':'')+((modo==='dm'||mio)&&!TV?corHtml():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();
  if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
  const f=ficha(sel);
- if(f&&puedeMover(f)){const VE=velEf(f),V=VE.v,u=usado(f);i.textContent=f.nombre+': velocidad '+valTxt(V)+(u?' · gastaste '+valTxt(u):'')+' · alcance '+valTxt(Math.max(0,V-u))+' ('+valTxt(Math.min(600,Math.max(0,2*V-u)))+' corriendo)'+(VE.txt?' · '+VE.txt:'')}
+ if(f&&puedeMover(f)){const VE=velEf(f),m=mvDe(f),V=m?m.v|0:VE.v,u=usado(f),R=movResto(f,V);
+  i.textContent=f.nombre+': velocidad '+valTxt(V)+(!S.cmb?' ('+valTxt(Math.min(600,2*V))+' corriendo)':(u?' · gastaste '+valTxt(u):'')+(R.x?' · 🏃 +'+valTxt(R.x):'')+' · te quedan '+valTxt(R.w)+(R.corre&&V?' (+'+valTxt(V)+' si corrés)':''))+(VE.txt?' · '+VE.txt:'')+
+   (modo==='jug'&&!S.deleg&&XP_OK&&S.xp!==false&&!S.cmb?' · 🚶 Exploración: tu ficha camina casilla por casilla.':'')}
  else i.textContent=ALC_ON?'Tocá una ficha para ver hasta dónde puede llegar.':''}
 $('alcVer').onchange=e=>{ALC_ON=e.target.checked;dibujarAlcance();pintarCmb()};
 $('bVel').onclick=()=>{const f=elegida();if(!f)return;const v=prompt('Velocidad de '+f.nombre+' (en pies)',velDe(f));if(v===null)return;const n=parseInt(v);
@@ -1061,7 +1082,7 @@ function syncUI(){
  $('oxR').value=S.ox;$('oyR').value=S.oy;$('sizeL').textContent=S.size+' px = 5 pies';
  $('bAct').textContent=S.activo?'⬛ Ocultar a los jugadores':'📺 Mostrar a los jugadores';
  $('live').textContent=S.activo?'📺 Los jugadores están viendo el tablero.':'⬛ Los jugadores NO ven el tablero todavía.';
- $('jugMueve').checked=!!S.mover}
+ $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
 let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
@@ -1089,7 +1110,7 @@ async function op(p,resync){pend++;let rs=!!resync;
  finally{pend--}
  if(rs)ver(true);else rtPing('tablero')}
 function flushCfg(){tmC=null;
- op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
+ op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
 const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
@@ -1137,12 +1158,38 @@ function mover(f,c){
  if(modo==='jug'&&!S.deleg){   // un jugador no atraviesa paredes ni puertas cerradas (con sombras, tampoco va adonde no ve)
   if(sombraOn()&&(visibles(),!VISC.los.has(kd))){estado('🌑 No ves hasta ahí: hay una pared o una puerta cerrada en el medio.');pintarFichas();return}
   if(S.mu.length&&!limita&&!alcance(f,600).cost.has(kd)){estado('🧱 No hay paso hasta ahí: hay paredes o puertas cerradas en el medio.');pintarFichas();return}}
+ // T7 (setup_movimiento): el jugador camina por el servidor (en combate o con 🚶 Exploración); el DM también con la ficha del turno, así queda anotado lo que gastó
+ if(modo!=='local'&&XP_OK&&MV_OK){
+  if(CAMINANDO){estado('Esperá: la ficha todavía está caminando.');pintarFichas();return}
+  const jug=modo==='jug'&&!S.deleg,enCmb=jug&&!!S.cmb,m=mvDe(f);
+  if((jug&&(enCmb||S.xp!==false))||(modo==='dm'&&m)){
+   const VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),A=alcance(f,enCmb?Math.max(0,Math.min(600,R.w)):600,VE),cs=A.cost.get(kd);
+   if(cs==null&&jug){estado(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá 🏃 Correr (arriba) para sumar '+valTxt(VE)+'.':''):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
+   if(cs!=null){const cam=caminoA(A,kd);
+    if(!cam.length||cam.length>120){estado('🧱 Es muy lejos: andá de a tramos.');pintarFichas();return}
+    sel=f.id;caminarRemoto(f,c0,cam,cs);return}}}
  if(turnoDe||limita){const A=alcance(f),cs=A.cost.get(kd);if(cs!=null)gasto=cs;
   if(limita){const resta=Math.max(0,2*A.V-usado(f));if(cs==null||cs>resta){estado('🚫 No te alcanza el movimiento: te quedan '+valTxt(resta)+' (corriendo).');pintarFichas();return}}}
  if(turnoDe)MOV[f.id]=(MOV[f.id]||0)+gasto;
  box.classList.add('mov');clearTimeout(tG);tG=setTimeout(()=>box.classList.remove('mov'),300);
  f.a=c.a;f.b=c.b;sel=f.id;pintarFichas();pintarHl();moverRemoto(f,c0,d);
  estado(f.nombre+' se movió '+d+' celda'+(d==1?'':'s')+' ('+fmt(d)+').'+choqueTxt(f))}
+// camina casilla por casilla: anima el camino mientras el servidor revisa cada paso; si se frenó antes (pared, puerta secreta, sin movimiento) queda donde dijo el servidor
+var CAMINANDO=false;
+async function caminarRemoto(f,c0,cam,cs){const box=$('fichasEl');CAMINANDO=true;pend++;
+ const pr=sb.rpc('tablero_caminar',{p_id:f.id,p_camino:cam}).then(r=>r,e=>({error:e}));
+ box.classList.add('mov');clearTimeout(tG);
+ const t=Math.max(40,Math.min(110,1400/cam.length));
+ try{for(let i=0;i<cam.length;i++){f.a=cam[i][0];f.b=cam[i][1];pintarFichas();if(i<cam.length-1)await new Promise(r=>setTimeout(r,t))}}catch(e){}
+ const r=await pr;pend--;CAMINANDO=false;tG=setTimeout(()=>box.classList.remove('mov'),300);
+ if(r.error){aviso(r.error.message||String(r.error));f.a=c0.a;f.b=c0.b;pintarFichas();pintarHl();ver(true);return}
+ const x=r.data||{};
+ if(x.a!=null&&(x.a!==f.a||x.b!==f.b)){f.a=x.a;f.b=x.b;pintarFichas()}
+ const m=mvDe(f);if(m&&x.g!=null)m.g=x.g;
+ pintarHl();pintarCmb();dibujarAlcance();
+ const p=x.p|0;estado(f.nombre+' caminó '+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+x.m+'.':'')+choqueTxt(f));
+ if(modo==='dm')memDesdeDM(f);
+ if(HIST_OK)cargarLog();try{rtPing('tablero')}catch(e){}ver(true)}
 function textoHover(c){const f=ficha(sel);let t='Celda '+c.a+', '+c.b;
  if(f){const d=distFicha(f,c);t+=' · 📏 '+d+' celda'+(d==1?'':'s')+' desde '+f.nombre+' ('+fmt(d)+')'}
  const o=objEn(c);if(o)t+=' · '+objTxt(o);return t}
@@ -1280,7 +1327,8 @@ function aplicar(d){
  if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length){EF=[];recalcEf()}return}
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
  S.cmb=d.cmb||null;if(modo==='dm'&&S.cmb&&S.cmb.m!==undefined)setTimeout(cmbVincular,300);CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
- {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
+ XP_OK=d.xp!==undefined;S.xp=d.xp!==false;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
+ {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};CORAB=false;if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
  NB_OK=d.nb!==undefined;
@@ -1368,6 +1416,7 @@ $('bUrl').onclick=()=>{const u=$('urlIn').value.trim();if(!/^https?:\/\//i.test(
 $('bQuitarBg').onclick=()=>{aviso('',true);const viejo=S.bg.url;ponerBg('','',{save:true});if(modo==='dm'&&viejo)borrarArchivoBg(viejo)};
 $('bAct').onclick=()=>{S.activo=!S.activo;syncUI();persistirCfg();estado(S.activo?'Los jugadores ya ven el tablero.':'Tablero oculto para los jugadores.')};
 $('jugMueve').onchange=e=>{S.mover=e.target.checked;persistirCfg();estado(S.mover?'Cada jugador puede mover su propia ficha.':'Solo vos movés las fichas.')};
+$('xpOn').onchange=e=>{S.xp=e.target.checked;persistirCfg();estado(S.xp?'🚶 Exploración: fuera de combate las fichas de los jugadores caminan casilla por casilla (no atraviesan paredes y se frenan si encuentran algo).':'Exploración apagada: fuera de combate los jugadores mueven su ficha de un salto.')};
 
 function centroVista(){const r=rect(),w=aMundo(r.left+r.width/2,r.top+r.height/2),c=celdaEn(w.x,w.y);return{a:clamp(c.a,-400,400),b:clamp(c.b,-400,400)}}
 function celdaLibre(c0,ocup,talla){const off=offsets(talla||3,0);let i=0;while(i<400&&off.some(o=>ocup.has((c0.a+i+o[0])+','+(c0.b+o[1]))))i++;
@@ -1727,7 +1776,8 @@ async function revelarEsc(){const L=escondidas();if(!L.length)return;
  pintarRevB();try{rtPing('combate');rtPing('tablero')}catch(e){}
  estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
 document.addEventListener('valdoria-turno',()=>ver(true));
-$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
+$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}
+ if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
  if(e.target&&e.target.id==='vencOk'){const m=Math.max(0,...((S.cmb&&S.cmb.v)||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(x){}pintarCmb()}});
 // ❤ vida de la ficha elegida y ⚔ daño a los alcanzados (con combate en curso; solo quien dirige). Sin SQL nuevo: criaturas = combatientes.hp, PJ = dm_hp
 var VIDA={t:0,cb:[],pj:{}},VIDAP=null,VIDASIG='',DMGST={},DMGSIG='';
