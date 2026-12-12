@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Tablero</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="rt.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Tablero</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=16"></script><script src="rt.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 /* tablero: todos los estilos viven acá para no tener que subir la versión de style.css */
 #vista{position:relative;height:82vh;height:82dvh;min-height:320px;background:#14110b;border:3px ridge #c9a227;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
@@ -306,7 +306,7 @@ body.tv #concOv{display:none}
   <label>CD (Sigilo) <input type="number" id="visCd" min="1" max="40" value="15" style="width:64px;margin:0"></label>
   <small style="flex-basis:100%">Solo la ven los jugadores con Percepción pasiva igual o mayor a la CD (y, con 🌑 sombras, que la tengan a la vista). Su propio dueño siempre la ve.</small></div>
  <div class="trow"><button id="bVisRev">✨ Revelar a todos</button></div>
- <small>Se combina con la niebla: la niebla tapa por zona; esto, por ficha y por jugador. Con 👁 ves en el mapa a cuántos jugadores les llega (ej. 👁 2/4).</small>
+ <small>Se combina con la niebla: la niebla tapa por zona; esto, por ficha y por jugador. Con 👁 ves en el mapa a cuántos jugadores les llega (ej. 👁 2/4). Si está en el combate, «Nadie» también la esconde en Combate y «Todos» o ✨ Revelar la muestran en los dos.</small>
 </details>
 <details id="luzBox" class="box rec fdet" hidden><summary><b>💡 Luz y altura de <span id="luzFNom"></span></b></summary>
  <div class="trow" id="luzFR"><select id="luzF" style="flex:1 1 170px;width:auto;margin:0"></select>
@@ -345,4 +345,4 @@ body.tv #concOv{display:none}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="tablero.js?v=34"></script></body></html>
+<script src="tablero.js?v=35"></script></body></html>

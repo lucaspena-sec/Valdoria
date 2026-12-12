@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=15"></script><script src="comun.js?v=26"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=16"></script><script src="comun.js?v=26"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -90,7 +90,7 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
 </div>
 </div></div>
 <div id="tzRes" class="tzres" onclick="tzCerrar()"></div><div id="tzHi" class="tzhi"></div>
-<div id="tzBar" class="tzbar" style="display:none"><b style="font-size:13px">🎲</b><button data-m="n" onclick="tzModo('n')">Normal</button><button data-m="v" onclick="tzModo('v')">Ventaja</button><button data-m="d" class="dv" onclick="tzModo('d')">Desventaja</button><button onclick="tzHist()" title="Últimas tiradas">📜</button></div>
+<div id="tzBar" class="tzbar" style="display:none"><b style="font-size:13px">🎲</b><button data-m="n" onclick="tzModo('n',1)">Normal</button><button data-m="v" onclick="tzModo('v',1)">Ventaja</button><button data-m="d" class="dv" onclick="tzModo('d',1)">Desventaja</button><small id="tzAu" style="display:none;flex-basis:100%;text-align:center"></small><button onclick="tzHist()" title="Últimas tiradas">📜</button></div>
 <script>
 const PERC=11,SIM=['○','●','◆'];
 const DEF=()=>({ocultarVacias:false,rasgosEsp:[],dotes:[],rasgosClase:[],rasgosSub:[],conjuros:[],verLista:true,nombre:'',clase:'',sub:'',esp:'',tras:'',ali:'',nivel:1,xp:0,ca:'',vel:'',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),conj:'',cmb:Array.from({length:15},()=>({n:'',max:0,act:0})),muerte:{ok:0,fail:0},idiomas:'',rasgos:'',notas:'',equipo:{}});
@@ -521,7 +521,12 @@ const TZMN={n:'',v:'con ventaja',d:'con desventaja'};
 const tzKey=()=>'valdoriaTir1_'+UID;
 function tzCargarHist(){try{const h=JSON.parse(localStorage.getItem(tzKey())||'[]');TZHIST=Array.isArray(h)?h.slice(0,10):[]}catch(e){TZHIST=[]}}
 function tzGuardarHist(){try{localStorage.setItem(tzKey(),JSON.stringify(TZHIST.slice(0,10)))}catch(e){}}
-function tzModo(m){TZMODO=m;document.querySelectorAll('#tzBar [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+let TZMAN=false,TZEST='n',TZESTN='';   // TZMAN: el jugador eligió el modo a mano · TZEST: modo de los ataques según sus estados del combate (aviso de turno, setup_turno.sql)
+function tzModo(m,man){TZMODO=m;TZMAN=!!man;document.querySelectorAll('#tzBar [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));tzAuto()}
+// app.js llama alTurno con mi_turno(): si tu PJ está en el combate, sus estados deciden ventaja/desventaja de los ataques (salvo que elijas a mano)
+function alTurno(d){const e=d&&d.a&&d.en?d.e:null;TZEST=estModoAtq(e);const L=TZEST=='n'?[]:estLista(e).filter(x=>(TZEST=='v'?EST_ATQV:EST_ATQD).includes(x.k));TZESTN=L.map(x=>ESTK[x.k].n).join(', ');tzAuto()}
+function tzAuto(){const b=document.getElementById('tzAu');if(!b)return;const on=TZEST!='n'&&!TZMAN;b.style.display=on?'':'none';
+ if(on)b.textContent=(TZEST=='v'?'⬆ Tus ataques van con ventaja':'⬇ Tus ataques van con desventaja')+' ('+TZESTN+'). Elegí un modo para cambiarlo.'}
 const tzD20=(v,s,col)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="display:block"><polygon points="12,1 21,6 21,18 12,23 3,18 3,6" fill="'+(col||'#3a2f5e')+'" stroke="#ffd54a" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="'+(12+(v>=10?3.5:4.2)).toFixed(1)+'" text-anchor="middle" font-size="'+(v>=10?10:12)+'" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">'+v+'</text></svg>';
 function tzDe(t,k){const d=S.datos,pb=pbf();
  if(t=='car'){const a=AB.find(x=>x[0]==k);return{l:a[1],m:md(carE(k))}}
@@ -621,7 +626,7 @@ async function tzTirar(t,k,dat){
  if(t=='muerte'){const m=S.datos.muerte;
   if(S.hp>0)return aviso({message:'Las salvaciones contra muerte se tiran con 0 PG.'});
   if(m.ok>=3||m.fail>=3)return aviso({message:'Ya hay 3 '+(m.ok>=3?'éxitos':'fallos')+'. Tocá las casillas para corregirlas si hace falta.'})}
- const modo=t=='muerte'?'n':TZMODO;TZROLL=true;tzHi.classList.remove('on');
+ const modo=t=='muerte'?'n':(r.atq&&!TZMAN&&TZEST!='n'?TZEST:TZMODO);TZROLL=true;tzHi.classList.remove('on');
  let i=0;const ani=setInterval(()=>{tzRes.innerHTML='<div class="tzl">'+esc(r.l)+'</div><div class="tzds">'+(modo=='n'?[0]:[0,1]).map(()=>tzD20(1+Math.floor(Math.random()*20),40)).join('')+'</div><div class="tzt">…</div>';tzRes.classList.add('on');i++},90);
  const t0=Date.now();let res=null,er=null;
  if(TZOK){const x=await sb.rpc('tirar_prueba',{p_etiqueta:r.l,p_mod:r.m,p_modo:modo});
@@ -634,7 +639,7 @@ async function tzTirar(t,k,dat){
  if(navigator.vibrate)try{navigator.vibrate(nat==20?[60,40,60,40,120]:nat==1?[200]:30)}catch(e){}
  const extra=t=='muerte'?tzMuerte(g,res.t):r.mun?await munGastar(r.arma):'';
  tzMostrar(res,{atq:r.atq,extra,dmg:r.dmg,arma:r.arma});
- if(modo!='n')tzModo('n');   // la ventaja o desventaja vale para una sola tirada
+ if(modo!='n'||TZMAN)tzModo('n');   // la ventaja o desventaja vale para una sola tirada
  const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});
  TZHIST=TZHIST.slice(0,10);tzGuardarHist();
  if(res.cmb)tzPing()}

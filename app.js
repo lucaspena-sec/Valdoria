@@ -46,7 +46,7 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span>⚔ ${titulo}</span><span>👤 ${p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?' · 🧙 '+p.nombre.replace(/[<>&"]/g,''):''} · 💰 <span id="oro">${p.gold}</span> po</span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  avIniciar(p);
+  avIniciar(p); tuIniciar(p);
   return p;
 }
 
@@ -106,4 +106,92 @@ async function avOk(ir) {
 async function avPing() {
   if (typeof rtIniciar != 'function') return;
   try { if (!RT.ch) rtIniciar('_', () => {}); for (let i = 0; i < 30 && !RT.ok; i++) await new Promise(z => setTimeout(z, 100)); rtPing('avisos'); } catch (e) {}
+}
+
+// ===== Aviso ⚔ "¡Es tu turno!" en todas las páginas (setup_turno.sql; sin el SQL no hace nada) =====
+// mi_turno() es liviana: en combate se consulta cada 5 s (cada 30 s si Realtime está conectado: el ping 'combate' lo trae al toque),
+// fuera de combate cada 30 s (60 s con Realtime). Al jugador le avisa su turno (y que es el siguiente); a quien dirige,
+// el turno de una criatura que tiene estados. Una página puede definir alTurno(d) para enterarse (la ficha la usa).
+// Lo ya visto se recuerda por ronda y turno (localStorage tuVisto) para no repetirlo al cambiar de página.
+const TUE = { agarrado: ['✊', 'Agarrado', 'Velocidad 0. Desventaja al atacar a quien no te agarra.'], apresado: ['⛓', 'Apresado', 'Velocidad 0. Desventaja en tus ataques y salvaciones de Destreza; te atacan con ventaja.'],
+  asustado: ['😱', 'Asustado', 'Desventaja en pruebas y ataques mientras veas la fuente del miedo; no podés acercarte a ella.'], aturdido: ['💫', 'Aturdido', 'Incapacitado, no hablás; te atacan con ventaja.'],
+  cegado: ['🙈', 'Cegado', 'No ves. Desventaja en tus ataques; te atacan con ventaja.'], encantado: ['💘', 'Encantado', 'No podés atacar ni dañar a quien te encantó.'],
+  ensordecido: ['🔇', 'Ensordecido', 'No oís; fallás las pruebas que necesitan oído.'], envenenado: ['🤢', 'Envenenado', 'Desventaja en ataques y pruebas de característica.'],
+  agotado: ['😩', 'Agotado', ''], incapacitado: ['🚫', 'Incapacitado', 'Sin acciones, acciones adicionales ni reacciones.'],
+  inconsciente: ['💤', 'Inconsciente', 'Incapacitado y derribado, velocidad 0.'], invisible: ['👻', 'Invisible', 'Ventaja en tus ataques; te atacan con desventaja.'],
+  paralizado: ['🧊', 'Paralizado', 'Incapacitado, velocidad 0. Fallás salvaciones de Fuerza y Destreza.'], petrificado: ['🗿', 'Petrificado', 'Incapacitado e inmóvil.'],
+  derribado: ['🛌', 'Derribado', 'Solo te arrastrás (pararte cuesta la mitad del movimiento). Desventaja al atacar.'],
+  ventaja: ['⬆', 'Ventaja', 'Tirás 2d20 y te quedás con el mayor.'], desventaja: ['⬇', 'Desventaja', 'Tirás 2d20 y te quedás con el menor.'],
+  conc: ['🧠', 'Concentración', 'Si recibís daño, salvación de Constitución para mantenerla.'] };
+const TUINC = { aturdido: ['incapacitado'], inconsciente: ['incapacitado', 'derribado'], paralizado: ['incapacitado'], petrificado: ['incapacitado'] };
+const TU = { ok: false, d: null, n: 0, k: '', vis: '', box: null, tm: null, pasando: false };
+function tuIniciar(p) {
+  if (new URLSearchParams(location.search).get('tv') == '1') return;   // la TV no avisa
+  TU.ok = true; try { TU.vis = localStorage.getItem('tuVisto') || ''; } catch (e) {}
+  tuVer();
+  setInterval(() => { if (!TU.ok || document.hidden) return; TU.n++; const rt = typeof RT != 'undefined' && RT.ok, en = TU.d && TU.d.a;
+    if (TU.n % (en ? (rt ? 6 : 1) : (rt ? 12 : 6))) return; tuVer(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tuVer(); });
+  document.addEventListener('fullscreenchange', () => { if (TU.box) tuPintar(true); });
+  if (typeof rtIniciar == 'function') rtIniciar('combate', tuVer);
+}
+async function tuVer() {
+  if (!TU.ok) return;
+  let r; try { r = await sb.rpc('mi_turno'); } catch (e) { return; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /mi_turno|schema cache/i.test(r.error.message || '')) TU.ok = false; return; }
+  TU.d = r.data || { a: false };
+  if (typeof alTurno == 'function') try { alTurno(TU.d); } catch (e) {}
+  tuPintar();
+}
+// lista de estados con su efecto (los que traen otros incluidos los suman, como en Combate)
+function tuEst(est) {
+  const l = (Array.isArray(est) ? est : []).filter(e => e && TUE[e.k]), ks = new Set(l.map(e => e.k)), out = l.slice();
+  l.forEach(e => (TUINC[e.k] || []).forEach(h => { if (!ks.has(h)) { ks.add(h); out.push({ k: h, her: 1 }); } }));
+  return out.map(e => { const t = TUE[e.k], n = Math.max(1, Math.min(6, parseInt(e.n) || 1));
+    const ef = e.k == 'agotado' ? '−' + 2 * n + ' a toda tirada de d20 y −' + 5 * n + ' pies de velocidad' : e.k == 'conc' && e.x ? 'Mantenés «' + e.x + '». ' + t[2] : t[2];
+    return '<div style="padding:2px 0">' + t[0] + ' <b>' + t[1] + (e.k == 'agotado' ? ' ' + n : '') + '</b>' + (e.her ? ' <small>(incluido)</small>' : '') + ': ' + esc(ef) + '</div>'; }).join('');
+}
+function tuClave(d) {
+  if (!d || !d.a) return '';
+  const b = d.r + '|' + d.t;
+  if (d.yo) return 'yo|' + b;
+  if (d.d && d.c && Array.isArray(d.c.e) && d.c.e.length) return 'c|' + b;
+  if (d.sig) return 'sig|' + b;
+  return '';
+}
+function tuPintar(mover) {
+  const d = TU.d, k = tuClave(d), padre = document.fullscreenElement || document.body;
+  if (!k || k === TU.vis) { if (TU.box) { TU.box.remove(); TU.box = null; } TU.k = k; return; }
+  if (TU.box && TU.k === k && !mover) return;
+  const nuevo = TU.k !== k; TU.k = k;
+  if (!TU.box) { TU.box = document.createElement('div'); TU.box.id = 'tuBox'; }
+  if (TU.box.parentNode !== padre) padre.appendChild(TU.box);
+  if (!nuevo && mover) return;
+  const aca = s => location.pathname.endsWith(s), tipo = k.split('|')[0], bt = (f, t) => '<button onclick="' + f + '" style="margin:2px">' + t + '</button>';
+  let h, col = '#ffd54a';
+  if (tipo == 'yo') h = '<div style="font-size:18px;font-weight:bold">⚔ ¡Es tu turno!</div><small>Ronda ' + d.r + '</small>' + (d.e && d.e.length ? '<div style="margin-top:6px">' + tuEst(d.e) + '</div>' : '') +
+    '<div style="margin-top:8px">' + (aca('combate.html') ? '' : bt("tuIr('combate.html')", '⚔ Combate')) + (aca('tablero.html') ? '' : bt("tuIr('tablero.html')", '🗺 Tablero')) + bt('tuPasar()', '⏭ Terminar mi turno') + bt('tuOk()', 'OK') + '</div>';
+  else if (tipo == 'c') { col = '#e57373'; h = '<div style="font-size:16px;font-weight:bold">🐉 Turno de ' + esc(d.c.n) + (d.c.esc ? ' <small>(🙈 escondida)</small>' : '') + '</div><small>Ronda ' + d.r + ' · tiene estados:</small><div style="margin-top:6px">' + tuEst(d.c.e) + '</div>' +
+    '<div style="margin-top:8px">' + bt('tuPasar()', '⏭ Pasar turno') + bt('tuOk()', 'OK') + '</div>'; }
+  else { col = '#90caf9'; h = '<div style="font-size:15px;font-weight:bold">⏳ Preparate: después de este turno te toca a vos.</div><div style="margin-top:6px">' + bt('tuOk()', 'OK') + '</div>'; }
+  TU.box.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:70;width:min(380px,calc(100% - 32px));max-height:70vh;overflow:auto;background:#fffdf4;border:3px outset ' + col + ';box-shadow:0 4px 20px #000c;padding:10px 12px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
+  TU.box.innerHTML = h;
+  if (nuevo) {
+    try { if (navigator.vibrate) navigator.vibrate(tipo == 'yo' ? (aca('combate.html') ? 0 : [200, 100, 200]) : tipo == 'c' ? [120] : [60]); } catch (e) {}
+    clearTimeout(TU.tm); if (tipo == 'sig') TU.tm = setTimeout(tuOk, 9000);
+  }
+}
+function tuOk() { TU.vis = TU.k; try { localStorage.setItem('tuVisto', TU.vis); } catch (e) {} clearTimeout(TU.tm); tuPintar(); }
+function tuIr(u) { tuOk(); location.href = u; }
+async function tuPasar() {
+  const d = TU.d; if (!d || !d.a || TU.pasando) return;
+  if (!confirm(d.yo ? '¿Terminar tu turno?' : '¿Pasar el turno de ' + (d.c ? d.c.n : 'la criatura') + '?')) return;
+  TU.pasando = true;
+  let r; try { r = await sb.rpc('pasar_turno', { p_turno: d.t }); } catch (e) { r = { error: e }; }
+  TU.pasando = false;
+  if (r.error) { alert(r.error.message || 'No se pudo pasar el turno.'); return; }
+  tuOk();
+  if (typeof rtPing == 'function') { rtPing('combate'); rtPing('tablero'); }
+  document.dispatchEvent(new Event('valdoria-turno'));
+  tuVer();
 }

@@ -586,8 +586,8 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
   const h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   (modo==='dm'&&!TV?' <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
-  if(t._h!==h){t._h=h;t.innerHTML=h}}
+   ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px" title="Pasa al siguiente en la iniciativa">⏭ '+(mio?'Terminar mi turno':'Pasar turno')+'</button>':'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
+  if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();
  if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
@@ -979,8 +979,9 @@ $('visBox').onchange=e=>{const f=ficha(sel);if(!f)return;const t=e.target;
   estado(f.sg!=null?'🥷 '+f.nombre+' está escondida (CD '+f.sg+'): solo la ven los jugadores cuya Percepción pasiva llegue a '+f.sg+(S.som?' y que la tengan a la vista.':'.'):f.nombre+' ya no está escondida.');return}
  else return;
  pintarFichas();persistirF([f]);
- estado(f.vis===false?f.nombre+' quedó oculta para todos los jugadores.':f.oc.length?f.nombre+': la ocultás a '+f.oc.length+' jugador'+(f.oc.length==1?'':'es')+'.':f.nombre+' la ven todos.')};
-$('bVisRev').onclick=()=>{const f=elegida();if(!f)return;f.vis=true;f.oc=[];f.sg=null;VISFORCE=null;pintarFichas();persistirF([f]);estado(f.nombre+' revelada a todos los jugadores.')};
+ estado(f.vis===false?f.nombre+' quedó oculta para todos los jugadores.':f.oc.length?f.nombre+': la ocultás a '+f.oc.length+' jugador'+(f.oc.length==1?'':'es')+'.':f.nombre+' la ven todos.');
+ if(t.matches('input[name=visM]')&&t.value!=='algunos')cmbVisSync([f],t.value==='todos')};
+$('bVisRev').onclick=()=>{const f=elegida();if(!f)return;f.vis=true;f.oc=[];f.sg=null;VISFORCE=null;pintarFichas();persistirF([f]);estado(f.nombre+' revelada a todos los jugadores.');cmbVisSync([f],true)};
 // regla de medición: se arrastra de una celda a otra y muestra celdas y pies (solo en tu pantalla)
 function dibujarRegla(){const g=$('reg');if(!g)return;
  if(!RG){g.innerHTML='';return}
@@ -1551,15 +1552,15 @@ async function abrirCmb(pre){
  if(!F.length){aviso('No hay fichas en el tablero.');return}
  estado('⚔ Preparando el combate…');
  const pjs=[...new Set(F.filter(f=>f.tipo==='pj').map(f=>f.jugador))],cids=[...new Set(F.filter(f=>f.tipo==='criatura'&&f.cid!=null).map(f=>f.cid))];
- const[es,cb,cr,fi,v3,pg,fk,fc]=await Promise.all([
+ const[es,cb,cr,fi,v3,pg,fk,fc,ek]=await Promise.all([
   sb.from('combate_estado').select('activo,ronda').eq('id',1).maybeSingle(),
   sb.from('combatientes').select('*'),
   cids.length?sb.from('criaturas').select('id,nombre,imagen,datos').in('id',cids):Promise.resolve({data:[]}),
   pjs.length?sb.from('fichas').select('user_id,des:datos->car->>des').in('user_id',pjs):Promise.resolve({data:[]}),
-  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha'),cmbCol('ficha')]);
+  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha'),cmbCol('ficha'),cmbCol('escondida')]);
  const err=es.error||cb.error||cr.error;if(err){aviso(err.message);estado('');return}
  const CB=cb.data||[],CRD=cr.data||[],DX={};(fi.data||[]).forEach(x=>DX[x.user_id]=dmod(x.des));
- CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk,fc,pre:!!pre};
+ CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk,fc,ek,pre:!!pre};
  const ON=(f,ya)=>pre?(pre.has(f.id)&&!ya):!ya;
  const pj=[],crs=[],npc=[];
  F.forEach(f=>{const vis=f.vis!==false;
@@ -1606,13 +1607,13 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
  const sinPg=sel.filter(x=>x.r.k==='npc'&&!((parseInt($('cp'+x.i).value)||0)>0));
  if(sinPg.length){msg('Poneles los PG a: '+sinPg.map(x=>x.r.f.nombre).join(', ')+'.');return}
  if(modoC==='reemplazar'&&!confirm('Se borra el combate que hay ahora en Combate ('+X.cb.length+' combatiente'+(X.cb.length>1?'s':'')+') y empieza uno nuevo con '+sel.length+'. ¿Seguir?'))return;
- const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{},fck=f=>X.fc?{ficha:f.id}:{};
+ const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{},fck=f=>X.fc?{ficha:f.id}:{},eck=v=>X.ek?{escondida:!v}:{};
  const filas=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
-  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,false,false),...pgk('prom'),...fik(true),...fck(f)}}
+  if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,false,false),...pgk('prom'),...fik(true),...fck(f),...eck(true)}}
   if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=cmbPG(c.datos,pgm);
-   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(pgm),...fik(!alias),...fck(f)}}
+   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(pgm),...fik(!alias),...fck(f),...eck(r.vis)}}
   const hp=Math.min(9999,parseInt($('cp'+i).value));
-  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,false,false),...pgk('prom'),...fik(false),...fck(f)}});
+  return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,false,false),...pgk('prom'),...fik(false),...fck(f),...eck(r.vis)}});
  CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
  try{
   if(modoC==='reemplazar'){const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar')}
@@ -1686,7 +1687,39 @@ async function finHacer(loot){
   try{rtPing('combate')}catch(e){}
   estado('🏁 Combate terminado.'+(mu.length?' Se quitaron del tablero '+mu.length+' criatura'+(mu.length>1?'s muertas':' muerta')+' (↶ para deshacer).':''));ver(true)}
  catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}}
-$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbFinB')abrirFin();
+// ⏭ pasar el turno desde el tablero (quien dirige, o el jugador en su turno) — usa pasar_turno, igual que Combate
+var PASANDO=false;
+async function pasarT(){const c=S.cmb;if(!c||PASANDO)return;
+ const mio=modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
+ if(!confirm(mio?'¿Terminar tu turno?':'¿Pasar el turno de '+(c.n||'quien lo tiene')+'?'))return;
+ PASANDO=true;const b=$('cmbPasB');if(b)b.disabled=true;
+ const r=await sb.rpc('pasar_turno',{p_turno:c.id});PASANDO=false;if(b)b.disabled=false;
+ if(r.error){aviso(r.error.message);return}
+ aviso('',true);try{rtPing('combate');rtPing('tablero')}catch(e){}
+ if(typeof tuVer==='function')tuVer();if(modo==='dm')vidaCargar(true);ver(true)}
+// 👁 criaturas escondidas en el combate (setup_turno.sql): revelar en el tablero Y en Combate a la vez
+function escCol(){return !!(VIDA&&VIDA.cb.length&&('escondida' in VIDA.cb[0]))}
+function escondidas(){return escCol()?VIDA.cb.filter(c=>c.escondida):[]}
+function pintarRevB(){const s=$('cmbRevS');if(!s)return;const L=escondidas(),h=L.length?'<button type="button" id="cmbRevB" style="padding:1px 8px" title="Los jugadores pasan a verlas en el Tablero y en Combate">👁 Revelar escondidas ('+L.length+')</button>':'';
+ if(s._h!==h){s._h=h;s.innerHTML=h}}
+// actualiza el combate cuando se revela o se esconde una ficha en el tablero (ver=true revela, false esconde)
+async function cmbVisSync(fs,ver){if(modo!=='dm'||!S.cmb||!escCol())return;
+ const L=fs.map(f=>combDe(f)).filter(c=>c&&c.tipo!=='pj'&&(ver?c.escondida:!c.escondida));if(!L.length)return;
+ const o=ver?Object.assign({escondida:false,visible:true},('ver_sangre' in L[0])?{ver_sangre:true}:{}):{escondida:true};
+ const r=await sb.from('combatientes').update(o).in('id',L.map(c=>c.id));if(r.error){aviso(r.error.message);return}
+ L.forEach(c=>Object.assign(c,o));pintarRevB();try{rtPing('combate')}catch(e){}
+ estado((ver?'👁 También se reveló en Combate: ':'🙈 También quedó escondida en Combate: ')+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
+async function revelarEsc(){const L=escondidas();if(!L.length)return;
+ if(!confirm('¿Revelar a los jugadores en el Tablero y en Combate?\n\n'+L.map(c=>c.alias||c.nombre).join(', ')))return;
+ const o=Object.assign({escondida:false,visible:true},('ver_sangre' in L[0])?{ver_sangre:true}:{});
+ const r=await sb.from('combatientes').update(o).in('id',L.map(c=>c.id));if(r.error){aviso(r.error.message);return}
+ L.forEach(c=>Object.assign(c,o));
+ const fs=S.fichas.filter(f=>L.some(c=>c.ficha===f.id)&&(f.vis===false||f.oc.length));
+ fs.forEach(f=>{f.vis=true;f.oc=[]});if(fs.length){pintarFichas();persistirF(fs)}
+ pintarRevB();try{rtPing('combate');rtPing('tablero')}catch(e){}
+ estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
+document.addEventListener('valdoria-turno',()=>ver(true));
+$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
  if(e.target&&e.target.id==='vencOk'){const m=Math.max(0,...((S.cmb&&S.cmb.v)||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(x){}pintarCmb()}});
 // ❤ vida de la ficha elegida y ⚔ daño a los alcanzados (con combate en curso; solo quien dirige). Sin SQL nuevo: criaturas = combatientes.hp, PJ = dm_hp
 var VIDA={t:0,cb:[],pj:{}},VIDAP=null,VIDASIG='',DMGST={},DMGSIG='';
@@ -1694,7 +1727,7 @@ function vidaCargar(forzar){if(modo!=='dm'||!S.cmb||!VIDA)return Promise.resolve
  if(!forzar&&(Date.now()-VIDA.t<4000||document.hidden))return VIDAP||Promise.resolve();
  VIDA.t=Date.now();
  VIDAP=Promise.all([sb.from('combatientes').select('*'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp')]).then(([c,f])=>{
-  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira()},()=>{});
+  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira();pintarRevB()},()=>{});
  return VIDAP}
 function combDe(f){if(!VIDA)return null;return VIDA.cb.find(c=>(c.ficha&&c.ficha===f.id)||(c.tipo==='pj'&&f.tipo==='pj'&&!!f.jugador&&c.jugador===f.jugador))||null}
 function hpDe(f){const c=combDe(f);if(!c)return null;

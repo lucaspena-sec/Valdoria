@@ -5,15 +5,16 @@
 // Uso: rtIniciar('canal', funcionQueRefresca) · rtPing('canal') · rtTocaPoll(n) para espaciar el polling.
 const RT={ch:null,ok:false,fn:{},t:{},last:{}};
 function rtIniciar(canal,alPing){
- RT.fn[canal]=alPing;
+ /* varias partes de una página pueden escuchar el mismo canal (la página y el aviso de turno de app.js) */
+ const L=RT.fn[canal]||(RT.fn[canal]=[]);if(!L.includes(alPing))L.push(alPing);
  if(RT.ch)return;
  try{
   RT.ch=sb.channel('valdoria',{config:{broadcast:{self:false}}});
   RT.ch.on('broadcast',{event:'ping'},m=>{
-   const c=m&&m.payload&&m.payload.c,f=RT.fn[c];
-   if(!f||RT.t[c])return;   /* ya hay un refresco en camino: los pings juntos cuentan como uno */
+   const c=m&&m.payload&&m.payload.c,L=RT.fn[c];
+   if(!L||!L.length||RT.t[c])return;   /* ya hay un refresco en camino: los pings juntos cuentan como uno */
    /* como mucho un refresco por segundo y por canal, aunque llegue una ráfaga de pings */
-   RT.t[c]=setTimeout(()=>{RT.t[c]=null;RT.last[c]=Date.now();try{f()}catch(e){}},Math.max(200,1000-(Date.now()-(RT.last[c]||0))))});
+   RT.t[c]=setTimeout(()=>{RT.t[c]=null;RT.last[c]=Date.now();L.forEach(f=>{try{f()}catch(e){}})},Math.max(200,1000-(Date.now()-(RT.last[c]||0))))});
   RT.ch.subscribe(st=>{RT.ok=(st==='SUBSCRIBED');rtMarca()})
  }catch(e){RT.ch=null;RT.ok=false}}
 function rtPing(canal){try{if(RT.ch&&RT.ok)RT.ch.send({type:'broadcast',event:'ping',payload:{c:canal}})}catch(e){}}
