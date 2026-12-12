@@ -1689,9 +1689,13 @@ async function finHacer(loot){
  catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}}
 // ⏭ pasar el turno desde el tablero (quien dirige, o el jugador en su turno) — usa pasar_turno, igual que Combate
 var PASANDO=false;
+var PASARM=null;
 async function pasarT(){const c=S.cmb;if(!c||PASANDO)return;
  const mio=modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
- if(!confirm(mio?'¿Terminar tu turno?':'¿Pasar el turno de '+(c.n||'quien lo tiene')+'?'))return;
+ const pq=mio?'¿Terminar tu turno?':'¿Pasar el turno de '+(c.n||'quien lo tiene')+'?';
+ // en pantalla completa, confirm() la cierra: se confirma tocando ⏭ dos veces
+ if(esFs()){if(!(PASARM&&PASARM.id===c.id&&Date.now()-PASARM.t<5000)){PASARM={id:c.id,t:Date.now()};sbAviso(pq+' Tocá ⏭ de nuevo para confirmar.');return}PASARM=null}
+ else if(!confirm(pq))return;
  PASANDO=true;const b=$('cmbPasB');if(b)b.disabled=true;
  const r=await sb.rpc('pasar_turno',{p_turno:c.id});PASANDO=false;if(b)b.disabled=false;
  if(r.error){aviso(r.error.message);return}
@@ -1709,8 +1713,10 @@ async function cmbVisSync(fs,ver){if(modo!=='dm'||!S.cmb||!escCol())return;
  const r=await sb.from('combatientes').update(o).in('id',L.map(c=>c.id));if(r.error){aviso(r.error.message);return}
  L.forEach(c=>Object.assign(c,o));pintarRevB();try{rtPing('combate')}catch(e){}
  estado((ver?'👁 También se reveló en Combate: ':'🙈 También quedó escondida en Combate: ')+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
+var REVARM=0;
 async function revelarEsc(){const L=escondidas();if(!L.length)return;
- if(!confirm('¿Revelar a los jugadores en el Tablero y en Combate?\n\n'+L.map(c=>c.alias||c.nombre).join(', ')))return;
+ if(esFs()){if(!(REVARM&&Date.now()-REVARM<5000)){REVARM=Date.now();sbAviso('¿Revelar '+L.map(c=>c.alias||c.nombre).join(', ')+'? Tocá de nuevo para confirmar.');return}REVARM=0}
+ else if(!confirm('¿Revelar a los jugadores en el Tablero y en Combate?\n\n'+L.map(c=>c.alias||c.nombre).join(', ')))return;
  const o=Object.assign({escondida:false,visible:true},('ver_sangre' in L[0])?{ver_sangre:true}:{});
  const r=await sb.from('combatientes').update(o).in('id',L.map(c=>c.id));if(r.error){aviso(r.error.message);return}
  L.forEach(c=>Object.assign(c,o));

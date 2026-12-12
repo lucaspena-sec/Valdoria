@@ -49,7 +49,7 @@ function resultado(data,txt,boton,local){
  const r=M.el&&M.el.querySelector('.mpres');if(r&&r.scrollIntoView)try{r.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}
 
 /* ---------- datos ---------- */
-async function cargar(){if(!M.yo||!window.sb)return;const n=++M.carga;
+async function cargar(){if(!M.yo||typeof sb==='undefined')return;const n=++M.carga;
  const[f,eq]=await Promise.all([sb.from('fichas').select('hp,hp_max,hp_temp,datos').eq('user_id',M.yo).maybeSingle(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',M.yo).eq('lugar','equipo'),cargarCin()]);
  if(n!==M.carga)return;M.F=f&&!f.error?f.data:null;M.EQ=eq&&!eq.error?(eq.data||[]):null;pintar()}
 async function cargarCin(){if(!M.CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(error){M.CIN_OK=false;M.CIN=null;return}M.CIN=data||[]}
@@ -86,7 +86,9 @@ async function d20(){if(M.roll)return;const modo=modoEf(),a=azar(20),b=modo=='n'
 
 /* ---------- cinturón y usos ---------- */
 async function cinUsar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
- if(!confirm('¿Usar 1 '+c.n+'? (te quedan '+c.c+')'))return;
+ const cq='¿Usar 1 '+c.n+'? (te quedan '+c.c+')';
+ if(document.fullscreenElement||document.querySelector('.fsx')){if(!(M.cinOk&&M.cinOk.p==p&&Date.now()-M.cinOk.t<5000)){M.cinOk={p,t:Date.now()};msg(cq+' Tocá Usar de nuevo para confirmar.');return}M.cinOk=null}
+ else if(!confirm(cq))return;
  M.roll=true;const{data,error}=await sb.rpc('cinturon_usar',{p_pos:p});M.roll=false;
  if(error){msg(error.message);await cargarCin();pintar();return}
  msg('Usaste '+c.n+'. Te quedan '+data.q+'.',true);c.c=data.q;pintar();if(data.cmb)ping('combate')}
