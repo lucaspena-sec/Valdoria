@@ -44,7 +44,9 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
  </div>
 </div>
 <div class="box"><h3>⚔ Combate</h3><label><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
-<button onclick="descanso()">🌙 Descanso largo</button>
+<div class="box"><h3>🎲 Dados de golpe y descansos</h3><div id="dg"></div>
+ <div><button onclick="dcAbrir()">🌙 Descanso corto</button> <button onclick="dLargo()">☀ Descanso largo</button></div><div id="dcBox" class="box" style="display:none"></div><div id="dRes"></div>
+ <small>En cada uso de arriba elegí con qué descanso vuelve: 🌙 corto, ☀ largo o ✋ a mano.</small></div>
 <div class="insp"><div class="t">✦ INSPIRACIÓN SAGRADA ✦</div><div id="ins"></div><small>Solo el DM puede otorgarla.</small></div>
 <div class="box"><h3>📜 Ficha de personaje</h3>
  <div class="fg">
@@ -134,7 +136,7 @@ function pintarMuerte(){const m=S.datos.muerte;
  ms.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'ok\','+i+')">'+(i<m.ok?'☑':'☐')+'</span>').join('');
  mf.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')}
 function mu(k,i){if(RO)return;const m=S.datos.muerte;m[k]=m[k]==i+1?i:i+1;pintarMuerte();guardarD()}
-function pintarCmb(){cmb.innerHTML=cmbVis().map(([c,i])=>'<div class="cmbrow"><input value="'+esc(c.n)+'" placeholder="Nombre (conjuro, habilidad…)" oninput="cn('+i+',this.value)"><span><b id="ca'+i+'">'+c.act+'</b> / <input type="number" min="0" value="'+c.max+'" style="width:56px" onchange="cm('+i+',this.value)"></span><span><button onclick="cc('+i+',-1)">−</button><button onclick="cc('+i+',1)">+</button></span></div>').join('');
+function pintarCmb(){cmb.innerHTML=cmbVis().map(([c,i])=>'<div class="cmbrow"><input value="'+esc(c.n)+'" placeholder="Nombre (conjuro, habilidad…)" oninput="cn('+i+',this.value)"><span><b id="ca'+i+'">'+c.act+'</b> / <input type="number" min="0" value="'+c.max+'" style="width:56px" onchange="cm('+i+',this.value)"></span><span><button onclick="cc('+i+',-1)">−</button><button onclick="cc('+i+',1)">+</button></span><select style="width:auto" title="Con qué descanso vuelve" onchange="cr('+i+',this.value)">'+[['c','🌙 Corto'],['l','☀ Largo'],['m','✋ A mano']].map(([k,t])=>'<option value="'+k+'"'+((c.r||'l')==k?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('');
  if(RO)cmb.querySelectorAll('input,button').forEach(e=>e.disabled=true)}
 function cmbVis(){const v=S.datos.ocultarVacias;let vacia=false;
  return S.datos.cmb.map((c,i)=>[c,i]).filter(([c])=>{if(!v||c.n.trim())return true;if(!vacia){vacia=true;return true}return false})}
@@ -142,9 +144,56 @@ const ocultarV=v=>{S.datos.ocultarVacias=v;pintarCmb();guardarD()};
 const cn=(i,v)=>{S.datos.cmb[i].n=v;guardarD()};
 function cm(i,v){const c=S.datos.cmb[i],m=Math.max(0,parseInt(v)||0);if(c.act==c.max)c.act=m;c.max=m;c.act=Math.min(c.act,m);pintarCmb();guardarD()}
 function cc(i,s){const c=S.datos.cmb[i];c.act=cl(c.act+s,0,c.max);document.getElementById('ca'+i).textContent=c.act;guardarD()}
-function descanso(){if(!confirm('¿Descanso largo? Recuperás toda la vida y todos los usos, y se pierden los HP temporales.'))return;
- S.hp=S.hpmax;S.tmp=0;S.datos.cmb.forEach(c=>c.act=c.max);S.datos.muerte={ok:0,fail:0};
- pintarHp();pintarCmb();pintarMuerte();guardarH();guardarD()}
+const cr=(i,v)=>{S.datos.cmb[i].r=v;guardarD()};   // con qué descanso vuelve: c corto · l largo · m a mano
+// ---- Dados de golpe y descansos (setup_descanso.sql: se tiran en el servidor y salen en Tiradas de la mesa) ----
+const DGCL=[[/barbar/,12],[/guerrer|fighter|paladin|explorador|ranger|guardabosque/,10],[/hechicer|sorcerer|\bmag[oa]\b|wizard/,6],[/bardo|\bbard\b|clerig|cleric|druid|monje|monk|picaro|rogue|brujo|warlock|artific/,8]];
+function dgAuto(c){const s=String(c||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(),v=new Set();DGCL.forEach(([r,d])=>{if(r.test(s))v.add(d)});return v.size==1?[...v][0]:null}
+const dgD=()=>{const g=S.datos.dg;return g&&typeof g=='object'&&!Array.isArray(g)?g:(S.datos.dg={d:null,g:0})};
+const dgNiv=()=>cl(S.datos.nivel,1,20);
+const dgQuedan=()=>{const n=dgNiv();return n-Math.min(n,dgD().g|0)};
+const dgDado=()=>dgD().d||dgAuto(S.datos.clase);
+let DCN=1,DCROLL=false;
+function pintarDg(){const g=dgD(),n=dgNiv(),q=dgQuedan(),au=dgAuto(S.datos.clase),dd=dgDado();
+ dg.innerHTML='<div class="cmbrow"><span>'+(dd?'<b>d'+dd+'</b>':'<b>d¿?</b>')+' · te quedan <b>'+q+'</b> de '+n+'</span><span><button onclick="dgMas(-1)" title="Gastar uno a mano">−</button><button onclick="dgMas(1)" title="Recuperar uno a mano">+</button></span>'+
+  '<select style="width:auto" onchange="dgElegir(this.value)" title="Dado de golpe"><option value="">Automático'+(au?' (d'+au+')':'')+'</option>'+[6,8,10,12].map(x=>'<option value="'+x+'"'+(g.d==x?' selected':'')+'>d'+x+'</option>').join('')+'</select></div>'+
+  (dd?'':'<small>No reconozco el dado de tu clase (¿multiclase?): elegilo en la lista.</small>');
+ if(RO)lockRO(dg);if(dcBox.style.display!='none')pintarDc()}
+function dgMas(s){if(RO)return;const g=dgD(),n=dgNiv();g.g=Math.max(0,Math.min(n,(g.g|0)-s));pintarDg();guardarD()}
+function dgElegir(v){if(RO)return;dgD().d=v?+v:null;pintarDg();guardarD()}
+const usosDe=t=>S.datos.cmb.filter(c=>(c.n||'').trim()&&(c.r||'l')!=='m'&&(t==='l'||c.r==='c')).map(c=>c.n.trim());
+function dcAbrir(){if(RO)return;dcBox.style.display=dcBox.style.display=='none'?'block':'none';DCN=Math.min(1,dgQuedan());dRes.innerHTML='';pintarDc()}
+function pintarDc(){const q=dgQuedan(),dd=dgDado(),m=mc('con'),us=usosDe('c');DCN=Math.max(0,Math.min(DCN,q));
+ dcBox.innerHTML='<b>🌙 Descanso corto</b><div class="cmbrow"><span>Dados de golpe a gastar:</span><span><button onclick="dcN(-1)">−</button> <b>'+DCN+'</b> <button onclick="dcN(1)">+</button></span><small>(te quedan '+q+')</small></div>'+
+  (DCN?'<small>Cada uno: 1d'+(dd||'¿?')+' '+(m<0?'− '+(-m):'+ '+m)+' (Constitución), mínimo 1.</small><br>':'')+
+  '<small>'+(us.length?'Vuelven: '+esc(us.join(', '))+'.':'Ningún uso está marcado 🌙 Corto.')+'</small><br>'+
+  '<button onclick="dcHacer()"'+(DCROLL||(DCN&&!dd)?' disabled':'')+'>'+(DCN?'🎲 Tirar y descansar':'🌙 Descansar sin gastar dados')+'</button> <button onclick="dcBox.style.display=\'none\'">Cancelar</button>'+(DCN&&!dd?'<br><small style="color:#b00020">Elegí tu dado de golpe arriba.</small>':'')}
+function dcN(s){DCN+=s;pintarDc()}
+const dFalta=er=>er&&(er.code==='PGRST202'||/descanso_|could not find|schema cache/i.test(er.message||''));
+async function dFlush(){clearTimeout(tmr);const r=await sb.from('fichas').update({datos:S.datos}).eq('user_id',UID);if(r.error)aviso(r.error)}
+const dAzar=c=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%c+1};
+function dAplicar(x){if(x.hp!=null)S.hp=x.hp;if(x.hp_max!=null)S.hpmax=x.hp_max;if(x.hp_temp!=null)S.tmp=x.hp_temp;
+ if(x.dg)S.datos.dg=x.dg;if(Array.isArray(x.cmb)){const d=DEF();S.datos.cmb=d.cmb.map((c,i)=>({...c,...(x.cmb[i]||{})}))}if(x.muerte)S.datos.muerte=x.muerte;
+ fhm.value=S.hpmax;pintarHp();pintarCmb();pintarMuerte();pintarDg()}
+function dMensaje(h,local){dRes.innerHTML='<div class="box" style="background:#f6f0ff">'+h+(local?'<br><small>📱 Hecho en tu dispositivo: corré setup_descanso.sql para que se tire en el servidor y lo vea la mesa.</small>':'')+'</div>'}
+async function dcHacer(){if(RO||DCROLL||!UID)return;const n=DCN;DCROLL=true;pintarDc();await dFlush();
+ let{data,error}=await sb.rpc('descanso_corto',{p_n:n}),local=false;
+ if(error&&dFalta(error)){local=true;error=null;const g=dgD(),dd=dgDado(),m=mc('con'),v=[];let cur=0;
+  for(let i=0;i<n;i++){const t=dAzar(dd);v.push(t);cur+=Math.max(1,t+m)}
+  const hp=Math.min(S.hpmax,S.hp+cur),cmb=S.datos.cmb.map(c=>c.r==='c'?{...c,act:c.max}:c),rec=S.datos.cmb.filter((c,i)=>(c.n||'').trim()&&c.act!==cmb[i].act).map(c=>c.n);
+  data={hp,cur:hp-S.hp,dg:{...g,g:(g.g|0)+n},cmb,rec,muerte:S.hp<=0&&hp>0?{ok:0,fail:0}:undefined,d:n?[{c:dd,v,dm:m*n}]:undefined,t:n?cur:undefined}}
+ DCROLL=false;if(error){aviso(error);dRes.innerHTML='<small style="color:#b00020">⚠ '+esc(error.message)+'</small>';pintarDc();return}
+ dAplicar(data);dcBox.style.display='none';if(local){guardarH();guardarD()}else try{rtPing('dados')}catch(x){}
+ const g0=data.d&&data.d[0];
+ dMensaje('🌙 <b>Descanso corto</b>'+(g0?': 🎲 '+g0.v.join(', ')+' ('+g0.v.length+'d'+g0.c+(g0.dm?(g0.dm>0?' + ':' − ')+Math.abs(g0.dm)+' Con':'')+') → <b>+'+data.cur+' PG</b>'+(data.t>data.cur?' (tope '+S.hpmax+')':''):'')+
+  ' · Vida '+S.hp+' / '+S.hpmax+'.'+(data.rec&&data.rec.length?'<br>Recuperaste: '+esc(data.rec.join(', '))+'.':''),local)}
+async function dLargo(){if(RO||DCROLL||!UID)return;
+ if(!confirm('¿Descanso largo? Recuperás toda la vida, todos los dados de golpe y los usos de descanso corto y largo; se pierden los HP temporales y baja 1 nivel de Agotado.'))return;
+ DCROLL=true;await dFlush();let{data,error}=await sb.rpc('descanso_largo'),local=false;
+ if(error&&dFalta(error)){local=true;error=null;const cmb=S.datos.cmb.map(c=>(c.r||'l')!=='m'?{...c,act:c.max}:c);
+  data={hp:S.hpmax,hp_temp:0,dg:{...dgD(),g:0},cmb,muerte:{ok:0,fail:0},rec:S.datos.cmb.filter((c,i)=>(c.n||'').trim()&&c.act!==cmb[i].act).map(c=>c.n)}}
+ DCROLL=false;if(error){aviso(error);dRes.innerHTML='<small style="color:#b00020">⚠ '+esc(error.message)+'</small>';return}
+ dAplicar(data);dcBox.style.display='none';if(local){guardarH();guardarD()}else try{rtPing('dados')}catch(x){}
+ dMensaje('☀ <b>Descanso largo</b>: vida llena ('+S.hpmax+'), recuperaste todos los dados de golpe'+(data.rec&&data.rec.length?' y: '+esc(data.rec.join(', ')):'')+'.'+(data.ag!=null?'<br>Agotado: '+(data.ag?'queda en '+data.ag:'se te fue')+'.':''),local)}
 function pintarIns(){ins.innerHTML=S.insp>0?'<span class="stars">'+'✦'.repeat(Math.min(S.insp,12))+'</span> <b>'+S.insp+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>'}
 
 function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ = lo cambia un objeto equipado
@@ -154,6 +203,9 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
  {const vo=voCalc(d);if(!RO&&UID&&d.vo!==vo){d.vo=vo;guardarD()}}   // visión en la oscuridad (pies): el Tablero la usa con el mapa a oscuras
  {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
+ {const x=dgAuto(d.clase);if(!RO&&UID&&(d.dgx??null)!==x){d.dgx=x;guardarD()}}   // dado de golpe por la clase y mod. de Con con bonos: los usa descanso_corto
+ {const m=mc('con');if(!RO&&UID&&d.mcon!==m){d.mcon=m;guardarD()}}
+ pintarDg();
  set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};

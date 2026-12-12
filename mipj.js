@@ -108,6 +108,25 @@ function usoCambiar(i,s){const c=M.F&&M.F.datos&&(M.F.datos.cmb||[])[i];if(!c)re
   const{data}=await sb.from('fichas').select('datos').eq('user_id',M.yo).single();
   const d={...(data?data.datos:{}),cmb:M.F.datos.cmb};const r=await sb.from('fichas').update({datos:d}).eq('user_id',M.yo);M.pend=false;if(r.error)msg(r.error.message)},500)}
 
+/* ---------- descansos (setup_descanso.sql) ---------- */
+const dgQ=d=>{const n=cl(parseInt(d.nivel)||1,1,20),g=d.dg&&typeof d.dg=='object'?d.dg:{};return [n-Math.min(n,g.g|0),n,g.d||d.dgx||null]};
+function confFs(k,txt){   // en pantalla completa confirm() la cierra: se confirma tocando dos veces
+ if(document.fullscreenElement||document.querySelector('.fsx')){if(!(M.dOk&&M.dOk.k==k&&Date.now()-M.dOk.t<5000)){M.dOk={k,t:Date.now()};msg(txt+' Tocá de nuevo para confirmar.');return false}M.dOk=null;return true}
+ return confirm(txt)}
+async function descansar(largo){const F=M.F;if(!F||M.roll)return;const d=F.datos||{},[q,,dd]=dgQ(d),n=largo?0:cl(M.dcn??Math.min(1,q),0,q);
+ if(!largo&&n&&!dd){msg('Elegí tu dado de golpe en la Ficha PJ.');return}
+ if(!confFs(largo?'l':'c'+n,largo?'¿Descanso largo? Vida llena, todos los dados de golpe y los usos; sin temporales.':n?'¿Descanso corto gastando '+n+' dado'+(n>1?'s':'')+' de golpe?':'¿Descanso corto sin gastar dados?'))return;
+ M.roll=true;msg('Descansando…',true);const{data,error}=largo?await sb.rpc('descanso_largo'):await sb.rpc('descanso_corto',{p_n:n});M.roll=false;
+ if(error){msg(/descanso_|could not find|schema cache/i.test(error.message||'')||error.code==='PGRST202'?'Falta correr setup_descanso.sql (podés descansar desde la Ficha PJ).':error.message);return}
+ M.dcn=null;await cargar();ping('dados');
+ const g0=data.d&&data.d[0],rec=data.rec&&data.rec.length?' Recuperaste: '+data.rec.join(', ')+'.':'';
+ msg(largo?'☀ Descanso largo: vida llena.'+rec+(data.ag!=null?' Agotado: '+(data.ag?'queda en '+data.ag:'se te fue')+'.':''):'🌙 Descanso corto'+(g0?': 🎲 '+g0.v.join(', ')+' → +'+data.cur+' PG':'')+'.'+rec,true)}
+function htmlDesc(d){const[q,n,dd]=dgQ(d),k=cl(M.dcn??Math.min(1,q),0,q);
+ return '<details id="mpDe" class="mdet"><summary><b>🌙 Descansos</b> <small>dados de golpe '+q+'/'+n+(dd?' (d'+dd+')':'')+'</small></summary>'+
+  '<div class="mprow"><b>🌙 Corto: gastar</b><span><button data-a="dcn" data-s="-1">−</button> <b>'+k+'</b> <button data-a="dcn" data-s="1">+</button></span></div>'+
+  '<div><button data-a="dc"'+(M.roll?' disabled':'')+'>'+(k?'🎲 Descanso corto ('+k+'d'+(dd||'¿?')+')':'🌙 Descanso corto')+'</button> <button data-a="dl"'+(M.roll?' disabled':'')+'>☀ Descanso largo</button></div>'+
+  '<small>No se puede en medio de un combate. Qué usos vuelven se elige en la Ficha PJ.</small></details>'}
+
 /* ---------- dibujo ---------- */
 function msg(t,ok){const m=M.el&&M.el.querySelector('.mpmsg');if(m){m.textContent=t||'';m.style.color=ok?'#1e7b34':'#b00020'}}
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+e_(uni(v))+'</p>':'';
@@ -143,6 +162,7 @@ function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés fi
  const us=(d.cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());
  if(us.length)h+='<details id="mpUs" class="mdet"><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
   us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span><button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+'</details>';
+ h+=htmlDesc(d);
  if(r&&Array.isArray(r.l)&&r.l.length)h+='<details id="mpEq" class="mdet"><summary><b>⚔ Equipo</b> <small>CA '+e_(r.ca)+'</small></summary>'+(r.cad?'<small>CA: '+e_(r.cad)+'</small>':'')+
   r.l.map(e=>'<details id="mpE'+e.p+(e.u?'u':'')+'" class="mdslot r-'+e_(e.r||'comun')+'"><summary><b>'+e_(e.sl||'')+'</b> · '+e_(e.n||'')+(e.a!=null?' · <b>'+e_(e.a)+'</b>'+(e.d?' · '+e_(e.d)+(e.t?' '+e_(e.t):''):''):(e.x?' · <small>'+e_(e.x)+'</small>':''))+'</summary>'+
    (e.ch?'<div class="mdch">'+e.ch.map(c=>'<span>'+e_(c)+'</span>').join('')+'</div>':'')+(e.w?'<div class="mdw">'+e_(e.w)+'</div>':'')+(e.cr?'<div><small>Crítico: '+e_(e.cr)+'</small></div>':'')+(e.b?'<div><small>✨ '+e_(e.b)+'</small></div>':'')+
@@ -176,7 +196,10 @@ function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.cont
  else if(A==='d20')d20();
  else if(A==='priv'){M.priv=b.dataset.p==='1';pintar()}
  else if(A==='cin')cinUsar(+b.dataset.p);
- else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)}
+ else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)
+ else if(A==='dcn'){const q=dgQ((M.F&&M.F.datos)||{})[0];M.dcn=cl((M.dcn??Math.min(1,q))+(+b.dataset.s),0,q);pintar()}
+ else if(A==='dc')descansar(false);
+ else if(A==='dl')descansar(true)}
 
 window.MPJ={
  get yo(){return M.yo},set yo(v){M.yo=v||null},
