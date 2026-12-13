@@ -627,7 +627,17 @@ function estTodos(){if(!S.cmb)return [];
  return L.map(o=>{const fp=o.f?ficha(o.f):pjDe(o.j);return{fid:fp?fp.id:null,c:o.c,s:Array.isArray(o.s)?o.s:[]}})}
 // fichas que f tiene agarradas (estado ✊ Agarrado con c = su combatiente)
 function agarradas(f){const x=estFC(f);if(!x||x.c==null)return [];
- return estTodos().filter(o=>o.fid&&o.fid!==f.id&&o.s.some(e=>e.k==='agarrado'&&e.c!=null&&String(e.c)===String(x.c))).map(o=>ficha(o.fid)).filter(Boolean)}
+ const L=estTodos().filter(o=>o.fid&&o.fid!==f.id&&o.s.some(e=>e.k==='agarrado'&&e.c!=null&&String(e.c)===String(x.c))).map(o=>ficha(o.fid)).filter(Boolean);
+ // el jugador puede no ver los estados de lo que agarra (el DM los ocultó): lo pregunta al servidor (setup_agarre3)
+ if(modo==='jug'&&!TV){agMioCargar(x.c);const m=AGMIO[x.c];if(m)m.L.forEach(e=>{const g=e.f&&ficha(e.f);if(g&&g.id!==f.id&&!L.includes(g))L.push(g)})}
+ return L}
+var AGMIO={},AGMIO_OK=true;
+function agMioCargar(c,forzar){if(!AGMIO_OK||!S.cmb||c==null)return;const m=AGMIO[c],t=Date.now();if(!forzar&&m&&(m.cargando||t-m.t<4000))return;
+ const o=AGMIO[c]=Object.assign(m||{L:[]},{t,cargando:true});
+ sb.rpc('agarre_mios',{p_c:c}).then(r=>{o.cargando=false;if(r.error){if(faltaFn(r.error))AGMIO_OK=false;return}
+  const L=Array.isArray(r.data)?r.data:[],sg=JSON.stringify(L);if(sg===o.sg)return;o.sg=sg;o.L=L;AGRSIG='';pintarCmb();pintarAg();dibujarAlcance()},()=>{o.cargando=false})}
+// combatiente de una ficha agarrada por f (de los estados o de lo que dijo el servidor)
+function agCDe(g){const y=estFC(g);if(y&&y.c!=null)return y.c;for(const k in AGMIO){const e=AGMIO[k].L.find(e=>e.f===g.id);if(e)return e.c}return null}
 var GRAP={};   // dote Agarrador por jugador (fichas.datos.grap, la guarda la ficha)
 function grapCargar(f){if(!f||f.tipo!=='pj'||!f.jugador||(f.jugador in GRAP))return;GRAP[f.jugador]=false;
  sb.from('fichas').select('g:datos->grap').eq('user_id',f.jugador).then(r=>{const d=r&&r.data&&(Array.isArray(r.data)?r.data[0]:r.data);GRAP[f.jugador]=!!(d&&(d.g===true||d.g==='true'));pintarCmb()},()=>{})}
@@ -638,7 +648,7 @@ function arrDe(f){if(!VU_OK||!S.cmb||!mvDe(f))return [];return ARR_ON?agarradas(
 function arrHtml(){if(!MVI||!VU_OK)return '';const f=ficha(MVI.f);if(!f)return '';const L=agarradas(f);if(!L.length)return '';grapCargar(f);
  const mu=arrMult(f,L);
  return ' <span class="mvq" title="Tocá para elegir si al moverte lo llevás con vos o lo soltás">✊ Agarrás a '+esc(L.map(x=>x.nombre).join(', '))+'</span> <button type="button" id="cmbArrB" style="padding:1px 8px">'+(ARR_ON?'🔗 Lo arrastrás'+(mu>1?' (×2)':''):'✋ Lo soltás al moverte')+'</button>'+
-  ' <button type="button" data-agsol="'+L.map(x=>{const y=estFC(x);return y&&y.c!=null?y.c:''}).filter(Boolean).join(',')+'" style="padding:1px 8px" title="Soltarlo ya, sin moverte (no gasta nada)">✋ Soltar</button>'}
+  ' <button type="button" data-agsol="'+L.map(x=>{const c=agCDe(x);return c!=null?c:''}).filter(Boolean).join(',')+'" style="padding:1px 8px" title="Soltarlo ya, sin moverte (no gasta nada)">✋ Soltar</button>'}
 /* ---------- ✊ Agarre 2024 (setup_agarre): ✋ soltar y 🤸 escaparse ---------- */
 var AG_FALTA=false,AGRSIG='',AG_YA=false,AGX=null;
 // quién agarra a f → {c: combatiente que agarra (o null), n: su nombre, yo: combatiente de f} o null
@@ -665,7 +675,7 @@ function pintarAg(){const b=$('agBox');if(!b)return;const f=ficha(sel)||(modo===
    (modo==='dm'&&p.yo!=null?'<button type="button" data-agsol="'+esc(p.yo)+'"'+(AG_YA?' disabled':'')+'>✋ Que lo suelte</button>':'')+'</div>'+
    (jug&&!tu?'<small>🤸 Escaparse usa tu Acción: lo podés hacer en tu turno.</small>':''):'')+
   (L.length?'<div class="trow" style="align-items:center"><span style="flex:1 1 160px">✊ <b>'+esc(f.nombre)+'</b> agarra a <b>'+esc(L.map(x=>x.nombre).join(', '))+'</b>. <small>Soltar no gasta nada; arrastrarlo cuesta el doble de movimiento (salvo que sea mucho más chico).</small></span>'+
-   L.map(x=>{const y=estFC(x);return y&&y.c!=null?'<button type="button" data-agsol="'+esc(y.c)+'"'+(AG_YA?' disabled':'')+'>✋ Soltar'+(L.length>1?' a '+esc(x.nombre):'')+'</button>':''}).join('')+'</div>':'')+
+   L.map(x=>{const yc=agCDe(x);return yc!=null?'<button type="button" data-agsol="'+esc(yc)+'"'+(AG_YA?' disabled':'')+'>✋ Soltar'+(L.length>1?' a '+esc(x.nombre):'')+'</button>':''}).join('')+'</div>':'')+
   (atk?mnHtml(f):'')}
 // ✋ soltar (lista de combatientes agarrados)
 async function agSoltar(ids){ids=String(ids||'').split(',').map(x=>parseInt(x)).filter(Boolean);if(!ids.length||AG_YA)return;
@@ -678,7 +688,7 @@ async function agSoltar(ids){ids=String(ids||'').split(',').map(x=>parseInt(x)).
   ok.push((r.data&&r.data.n)||nomComb(c)||'?')}
  AG_YA=false;AGRSIG='';
  if(err)aviso(err.message||String(err));if(ok.length){estado((modo==='jug'?'✋ Soltaste a ':'✋ Soltó a ')+ok.join(', ')+'.');try{rtPing('combate');rtPing('tablero')}catch(e){}}
- if(modo==='dm')await vidaCargar(true);await ver(true);pintarCmb();pintarAg();dibujarAlcance()}
+ AGMIO={};if(modo==='dm')await vidaCargar(true);await ver(true);pintarCmb();pintarAg();dibujarAlcance()}
 // 🤸 escaparse: ventanita con Atletismo / Acrobacias y Normal / Ventaja / Desventaja
 function agModoAuto(f){const s=(estF(f)||[]).map(e=>e&&e.k),v=s.includes('ventaja'),d=s.includes('desventaja')||s.includes('envenenado')||s.includes('asustado');
  return v&&!d?'v':d&&!v?'d':'n'}
@@ -755,7 +765,7 @@ async function mnPedir(k,fo){const f=ficha(MNF),g=ficha(fo);if(!f||!g||MN_YA)ret
 function mnPing(){try{rtPing('maniobra');rtPing('dados');rtPing('combate')}catch(e){}}
 async function mnCargar(){if(!MN_OK||TV||modo==='local')return;let r;try{r=await sb.rpc('maniobras_ev')}catch(e){return}
  if(r.error){if(faltaFn(r.error)){MN_OK=false;AGRSIG='';pintarAg()}return}
- MEV=Array.isArray(r.data)?r.data:[];pintarMn()}
+ const L=Array.isArray(r.data)?r.data:[];if(JSON.stringify(L.map(e=>e.id+e.st))!==JSON.stringify(MEV.map(e=>e.id+e.st)))AGMIO={};MEV=L;pintarMn()}
 function mnVisto(){const m=Math.max(MNV,...MEV.map(e=>+e.id));MNV=m;try{localStorage.setItem('valdoriaMnV',String(m))}catch(e){}}
 // modo automático de la salvación: marcas de ventaja/desventaja; Apresado = desventaja en Destreza
 function mnModoAuto(e,car){const f=ficha(e.fo),s=(f?estF(f)||[]:[]).map(x=>x&&x.k),v=s.includes('ventaja'),d=s.includes('desventaja')||(car==='des'&&s.includes('apresado'));
