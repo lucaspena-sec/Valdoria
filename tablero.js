@@ -1650,7 +1650,7 @@ function cancelarFicha(){if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='muro')muFi
 
 const vista=$('vista');
 vista.addEventListener('pointerdown',e=>{
- if(e.target.closest('#zctl'))return;
+ if(e.target.closest('#zctl,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
  if(e.pointerType==='mouse'&&e.button!==0)return;
  try{vista.setPointerCapture(e.pointerId)}catch(_){}
  P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
