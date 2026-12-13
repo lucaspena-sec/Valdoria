@@ -876,14 +876,26 @@ function pintarVue(){const b=$('vueBox');if(!b)return;const f=ficha(sel);
   (al?'<small>🪂 Dejarse caer no gasta movimiento (⬇ Aterrizar baja volando y sí gasta). Daño de caída: '+(al>=10?Math.min(20,Math.floor(al/10))+'d6':'ninguno (menos de 10 pies)')+'.</small><br>':'')+
   (S.cmb&&jug?'<small>En combate subir o bajar gasta movimiento (1 pie por pie). En el aire no cuenta el terreno difícil y pasás por encima de los objetos más bajos.</small>':'<small>En el aire no cuenta el terreno difícil ni las subidas, y pasa por encima de los objetos más bajos que su altura.</small>')+
   (modo!=='jug'&&(VU_OK||modo==='local')?'<div class="trow" style="align-items:center;margin-top:3px"><small style="flex:1 1 150px">Velocidad de vuelo a mano (vacío = la de la ficha o el bestiario'+(f.vu?': '+valTxt(f.vu):'')+')</small><input type="number" id="vueX" min="0" max="600" step="5" value="'+(f.vux==null?'':f.vux)+'" style="width:80px"><button type="button" data-vx="60" title="El conjuro Volar da 60 pies de vuelo">✨ Volar (60)</button>'+(f.vux!=null?'<button type="button" data-vx="">↺ Automática</button>':'')+'</div>':'')}
+var VUE3=true;   // false = falta setup_vuelo3.sql (tablero_volar sin p_lleva: lo agarrado no se va con quien vuela)
 async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;const antes=f.al|0;
  const m=mvDe(f),srv=modo!=='local'&&VU_OK&&(modo==='jug'||!!m);
- if(!srv){f.al=n;if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f]);else{op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:n})).then(()=>ver(true))}}
- else{VUE_YA=true;pintarVue();let r;try{r=await sb.rpc('tablero_volar',{p_id:f.id,p_alt:n})}catch(e){r={error:e}}VUE_YA=false;
+ // ✊ lo que agarra sube y baja con ella (setup_vuelo3); en su turno, si eligió "lo soltás al moverte", lo suelta
+ const AG=(VU_OK||modo==='local')&&S.cmb?agarradas(f):[],lleva=!srv||!m||ARR_ON;let LV=[],SU=[];
+ if(!srv){f.al=n;LV=AG;LV.forEach(x=>{x.al=n});if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f].concat(LV));else{LV=[];op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:n})).then(()=>ver(true))}}
+ else{VUE_YA=true;pintarVue();const pr={p_id:f.id,p_alt:n};if(VUE3)pr.p_lleva=lleva;
+  let r;try{r=await sb.rpc('tablero_volar',pr)}catch(e){r={error:e}}
+  if(r.error&&VUE3&&faltaFn(r.error)){VUE3=false;delete pr.p_lleva;try{r=await sb.rpc('tablero_volar',pr)}catch(e){r={error:e}}}
+  VUE_YA=false;
   if(r.error){aviso(r.error.message||String(r.error));VUESIG='';pintarVue();return}
-  f.al=r.data&&r.data.al!=null?r.data.al:n;if(m&&r.data&&r.data.g!=null)m.g=r.data.g;try{rtPing('tablero')}catch(e){}ver(true)}
- LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
- estado(n?'🪽 '+f.nombre+' '+(n>antes?'sube':'baja')+' a '+valTxt(n)+' del suelo'+(m&&srv?' (gastó '+valTxt(Math.abs(n-antes))+')':'')+'.':'🪽 '+f.nombre+' aterrizó.')}
+  const d=r.data||{};f.al=d.al!=null?d.al:n;if(m&&d.g!=null)m.g=d.g;
+  if(Array.isArray(d.lv))LV=d.lv.map(ficha).filter(Boolean);LV.forEach(x=>{x.al=f.al});if(Array.isArray(d.su))SU=d.su;
+  if(modo==='dm'&&!VUE3&&AG.length&&lleva){LV=AG;LV.forEach(x=>{x.al=f.al});persistirF(LV)}
+  if(SU.length){AGMIO={};AGRSIG=''}
+  try{rtPing('tablero');if(SU.length)rtPing('combate')}catch(e){}ver(true)}
+ LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();if(SU.length)pintarCmb();
+ estado((n?'🪽 '+f.nombre+' '+(n>antes?'sube':'baja')+' a '+valTxt(n)+' del suelo':'🪽 '+f.nombre+' aterrizó')+
+  (LV.length?' llevando a '+LV.map(x=>x.nombre).join(', '):'')+(m&&srv?' (gastó '+valTxt(Math.abs(n-antes))+(LV.length&&arrMult(f,LV)>1?' ×2':'')+')':'')+'.'+
+  (SU.length?' ✋ Soltó a '+SU.join(', ')+'.':'')+(AG.length&&lleva&&srv&&!VUE3&&modo==='jug'?' (Para que lo agarrado suba con '+f.nombre+', el DM tiene que correr setup_vuelo3.sql)':''))}
 // 🪂 dónde cae: donde está si no pisa otra ficha ni un objeto que bloquea; si no, la casilla libre más cercana (hasta 6)
 function caerDonde(f){const otros=new Set(),g0={...f,al:0};
  S.fichas.forEach(g=>{if(g.id!==f.id&&!(g.talla<=1&&f.talla<=1))huella(g).forEach(c=>otros.add(c.a+','+c.b))});
@@ -892,15 +904,21 @@ function caerDonde(f){const otros=new Set(),g0={...f,al:0};
  for(let da=-6;da<=6;da++)for(let db=-6;db<=6;db++){const c={a:f.a+da,b:f.b+db},d=distancia(f,c);if(d<1||d>6||d>=bd)continue;if(libre(c)){best=c;bd=d}}
  return best}
 // auto = motivo de la caída automática ("quedó Derribado"…): sin avisos de error (otro dispositivo puede haberla hecho caer antes)
-async function vueCaer(f,auto){if(VUE_YA||!((f.al|0)>0))return false;const h=f.al|0,c=caerDonde(f);if(!c){if(!auto)aviso('No hay ningún lugar libre cerca para caer.');return false}const mov=c.a!==f.a||c.b!==f.b;
- if(modo==='local'){f.al=0;f.a=c.a;f.b=c.b;guardarLocal()}
+async function vueCaer(f,auto){if(VUE_YA||!((f.al|0)>0))return false;const h=f.al|0,c=caerDonde(f),CON=[];if(!c){if(!auto)aviso('No hay ningún lugar libre cerca para caer.');return false}const mov=c.a!==f.a||c.b!==f.b;
+ if(modo==='local'){f.al=0;f.a=c.a;f.b=c.b;agarradas(f).forEach(g=>{if((g.al|0)>0){CON.push([g,g.al|0]);g.al=0}});guardarLocal()}
  else{VUE_YA=true;pintarVue();let r;try{r=await sb.rpc('tablero_caer',{p_id:f.id,p_a:c.a,p_b:c.b,p_auto:!!auto})}catch(e){r={error:e}}VUE_YA=false;
-  if(r.error){if(faltaFn(r.error)&&modo==='dm'){f.al=0;f.a=c.a;f.b=c.b;persistirF([f]);aviso('(Para que los jugadores también puedan dejarse caer, corré setup_caer.sql)')}
+  if(r.error){if(faltaFn(r.error)&&modo==='dm'){f.al=0;f.a=c.a;f.b=c.b;agarradas(f).forEach(g=>{if((g.al|0)>0){CON.push([g,g.al|0]);g.al=0}});persistirF([f].concat(CON.map(x=>x[0])));aviso('(Para que los jugadores también puedan dejarse caer, corré setup_caer.sql)')}
    else{if(!auto)aviso(faltaFn(r.error)?'Para dejarse caer, el DM tiene que correr setup_caer.sql.':(r.error.message||String(r.error)));VUESIG='';pintarVue();return false}}
-  else{const d=r.data||{};f.al=0;if(d.a!=null){f.a=d.a;f.b=d.b}try{rtPing('tablero')}catch(e){}ver(true)}}
+  else{const d=r.data||{};f.al=0;if(d.a!=null){f.a=d.a;f.b=d.b}
+   // ✊ lo que tenía agarrado en el aire cayó con ella (setup_vuelo3)
+   if(Array.isArray(d.ar))d.ar.forEach(o=>{const g=ficha(o.id);if(g){g.al=0;CON.push([g,o.h|0])}});
+   try{rtPing('tablero')}catch(e){}ver(true)}}
  LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
  estado('🪂 '+f.nombre+(auto?' se cayó ('+auto+')':' se dejó caer sin gastar movimiento')+': '+valTxt(h)+(mov?' · abajo había otra ficha: cayó en la casilla libre más cercana':'')+'.');
- caerDano(f,h,auto);return true}
+ caerDano(f,h,auto);
+ if(CON.length){estado('🪂 '+f.nombre+' cayó con '+CON.map(x=>x[0].nombre).join(', ')+' (lo tenía agarrado).');
+  for(const[g,hg]of CON){await new Promise(z=>setTimeout(z,2500));caerDano(g,hg,'cayó con '+f.nombre)}}
+ return true}
 // 🎲 daño de caída: 1d6 cada 10 pies (máx. 20d6). Se tira en la mesa (todos lo ven) y NO se descuenta de la vida.
 async function caerDano(f,h,auto){const n=h>=10?Math.min(20,Math.floor(h/10)):0;
  if(!n){caerCartel(f,h,auto,null,[]);return}
@@ -922,12 +940,20 @@ function caerCartel(f,h,auto,t,v){const p=document.fullscreenElement||document.b
 // caída automática: si una ficha en el aire queda Derribada, con velocidad 0 (Agarrada, Apresada, Paralizada, Petrificada, Inconsciente) o en 0 PG.
 // Solo al CAMBIAR el estado (si el DM la vuelve a subir con el mismo estado, se queda: sirve para las que flotan).
 // Lo hace quien dirige para cualquier ficha y cada jugador para su PJ (el servidor deja caer una sola vez).
-var CAEK={},CAE_YA=false;
+var CAEK={},CAEG={},CAE_YA=false;
+// ✊ ficha que agarra a f ({} si no se sabe quién; null si no está agarrada)
+function agQuien(f){const s=estF(f),e=Array.isArray(s)?s.find(o=>o&&o.k==='agarrado'):null;if(!e)return null;if(e.c==null)return {};
+ return S.fichas.find(o=>o.id!==f.id&&String(cmbIdDe(o))===String(e.c))||{}}
 function caerCond(f){if(!S.cmb)return '';if(esMuerta(f)||esCaido(f))return 'quedó en 0 PG';
- const E=estEf(estF(f)),all=E.dir.map(e=>e.k).concat(E.der),q=ETQUIETO.find(k=>all.includes(k));
+ const E=estEf(estF(f)),gq=agQuien(f);let all=E.dir.map(e=>e.k).concat(E.der);
+ if(gq&&gq.id&&(gq.al|0)>0)all=all.filter(k=>k!=='agarrado');   // la sostiene en el aire quien la agarra
+ const q=ETQUIETO.find(k=>all.includes(k));
  if(q)return 'quedó '+ETK[q].n+', velocidad 0';return all.includes('derribado')?'quedó Derribado':''}
 async function caerMira(){if(TV||modo==='local'||!S.cmb||CAE_YA)return;const L=[];
- S.fichas.forEach(f=>{const m=caerCond(f),prev=CAEK[f.id];CAEK[f.id]=m;
+ S.fichas.forEach(f=>{let m=caerCond(f),prev=CAEK[f.id];CAEK[f.id]=m;
+  const ag=!!agQuien(f),pg=CAEG[f.id];CAEG[f.id]=ag;
+  // ✊ la soltaron en el aire y no vuela: cae
+  if(pg===true&&!ag&&!m&&(f.al|0)>0&&!(vueDe(f)>0)){m='lo soltaron en el aire';prev=''}
   if(prev===undefined||!m||prev===m||!((f.al|0)>0))return;
   if(modo==='dm'||(modo==='jug'&&!S.deleg&&f.tipo==='pj'&&f.jugador===S.yo))L.push([f,m])});
  if(!L.length)return;CAE_YA=true;try{for(const[f,m]of L)await vueCaer(f,m)}finally{CAE_YA=false}}
