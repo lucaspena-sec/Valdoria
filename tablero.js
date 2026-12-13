@@ -721,11 +721,19 @@ $('vueIn').addEventListener('click',e=>{if(e.target.closest('[data-caer]')){cons
 $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=ficha(sel);if(!f)return;const v=e.target.value.trim();
  f.vux=v===''?null:clamp(parseInt(v)||0,0,600);VUESIG='';if(modo==='local')guardarLocal();else persistirF([f]);pintarVue();pintarHl();
  estado('🪽 '+f.nombre+': '+(f.vux==null?'velocidad de vuelo automática.':'vuela '+valTxt(f.vux)+'.'))});
+// cartel del turno achicado en pantalla completa (se recuerda en este dispositivo)
+var CMBMIN=false;try{CMBMIN=localStorage.getItem('valdoriaCmbMin')==='1'}catch(e){}
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
- if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
-  const h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px'+(pasArm()?';background:#ffcdd2;color:#000;font-weight:bold':'')+'" title="Pasa al siguiente en la iniciativa">'+(pasArm()?'✔ ¿Seguro? Tocá otra vez':'⏭ '+(mio?'Terminar mi turno':'Pasar turno'))+'</button>':'')+((modo==='dm'||mio)&&!TV?corHtml()+arrHtml():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
-  if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
+ if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo,fs=esFs()&&!TV;
+  const pasB=(modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px'+(pasArm()?';background:#ffcdd2;color:#000;font-weight:bold':'')+'" title="Pasa al siguiente en la iniciativa">'+(pasArm()?'✔ ¿Seguro? Tocá otra vez':'⏭ '+(mio?'Terminar mi turno':'Pasar turno'))+'</button>':'';
+  if(fs&&CMBMIN){   // 📌 achicado: solo ronda, de quién es el turno y ⏭
+   const h='<span class="cmbMin">⚔ R'+S.cmb.ronda+' · <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡TU TURNO!</span>':'')+'</span>'+pasB.replace('Terminar mi turno','Terminar')+
+    ' <button type="button" id="cmbMinB" data-min="0" style="padding:1px 7px;margin:0 0 0 4px" title="Agrandar el cartel">▢</button>';
+   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
+  else{
+  const h=(fs?'<button type="button" id="cmbMinB" data-min="1" style="float:right;padding:0 6px;margin:0 0 0 6px" title="Achicar el cartel">➖</button>':'')+'⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
+   pasB+((modo==='dm'||mio)&&!TV?corHtml()+arrHtml():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
+  if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();
  if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
@@ -1950,6 +1958,7 @@ async function revelarEsc(){const L=escondidas();if(!L.length)return;
  estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
 document.addEventListener('valdoria-turno',()=>ver(true));
 $('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}if(e.target&&e.target.id==='cmbArrB'){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();estado(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}{const cm=e.target&&e.target.closest&&e.target.closest('[data-corm]');if(cm){CORM=cm.dataset.corm;pintarCmb()}}
+ if(e.target&&e.target.id==='cmbMinB'){CMBMIN=e.target.dataset.min==='1';try{localStorage.setItem('valdoriaCmbMin',CMBMIN?'1':'0')}catch(x){}pintarCmb()}
  if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
  if(e.target&&e.target.id==='vencOk'){const m=Math.max(0,...((S.cmb&&S.cmb.v)||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(x){}pintarCmb()}});
 // ❤ vida de la ficha elegida y ⚔ daño a los alcanzados (con combate en curso; solo quien dirige). Sin SQL nuevo: criaturas = combatientes.hp, PJ = dm_hp
@@ -2696,7 +2705,7 @@ function fsCambio(){const fs=esFs(),ct=$('cmbTurno');
  if(fs){if(ct&&ct.parentNode!==vista){ct._ph=ct._ph||document.createComment('ct');ct.replaceWith(ct._ph);vista.appendChild(ct)}
   if(!SBTM)SBTM=setInterval(sbTick,500);SBMSG=$('msg').textContent;sbPintar()}
  else{sbCerrar();if(ct&&ct._ph&&ct._ph.parentNode)ct._ph.replaceWith(ct);sbAviso('')}
- if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
+ pintarCmb();if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
 $('sbBtns').addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!b||b.disabled)return;const k=b.dataset.sb;
  if(k==='pas'){pasarT();return}
  if(k==='cen'){sbCentrar();return}
