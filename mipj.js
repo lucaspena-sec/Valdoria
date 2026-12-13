@@ -61,8 +61,9 @@ async function atq(i){const e=armas()[i];if(!e||e.a==null||M.roll)return;
  M.roll=true;pintar();const{data,error}=await sb.rpc('tirar_prueba',{p_etiqueta:(e.u?'Desarmado':'Ataque: '+e.n).slice(0,30),p_mod:m,p_modo:modo});
  if(error){M.roll=false;msg(error.message);pintar();return}
  const g=data.d[0],nat=g.v[g.e|0],mun=e.mun?await gastarMun(e.n):'';M.roll=false;M.modo='n';M.man=false;
- const txt=(nat==20?'¡CRÍTICO! ':nat==1?'¡Pifia! El ataque falla. ':'')+mun,x=nat!=1&&expr(e.d);
- resultado(data,txt,x?'<button data-a="dano" data-i="'+i+'" data-c="'+(nat==20?1:0)+'">'+(nat==20?'💥 Tirar daño crítico':'🎲 Tirar daño')+'</button>':'')}
+ const cm=+(M.F&&M.F.datos&&M.F.datos.critMin)||20,cr=nat>=cm;   // Crítico mejorado del Campeón (lo guarda la ficha)
+ const txt=(cr?'¡CRÍTICO! '+(nat<20?'('+nat+' natural) ':''):nat==1?'¡Pifia! El ataque falla. ':'')+mun,x=nat!=1&&expr(e.d);
+ resultado(data,txt,x?'<button data-a="dano" data-i="'+i+'" data-c="'+(cr?1:0)+'">'+(cr?'💥 Tirar daño crítico':'🎲 Tirar daño')+'</button>':'')}
 async function dano(i,cr){const e=armas()[i],x=e&&expr(e.d);if(!x||M.roll)return;
  M.roll=true;pintar();const{data,error}=await sb.rpc('tirar_dano',{p_etiqueta:((cr?'💥 ':'')+'Daño: '+e.n).slice(0,30),p_dados:x.d,p_mod:x.m,p_crit:!!cr});M.roll=false;
  if(error){msg(error.message);pintar();return}

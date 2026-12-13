@@ -612,8 +612,9 @@ async function cxAtq(i){const e=cxE(i);if(!e||CXROLL)return;
  CXROLL=true;const{data,error}=await sb.rpc('tirar_prueba',{p_etiqueta:(e.u?'Desarmado':'Ataque: '+e.n).slice(0,30),p_mod:m,p_modo:modo});
  if(error){CXROLL=false;aviso(error);return}
  const g=data.d[0],nat=g.v[g.e],mun=e.mun?await cxMun(e.n):'';CXROLL=false;CXMODO='n';CXMAN=false;
- const txt=(nat==20?'¡CRÍTICO! ':nat==1?'¡Pifia! El ataque falla. ':'')+mun,dmg=nat!=1&&cxExpr(e.d);
- cxListo(data,txt,dmg?'<button onclick="cxDano('+i+','+(nat==20)+')">'+(nat==20?'💥 Tirar daño crítico':'🎲 Tirar daño')+'</button>':'')}
+ const cm=+((((F||{}).datos)||{}).critMin)||20,cr=nat>=cm;   // Crítico mejorado del Campeón (lo guarda la ficha)
+ const txt=(cr?'¡CRÍTICO! '+(nat<20?'('+nat+' natural) ':''):nat==1?'¡Pifia! El ataque falla. ':'')+mun,dmg=nat!=1&&cxExpr(e.d);
+ cxListo(data,txt,dmg?'<button onclick="cxDano('+i+','+cr+')">'+(cr?'💥 Tirar daño crítico':'🎲 Tirar daño')+'</button>':'')}
 async function cxDano(i,cr){const e=cxE(i),x=e&&cxExpr(e.d);if(!x||CXROLL)return;
  CXROLL=true;const{data,error}=await sb.rpc('tirar_dano',{p_etiqueta:((cr?'💥 ':'')+'Daño: '+e.n).slice(0,30),p_dados:x.d,p_mod:x.m,p_crit:!!cr});CXROLL=false;
  if(error){aviso(error);return}
