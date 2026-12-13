@@ -951,7 +951,7 @@ async function vueCaer(f,auto){if(VUE_YA||!((f.al|0)>0))return false;const h=f.a
  if(CON.length){estado('🪂 '+f.nombre+' cayó con '+CON.map(x=>x[0].nombre).join(', ')+' (lo tenía agarrado).');
   for(const[g,hg]of CON){await new Promise(z=>setTimeout(z,2500));caerDano(g,hg,'cayó con '+f.nombre)}}
  return true}
-// 🎲 daño de caída: 1d6 cada 10 pies (máx. 20d6). Se tira en la mesa (todos lo ven) y NO se descuenta de la vida.
+// 🎲 daño de caída: 1d6 cada 10 pies (máx. 20d6). Se tira en la mesa (todos lo ven); quien dirige elige ❤ Descontar o Ignorar en el cartel.
 async function caerDano(f,h,auto){const n=h>=10?Math.min(20,Math.floor(h/10)):0;
  if(!n){caerCartel(f,h,auto,null,[]);return}
  let v=null,t=null;
@@ -960,15 +960,52 @@ async function caerDano(f,h,auto){const n=h>=10?Math.min(20,Math.floor(h/10)):0;
  if(!v){const a=new Uint32Array(n);crypto.getRandomValues(a);v=[...a].map(x=>1+x%6);t=null}
  if(t==null)t=v.reduce((s,x)=>s+x,0);
  caerCartel(f,h,auto,t,v)}
-function caerCartel(f,h,auto,t,v){const p=document.fullscreenElement||document.body;let b=$('caeRes');
- if(!b){b=document.createElement('div');b.id='caeRes';b.title='Tocá para cerrar';b.onclick=()=>{b.hidden=true};
-  b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;background:#2a1414f2;color:#fff;border:3px solid #e0533c;border-radius:12px;padding:10px 16px;font:15px Tahoma,Verdana,sans-serif;text-align:center;box-shadow:0 4px 16px #000a;cursor:pointer;width:min(92vw,420px)'}
+// cartel de caída: una fila por caída (hasta 4). Quien dirige ve ❤ Descontar / Ignorar; los demás, dados y resultado.
+// ext = llegó de otro dispositivo por las tiradas de la mesa (DMESA.alNuevo): no se sabe la altura.
+var CAEL=[],CAEN=0;
+function caerCartel(f,h,auto,t,v,ext){
+ CAEL.push({k:++CAEN,f:f&&f.id?f:null,nom:(f&&f.nombre)||'¿?',h,auto,t,v:v||[],ext:!!ext,st:'pend',m:''});
+ while(CAEL.length>4)CAEL.shift();
+ pintarCae();try{if(navigator.vibrate)navigator.vibrate([40,40,80])}catch(e){}}
+const caeDM=()=>modo==='dm'&&!TV;
+function caeCerrar(){const b=$('caeRes');if(b)b.hidden=true;CAEL=[]}
+function pintarCae(){const p=document.fullscreenElement||document.body;let b=$('caeRes');
+ if(!b){b=document.createElement('div');b.id='caeRes';
+  b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;background:#2a1414f2;color:#fff;border:3px solid #e0533c;border-radius:12px;padding:10px 16px;font:15px Tahoma,Verdana,sans-serif;text-align:center;box-shadow:0 4px 16px #000a;cursor:pointer;width:min(92vw,420px);max-height:76vh;overflow:auto'}
+ b.onclick=e=>{const x=e.target.closest('[data-cae]');
+  if(x){e.stopPropagation();const it=CAEL.find(z=>z.k==x.dataset.i);if(x.dataset.cae==='x'){caeCerrar();return}if(!it||it.st!=='pend')return;
+   if(x.dataset.cae==='no'){it.st='no';pintarCae()}else caerAplicar(it);return}
+  if(!CAEL.some(z=>caeDM()&&z.st==='pend'&&z.t>0))caeCerrar()};
  if(b.parentNode!==p)p.appendChild(b);
- b.innerHTML='🪂 <b>'+esc(f.nombre)+'</b> '+(auto?'se cayó ('+esc(auto)+')':'se dejó caer')+' desde <b>'+esc(valTxt(h))+'</b><br>'+
-  (t==null?'<span style="font-size:18px">Menos de 10 pies: sin daño</span>':
-   '<span style="font-size:40px;font-weight:bold;color:#ffd54a;line-height:1.2">'+t+'</span> <span style="font-size:18px">de daño</span><br><small style="opacity:.85">'+v.length+'d6: '+v.join(', ')+'</small>')+
-  '<br><small style="opacity:.75">No se descontó de la vida: aplicalo a mano si corresponde.</small>';
- b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>{b.hidden=true},15000);try{if(navigator.vibrate)navigator.vibrate([40,40,80])}catch(e){}}
+ if(!CAEL.length){b.hidden=true;return}
+ const dm=caeDM(),pend=dm&&CAEL.some(z=>z.st==='pend'&&z.t>0);
+ b.title=pend?'':'Tocá para cerrar';
+ b.innerHTML='<div style="text-align:right;margin:-4px -8px -6px 0"><button type="button" data-cae="x" title="Cerrar" style="padding:0 8px">✖</button></div>'+
+  CAEL.map((it,i)=>'<div style="'+(i?'border-top:1px solid #e0533c88;margin-top:8px;padding-top:8px':'')+'">'+
+  '🪂 <b>'+esc(it.nom)+'</b> '+(it.ext?'se cayó':(it.auto?'se cayó ('+esc(it.auto)+')':'se dejó caer'))+(it.h!=null?' desde <b>'+esc(valTxt(it.h))+'</b>':'')+'<br>'+
+  (it.t==null?'<span style="font-size:18px">Menos de 10 pies: sin daño</span>':
+   '<span style="font-size:40px;font-weight:bold;color:#ffd54a;line-height:1.2">'+it.t+'</span> <span style="font-size:18px">de daño</span><br><small style="opacity:.85">🎲 '+it.v.length+'d6: '+it.v.join(', ')+'</small>')+
+  (it.t>0?'<br>'+(it.st==='ok'?'<b style="color:#8be08b">✔ Descontado'+(it.m?': '+esc(it.m):'')+'</b>':it.st==='no'?'<b style="opacity:.8">✖ Ignorado: no se descontó</b>':it.st==='err'?'<b style="color:#ff9d8a">⚠ '+esc(it.m)+'</b>':
+   dm?(it.st==='ya'?'<small>Descontando…</small>':'<div class="trow" style="justify-content:center;margin-top:4px"><button type="button" data-cae="ok" data-i="'+it.k+'">❤ Descontar '+it.t+'</button><button type="button" data-cae="no" data-i="'+it.k+'">Ignorar</button></div>'):
+   '<small style="opacity:.75">El DM decide si se descuenta de la vida.</small>'):'')+'</div>').join('');
+ b.hidden=false;clearTimeout(b._t);if(!pend)b._t=setTimeout(caeCerrar,15000)}
+async function caerAplicar(it){const f=it.f&&ficha(it.f.id)||S.fichas.find(g=>g.nombre===it.nom)||S.fichas.find(g=>g.nombre.startsWith(it.nom));
+ if(!f){it.st='err';it.m='No encontré a '+it.nom+' en el tablero.';pintarCae();return}
+ it.st='ya';pintarCae();
+ try{if(S.cmb){await vidaAplicar([{f,d:-it.t}]);const v=hpDe(f);
+   if(v&&v.hp!=null){it.st='ok';it.m=f.nombre+' '+hpTxt(v)}
+   else if(v){it.st='ok'}
+   else{it.st='err';it.m=f.nombre+' no está en el combate: no tiene PG que descontar.'}}
+  else if(f.tipo==='pj'&&f.jugador){const r=await sb.rpc('dm_hp',{p_user:f.jugador,p_delta:-it.t});
+   if(r.error){it.st='err';it.m=r.error.message}else{it.st='ok';try{rtPing('combate')}catch(e){}}}
+  else{it.st='err';it.m='Sin combate en curso '+f.nombre+' no tiene PG: sumala al combate para llevar su vida.'}}
+ catch(e){it.st='err';it.m=e.message||String(e)}
+ pintarCae()}
+// lo que tiraron otros dispositivos: "🪂 Caída de X" en las tiradas de la mesa
+function caerDeMesa(x){const g0=(x&&x.d||[])[0]||{},et=String(x.e||g0.l||g0.dl||g0.et||''),P='🪂 Caída de ';
+ if(!et.startsWith(P))return;const nom=et.slice(P.length).trim();if(!nom)return;
+ const g=(x.d||[]).find(z=>z.c==6)||g0,f=S.fichas.find(z=>z.nombre===nom)||S.fichas.find(z=>z.nombre.startsWith(nom));
+ caerCartel(f||{nombre:nom},null,null,x.t!=null?+x.t:null,Array.isArray(g.v)?g.v:[],true)}
 // caída automática: si una ficha en el aire queda Derribada, con velocidad 0 (Agarrada, Apresada, Paralizada, Petrificada, Inconsciente) o en 0 PG.
 // Solo al CAMBIAR el estado (si el DM la vuelve a subir con el mismo estado, se queda: sirve para las que flotan).
 // Lo hace quien dirige para cualquier ficha y cada jugador para su PJ (el servidor deja caer una sola vez).
@@ -3078,7 +3115,7 @@ $('accBox').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');
 /* ---------- arranque ---------- */
 
 (async()=>{
- const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;if(typeof DMESA!=='undefined')DMESA.iniciar();
+ const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);DMESA.iniciar()}
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
  if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){

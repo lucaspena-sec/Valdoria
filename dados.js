@@ -5,10 +5,11 @@
    DMESA.tirar(pedido, etq, priv, modo) → {data, error, falta}  (dados_tirar; manda el ping).
    DMESA.lista(n)             HTML con las últimas n tiradas.     DMESA.texto(x) una tirada en una línea.
    DMESA.oyentes              funciones que se llaman cuando cambia la lista.
+   DMESA.alNuevo              funciones que reciben cada tirada NUEVA de otro (no la primera carga).
    Cuando otro tira, sale un cartelito abajo (dentro de la pantalla completa si la hay). */
 var DMESA=(function(){
 'use strict';
-const D={ok:null,l:[],ult:0,primera:true,cargando:false,ini:false,oyentes:[]};
+const D={ok:null,l:[],ult:0,primera:true,cargando:false,ini:false,oyentes:[],alNuevo:[]};
 const e_=s=>(typeof esc==='function'?esc(s):String(s??''));
 const falta=er=>!!er&&(er.code==='PGRST202'||/Could not find the function|does not exist/i.test(er.message||''));
 const ping=c=>{try{if(typeof rtPing==='function')rtPing(c)}catch(x){}};
@@ -51,7 +52,7 @@ async function cargar(){if(D.ok===false||D.cargando||typeof sb==='undefined')ret
  D.ok=true;const l=(r.data&&Array.isArray(r.data.l))?r.data.l:[],mx=l.reduce((a,x)=>Math.max(a,+x.id||0),0);
  const nuevos=D.primera?[]:l.filter(x=>x.id>D.ult&&!x.yo);D.primera=false;
  const cambio=mx!==D.ult||l.length!==D.l.length;D.ult=Math.max(D.ult,mx);D.l=l;
- nuevos.slice(-3).forEach(cartel);if(nuevos.length&&navigator.vibrate)try{navigator.vibrate(30)}catch(x){}
+ nuevos.slice(-3).forEach(cartel);nuevos.forEach(x=>D.alNuevo.forEach(f=>{try{f(x)}catch(e){}}));if(nuevos.length&&navigator.vibrate)try{navigator.vibrate(30)}catch(x){}
  if(cambio)avisar()}
 function avisar(){D.oyentes.forEach(f=>{try{f()}catch(x){}})}
 function iniciar(){if(D.ini)return;D.ini=true;cargar();
@@ -64,5 +65,5 @@ async function tirar(pedido,et,priv,modo){if(D.ok===false)return {falta:true};
  if(r.error){if(falta(r.error)){D.ok=false;avisar();return {falta:true}}return {error:r.error}}
  D.ok=true;ping('dados');if(r.data&&r.data.cmb)ping('combate');setTimeout(cargar,250);return {data:r.data}}
 
-return {get ok(){return D.ok},iniciar,cargar,tirar,lista,texto,detalle,oyentes:D.oyentes};
+return {get ok(){return D.ok},iniciar,cargar,tirar,lista,texto,detalle,oyentes:D.oyentes,alNuevo:D.alNuevo};
 })();
