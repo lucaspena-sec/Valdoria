@@ -6,7 +6,27 @@
 .ddia{font-size:13px;max-height:260px;overflow:auto}.ddia div{border-bottom:1px dotted #ccc;padding:2px 0}.ddia button{font-size:11px;padding:0 4px;float:right}
 .dfuera{border:2px solid #d22;padding:5px;margin:4px 0;background:#fff3f3}
 .gfila{border-top:1px dotted #aaa;padding:4px 0}.gfila.gcerrado{opacity:.6}.gfila.gcurso b{color:#b34700}.gnota{white-space:pre-wrap;font-size:13px;color:#444;margin:2px 0}
-.dlist button.on,.gan .escrow button.on{background:#ffe9a8;font-weight:bold}</style></head><body>
+.dlist button.on,.gan .escrow button.on{background:#ffe9a8;font-weight:bold}
+body.narrando{overflow:hidden}
+#narr{position:fixed;inset:0;z-index:90;background:#14110d;color:#eadfc8;display:flex;flex-direction:column;--nfs:22px}
+#narr button{font-size:15px;padding:6px 10px}
+#narr .nsp{flex:1}
+#narr .nhd,#narr .nft{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:#221c14;border-bottom:1px solid #4a3b22}
+#narr .nft{border-top:1px solid #4a3b22;border-bottom:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#narr .nhd small{color:#b9a888}#narr .nft label{color:#eadfc8;font-size:14px;display:flex;gap:4px;align-items:center}#narr .nft input{width:auto}
+#narr .nbody{flex:1;overflow:auto;padding:12px 10px 40vh}
+#narr .ncard{max-width:760px;margin:0 auto 14px;padding:10px 14px;border-radius:6px;opacity:.45;transition:opacity .2s;border:1px solid transparent}
+#narr .ncard.cur{opacity:1;border-color:#d8b25a;box-shadow:0 0 0 2px #d8b25a55}
+#narr .ncard p{font-family:Georgia,serif;font-size:var(--nfs);line-height:1.45;margin:.5em 0;white-space:pre-wrap}
+#narr .nct{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:#d8c9a8}
+#narr .nct .ojo{font-size:14px}#narr .nct .ojo.on{background:#ffe9a8;color:#000}
+#narr .n-leer{background:#f2e6c9;color:#2a2116;border-left:6px solid #8a5a22}
+#narr .n-leer .nct{color:#5b4428}
+#narr .n-nota{background:#1f1f22;color:#a9a9ad;border-left:4px dashed #666}
+#narr .n-nota p{font-family:inherit;font-size:calc(var(--nfs)*.72)}
+#narr .ncard.vis{outline:2px solid #4caf50;outline-offset:2px}
+#narr .ncam{max-width:760px;margin:0 auto}#narr .ncam button{display:block;width:100%;text-align:left;margin:5px 0;font-size:16px}
+#narr .nvac{text-align:center;color:#b9a888}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🎬 Sesiones y escenas</h2>
 <a href="dm.html">← Volver al panel</a>
@@ -96,15 +116,15 @@ function editorHtml(s){
   (SES_OK?'<label style="display:flex;gap:6px;align-items:center">📍 Lugar <input id="s_lug" value="'+esc(s.lugar||'')+'" maxlength="40" list="lugl" placeholder="ej. Castillo, Bosque, Taberna" oninput="setLug(this.value)" onchange="lugListo()" style="flex:1"></label><datalist id="lugl">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>':'')+
   '<div class="escrow"><button onclick="mover(-1)">⬅ Mover antes</button><button onclick="mover(1)">Mover después ➡</button><button onclick="fc.click()">🖼 Cambiar foto</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)"><button onclick="borrarEscena()">🗑 Borrar escena</button></div></div>'+kitHtml(s)+lootBoxHtml(s)+
   '<h3>📝 Narración <small id="gd"></small></h3><small>El ojo de cada bloque decide si lo ven los jugadores. Un bloque con 🔗 está en varias fotos: lo escribís una vez y se actualiza en todas.</small>'+
-  '<div class="escrow"><button onclick="peAbrir()">📋 Pegar escena</button>'+(vacios?'<button onclick="limpiarVacios()">🧹 Quitar bloques vacíos ('+vacios+')</button>':'')+'</div>'+
+  '<div class="escrow"><button onclick="narrAbrir()"><b>📖 Narrar</b></button><button onclick="peAbrir()">📋 Pegar escena</button>'+(vacios?'<button onclick="limpiarVacios()">🧹 Quitar bloques vacíos ('+vacios+')</button>':'')+'</div>'+
   '<div id="pe">'+peHtml()+'</div>'+
   bq.map(bloqueHtml).join('')+
   '<div class="escrow"><input id="nbn" list="nbl" placeholder="Nombre del nuevo bloque (ej. Introducción, Nudo…)" onkeydown="if(event.key===\'Enter\')addBloque()"><datalist id="nbl">'+SUGERENCIAS.map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist><button onclick="addBloque()">＋ Agregar bloque</button></div>'}
 
 function bloqueHtml(b){
  const n=misma(b.id).length;
- return '<details class="escblq" '+(ABIERTOS.has(b.id)?'open':'')+' ontoggle="togB(\''+b.id+'\',this.open)"><summary><button class="ojo'+(b.v?' on':'')+'" title="'+(b.v?'Los jugadores lo ven':'Oculto para los jugadores')+'" onclick="visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button> <b>'+esc(b.t)+'</b>'+(b.p?' <span class="pto" title="Susurro: solo lo ve este jugador">🤫 '+esc(nomJ(b.p))+'</span>':'')+(b.x?' <span class="pto">●</span>':'')+(n>1?' <span class="pto" title="Está en '+n+' fotos y se edita en todas a la vez">🔗 '+n+'</span>':'')+'</summary>'+
-  '<input value="'+esc(b.t)+'" oninput="tB(\''+b.id+'\',this.value)" placeholder="Nombre del bloque"><label>Visible para <select onchange="pB(\''+b.id+'\',this.value)"><option value="">👥 todos (si el ojo está abierto)</option>'+JUG.map(u=>'<option value="'+u.id+'"'+(b.p==u.id?' selected':'')+'>🤫 solo '+esc(lblJ(u))+'</option>').join('')+'</select></label><textarea rows="6" oninput="xB(\''+b.id+'\',this.value)" placeholder="Escribí acá…">'+esc(b.x)+'</textarea>'+
+ return '<details class="escblq" '+(ABIERTOS.has(b.id)?'open':'')+' ontoggle="togB(\''+b.id+'\',this.open)"><summary>'+(b.k==='nota'?'<span class="ojo" title="Nota del DM: solo la ves vos">🔒</span>':'<button class="ojo'+(b.v?' on':'')+'" title="'+(b.v?'Los jugadores lo ven':'Oculto para los jugadores')+'" onclick="visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button>')+' '+(b.k==='leer'?'📖 ':'')+'<b>'+esc(b.t)+'</b>'+(b.p?' <span class="pto" title="Susurro: solo lo ve este jugador">🤫 '+esc(nomJ(b.p))+'</span>':'')+(b.x?' <span class="pto">●</span>':'')+(n>1?' <span class="pto" title="Está en '+n+' fotos y se edita en todas a la vez">🔗 '+n+'</span>':'')+'</summary>'+
+  '<input value="'+esc(b.t)+'" oninput="tB(\''+b.id+'\',this.value)" placeholder="Nombre del bloque"><label>Tipo <select onchange="kB(\''+b.id+'\',this.value)"><option value="">📝 Texto</option><option value="leer"'+(b.k==='leer'?' selected':'')+'>📖 Leer en voz alta</option><option value="nota"'+(b.k==='nota'?' selected':'')+'>🔒 Nota del DM (nunca la ven)</option></select></label><label>Visible para <select onchange="pB(\''+b.id+'\',this.value)"><option value="">👥 todos (si el ojo está abierto)</option>'+JUG.map(u=>'<option value="'+u.id+'"'+(b.p==u.id?' selected':'')+'>🤫 solo '+esc(lblJ(u))+'</option>').join('')+'</select></label><textarea rows="6" oninput="xB(\''+b.id+'\',this.value)" placeholder="Escribí acá…">'+esc(b.x)+'</textarea>'+
   '<div class="escrow"><button onclick="movB(\''+b.id+'\',-1)">▲</button><button onclick="movB(\''+b.id+'\',1)">▼</button><button onclick="compB(\''+b.id+'\')">🔗 Compartir con otras fotos</button><button onclick="delB(\''+b.id+'\')">🗑 Quitar</button></div>'+
   (COMP===b.id?compHtml(b.id):'')+'</details>'}
 
@@ -118,7 +138,7 @@ function compHtml(id){
 function afterPaint(){
  const p=g('prev');if(p){let x0=null;p.ontouchstart=e=>{x0=e.touches[0].clientX};p.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)ir(dx<0?1:-1)}}
  const on=document.querySelector('.escth.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;if(e.key=='ArrowLeft')ir(-1);if(e.key=='ArrowRight')ir(1)});
+document.addEventListener('keydown',e=>{if(NARR!=null)return;if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;if(e.key=='ArrowLeft')ir(-1);if(e.key=='ArrowRight')ir(1)});
 
 /* ---- guardado de textos (con un respiro para no guardar en cada tecla) ---- */
 function mod(){if(g('gd'))g('gd').textContent='…';clearTimeout(tmr);tmr=setTimeout(flush,700)}
@@ -138,7 +158,7 @@ function tB(id,v){editB(id,b=>b.t=v);mod()}
 function xB(id,v){editB(id,b=>b.x=v);mod()}
 async function pB(id,v){editB(id,b=>{if(v)b.p=v;else delete b.p});await flushYa();pintar()}
 function togB(id,ab){if(ab)ABIERTOS.add(id);else ABIERTOS.delete(id)}
-async function visB(id){const b=bl(id);if(!b)return;const v=!b.v;editB(id,x=>x.v=v);await flushYa();pintar()}
+async function visB(id){const b=bl(id);if(!b)return;if(b.k==='nota'){msg.textContent='🔒 Las notas del DM nunca se muestran a los jugadores (cambiá el tipo del bloque si querés mostrarlo).';return}const v=!b.v;editB(id,x=>x.v=v);await flushYa();pintar()}
 async function addBloque(){const inp=g('nbn'),t=((inp&&inp.value)||'').trim();
  if(!t){msg.textContent='Escribí el nombre del bloque (por ejemplo: Introducción).';if(inp)inp.focus();return}
  msg.textContent='';const b=nuevoBloque(t),s=scn();s.bloques=(s.bloques||[]).concat(b);ABIERTOS.add(b.id);pend.add(s.id);await flushYa();pintar()}
@@ -382,8 +402,8 @@ function dirHtml(){
  if(!T.length)h+='<div class="box"><i>Esta sesión no tiene escenas. Usá el banco ⚡ o una escena rápida.</i></div>';
  else if(s){const m=mapaDe(s),e=encDe(s),bq=s.bloques||[];
   h+='<div class="box"><h3>🎬 Escena actual</h3><div class="dcur'+(live(s)?' live':'')+'"><img src="'+esc(s.imagen)+'" alt=""><div><b>'+esc(escTit(s))+'</b>'+(s.lugar?'<br><small>📍 '+esc(s.lugar)+'</small>':'')+'<br><small>'+(live(s)?'📺 <b>Los jugadores la están viendo</b>':'No se está mostrando')+(J.has(s.id)?' · ✔ ya jugada':'')+'</small></div></div>'+
-   '<div class="escrow">'+(live(s)?'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+'</div>';
-  if(bq.length)h+='<details open><summary><b>📝 Textos</b> <small>(el ojo revela o esconde al instante)</small></summary>'+bq.map(b=>'<details class="dblq"><summary><button class="ojo'+(b.v?' on':'')+'" onclick="event.preventDefault();visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button> '+esc(b.t)+(b.p?' 🤫 '+esc(nomJ(b.p)):'')+'</summary><div class="tx">'+esc(b.x||'')+'</div></details>').join('')+'</details>';
+   '<div class="escrow">'+(live(s)?'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+(bq.length?'<button onclick="narrAbrir('+s.id+')"><b>📖 Narrar</b></button>':'')+'</div>';
+  if(bq.length)h+='<details open><summary><b>📝 Textos</b> <small>(el ojo revela o esconde al instante)</small></summary>'+bq.map(b=>'<details class="dblq"><summary>'+(b.k==='nota'?'<span class="ojo" title="Nota del DM">🔒</span>':'<button class="ojo'+(b.v?' on':'')+'" onclick="event.preventDefault();visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button>')+' '+(b.k==='leer'?'📖 ':'')+esc(b.t)+(b.p?' 🤫 '+esc(nomJ(b.p)):'')+'</summary><div class="tx">'+esc(b.x||'')+'</div></details>').join('')+'</details>';
   if(s.loot_id)h+='<details><summary><b>🎁 Loot de la escena</b></summary>'+lootBoxHtml(s)+'</details>';
   h+='</div>';
   const L=(s.lleva||[]).map(c=>({c,d:ALL.find(x=>x.id==c.e)})).filter(x=>x.d);
@@ -550,6 +570,78 @@ async function subirCambio(inp){
   const{error}=await sb.from('escenas').update({imagen:u}).eq('id',s.id);if(error)throw error;
   if(!fotoEnMapa(vieja))sb.storage.from('escenarios').remove([vieja]);msg.textContent='';await cargar();rtPing('escenario')}
  catch(e){msg.textContent='No se pudo cambiar la foto: '+(e.message||e)}}
+
+/* ---- 📖 Modo narrador: leer en la mesa con letra grande, bloque por bloque, y revelar al momento ---- */
+let NARR=null,NARRI=0,NARRFS=22,NARRAUTO=false,NARRWL=null;
+try{NARRFS=+localStorage.getItem('narrFs')||22;NARRAUTO=localStorage.getItem('narrAuto')==='1'}catch(e){}
+const KICO={leer:'📖',nota:'🔒'};
+const parrafos=x=>(x||'').split(/\n\s*\n/).map(t=>t.trim()).filter(Boolean);
+const narrBloques=s=>(s.bloques||[]).filter(b=>(b.x||'').trim());
+const narrSes=(s,bid)=>ALL.filter(x=>x.escenario_id==s.escenario_id&&(x.bloques||[]).some(b=>b.id==bid));
+const narrEsc=()=>ALL.find(x=>x.id==NARR);
+function narrPrimero(s){const B=narrBloques(s),i=B.findIndex(b=>b.k!=='nota');return i<0?0:i}
+async function narrAbrir(id){await flushYa();const s=ALL.find(x=>x.id==(id||(scn()||{}).id));if(!s)return;
+ NARR=s.id;NARRI=narrPrimero(s);let o=g('narr');
+ if(!o){o=document.createElement('div');o.id='narr';document.body.appendChild(o);o.addEventListener('click',narrClick);let tx0=null,ty0=0;o.addEventListener('touchstart',e=>{tx0=e.touches[0].clientX;ty0=e.touches[0].clientY},{passive:true});o.addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0,dy=e.changedTouches[0].clientY-ty0;tx0=null;if(Math.abs(dx)>70&&Math.abs(dy)<50)narrMover(dx<0?1:-1)},{passive:true});
+  o.addEventListener('change',e=>{if(e.target.dataset.n==='auto'){NARRAUTO=e.target.checked;try{localStorage.setItem('narrAuto',NARRAUTO?'1':'')}catch(_){}}})}
+ document.body.classList.add('narrando');pintarNarr();setTimeout(narrMarcar,60);
+ try{if(navigator.wakeLock)NARRWL=await navigator.wakeLock.request('screen')}catch(e){}}
+function narrCerrar(){NARR=null;const o=g('narr');if(o)o.remove();document.body.classList.remove('narrando');try{if(NARRWL)NARRWL.release()}catch(e){}NARRWL=null;pintar()}
+function narrCarta(b,i){const k=b.k||'',P=parrafos(b.x);
+ return '<div class="ncard n-'+(k||'txt')+(i===NARRI?' cur':'')+(b.v&&k!=='nota'?' vis':'')+'" data-i="'+i+'">'+
+  '<div class="nct">'+(KICO[k]||'📝')+' <b>'+esc(b.t||'')+'</b>'+(b.p?' <small>🤫 '+esc(nomJ(b.p))+'</small>':'')+'<span class="nsp"></span>'+
+  (k==='nota'?'<small>🔒 solo vos</small>':'<button data-n="ojo" data-b="'+esc(String(b.id))+'" class="ojo'+(b.v?' on':'')+'">'+(b.v?'👁 Lo ven':'🙈 Oculto')+'</button>')+
+  (P.length>1?'<button data-n="partir" data-b="'+esc(String(b.id))+'" title="Partir en un bloque por párrafo, para revelarlos de a uno">✂</button>':'')+'</div>'+
+  P.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>'}
+function pintarNarr(){const o=g('narr');if(!o||NARR==null)return;const s=narrEsc();if(!s){narrCerrar();return}
+ const B=narrBloques(s);NARRI=Math.max(0,Math.min(NARRI,B.length-1));
+ const live=EST.mostrando&&EST.escena_id==s.id,m=B_OK?mapaDe(s):null,e=B_OK?encDe(s):null;
+ const L=B_OK?(s.lleva||[]).map(c=>({c,d:ALL.find(x=>x.id==c.e)})).filter(x=>x.d):[];
+ const bo=o.querySelector('.nbody'),st=bo?bo.scrollTop:0;
+ o.style.setProperty('--nfs',NARRFS+'px');
+ o.innerHTML='<div class="nhd"><b>📖 '+esc(escTit(s))+'</b><small>'+(live?'📺 Los jugadores la ven':'⬛ No se está mostrando')+'</small><span class="nsp"></span>'+
+  '<button data-n="fs-" title="Letra más chica">A−</button><button data-n="fs+" title="Letra más grande">A+</button><button data-n="x">✖ Cerrar</button></div>'+
+  '<div class="nbody">'+(B.length?B.map(narrCarta).join(''):'<p class="nvac">Esta escena no tiene textos. Cerrá el narrador y escribilos en 📝 Narración.</p>')+
+  (L.length?'<div class="ncam"><b>➡ ¿A dónde van?</b>'+L.map(({c,d})=>'<button data-n="ir" data-id="'+d.id+'">▶ '+esc(escTit(d))+(c.t?' <small>'+esc(c.t)+'</small>':'')+'</button>').join('')+'</div>':'')+'</div>'+
+  '<div class="nft"><button data-n="prev" title="Bloque anterior (←)">◀</button>'+
+  (live?'<button data-n="mapa" data-m="'+(m?m.id:0)+'"><b>🗺 Al mapa</b></button>':'<button data-n="mostrar"><b>📺 Mostrar escena</b></button>')+
+  (e?encBot(e):'')+
+  '<label title="Al pasar a un bloque, los jugadores lo ven"><input type="checkbox" data-n="auto"'+(NARRAUTO?' checked':'')+'> 👁 Revelar al avanzar</label><span class="nsp"></span>'+
+  '<button data-n="next" title="Bloque siguiente (→ o espacio)"><b>▶</b></button></div>';
+ const nb=o.querySelector('.nbody');if(nb)nb.scrollTop=st}
+function narrMarcar(){const o=g('narr');if(!o)return;o.querySelectorAll('.ncard').forEach(c=>c.classList.toggle('cur',+c.dataset.i===NARRI));
+ const c=o.querySelector('.ncard.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
+async function narrMover(d){const s=narrEsc();if(!s)return;const B=narrBloques(s);if(!B.length)return;
+ const j=Math.max(0,Math.min(B.length-1,NARRI+d));if(j===NARRI)return;NARRI=j;narrMarcar();
+ const b=B[j];if(d>0&&NARRAUTO&&b.k!=='nota'&&!b.v)await narrVis(b.id,true)}
+async function narrVis(bid,on){const s=narrEsc();if(!s)return;const b=(s.bloques||[]).find(x=>x.id==bid);if(!b||b.k==='nota')return;
+ const v=on?true:!b.v;narrSes(s,bid).forEach(x=>{x.bloques.forEach(y=>{if(y.id==bid)y.v=v});pend.add(x.id)});
+ await flushYa();pintarNarr();
+ if(v&&!(EST.mostrando&&EST.escena_id==s.id))msg.textContent='👁 Revelado, pero la escena no se está mostrando: tocá 📺 Mostrar escena.'}
+async function narrPartir(bid){const s=narrEsc();if(!s)return;const b=(s.bloques||[]).find(x=>x.id==bid);if(!b)return;const P=parrafos(b.x);if(P.length<2)return;
+ if(!confirm('¿Partir «'+(b.t||'bloque')+'» en '+P.length+' bloques, uno por párrafo?\nAsí los revelás de a uno.'))return;
+ const ids=P.slice(1).map(()=>nuevoId());
+ narrSes(s,bid).forEach(x=>{const i=x.bloques.findIndex(y=>y.id==bid);if(i<0)return;const y=x.bloques[i];y.x=P[0];
+  const nuevos=ids.map((id,j)=>({id,t:(b.t||'Bloque')+' ('+(j+2)+')',x:P[j+1],v:!!b.v,...(b.k?{k:b.k}:{}),...(b.p?{p:b.p}:{})}));
+  x.bloques.splice(i+1,0,...nuevos);pend.add(x.id)});
+ await flushYa();pintarNarr()}
+async function narrClick(e){const t=e.target.closest('[data-n]');
+ if(!t){const c=e.target.closest('.ncard');if(c&&!e.target.closest('button')){NARRI=+c.dataset.i;narrMarcar()}return}
+ const a=t.dataset.n;
+ if(a==='auto')return;
+ if(a==='fs-'||a==='fs+'){NARRFS=Math.max(14,Math.min(44,NARRFS+(a==='fs+'?3:-3)));try{localStorage.setItem('narrFs',NARRFS)}catch(_){}g('narr').style.setProperty('--nfs',NARRFS+'px');return}
+ if(a==='x'){narrCerrar();return}
+ if(a==='prev'||a==='next'){narrMover(a==='next'?1:-1);return}
+ if(a==='ojo'){await narrVis(t.dataset.b);return}
+ if(a==='partir'){await narrPartir(t.dataset.b);return}
+ if(a==='mostrar'){await jugar(NARR);pintarNarr();return}
+ if(a==='mapa'){await alMapa(+t.dataset.m||0);pintarNarr();return}
+ if(a==='ir'){const id=+t.dataset.id;await jugar(id);if(EST.escena_id==id){NARR=id;const s=narrEsc();NARRI=s?narrPrimero(s):0}pintarNarr();setTimeout(narrMarcar,60)}}
+document.addEventListener('keydown',e=>{if(NARR==null)return;if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;
+ if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();narrMover(1)}
+ else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();narrMover(-1)}
+ else if(e.key==='Escape')narrCerrar()});
+async function kB(id,v){editB(id,b=>{if(v)b.k=v;else delete b.k;if(v==='nota')b.v=false});await flushYa();pintar()}
 
 (async()=>{const p=await cabecera('Escenarios DM');if(!p)return;DIRIGE=!!p.dirige;if(!p.master){location.href='main.html';return}
  YO=p;rtIniciar('dm-esc',function(){});await cargarNombresDM();await cargar();
