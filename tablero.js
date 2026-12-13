@@ -120,7 +120,7 @@ const ficha=id=>S.fichas.find(f=>f.id===id);
 const elF=id=>$('fichasEl').querySelector('[data-id="'+id+'"]');
 // el delegado mueve todas las fichas visibles (PJ, criaturas y NPC); un jugador común, solo la suya y solo si el DM lo permitió
 const velDe=f=>f.vel==null?30:f.vel;
-const velBase=f=>f.al>0&&f.vu>0?f.vu:velDe(f);   // 🪽 en el aire usa la velocidad de vuelo (si tiene)
+const velBase=f=>{const v=f.vux!=null?f.vux:(f.vu|0);return f.al>0&&v>0?v:velDe(f)};   // 🪽 en el aire usa la velocidad de vuelo (si tiene)
 const turnoOk=f=>!S.cmb||(S.cmb.tipo==='pj'&&!!f.jugador&&S.cmb.jugador===f.jugador);   // con combate en curso, un PJ se mueve solo en su turno
 const puedeMover=f=>!!f&&(modo!=='jug'||(f.vis!==false&&(S.deleg||(S.mover&&f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo&&turnoOk(f)))));
 
@@ -629,19 +629,22 @@ function arrHtml(){if(!MVI||!VU_OK)return '';const f=ficha(MVI.f);if(!f)return '
 const vueDe=f=>f.vux!=null?f.vux:(f.vu|0);
 function vuePuede(f){if(!f||TV)return false;if(modo==='local'||modo==='dm')return true;
  if(!ALT_OK||!VU_OK)return false;if(S.deleg)return f.vis!==false;return f.tipo==='pj'&&f.jugador===S.yo}
-var VUESIG='',VUE_YA=false;
+var VUESIG='',VUE_YA=false,VUEF={};
+// lo que el jugador escribió en 🪽 Vuelo de su ficha (para avisar si falta setup_vuelo2.sql)
+function vueFicha(f){if(!f||f.tipo!=='pj'||!f.jugador||(f.jugador in VUEF))return;VUEF[f.jugador]='';
+ sb.from('fichas').select('v:datos->>vuelo').eq('user_id',f.jugador).then(r=>{const d=r&&r.data&&(Array.isArray(r.data)?r.data[0]:r.data);VUEF[f.jugador]=((d&&d.v)||'').trim();if(VUEF[f.jugador]){VUESIG='';pintarVue()}},()=>{})}
 function pintarVue(){const b=$('vueBox');if(!b)return;const f=ficha(sel);
  if(!f||!vuePuede(f)){b.hidden=true;VUESIG='';return}
  const vu=vueDe(f),al=f.al|0,jug=modo==='jug'&&!S.deleg,sig=[f.id,vu,al,f.vux,modo,VUE_YA,!!S.cmb].join('|');b.hidden=false;
  $('vueRes').textContent=al?'· a '+valTxt(al)+' del suelo':'· en el suelo';
  if(sig===VUESIG)return;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&b.contains(ae))return;VUESIG=sig;
- const puede=!jug||vu>0,dis=VUE_YA?' disabled':'';
+ const puede=!jug||vu>0,dis=VUE_YA?' disabled':'';if(jug&&!vu)vueFicha(f);
  $('vueIn').innerHTML='<div style="margin:2px 0">🪽 <b>'+esc(f.nombre)+'</b>: '+(al?'está a <b>'+valTxt(al)+'</b> del suelo'+(vu?' (vuela)':' (trepa o está arriba de algo)'):'está en el suelo')+'. '+
-   (vu?'<small>Velocidad de vuelo '+valTxt(vu)+'.</small>':'<small>'+(jug?'Tu personaje no tiene velocidad de vuelo (si trepa, que lo suba el DM).':'Sin velocidad de vuelo: lo podés subir igual (trepa).')+'</small>')+'</div>'+
+   (vu?'<small>Velocidad de vuelo '+valTxt(vu)+'.</small>':'<small>'+(jug?(VUEF[f.jugador]?'⚠ En tu ficha pusiste vuelo «'+esc(VUEF[f.jugador])+'», pero el tablero todavía no lo lee: el DM tiene que correr setup_vuelo2.sql.':'Tu personaje no tiene velocidad de vuelo. Si vuela, cargala en tu <a href="ficha.html" target="_blank">Ficha PJ</a> (campo 🪽 Vuelo, por ejemplo 18 m); si es por un conjuro o trepa, pedile al DM que te la ponga.'):'Sin velocidad de vuelo: lo podés subir igual (trepa) o ponérsela abajo (el conjuro Volar da 60 pies).')+'</small>')+'</div>'+
   '<div class="trow">'+(al?'':'<button type="button" data-vu="5"'+(puede?'':' disabled')+dis+'>🪽 Volar</button>')+
    (al?'<button type="button" data-vu="+5"'+(puede?'':' disabled')+dis+'>▲ +5</button><button type="button" data-vu="+30"'+(puede?'':' disabled')+dis+'>▲ +30</button><button type="button" data-vu="-5"'+dis+'>▼ −5</button><button type="button" data-vu="0"'+dis+'>⬇ Aterrizar</button>':'')+'</div>'+
   (S.cmb&&jug?'<small>En combate subir o bajar gasta movimiento (1 pie por pie). En el aire no cuenta el terreno difícil y pasás por encima de los objetos más bajos.</small>':'<small>En el aire no cuenta el terreno difícil ni las subidas, y pasa por encima de los objetos más bajos que su altura.</small>')+
-  (modo!=='jug'&&(VU_OK||modo==='local')?'<div class="trow" style="align-items:center;margin-top:3px"><small style="flex:1 1 150px">Velocidad de vuelo a mano (vacío = la de la ficha o el bestiario'+(f.vu?': '+valTxt(f.vu):'')+')</small><input type="number" id="vueX" min="0" max="600" step="5" value="'+(f.vux==null?'':f.vux)+'" style="width:80px"></div>':'')}
+  (modo!=='jug'&&(VU_OK||modo==='local')?'<div class="trow" style="align-items:center;margin-top:3px"><small style="flex:1 1 150px">Velocidad de vuelo a mano (vacío = la de la ficha o el bestiario'+(f.vu?': '+valTxt(f.vu):'')+')</small><input type="number" id="vueX" min="0" max="600" step="5" value="'+(f.vux==null?'':f.vux)+'" style="width:80px"><button type="button" data-vx="60" title="El conjuro Volar da 60 pies de vuelo">✨ Volar (60)</button>'+(f.vux!=null?'<button type="button" data-vx="">↺ Automática</button>':'')+'</div>':'')}
 async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;const antes=f.al|0;
  const m=mvDe(f),srv=modo!=='local'&&VU_OK&&(modo==='jug'||!!m);
  if(!srv){f.al=n;if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f]);else{op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:n})).then(()=>ver(true))}}
@@ -650,7 +653,8 @@ async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;co
   f.al=r.data&&r.data.al!=null?r.data.al:n;if(m&&r.data&&r.data.g!=null)m.g=r.data.g;try{rtPing('tablero')}catch(e){}ver(true)}
  LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
  estado(n?'🪽 '+f.nombre+' '+(n>antes?'sube':'baja')+' a '+valTxt(n)+' del suelo'+(m&&srv?' (gastó '+valTxt(Math.abs(n-antes))+')':'')+'.':'🪽 '+f.nombre+' aterrizó.')}
-$('vueIn').addEventListener('click',e=>{const t=e.target.closest('[data-vu]');if(!t)return;const f=ficha(sel);if(!f)return;const v=t.dataset.vu;
+$('vueIn').addEventListener('click',e=>{const x=e.target.closest('[data-vx]');if(x){const i=$('vueX');if(i){i.value=x.dataset.vx;i.dispatchEvent(new Event('change',{bubbles:true}))}return}
+ const t=e.target.closest('[data-vu]');if(!t)return;const f=ficha(sel);if(!f)return;const v=t.dataset.vu;
  vueAlto(f,/^[+-]/.test(v)?(f.al|0)+parseInt(v):parseInt(v))});
 $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=ficha(sel);if(!f)return;const v=e.target.value.trim();
  f.vux=v===''?null:clamp(parseInt(v)||0,0,600);VUESIG='';if(modo==='local')guardarLocal();else persistirF([f]);pintarVue();pintarHl();
@@ -2403,7 +2407,7 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'
  if(k==='acc')return {ver:!!S.cmb&&!TV&&accLista().length>0,ok:true};
  if(k==='fic')return {ver:modo==='jug'&&!!(window.MPJ&&MPJ.yo),ok:true};
  if(k==='dad')return {ver:modo!=='local'&&!!window.MPJ,ok:true};
- if(k==='vue'){const f=ficha(sel)||(S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):null);return {ver:modo!=='local'&&!!f&&vuePuede(f)&&(modo!=='jug'||S.deleg||vueDe(f)>0||(f.al|0)>0),ok:true}}
+ if(k==='vue'){const f=ficha(sel)||(S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):null);return {ver:modo!=='local'&&!!f&&vuePuede(f),ok:true}}
  if(k==='vid'||k==='est'||k==='vis')return {ver:modo==='dm',ok:true};
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
  return {ver:true,ok:true}}
