@@ -721,7 +721,7 @@ $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
   const h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px" title="Pasa al siguiente en la iniciativa">⏭ '+(mio?'Terminar mi turno':'Pasar turno')+'</button>':'')+((modo==='dm'||mio)&&!TV?corHtml()+arrHtml():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
+   ((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px'+(pasArm()?';background:#ffcdd2;color:#000;font-weight:bold':'')+'" title="Pasa al siguiente en la iniciativa">'+(pasArm()?'✔ ¿Seguro? Tocá otra vez':'⏭ '+(mio?'Terminar mi turno':'Pasar turno'))+'</button>':'')+((modo==='dm'||mio)&&!TV?corHtml()+arrHtml():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();
@@ -1865,17 +1865,19 @@ async function finHacer(loot){
  catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}}
 // ⏭ pasar el turno desde el tablero (quien dirige, o el jugador en su turno) — usa pasar_turno, igual que Combate
 var PASANDO=false;
-var PASARM=null;
+var PASARM=null,PASARMT=0;
+// ⏭ se confirma tocando dos veces en 5 s: el botón cambia a "✔ ¿Seguro?" (confirm() saca de la pantalla completa)
+function pasArm(){return !!(PASARM&&S.cmb&&PASARM.id===S.cmb.id&&Date.now()-PASARM.t<5000)}
 async function pasarT(){const c=S.cmb;if(!c||PASANDO)return;
  const mio=modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
  const pq=mio?'¿Terminar tu turno?':'¿Pasar el turno de '+(c.n||'quien lo tiene')+'?';
- // en pantalla completa, confirm() la cierra: se confirma tocando ⏭ dos veces
- if(esFs()){if(!(PASARM&&PASARM.id===c.id&&Date.now()-PASARM.t<5000)){PASARM={id:c.id,t:Date.now()};sbAviso(pq+' Tocá ⏭ de nuevo para confirmar.');return}PASARM=null}
- else if(!confirm(pq))return;
+ clearTimeout(PASARMT);
+ if(!pasArm()){PASARM={id:c.id,t:Date.now()};sbAviso(pq+' Tocá ⏭ de nuevo para confirmar.',true);pintarCmb();sbPintar();PASARMT=setTimeout(()=>{PASARM=null;pintarCmb();sbPintar()},5000);return}
+ PASARM=null;sbAviso('');pintarCmb();
  PASANDO=true;const b=$('cmbPasB');if(b)b.disabled=true;
  const r=await sb.rpc('pasar_turno',{p_turno:c.id});PASANDO=false;if(b)b.disabled=false;
- if(r.error){aviso(r.error.message);return}
- aviso('',true);try{rtPing('combate');rtPing('tablero')}catch(e){}
+ if(r.error){aviso(r.error.message);pintarCmb();return}
+ aviso(r.data&&r.data.ya?'El turno ya había pasado: se actualizó.':'',true);try{rtPing('combate');rtPing('tablero')}catch(e){}
  if(typeof tuVer==='function')tuVer();if(modo==='dm')vidaCargar(true);ver(true)}
 // 👁 criaturas escondidas en el combate (setup_turno.sql): revelar en el tablero Y en Combate a la vez
 function escCol(){return !!(VIDA&&VIDA.cb.length&&('escondida' in VIDA.cb[0]))}
@@ -2460,7 +2462,7 @@ function sbCentrar(){let f=null;
  if(!f)f=ficha(sel);
  if(!f){sbAviso(S.cmb?'No veo la ficha del turno en el mapa.':'No hay una ficha tuya ni una elegida para centrar.');return}
  centrarEn(f,'🎯 '+f.nombre)}
-function sbAviso(t,ok){const m=$('sMsg');if(!m)return;m.textContent=t||'';m.className=ok?'ok':'';m.style.display=t?'':'none';clearTimeout(SBMT);if(t)SBMT=setTimeout(()=>{m.style.display='none'},5000)}
+function sbAviso(t,ok){const m=$('sMsg');if(!m)return;m.textContent=t||'';m.className=ok?'ok':'';m.style.display=t?'block':'none';clearTimeout(SBMT);if(t)SBMT=setTimeout(()=>{m.style.display='none'},5000)}
 function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
  if(k==='pas')return {ver:!!c&&modo!=='local',ok:modo==='dm'||mio,tu:mio};
  if(k==='acc')return {ver:!!S.cmb&&!TV&&accLista().length>0,ok:true};
@@ -2475,7 +2477,7 @@ function sbPintar(){const b=$('sbBtns');if(!b)return;
  b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);x.style.display=p.ver?'':'none';x.disabled=!p.ok;
   const on=k==='reg'?REG_ON:(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
   x.classList.toggle('on',!!on);x.classList.toggle('tu',!!p.tu);
-  if(k==='pas')x.title=p.tu?'Terminar mi turno':modo==='dm'?'Pasar turno':'Pasar turno (solo en tu turno)'});
+  if(k==='pas'){x.title=p.tu?'Terminar mi turno':modo==='dm'?'Pasar turno':'Pasar turno (solo en tu turno)';const a=pasArm(),t=a?'✔':'⏭';if(x.textContent!==t)x.textContent=t;x.style.background=a?'#ffcdd2':''}});
  const tg=$('sbTog');if(tg)tg.textContent=$('sbar').classList.contains('pleg')?'☰':'◀';
  // aviso dentro del cajón: lo que necesita una ficha elegida
  const no=$('sdrwNo');if(!no)return;let h='';

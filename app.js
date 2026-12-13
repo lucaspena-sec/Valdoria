@@ -127,7 +127,7 @@ const TUINC = { aturdido: ['incapacitado'], inconsciente: ['incapacitado', 'derr
 const TU = { ok: false, d: null, n: 0, k: '', vis: '', box: null, tm: null, pasando: false };
 function tuIniciar(p) {
   if (new URLSearchParams(location.search).get('tv') == '1') return;   // la TV no avisa
-  TU.ok = true; try { TU.vis = localStorage.getItem('tuVisto') || ''; } catch (e) {}
+  TU.ok = true; try { TU.vis = localStorage.getItem('tuVisto') || ''; TU.min = localStorage.getItem('tuMin') == '1'; } catch (e) {}
   tuVer();
   setInterval(() => { if (!TU.ok || document.hidden) return; TU.n++; const rt = typeof RT != 'undefined' && RT.ok, en = TU.d && TU.d.a;
     if (TU.n % (en ? (rt ? 6 : 1) : (rt ? 12 : 6))) return; tuVer(); }, 5000);
@@ -167,29 +167,54 @@ function tuPintar(mover) {
   if (!TU.box) { TU.box = document.createElement('div'); TU.box.id = 'tuBox'; }
   if (TU.box.parentNode !== padre) padre.appendChild(TU.box);
   if (!nuevo && mover) return;
-  const aca = s => location.pathname.endsWith(s), tipo = k.split('|')[0], bt = (f, t) => '<button onclick="' + f + '" style="margin:2px">' + t + '</button>';
-  let h, col = '#ffd54a';
-  if (tipo == 'yo') h = '<div style="font-size:18px;font-weight:bold">⚔ ¡Es tu turno!</div><small>Ronda ' + d.r + '</small>' + (d.e && d.e.length ? '<div style="margin-top:6px">' + tuEst(d.e) + '</div>' : '') +
-    '<div style="margin-top:8px">' + (aca('combate.html') ? '' : bt("tuIr('combate.html')", '⚔ Combate')) + (aca('tablero.html') ? '' : bt("tuIr('tablero.html')", '🗺 Tablero')) + bt('tuPasar()', '⏭ Terminar mi turno') + bt('tuOk()', 'OK') + '</div>';
-  else if (tipo == 'c') { col = '#e57373'; h = '<div style="font-size:16px;font-weight:bold">🐉 Turno de ' + esc(d.c.n) + (d.c.esc ? ' <small>(🙈 escondida)</small>' : '') + '</div><small>Ronda ' + d.r + ' · tiene estados:</small><div style="margin-top:6px">' + tuEst(d.c.e) + '</div>' +
-    '<div style="margin-top:8px">' + bt('tuPasar()', '⏭ Pasar turno') + bt('tuOk()', 'OK') + '</div>'; }
-  else { col = '#90caf9'; h = '<div style="font-size:15px;font-weight:bold">⏳ Preparate: después de este turno te toca a vos.</div><div style="margin-top:6px">' + bt('tuOk()', 'OK') + '</div>'; }
-  TU.box.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:70;width:min(380px,calc(100% - 32px));max-height:70vh;overflow:auto;background:#fffdf4;border:3px outset ' + col + ';box-shadow:0 4px 20px #000c;padding:10px 12px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
-  TU.box.innerHTML = h;
+  if (nuevo) { TU.arm = 0; TU.err = ''; }
+  tuHtml();
   if (nuevo) {
+    const aca = s => location.pathname.endsWith(s), tipo = k.split('|')[0];
     try { if (navigator.vibrate) navigator.vibrate(tipo == 'yo' ? (aca('combate.html') ? 0 : [200, 100, 200]) : tipo == 'c' ? [120] : [60]); } catch (e) {}
+    // minimizado: late 3 veces para que se note
+    if (TU.min && tipo != 'sig') try { TU.box.animate([{ transform: 'translateX(-50%) scale(1)' }, { transform: 'translateX(-50%) scale(1.12)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 500, iterations: 3 }); } catch (e) {}
     clearTimeout(TU.tm); if (tipo == 'sig') TU.tm = setTimeout(tuOk, 9000);
   }
 }
+// dibuja el cartel (grande o minimizado: ➖ lo achica a una pastilla con lo importante; se recuerda en localStorage tuMin)
+function tuHtml() {
+  const d = TU.d, k = TU.k; if (!TU.box || !k || !d) return;
+  const aca = s => location.pathname.endsWith(s), tipo = k.split('|')[0], bt = (f, t, x) => '<button onclick="' + f + '" style="margin:2px;' + (x || '') + '">' + t + '</button>';
+  const arm = TU.arm && Date.now() - TU.arm < 5000, roj = 'background:#ffcdd2;border-color:#c62828;font-weight:bold',
+    pas = (largo) => bt('tuPasar()', arm ? '✔ ¿Seguro? Tocá otra vez' : tipo == 'yo' ? (largo ? '⏭ Terminar mi turno' : '⏭ Terminar') : (largo ? '⏭ Pasar turno' : '⏭ Pasar'), arm ? roj : ''),
+    err = TU.err ? '<div style="color:#b71c1c;margin-top:4px">' + esc(TU.err) + '</div>' : '',
+    ics = l => (Array.isArray(l) ? l : []).filter(e => e && TUE[e.k]).map(e => '<span title="' + TUE[e.k][1] + '">' + TUE[e.k][0] + '</span>').join('');
+  let h, col = '#ffd54a';
+  const min = TU.min && tipo != 'sig';
+  if (min) {
+    col = tipo == 'c' ? '#e57373' : col;
+    h = '<b>' + (tipo == 'yo' ? '⚔ Tu turno' : '🐉 ' + esc(d.c.n)) + '</b> <small>R' + d.r + '</small> ' + ics(tipo == 'yo' ? d.e : d.c.e) + ' ' + pas(false) +
+      bt('tuMin(false)', '▢', '') + bt('tuOk()', '✖', '') + err;
+    TU.box.style.cssText = 'position:fixed;' + (aca('tablero.html') ? 'bottom:56px' : 'top:6px') + ';left:50%;transform:translateX(-50%);z-index:70;max-width:calc(100% - 16px);white-space:nowrap;overflow:auto;background:#fffdf4;border:2px outset ' + col + ';border-radius:20px;box-shadow:0 2px 10px #000a;padding:2px 8px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
+    TU.box.innerHTML = h; TU.box.title = tipo == 'yo' ? 'Es tu turno (▢ para ver el detalle)' : ''; return;
+  }
+  const mn = '<button onclick="tuMin(true)" title="Minimizar: deja solo lo importante" style="position:absolute;top:4px;right:4px;padding:0 7px;margin:0">➖</button>';
+  if (tipo == 'yo') h = mn + '<div style="font-size:18px;font-weight:bold">⚔ ¡Es tu turno!</div><small>Ronda ' + d.r + '</small>' + (d.e && d.e.length ? '<div style="margin-top:6px">' + tuEst(d.e) + '</div>' : '') +
+    '<div style="margin-top:8px">' + (aca('combate.html') ? '' : bt("tuIr('combate.html')", '⚔ Combate')) + (aca('tablero.html') ? '' : bt("tuIr('tablero.html')", '🗺 Tablero')) + pas(true) + bt('tuOk()', 'OK') + '</div>' + err;
+  else if (tipo == 'c') { col = '#e57373'; h = mn + '<div style="font-size:16px;font-weight:bold">🐉 Turno de ' + esc(d.c.n) + (d.c.esc ? ' <small>(🙈 escondida)</small>' : '') + '</div><small>Ronda ' + d.r + ' · tiene estados:</small><div style="margin-top:6px">' + tuEst(d.c.e) + '</div>' +
+    '<div style="margin-top:8px">' + pas(true) + bt('tuOk()', 'OK') + '</div>' + err; }
+  else { col = '#90caf9'; h = '<div style="font-size:15px;font-weight:bold">⏳ Preparate: después de este turno te toca a vos.</div><div style="margin-top:6px">' + bt('tuOk()', 'OK') + '</div>'; }
+  TU.box.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:70;width:min(380px,calc(100% - 32px));max-height:70vh;overflow:auto;background:#fffdf4;border:3px outset ' + col + ';box-shadow:0 4px 20px #000c;padding:10px 12px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
+  TU.box.innerHTML = h; TU.box.title = '';
+}
+function tuMin(on) { TU.min = !!on; try { localStorage.setItem('tuMin', on ? '1' : '0'); } catch (e) {} tuHtml(); }
 function tuOk() { TU.vis = TU.k; try { localStorage.setItem('tuVisto', TU.vis); } catch (e) {} clearTimeout(TU.tm); tuPintar(); }
 function tuIr(u) { tuOk(); location.href = u; }
+// terminar/pasar el turno: se confirma tocando dos veces (confirm() saca de la pantalla completa y en algunos celulares no aparece)
 async function tuPasar() {
   const d = TU.d; if (!d || !d.a || TU.pasando) return;
-  if (!confirm(d.yo ? '¿Terminar tu turno?' : '¿Pasar el turno de ' + (d.c ? d.c.n : 'la criatura') + '?')) return;
-  TU.pasando = true;
+  clearTimeout(TU.armT);
+  if (!(TU.arm && Date.now() - TU.arm < 5000)) { TU.arm = Date.now(); TU.err = ''; tuHtml(); TU.armT = setTimeout(() => { TU.arm = 0; tuHtml(); }, 5000); return; }
+  TU.arm = 0; TU.pasando = true;
   let r; try { r = await sb.rpc('pasar_turno', { p_turno: d.t }); } catch (e) { r = { error: e }; }
   TU.pasando = false;
-  if (r.error) { alert(r.error.message || 'No se pudo pasar el turno.'); return; }
+  if (r.error) { TU.err = '⚠ ' + (r.error.message || 'No se pudo pasar el turno.'); tuHtml(); return; }
   tuOk();
   if (typeof rtPing == 'function') { rtPing('combate'); rtPing('tablero'); }
   document.dispatchEvent(new Event('valdoria-turno'));
