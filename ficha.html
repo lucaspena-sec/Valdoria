@@ -205,6 +205,8 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
  {const x=dgAuto(d.clase);if(!RO&&UID&&(d.dgx??null)!==x){d.dgx=x;guardarD()}}   // dado de golpe por la clase y mod. de Con con bonos: los usa descanso_corto
  {const m=mc('con');if(!RO&&UID&&d.mcon!==m){d.mcon=m;guardarD()}}
+ {const g={cd:8+mc('fue')+pb,atl:vHab(2),acr:vHab(0),sfue:vSal('fue'),sdes:vSal('des')};   // ✊ agarre 2024 (Tablero): CD para agarrar/empujar, escaparse y resistir
+  if(!RO&&UID&&JSON.stringify(d.agr||null)!==JSON.stringify(g)){d.agr=g;guardarD()}}
  {const cv=dtTiene('lanzador'),gp=dtTiene('agarrador');   // Combate y Tablero: concentración con ventaja · T8: arrastrar
   if(!RO&&UID&&(!!d.concV!==cv||!!d.grap!==gp)){if(cv)d.concV=true;else delete d.concV;if(gp)d.grap=true;else delete d.grap;guardarD()}}
  if(dtSuerte()){pintarCmb();guardarD()}
