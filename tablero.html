@@ -221,6 +221,24 @@ body.tv #iniTira{left:6px;right:6px}
 .dmrow.priv{background:#f1e8ff}
 .dmrow .dmt.n20{color:#1e7b34}.dmrow .dmt.n1{color:#b00020}
 .dmrow .dmts{color:#888}
+/* ⭐ criaturas a mano y 🪤 trampas con efectos */
+.crfav{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin:4px 0}
+.crfav button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;min-height:52px;margin:0;overflow:hidden}
+.crfav button img{width:30px;height:30px;object-fit:cover;border-radius:50%}
+.crfav button span{font-size:20px;line-height:30px}
+.crfav button small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.crfav button.vac{opacity:.6;border-style:dashed}
+.crfav button.on,#crSello.on,#crFavEd.on{outline:3px solid #c9a227;background:#fff3c4}
+.trrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border-bottom:1px dotted #bbb;padding:3px 0}
+.trrow button{padding:0 6px;margin:0}
+#trpOv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(400px,calc(100% - 24px));max-height:82%;overflow:auto;background:#fffdf4;color:#000;border:3px outset #c62828;box-shadow:0 4px 24px #000d;padding:10px 12px;font:13px Tahoma,Verdana,sans-serif;text-align:center;border-radius:6px;cursor:auto}
+#trpOv .trH{font-size:19px;font-weight:bold;color:#b71c1c}
+#trpOv .trX{font-style:italic;margin:4px 0;white-space:pre-wrap}
+#trpOv .trE{border-top:1px solid #ddd;padding:6px 0;margin-top:4px}
+#trpOv .trE.hecho{opacity:.6}
+#trpOv .trR{font-size:16px;font-weight:bold;margin:4px 0}
+#trpOv button{margin:2px}
+#trpOv button.on{outline:2px solid #c9a227;background:#fff3c4}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -248,7 +266,17 @@ body.tv #iniTira{left:6px;right:6px}
   <small>Las 🧩 plantillas son mapas sin sesión (taberna, bosque…): usalas con “➕ Usar en sesión”, que guarda una copia. Lo que guardás nuevo va a la carpeta elegida arriba. Cada mapa guarda su fondo, cuadrícula, fichas, agregados, niebla e historial. El que está en pantalla se guarda solo al abrir otro. Quién ve el tablero y la delegación no cambian.</small>
  </details></div>
  <details id="gFichas" class="box rec"><summary><b>🧍 Fichas</b> <small>(personajes, criaturas, NPC)</small></summary>
-  <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR">＋ Criatura</button></div>
+  <div class="trow"><button id="bPJ">＋ PJ</button><button id="bCR" hidden>＋ Criatura</button></div>
+  <details id="crFavD" class="box sdmb rec" open><summary><b>⭐ Criaturas a mano</b> <small>(del bestiario)</small></summary>
+   <div id="crFav" class="crfav"></div>
+   <div class="trow"><button id="crSello" title="Elegís una criatura y cada toque en el mapa pone una ahí">📌 Poner tocando el mapa</button><button id="crFavEd" title="Cambiar la criatura de un casillero">✏ Cambiar</button><label>Cant. <input type="number" id="crCant" min="1" max="10" value="1" style="width:52px;margin:0"></label></div>
+   <div id="crFavPk" hidden style="border:1px solid #c9a227;padding:4px;margin:4px 0">
+    <div class="trow"><b id="crFavPkT" style="flex-basis:100%"></b><input id="crFavQ" placeholder="🔎 Buscar en el bestiario" style="flex:1 1 150px;width:auto;margin:0"><button id="crFavVac">Vaciar</button><button id="crFavX">✖</button></div>
+    <div id="crFavL" class="crfav"></div>
+   </div>
+   <div id="crRec" class="trow"></div>
+   <small id="crFavI"></small>
+  </details>
   <details id="gPJ" class="box sdmb rec"><summary><b>🧙 Personajes</b></summary>
    <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
    <div class="trow sdm"><button id="bJugs">＋ Fichas de todos los jugadores</button></div>
@@ -359,7 +387,26 @@ body.tv #iniTira{left:6px;right:6px}
   <div id="agrTools" class="trow"></div>
   <div class="trow"><label>Altura: <input type="number" id="agrVal" min="5" max="500" step="5" value="10" style="width:80px"> pies</label></div>
   <div id="agrLados"></div>
-  <div id="trapOpts" style="display:none"><div id="trapIcons" class="trow"></div><label>Nombre <input id="trapNom" maxlength="30" style="width:100%"></label></div>
+  <div id="trapOpts" style="display:none">
+   <div id="trPlR" class="trow sdm"><label>Plantilla <select id="trPl" style="width:auto;margin:0"></select></label></div>
+   <div id="trapIcons" class="trow"></div><label>Nombre <input id="trapNom" maxlength="30" style="width:100%"></label>
+   <div id="trCfg" class="sdm">
+    <details id="trDet" class="box"><summary><b>⚙ Qué hace</b> <small id="trRes"></small></summary>
+     <label>Texto del cartel <textarea id="trX" maxlength="300" rows="2" style="width:100%" placeholder="Ej.: El suelo cede y caés a un pozo."></textarea></label>
+     <div class="trow"><label>🔍 CD para descubrirla <input type="number" id="trCd" min="1" max="40" placeholder="—" style="width:58px;margin:0"></label><small>(Percepción pasiva, a 2 casillas)</small></div>
+     <div class="trow"><label>🎲 Salvación <select id="trSc" style="width:auto;margin:0"><option value="">Ninguna (pega siempre)</option><option value="fue">Fuerza</option><option value="des">Destreza</option><option value="con">Constitución</option><option value="int">Inteligencia</option><option value="sab">Sabiduría</option><option value="car">Carisma</option></select></label><label>CD <input type="number" id="trSd" min="1" max="40" value="12" style="width:56px;margin:0"></label></div>
+     <div class="trow"><label>💥 Daño <input id="trDd" placeholder="2d6+1" style="width:84px;margin:0"></label><label>tipo <input id="trDt" list="trDtL" maxlength="20" style="width:100px;margin:0"></label><label><input type="checkbox" id="trMi" checked style="width:auto;margin:0"> ½ si salva</label></div>
+     <datalist id="trDtL"><option value="perforante"><option value="cortante"><option value="contundente"><option value="fuego"><option value="frío"><option value="ácido"><option value="veneno"><option value="relámpago"><option value="trueno"><option value="necrótico"><option value="psíquico"><option value="radiante"><option value="fuerza"></datalist>
+     <div class="trow"><label>🩹 Si falla queda <select id="trEs" style="width:auto;margin:0"></select></label><label>rondas <input type="number" id="trEr" min="1" max="100" placeholder="—" style="width:52px;margin:0"></label></div>
+     <div class="trow"><label>📐 Alcanza <select id="trR" style="width:auto;margin:0"><option value="0">solo a quien la pisa</option><option value="5">5 pies alrededor</option><option value="10">10 pies alrededor</option><option value="15">15 pies alrededor</option><option value="20">20 pies alrededor</option><option value="30">30 pies alrededor</option></select></label></div>
+     <label style="display:block"><input type="checkbox" id="trU" style="width:auto;margin:0"> 1️⃣ Se gasta al dispararse (desaparece)</label>
+     <label style="display:block"><input type="checkbox" id="trAu" style="width:auto;margin:0"> ⚡ Aplicar el daño y el estado solo (sin preguntarme)</label>
+    </details>
+    <div id="trEdB" class="trow" hidden><b id="trEdT"></b><button id="trEdOk">💾 Guardar cambios</button><button id="trEdNo">Cancelar</button></div>
+    <details id="trLst" class="box"><summary><b>🪤 Trampas de este mapa</b> <small id="trLstN"></small></summary><div id="trLstIn"></div></details>
+    <small id="trAv"></small>
+   </div>
+  </div>
   <div id="objOpts" style="display:none">
    <div class="trow"><input id="objQ" placeholder="🔎 Buscar (columna, mesa, árbol, barril…)" style="flex:1 1 180px;width:auto;margin:0"></div>
    <div id="objCats" class="trow"></div>
@@ -384,6 +431,7 @@ body.tv #iniTira{left:6px;right:6px}
  <div id="sbar"><button type="button" id="sbTog" title="Plegar o desplegar la barra">◀</button><div id="sbBtns"></div></div>
  <div id="sdrw"><div id="sdrwH"><b id="sdrwT"></b><button type="button" id="sdrwX" title="Cerrar">✖</button></div><div id="sdrwIn"><div id="sdrwNo"></div><div id="sdrwBox"></div><div id="sdrwMp"></div></div></div>
  <div id="sMsg"></div>
+ <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
@@ -446,4 +494,4 @@ body.tv #iniTira{left:6px;right:6px}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="dados.js?v=1"></script><script src="mipj.js?v=5"></script><script src="tablero.js?v=46"></script></body></html>
+<script src="dados.js?v=1"></script><script src="mipj.js?v=5"></script><script src="tablero.js?v=47"></script></body></html>
