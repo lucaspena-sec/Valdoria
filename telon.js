@@ -9,7 +9,7 @@ var TELON = (function () {
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v) } catch (e) { } };
 
   function host() { return document.fullscreenElement || document.body }
-  function meter() { const h = host(); if (ov && ov.parentNode !== h) h.appendChild(ov); if (pill && pill.parentNode !== h) h.appendChild(pill) }
+  function meter() { const h = host(); if (ov && ov.parentNode !== h) h.appendChild(ov); if (pill && pill.parentNode !== h) h.appendChild(pill); if (P.flot && P.flot.parentNode !== h) h.appendChild(P.flot) }
   function estilos() {
     const s = document.createElement('style');
     s.textContent = '#telon{position:fixed;inset:0;z-index:58;background:#000;color:#fff;display:none;flex-direction:column}' +
@@ -29,6 +29,18 @@ var TELON = (function () {
       '#telPill{position:fixed;left:8px;bottom:34px;z-index:57;display:none;align-items:center;gap:4px;flex-wrap:wrap;max-width:calc(100% - 16px);background:#1b1610ee;color:#fff;border:2px solid #c9a227;border-radius:18px;padding:3px 8px;font:13px Tahoma,Verdana,sans-serif;box-shadow:0 2px 10px #000a}' +
       '#telPill.ab{display:flex}#telPill button{font-size:13px;padding:2px 8px;margin:0}#telPill .tlErr{color:#ffb4b4;flex-basis:100%}' +
       'body.tv #telon .tlBar{display:none}body.tv #telon .tlTx{font-size:22px}body.tv #telon h2{font-size:30px}' +
+      '#tlEsc{position:fixed;right:8px;top:60px;bottom:60px;width:min(360px,calc(100% - 16px));z-index:59;display:none;flex-direction:column;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:8px;box-shadow:0 4px 16px #000a;font:14px Tahoma,Verdana,sans-serif}' +
+      '#tlEsc.ab{display:flex}#tlEsc .tpHd{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#3a2c14;color:#ffd54a;border-radius:6px 6px 0 0}#tlEsc .tpHd b{flex:1}#tlEsc .tpHd button{margin:0;padding:2px 9px}' +
+      '#tlEsc .tpIn{overflow-y:auto;padding:4px 6px;flex:1;min-height:0;overscroll-behavior:contain}' +
+      '.tpPanel button{margin:2px 0}.tpPanel select{width:auto;max-width:100%}.tpSes{display:block;margin:2px 0 6px}' +
+      '.tpCur{display:flex;gap:6px;align-items:flex-start;margin:4px 0}.tpCur img{width:96px;height:64px;object-fit:cover;border:3px solid #555;flex:none}.tpCur.live img{border-color:#d22}' +
+      '.tpRow{display:flex;gap:4px;flex-wrap:wrap}.tpTit{font-weight:bold;margin:8px 0 2px}' +
+      '.tpB{border-top:1px dotted #aaa;padding:2px 0}.tpB summary{cursor:pointer}.tpB.nota{color:#666}.tpB.leer .tpX{background:#fff8e6;border-left:4px solid #8a5a22;padding:4px 8px}' +
+      '.tpX{white-space:pre-wrap;font:16px/1.45 Georgia,serif;margin:3px 0 6px}.tpB.nota .tpX{font:13px Tahoma,sans-serif}' +
+      '.tpOjo{padding:1px 6px;font-size:15px}.tpOjo.on{background:#fff;border-color:#ffd54a}' +
+      '.tpCam{display:block;width:100%;text-align:left}.tpCam small{display:block;color:#555}' +
+      '.tpList{display:flex;flex-wrap:wrap;gap:4px}.tpList button{font-size:13px;padding:3px 7px}.tpList .jug{opacity:.6}.tpList .cur{outline:3px solid #ffd54a}.tpList .live{outline:3px solid #d22}' +
+      '.tpFuera{border:2px solid #d22;background:#fff3f3;padding:4px;margin:4px 0}.tpErr{color:#b00}.tpPie{margin:10px 0 2px;font-size:12px}' +
       '@media (prefers-reduced-motion:reduce){#telon .tlB.nv{animation:none}}';
     document.head.appendChild(s);
   }
@@ -66,10 +78,12 @@ var TELON = (function () {
       const e = T.est;
       if (e && e.escena_id) {
         const tit = '«' + esc(T.tit || 'escena') + '»';
-        if (T.pleg) h = '<button type="button" data-tl="pleg" title="Telón">🎭' + (e.mostrando ? ' ●' : '') + '</button>';
+        if (T.pleg) h = '';
         else if (e.mostrando) h = '🎭 <b>Telón abajo:</b> ' + tit + ' <button type="button" data-tl="levantar"><b>🗺 Al mapa</b></button><button type="button" data-tl="prev" title="Ver lo que ven los jugadores">👁</button><button type="button" data-tl="pleg" title="Achicar">➖</button>';
         else h = '🎭 <button type="button" data-tl="bajar" title="Vuelve a tapar el mapa con la escena">Volver a ' + tit + '</button><button type="button" data-tl="pleg" title="Achicar">➖</button>';
       }
+      if (T.pleg) h = '<button type="button" data-tl="pleg" title="Telón y escenas">🎭' + (e && e.mostrando ? ' ●' : '') + '</button>';
+      else h = (h ? h.replace('<button type="button" data-tl="pleg"', '<button type="button" data-tl="esc" title="Escenas de la sesión"' + (P.el && P.flot && P.flot.contains(P.el) ? ' class="on"' : '') + '>🎬</button><button type="button" data-tl="pleg"') : '<button type="button" data-tl="esc">🎬 Escenas</button>');
     } else if (!T.tv && T.d && T.d.mostrando && T.min) h = '<button type="button" data-tl="abrir">🎭 Ver la escena</button>';
     if (h && T.err) h += '<span class="tlErr">⚠ ' + esc(T.err) + '</span>';
     if (h && T.hace) h = h.replace(/<button /g, '<button disabled ');
@@ -110,7 +124,7 @@ var TELON = (function () {
       const k = JSON.stringify(d) + '|' + JSON.stringify(T.est) + '|' + T.min;
       if (k === T.k && !T.nuevos.length) { pintarPill(); return }
       T.k = k; T.d = d; pintar();
-    } catch (e) { } finally { T.ocup = false }
+    } catch (e) { } finally { T.ocup = false; if (T.modo === 'dm' && P.el) pRefrescar() }
   }
 
   /* ---------- acciones del DM ---------- */
@@ -139,8 +153,112 @@ var TELON = (function () {
     else if (a === 'pleg') { T.pleg = !T.pleg; ls('telPleg', T.pleg ? '1' : '') }
     else if (a === 'levantar') { fijar(false); return }
     else if (a === 'bajar') { fijar(true); return }
+    else if (a === 'esc') { if (P.el && P.flot && P.flot.contains(P.el)) panelCerrar(); else panel(); return }
     T.k = ''; pintar();
   }
+
+
+  /* ---------- 🎬 Escenas para el DM (barra lateral del Tablero o ventanita) ---------- */
+  const P = { el: null, flot: null, ses: null, vista: null, ES: [], SC: [], t: 0, carg: false, err: '', est0: '' };
+  const titE = s => (s && s.titulo) || '(sin título)';
+  const sesDe = id => P.ES.find(x => x.id == id);
+  const escDe = id => P.SC.find(x => x.id == id);
+  const jugadasDe = e => new Set(((e && e.diario) || []).filter(x => x.k === 'esc' && x.e).map(x => +x.e));
+  async function pCargar() {
+    if (P.carg) return; P.carg = true;
+    try {
+      const [a, b] = await Promise.all([sb.from('escenarios').select('*').order('nombre'), sb.from('escenas').select('*').order('orden')]);
+      if (a.error || b.error) { P.err = (a.error || b.error).message; return }
+      P.ES = a.data || []; P.SC = b.data || []; P.err = ''; P.t = Date.now();
+    } catch (e) { P.err = String(e.message || e) } finally { P.carg = false }
+  }
+  function pSesion() {   // la sesión de la escena en pantalla manda; si no, la última elegida
+    const e = T.est && escDe(T.est.escena_id);
+    if (e && P.est0 !== String(T.est.escena_id)) { P.est0 = String(T.est.escena_id); P.ses = e.escenario_id; P.vista = e.id }
+    if (!P.ses || !sesDe(P.ses)) { const g = +ls('telSes'); P.ses = sesDe(g) ? g : (P.ES.find(x => x.estado !== 'arch' && x.estado !== 'jugada' && !x.banco) || P.ES[0] || {}).id || null }
+    const L = P.SC.filter(x => x.escenario_id == P.ses);
+    if (!P.vista || !L.some(x => x.id == P.vista)) P.vista = (L[0] || {}).id || null;
+    return L;
+  }
+  function pHtml() {
+    if (P.err) return '<p class="tpErr">⚠ ' + esc(P.err) + '</p>';
+    if (!P.t) return '<p><i>Cargando escenas…</i></p>';
+    if (!P.ES.length) return '<p><i>No hay sesiones. Crealas en 🎬 Escenarios.</i></p>';
+    const L = pSesion(), E = sesDe(P.ses), J = jugadasDe(E), s = escDe(P.vista), est = T.est || {};
+    const live = x => !!(x && est.mostrando && est.escena_id == x.id);
+    const ord = { prep: 1, lista: 0, jugada: 3, arch: 4 };
+    let h = '<label class="tpSes">Sesión <select data-tp="ses">' + P.ES.slice().sort((a, b) => (ord[a.estado] || 0) - (ord[b.estado] || 0) || a.nombre.localeCompare(b.nombre)).map(e => '<option value="' + e.id + '"' + (e.id == P.ses ? ' selected' : '') + '>' + (e.banco ? '⚡ ' : '') + esc(e.nombre) + (e.estado === 'jugada' ? ' ✔' : e.estado === 'arch' ? ' 📦' : '') + '</option>').join('') + '</select></label>';
+    const en = escDe(est.escena_id);
+    if (est.mostrando && en && en.id != P.vista) h += '<div class="tpFuera">📺 En pantalla: <b>' + esc(titE(en)) + '</b> <button type="button" data-tp="ver" data-id="' + en.id + '">Ir</button><button type="button" data-tp="mapa">🗺 Al mapa</button></div>';
+    if (s) {
+      const bq = (s.bloques || []).filter(b => (b.x || '').trim());
+      h += '<div class="tpCur' + (live(s) ? ' live' : '') + '">' + (s.imagen ? '<img src="' + esc(s.imagen) + '" alt="">' : '') + '<div><b>' + esc(titE(s)) + '</b>' + (s.lugar ? '<br><small>📍 ' + esc(s.lugar) + '</small>' : '') +
+        '<br><small>' + (live(s) ? '🎭 <b>Telón abajo</b>: los jugadores la ven' : (est.escena_id == s.id ? 'Telón arriba (están en el mapa)' : 'No se está mostrando')) + (J.has(s.id) ? ' · ✔ jugada' : '') + '</small></div></div>';
+      h += '<div class="tpRow">' + (live(s) ? '<button type="button" data-tp="mapa"><b>🗺 Al mapa</b></button><button type="button" data-tp="prev">👁 Vista previa</button>' : '<button type="button" data-tp="mos" data-id="' + s.id + '"><b>📺 ' + (est.escena_id == s.id ? 'Volver a la escena' : 'Mostrar') + '</b></button>') + '</div>';
+      if (bq.length) h += '<div class="tpTit">📝 Textos <small>(👁 revela al instante)</small></div>' + bq.map(b => '<details class="tpB' + (b.k === 'leer' ? ' leer' : b.k === 'nota' ? ' nota' : '') + '"><summary>' +
+        (b.k === 'nota' ? '<span class="tpOjo" title="Nota del DM: nunca la ven">🔒</span>' : '<button type="button" class="tpOjo' + (b.v ? ' on' : '') + '" data-tp="ojo" data-b="' + esc(String(b.id)) + '">' + (b.v ? '👁' : '🙈') + '</button>') +
+        ' ' + (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' : '') + '</summary><div class="tpX">' + esc(b.x || '') + '</div></details>').join('');
+      else h += '<p><small><i>Esta escena no tiene textos.</i></small></p>';
+      const C = (s.lleva || []).map(c => ({ c, d: escDe(c.e) })).filter(x => x.d);
+      if (C.length) h += '<div class="tpTit">➡ ¿A dónde van?</div>' + C.map(({ c, d }) => '<button type="button" class="tpCam" data-tp="mos" data-id="' + d.id + '">▶ ' + esc(titE(d)) + (d.escenario_id != P.ses ? ' <small>(' + esc((sesDe(d.escenario_id) || {}).nombre || '') + ')</small>' : '') + (J.has(d.id) ? ' ✔' : '') + (c.t ? '<small>' + esc(c.t) + '</small>' : '') + '</button>').join('');
+    }
+    if (L.length) h += '<div class="tpTit">🧭 Escenas de la sesión <small>(tocá una para verla acá)</small></div><div class="tpList">' + L.map(x => '<button type="button" data-tp="ver" data-id="' + x.id + '" class="' + (x.id == P.vista ? 'cur ' : '') + (live(x) ? 'live ' : '') + (J.has(x.id) ? 'jug' : '') + '">' + (live(x) ? '📺 ' : '') + esc(titE(x)) + (J.has(x.id) ? ' ✔' : '') + '</button>').join('') + '</div>';
+    else h += '<p><small><i>Esta sesión no tiene escenas.</i></small></p>';
+    return h + '<p class="tpPie"><a href="dm-escenarios.html" target="_blank">✏ Editar escenas y 📖 Narrador</a></p>';
+  }
+  function pPintar() {
+    if (!P.el) return; const h = pHtml(); if (P.el._h === h) return; P.el._h = h;
+    const st = P.el.scrollTop; P.el.innerHTML = h; P.el.scrollTop = st;
+  }
+  async function pRefrescar(forzar) { if (!P.el) return; if (forzar || Date.now() - P.t > 15000) await pCargar(); pPintar() }
+  async function pMostrar(id) {
+    const s = escDe(id); if (!s) return;
+    const u = await sb.from('escenario_estado').update({ escenario_id: s.escenario_id, escena_id: s.id, mostrando: true, actualizado: new Date().toISOString() }).eq('id', 1);
+    if (u.error) { P.err = u.error.message; pPintar(); return }
+    try { rtPing('escenario') } catch (e) { }
+    T.est = Object.assign(T.est || {}, { escena_id: s.id, mostrando: true }); T.titId = s.id; T.tit = titE(s); P.vista = s.id; P.ses = s.escenario_id; P.est0 = String(s.id);
+    const E = sesDe(s.escenario_id);   // diario de la sesión (si existe la columna)
+    if (E && 'diario' in E) { E.diario = (E.diario || []).concat({ ts: new Date().toISOString(), k: 'esc', x: titE(s), e: s.id }).slice(-300); sb.from('escenarios').update({ diario: E.diario }).eq('id', E.id).then(() => { }) }
+    T.k = ''; await ver(); if (T.refrescar) T.refrescar(); pPintar();
+  }
+  async function pOjo(bid) {
+    const s = escDe(P.vista); if (!s) return; const b = (s.bloques || []).find(x => x.id == bid); if (!b || b.k === 'nota') return; const v = !b.v;
+    const L = P.SC.filter(x => x.escenario_id == s.escenario_id && (x.bloques || []).some(y => y.id == bid));
+    for (const x of L) { x.bloques.forEach(y => { if (y.id == bid) y.v = v }); const u = await sb.from('escenas').update({ bloques: x.bloques }).eq('id', x.id); if (u.error) { P.err = u.error.message; break } }
+    if (T.est && T.est.mostrando && L.some(x => x.id == T.est.escena_id)) try { rtPing('escenario') } catch (e) { }
+    pPintar();
+  }
+  function pClic(e) {
+    const b = e.target.closest('[data-tp]'); if (!b || b.disabled || b.tagName === 'SELECT') return; const a = b.dataset.tp;
+    if (a === 'x') { panelCerrar(); return }
+    if (b.tagName === 'BUTTON' && b.closest('summary')) e.preventDefault();
+    if (a === 'ver') { P.vista = +b.dataset.id; const s = escDe(P.vista); if (s) P.ses = s.escenario_id; pPintar(); if (P.el) (P.el.closest('#sdrwIn') || P.el).scrollTop = 0 }
+    else if (a === 'mos') pMostrar(+b.dataset.id);
+    else if (a === 'mapa') fijar(false).then(pPintar);
+    else if (a === 'prev') { T.prev = true; T.solo = false; T.k = ''; pintar() }
+    else if (a === 'ojo') pOjo(b.dataset.b);
+  }
+  function pCambio(e) { const s = e.target.closest('[data-tp="ses"]'); if (!s) return; P.ses = +s.value; ls('telSes', String(P.ses)); P.vista = null; pPintar() }
+  function enganchar(el) { if (el._tp) return; el._tp = 1; el.addEventListener('click', pClic); el.addEventListener('change', pCambio) }
+  function panel(el) {   // el = contenedor (cajón de la barra lateral); sin el = ventanita flotante
+    if (T.modo !== 'dm') return;
+    if (!el) {
+      if (!P.flot) {
+        P.flot = document.createElement('div'); P.flot.id = 'tlEsc';
+        P.flot.innerHTML = '<div class="tpHd"><b>🎬 Escenas</b><button type="button" data-tp="x">✖</button></div><div class="tpIn"></div>';
+        ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(ev => P.flot.addEventListener(ev, x => x.stopPropagation(), { passive: true }));
+        enganchar(P.flot);
+      }
+      host().appendChild(P.flot); P.flot.classList.add('ab'); el = P.flot.querySelector('.tpIn');
+    } else { if (P.flot) P.flot.classList.remove('ab'); enganchar(el) }
+    P.el = el; el._h = ''; el.classList.add('tpPanel'); pPintar(); pRefrescar(true); pintarPill();
+  }
+  function panelCerrar() {
+    if (P.flot) P.flot.classList.remove('ab');
+    if (P.el) { P.el.classList.remove('tpPanel'); if (!P.flot || !P.flot.contains(P.el)) P.el.innerHTML = ''; P.el._h = '' }
+    P.el = null; pintarPill();
+  }
+  const panelAbierto = () => !!P.el;
 
   function iniciar(o) {
     if (T.on || !o || (o.modo !== 'dm' && o.modo !== 'jug') || typeof sb === 'undefined') return;
@@ -162,5 +280,5 @@ var TELON = (function () {
     ver();
   }
 
-  return { iniciar, ver, abierto: () => !!(ov && ov.classList.contains('ab')) };
+  return { iniciar, ver, abierto: () => !!(ov && ov.classList.contains('ab')), panel, panelCerrar, panelAbierto };
 })();
