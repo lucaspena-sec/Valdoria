@@ -584,7 +584,7 @@ function alcance(f,tope,vel,mult){const fly=f.al>0,MU=mult||1,V=vel!=null?vel:ve
    const nc=c+(fly?5:5*(tt.d?2:1)+Math.max(0,tt.n-h0))*MU;
    if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
  return{cost,V,lim,prev}}
-function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
+function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girDibujo();return}const f=ficha(sel);
  if(!ALC_ON||!f||AG_TOOL||REG_ON||!puedeMover(f)){g.innerHTML='';return}
  // velocidad con 🩹 estados (con setup_movimiento la calcula el servidor); lleno = lo que le queda caminando, punteado = si corre
  const m=mvDe(f),VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),wm=R.w,dm=Math.min(600,wm+(R.corre?VE:0));
@@ -652,7 +652,39 @@ function arrDe(f){if(!VU_OK||!S.cmb||!mvDe(f))return [];return ARR_ON?agarradas(
 function arrHtml(){if(!MVI||!VU_OK)return '';const f=ficha(MVI.f);if(!f)return '';const L=agarradas(f);if(!L.length)return '';grapCargar(f);
  const mu=arrMult(f,L);
  return ' <span class="mvq" title="Tocá para elegir si al moverte lo llevás con vos o lo soltás">✊ Agarrás a '+esc(L.map(x=>x.nombre).join(', '))+'</span> <button type="button" id="cmbArrB" style="padding:1px 8px">'+(ARR_ON?'🔗 Lo arrastrás'+(mu>1?' (×2)':''):'✋ Lo soltás al moverte')+'</button>'+
-  ' <button type="button" data-agsol="'+L.map(x=>{const c=agCDe(x);return c!=null?c:''}).filter(Boolean).join(',')+'" style="padding:1px 8px" title="Soltarlo ya, sin moverte (no gasta nada)">✋ Soltar</button>'}
+  ' <button type="button" data-agsol="'+L.map(x=>{const c=agCDe(x);return c!=null?c:''}).filter(Boolean).join(',')+'" style="padding:1px 8px" title="Soltarlo ya, sin moverte (no gasta nada)">✋ Soltar</button>'+
+  L.map(x=>' <button type="button" data-aggir="'+esc(x.id)+'" style="padding:1px 8px'+(GIR&&GIR.g===x.id?';outline:3px solid #ff9800':'')+'" title="Te quedás quieto y lo ponés en otra casilla a tu alrededor (no gasta movimiento)">🔄 Girar'+(L.length>1?' a '+esc(x.nombre):'')+'</button>').join('')}
+/* ---------- ✊🔄 Girar con lo agarrado (setup_girar): quien agarra se queda y lo pone en otra casilla a su alrededor, sin gastar movimiento ---------- */
+var GIR=null,GIR_YA=false;   // {f: quien agarra, g: la agarrada, ok: Set de anclas 'a,b'}
+function girOpc(F,G){const ok=new Set(),M=bordesMov(),otros=new Set(),dirs=S.forma==='hex'?HED:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ S.fichas.forEach(o=>{if(o.id!==G.id&&!(o.talla<=1&&G.talla<=1))huella(o).forEach(c=>otros.add(c.a+','+c.b))});
+ const HF=huella(F),R=4+(F.talla|0)+(G.talla|0);
+ for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const n={...G,a:F.a+da,b:F.b+db};if(n.a===G.a&&n.b===G.b)continue;
+  if(mnDist(F,n)!==1)continue;const HN=huella(n);if(HN.some(c=>otros.has(c.a+','+c.b)))continue;
+  if(modo!=='dm'&&modo!=='local'){if(!((G.al|0)>0)&&objBloquea(n,n))continue;
+   if(!HF.some(h=>HN.some(c=>distancia(h,c)===1&&dirs.some(d=>d[0]===c.a-h.a&&d[1]===c.b-h.b)&&pasoMov(M,h.a,h.b,c.a-h.a,c.b-h.b))))continue}
+  ok.add(n.a+','+n.b)}
+ return ok}
+function girAbrir(gid){if(GIR&&GIR.g===gid){GIR=null;dibujarAlcance();pintarCmb();estado('🔄 Giro cancelado.');return}
+ const G=ficha(gid),F=MVI&&ficha(MVI.f);if(!G||!F){aviso('No encuentro las fichas para girar.');return}
+ const ok=girOpc(F,G);if(!ok.size){aviso('🔄 No hay otra casilla libre alrededor de '+F.nombre+' para poner a '+G.nombre+'.');return}
+ GIR={f:F.id,g:G.id,ok};dibujarAlcance();pintarCmb();
+ estado('🔄 Tocá una casilla naranja para poner ahí a '+G.nombre+' (no gasta movimiento). Tocá 🔄 Girar otra vez para cancelar.')}
+function girDibujo(){const G=GIR&&ficha(GIR.g);if(!G)return '';let d='';const off=offsets(G.talla,G.rot);
+ GIR.ok.forEach(k=>{const p=k.split(','),a=+p[0],b=+p[1];off.forEach(o=>{d+='M'+poligono(a+o[0],b+o[1]).split(' ').join('L')+'Z'})});
+ return d?'<path d="'+d+'" fill="rgba(255,152,0,.30)" stroke="rgba(255,152,0,.9)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':''}
+// toque en el mapa con el giro abierto: true si lo usó
+function girTap(w){if(!GIR)return false;const G=ficha(GIR.g);if(!G){GIR=null;return false}
+ let c=anclaDeCentro(w.x,w.y,G);if(!GIR.ok.has(c.a+','+c.b)){const k=[...GIR.ok].find(k=>{const p=k.split(',');return huella({...G,a:+p[0],b:+p[1]}).some(h=>{const q=celdaEn(w.x,w.y);return q&&h.a===q.a&&h.b===q.b})});
+  if(!k){GIR=null;dibujarAlcance();pintarCmb();estado('🔄 Giro cancelado.');return true}const p=k.split(',');c={a:+p[0],b:+p[1]}}
+ girHacer(G,c);return true}
+async function girHacer(G,c){if(GIR_YA)return;const F=ficha(GIR.f);GIR=null;
+ if(modo==='local'){G.a=c.a;G.b=c.b;guardarLocal()}
+ else{GIR_YA=true;let r;try{r=await sb.rpc('agarre_girar',{p_f:G.id,p_a:c.a,p_b:c.b})}catch(e){r={error:e}}GIR_YA=false;
+  if(r.error){if(faltaFn(r.error)&&modo==='dm'){G.a=c.a;G.b=c.b;persistirF([G]);aviso('(Para que los jugadores también puedan girar, corré setup_girar.sql)')}
+   else{aviso(faltaFn(r.error)?'Para girar con lo agarrado, el DM tiene que correr setup_girar.sql.':(r.error.message||String(r.error)));dibujarAlcance();pintarCmb();return}}
+  else{const d=r.data||{};G.a=d.a!=null?d.a:c.a;G.b=d.b!=null?d.b:c.b;try{rtPing('tablero')}catch(e){}ver(true)}}
+ VISC.k=null;pintarFichas();pintarHl();dibujarNiebla();estado('🔄 '+(F?F.nombre+' gira y pone a ':'Ahora ')+G.nombre+' en otra casilla, sin gastar movimiento.')}
 /* ---------- ✊ Agarre 2024 (setup_agarre): ✋ soltar y 🤸 escaparse ---------- */
 var AG_FALTA=false,AGRSIG='',AG_YA=false,AGX=null;
 // quién agarra a f → {c: combatiente que agarra (o null), n: su nombre, yo: combatiente de f} o null
@@ -1636,7 +1668,7 @@ function fin(e,cancel){
   else if(!cancel){sel=sel===f.id?null:f.id;pintarFichas();pintarHl();estado(sel?(estTxt(f)||f.nombre+' elegido. Tocá una celda para moverlo.'):ayuda())}}
  else if(g.t==='pan'&&!g.moved&&!cancel){
   const w=aMundo(e.clientX,e.clientY),f=ficha(sel),pu=!TV&&S.mu.length?puertaEn(w):null;
-  if(crSello(w));else if(pu&&puertaPuede(pu))tocarPuerta(pu);
+  if(girTap(w)||crSello(w));else if(pu&&puertaPuede(pu))tocarPuerta(pu);
   else if(f&&puedeMover(f)&&w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)mover(f,anclaDeCentro(w.x,w.y,f));
   else{const ft=g.fid&&ficha(g.fid),tx=ft&&!fichaTapada(ft)?estTxt(ft):'';   // tocar una ficha ajena: el resumen de sus 🩹 estados
    if(sel){sel=null;pintarFichas();pintarHl();estado(tx||ayuda())}
@@ -2214,7 +2246,7 @@ async function revelarEsc(){const L=escondidas();if(!L.length)return;
  pintarRevB();try{rtPing('combate');rtPing('tablero')}catch(e){}
  estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
 document.addEventListener('valdoria-turno',()=>ver(true));
-$('cmbTurno').addEventListener('click',e=>{{const s=e.target&&e.target.closest&&e.target.closest('[data-agsol],[data-ages]');if(s){if(s.dataset.agsol!=null)agSoltar(s.dataset.agsol);else agAbrir(s.dataset.ages);return}}if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}if(e.target&&e.target.id==='cmbArrB'){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();estado(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}{const cm=e.target&&e.target.closest&&e.target.closest('[data-corm]');if(cm){CORM=cm.dataset.corm;pintarCmb()}}
+$('cmbTurno').addEventListener('click',e=>{{const gb=e.target&&e.target.closest&&e.target.closest('[data-aggir]');if(gb){girAbrir(gb.dataset.aggir);return}}{const s=e.target&&e.target.closest&&e.target.closest('[data-agsol],[data-ages]');if(s){if(s.dataset.agsol!=null)agSoltar(s.dataset.agsol);else agAbrir(s.dataset.ages);return}}if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}if(e.target&&e.target.id==='cmbArrB'){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();estado(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}{const cm=e.target&&e.target.closest&&e.target.closest('[data-corm]');if(cm){CORM=cm.dataset.corm;pintarCmb()}}
  if(e.target&&e.target.id==='cmbMinB'){CMBMIN=e.target.dataset.min==='1';try{localStorage.setItem('valdoriaCmbMin',CMBMIN?'1':'0')}catch(x){}pintarCmb()}
  if(e.target&&e.target.id==='cmbAtrB')atrasT();
  if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
