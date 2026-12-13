@@ -642,7 +642,8 @@ function pintarVue(){const b=$('vueBox');if(!b)return;const f=ficha(sel);
  $('vueIn').innerHTML='<div style="margin:2px 0">🪽 <b>'+esc(f.nombre)+'</b>: '+(al?'está a <b>'+valTxt(al)+'</b> del suelo'+(vu?' (vuela)':' (trepa o está arriba de algo)'):'está en el suelo')+'. '+
    (vu?'<small>Velocidad de vuelo '+valTxt(vu)+'.</small>':'<small>'+(jug?(VUEF[f.jugador]?'⚠ En tu ficha pusiste vuelo «'+esc(VUEF[f.jugador])+'», pero el tablero todavía no lo lee: el DM tiene que correr setup_vuelo2.sql.':'Tu personaje no tiene velocidad de vuelo. Si vuela, cargala en tu <a href="ficha.html" target="_blank">Ficha PJ</a> (campo 🪽 Vuelo, por ejemplo 18 m); si es por un conjuro o trepa, pedile al DM que te la ponga.'):'Sin velocidad de vuelo: lo podés subir igual (trepa) o ponérsela abajo (el conjuro Volar da 60 pies).')+'</small>')+'</div>'+
   '<div class="trow">'+(al?'':'<button type="button" data-vu="5"'+(puede?'':' disabled')+dis+'>🪽 Volar</button>')+
-   (al?'<button type="button" data-vu="+5"'+(puede?'':' disabled')+dis+'>▲ +5</button><button type="button" data-vu="+30"'+(puede?'':' disabled')+dis+'>▲ +30</button><button type="button" data-vu="-5"'+dis+'>▼ −5</button><button type="button" data-vu="0"'+dis+'>⬇ Aterrizar</button>':'')+'</div>'+
+   (al?'<button type="button" data-vu="+5"'+(puede?'':' disabled')+dis+'>▲ +5</button><button type="button" data-vu="+30"'+(puede?'':' disabled')+dis+'>▲ +30</button><button type="button" data-vu="-5"'+dis+'>▼ −5</button><button type="button" data-vu="0"'+dis+'>⬇ Aterrizar</button><button type="button" data-caer="1"'+dis+' title="Cae al suelo sin gastar movimiento. Si abajo hay otra ficha, cae en la casilla libre más cercana.">🪂 Dejarse caer</button>':'')+'</div>'+
+  (al?'<small>🪂 Dejarse caer no gasta movimiento (⬇ Aterrizar baja volando y sí gasta). Daño de caída: '+(al>=10?Math.min(20,Math.floor(al/10))+'d6':'ninguno (menos de 10 pies)')+'.</small><br>':'')+
   (S.cmb&&jug?'<small>En combate subir o bajar gasta movimiento (1 pie por pie). En el aire no cuenta el terreno difícil y pasás por encima de los objetos más bajos.</small>':'<small>En el aire no cuenta el terreno difícil ni las subidas, y pasa por encima de los objetos más bajos que su altura.</small>')+
   (modo!=='jug'&&(VU_OK||modo==='local')?'<div class="trow" style="align-items:center;margin-top:3px"><small style="flex:1 1 150px">Velocidad de vuelo a mano (vacío = la de la ficha o el bestiario'+(f.vu?': '+valTxt(f.vu):'')+')</small><input type="number" id="vueX" min="0" max="600" step="5" value="'+(f.vux==null?'':f.vux)+'" style="width:80px"><button type="button" data-vx="60" title="El conjuro Volar da 60 pies de vuelo">✨ Volar (60)</button>'+(f.vux!=null?'<button type="button" data-vx="">↺ Automática</button>':'')+'</div>':'')}
 async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;const antes=f.al|0;
@@ -653,7 +654,24 @@ async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;co
   f.al=r.data&&r.data.al!=null?r.data.al:n;if(m&&r.data&&r.data.g!=null)m.g=r.data.g;try{rtPing('tablero')}catch(e){}ver(true)}
  LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
  estado(n?'🪽 '+f.nombre+' '+(n>antes?'sube':'baja')+' a '+valTxt(n)+' del suelo'+(m&&srv?' (gastó '+valTxt(Math.abs(n-antes))+')':'')+'.':'🪽 '+f.nombre+' aterrizó.')}
-$('vueIn').addEventListener('click',e=>{const x=e.target.closest('[data-vx]');if(x){const i=$('vueX');if(i){i.value=x.dataset.vx;i.dispatchEvent(new Event('change',{bubbles:true}))}return}
+// 🪂 dónde cae: donde está si no pisa otra ficha ni un objeto que bloquea; si no, la casilla libre más cercana (hasta 6)
+function caerDonde(f){const otros=new Set(),g0={...f,al:0};
+ S.fichas.forEach(g=>{if(g.id!==f.id&&!(g.talla<=1&&f.talla<=1))huella(g).forEach(c=>otros.add(c.a+','+c.b))});
+ const libre=c=>!huella({...g0,a:c.a,b:c.b}).some(x=>otros.has(x.a+','+x.b))&&!objBloquea(g0,c);
+ if(libre(f))return {a:f.a,b:f.b};let best=null,bd=99;
+ for(let da=-6;da<=6;da++)for(let db=-6;db<=6;db++){const c={a:f.a+da,b:f.b+db},d=distancia(f,c);if(d<1||d>6||d>=bd)continue;if(libre(c)){best=c;bd=d}}
+ return best}
+async function vueCaer(f){if(VUE_YA||!((f.al|0)>0))return;const h=f.al|0,c=caerDonde(f);if(!c){aviso('No hay ningún lugar libre cerca para caer.');return}const mov=c.a!==f.a||c.b!==f.b;
+ if(modo==='local'){f.al=0;f.a=c.a;f.b=c.b;guardarLocal()}
+ else{VUE_YA=true;pintarVue();let r;try{r=await sb.rpc('tablero_caer',{p_id:f.id,p_a:c.a,p_b:c.b})}catch(e){r={error:e}}VUE_YA=false;
+  if(r.error){if(faltaFn(r.error)&&modo==='dm'){f.al=0;f.a=c.a;f.b=c.b;persistirF([f]);aviso('(Para que los jugadores también puedan dejarse caer, corré setup_caer.sql)')}
+   else{aviso(faltaFn(r.error)?'Para dejarse caer, el DM tiene que correr setup_caer.sql.':(r.error.message||String(r.error)));VUESIG='';pintarVue();return}}
+  else{const d=r.data||{};f.al=0;if(d.a!=null){f.a=d.a;f.b=d.b}try{rtPing('tablero')}catch(e){}ver(true)}}
+ LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
+ const nd=h>=10?Math.min(20,Math.floor(h/10)):0;
+ estado('🪂 '+f.nombre+' se dejó caer '+valTxt(h)+(mov?' (abajo había otra ficha: cayó en la casilla libre más cercana)':'')+' sin gastar movimiento'+(nd?' · daño de caída '+nd+'d6':'')+'.')}
+$('vueIn').addEventListener('click',e=>{if(e.target.closest('[data-caer]')){const f=ficha(sel);if(f)vueCaer(f);return}
+ const x=e.target.closest('[data-vx]');if(x){const i=$('vueX');if(i){i.value=x.dataset.vx;i.dispatchEvent(new Event('change',{bubbles:true}))}return}
  const t=e.target.closest('[data-vu]');if(!t)return;const f=ficha(sel);if(!f)return;const v=t.dataset.vu;
  vueAlto(f,/^[+-]/.test(v)?(f.al|0)+parseInt(v):parseInt(v))});
 $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=ficha(sel);if(!f)return;const v=e.target.value.trim();
