@@ -598,12 +598,22 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;const f=ficha(sel);
 // 👣 lo que le queda a la ficha del turno y 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
 function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',dm=modo==='dm';
  return ' <span class="mvq" title="Movimiento que le queda en este turno">👣 '+(dm?esc(f.nombre)+': ':'')+valTxt(R.w)+'</span> <button type="button" id="cmbCorB" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+' title="Correr: suma tu velocidad ('+valTxt(MVI.v|0)+') al movimiento de este turno">🏃 Correr'+(r?' ✓':'')+'</button>'+
-  (CORAB?' <span class="corS"><button type="button" data-cor="a" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('a')?'↩ Deshacer ⚔ Acción':'⚔ Como Acción')+'</button> <button type="button" data-cor="b" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('b')?'↩ Deshacer ⚡ Adicional':'⚡ Como Acción adicional')+'</button></span>':'')}
+  (CORAB?' <span class="corS">'+corModoHtml(f)+'<button type="button" data-cor="a" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('a')?'↩ Deshacer ⚔ Acción':'⚔ Como Acción')+'</button> <button type="button" data-cor="b" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('b')?'↩ Deshacer ⚡ Adicional':'⚡ Como Acción adicional')+'</button></span>':'')}
+// 🏃🪽 Correr (2024): suma tu Velocidad, o una velocidad especial (vuelo) si elegís esa. CORM: null = automático (volando si está en el aire)
+var CORM=null,COR2=true;
+function corVel(f,md){return velEf({...f,al:md==='v'?Math.max(1,f.al|0):0,vux:md==='v'?vueDe(f):f.vux}).v}
+function corModo(f){const vu=vueDe(f)>0;if(!vu||!COR2)return 'c';return CORM||((f.al|0)>0?'v':'c')}
+function corModoHtml(f){if(!f||!COR2||!VU_OK||!(vueDe(f)>0))return '';const md=corModo(f);
+ return '<span style="white-space:nowrap">Suma: <button type="button" data-corm="c" style="padding:1px 8px'+(md==='c'?';background:#c9a227;color:#000':'')+'">🚶 Caminando +'+valTxt(corVel(f,'c'))+'</button> <button type="button" data-corm="v" style="padding:1px 8px'+(md==='v'?';background:#c9a227;color:#000':'')+'">🪽 Volando +'+valTxt(corVel(f,'v'))+'</button></span> '}
 async function correr(k){if(!MVI||CORRIENDO)return;const on=!(MVI.r||'').includes(k),f=ficha(MVI.f);CORRIENDO=true;pintarCmb();
- let r;try{r=await sb.rpc('tablero_correr',{p_id:MVI.f,p_k:k,p_on:on})}catch(e){r={error:e}}CORRIENDO=false;
+ const md=f&&on?corModo(f):null,P={p_id:MVI.f,p_k:k,p_on:on};
+ let r;try{r=await sb.rpc('tablero_correr',COR2&&md?{...P,p_modo:md}:P)}catch(e){r={error:e}}
+ if(r.error&&COR2&&md&&faltaFn(r.error)){COR2=false;try{r=await sb.rpc('tablero_correr',P)}catch(e){r={error:e}}}   // sin setup_correr2.sql
+ CORRIENDO=false;
  if(r.error){aviso(r.error.message||String(r.error));pintarCmb();return}
- Object.assign(MVI,{g:r.data.g,x:r.data.x,v:r.data.v,r:r.data.r});CORAB=false;pintarCmb();dibujarAlcance();
- estado(on?'🏃 '+(f?f.nombre:'')+' corre: +'+valTxt(r.data.v)+' (usó su '+(k==='a'?'Acción':'Acción adicional')+').':'↩ Se deshizo correr con la '+(k==='a'?'Acción':'Acción adicional')+'.');
+ const n=r.data.n!=null?r.data.n:r.data.v;
+ Object.assign(MVI,{g:r.data.g,x:r.data.x,r:r.data.r},r.data.n!=null?{v:r.data.v}:{});CORAB=false;CORM=null;pintarCmb();dibujarAlcance();
+ estado(on?'🏃 '+(f?f.nombre:'')+' corre'+(r.data.m==='v'?' volando':'')+': +'+valTxt(n)+' (usó su '+(k==='a'?'Acción':'Acción adicional')+').'+(!COR2&&f&&vueDe(f)>0?' (Para correr volando con la velocidad de vuelo, corré setup_correr2.sql)':''):'↩ Se deshizo correr con la '+(k==='a'?'Acción':'Acción adicional')+'.');
  try{rtPing('combate');rtPing('tablero')}catch(e){}if(typeof iniCargar==='function')iniCargar(true)}
 /* ---------- T8 (setup_vuelo): ✊ arrastrar a quien agarra y 🪽 volar ---------- */
 // estados de todas las fichas en combate: [{fid, c combatiente, s estados}] (quien dirige: combatientes; el resto: lo que manda el servidor)
@@ -1891,7 +1901,7 @@ async function revelarEsc(){const L=escondidas();if(!L.length)return;
  pintarRevB();try{rtPing('combate');rtPing('tablero')}catch(e){}
  estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
 document.addEventListener('valdoria-turno',()=>ver(true));
-$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}if(e.target&&e.target.id==='cmbArrB'){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();estado(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}
+$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}if(e.target&&e.target.id==='cmbArrB'){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();estado(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}{const cm=e.target&&e.target.closest&&e.target.closest('[data-corm]');if(cm){CORM=cm.dataset.corm;pintarCmb()}}
  if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
  if(e.target&&e.target.id==='vencOk'){const m=Math.max(0,...((S.cmb&&S.cmb.v)||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(x){}pintarCmb()}});
 // ❤ vida de la ficha elegida y ⚔ daño a los alcanzados (con combate en curso; solo quien dirige). Sin SQL nuevo: criaturas = combatientes.hp, PJ = dm_hp
