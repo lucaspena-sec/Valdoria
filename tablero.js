@@ -626,7 +626,11 @@ function estTodos(){if(!S.cmb)return [];
  const L=S.cmb.e;if(!Array.isArray(L))return [];
  return L.map(o=>{const fp=o.f?ficha(o.f):pjDe(o.j);return{fid:fp?fp.id:null,c:o.c,s:Array.isArray(o.s)?o.s:[]}})}
 // fichas que f tiene agarradas (estado ✊ Agarrado con c = su combatiente)
-function agarradas(f){const x=estFC(f);if(!x||x.c==null)return [];
+// combatiente de una ficha aunque no tenga estados (tablero_cmb solo manda los que tienen alguno): tira de iniciativa o turno
+function cmbIdDe(f){if(!f||!S.cmb)return null;const x=estFC(f);if(x&&x.c!=null)return x.c;
+ const o=INI&&INI.d&&Array.isArray(INI.d.l)?INI.d.l.find(o=>(o.f&&o.f===f.id)||(f.tipo==='pj'&&!!f.jugador&&o.j===f.jugador)):null;if(o&&o.c!=null)return o.c;
+ const t=turnoF();return t&&t.id===f.id&&S.cmb.id!=null?S.cmb.id:null}
+function agarradas(f){const c=cmbIdDe(f);if(c==null)return [];const x={c};
  const L=estTodos().filter(o=>o.fid&&o.fid!==f.id&&o.s.some(e=>e.k==='agarrado'&&e.c!=null&&String(e.c)===String(x.c))).map(o=>ficha(o.fid)).filter(Boolean);
  // el jugador puede no ver los estados de lo que agarra (el DM los ocultó): lo pregunta al servidor (setup_agarre3)
  if(modo==='jug'&&!TV){agMioCargar(x.c);const m=AGMIO[x.c];if(m)m.L.forEach(e=>{const g=e.f&&ficha(e.f);if(g&&g.id!==f.id&&!L.includes(g))L.push(g)})}
