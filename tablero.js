@@ -3140,6 +3140,7 @@ $('accBox').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
  trIniciar();mnIniciar();
+ if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);
  setInterval(()=>{if(modo==='jug'&&S.cmb&&CONC_OK&&concMioT()&&rtTocaPoll(4))concCargar()},4000);   // 🧠 salvaciones pendientes (el daño desde otra página no cambia tablero_ver)

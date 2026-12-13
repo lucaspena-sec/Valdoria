@@ -66,8 +66,8 @@ const ordSes=(a,b)=>sesRango(a)-sesRango(b)||String(b.fecha||'9999').localeCompa
 
 function pintar(){
  const p=ALL.find(s=>s.id==EST.escena_id),en=EST.mostrando&&p;
- estado.innerHTML=(en?'📺 <b>En pantalla:</b> '+esc(nomEsc(p.escenario_id))+' · '+esc(p.titulo||'(sin título)')+' <button onclick="ocultar()">⬛ Ocultar</button>':'⬛ Los jugadores no están viendo ninguna escena.')+
-  '<br><a href="escenario.html" target="_blank">👁 Ver como jugador</a> · <a href="escenario.html?tv=1" target="_blank">🖥 Modo TV (para la mesa)</a>';
+ estado.innerHTML=(en?'📺 <b>En pantalla:</b> '+esc(nomEsc(p.escenario_id))+' · '+esc(p.titulo||'(sin título)')+' <button onclick="alMapa(0)">🗺 Al mapa</button> <button onclick="ocultar()">⬛ Ocultar</button>':'⬛ Los jugadores no están viendo ninguna escena.')+
+  '<br><small>🎭 Los jugadores que están en el 🗺 Tablero ven la escena como un telón sobre el mapa; «🗺 Al mapa» lo levanta.</small><br><a href="escenario.html" target="_blank">👁 Ver como jugador</a> · <a href="escenario.html?tv=1" target="_blank">🖥 Modo TV (para la mesa)</a>';
  const L=ES.filter(e=>e.id==sel||(pasaF(e)&&pasaSes(e))).sort(ordSes),ocultas=ES.filter(e=>pasaF(e)&&!pasaSes(e)&&e.id!=sel).length;
  lista.innerHTML='<div class="escrow">'+L.map(e=>'<button class="chipE'+(e.id==sel?' on':'')+'" onclick="abrir('+e.id+')">'+(SES_OK?(SESICO[e.estado]||'✏️')+' ':'')+esc(e.nombre)+(e.fecha?' <small>📅 '+fCorta(e.fecha)+'</small>':'')+' <small>('+ALL.filter(s=>s.escenario_id==e.id).length+')</small></button>').join('')+'<button onclick="nuevoEsc()">＋ Nueva sesión</button> '+selFiltroDM()+
   (SES_OK?' <select onchange="setFses(this.value)" style="width:auto">'+[['act','✏️✅ Por jugar'],['jug','🎲 Jugadas'],['arch','📦 Archivadas'],['todas','📂 Todas']].map(([k,t])=>'<option value="'+k+'"'+(FSES==k?' selected':'')+'>'+t+'</option>').join('')+'</select>':'')+
@@ -85,7 +85,7 @@ function panelHtml(){
  h+='<div class="escctl"><button class="flecha" onclick="ir(-1)">◀</button><b>'+(vista+1)+' / '+SC.length+'</b><button class="flecha" onclick="ir(1)">▶</button></div>';
  h+='<label><input type="checkbox" style="width:auto" '+(vivo?'checked':'')+' onchange="vivoSet(this.checked)"> 🔴 En vivo: al pasar con las flechas, los jugadores lo ven al instante</label>';
  h+='<div class="escprev" id="prev"><img src="'+esc(s.imagen)+'" alt="">'+(proy?'<span class="escbadge">📺 EN PANTALLA</span>':'')+'</div>';
- h+='<div class="escrow"><button onclick="mostrar()">📺 Mostrar esta escena</button><button onclick="ocultar()">⬛ Ocultar</button></div>';
+ h+='<div class="escrow"><button onclick="mostrar()">📺 Mostrar esta escena</button><button onclick="alMapa(0)">🗺 Al mapa</button><button onclick="ocultar()">⬛ Ocultar</button></div>';
  h+='<div class="escstrip">'+SC.map((x,i)=>'<div class="escth'+(i==vista?' on':'')+((EST.mostrando&&EST.escena_id==x.id)?' live':'')+'" onclick="irA('+i+')"><img src="'+esc(x.imagen)+'" loading="lazy" alt=""><b>'+(i+1)+'</b>'+(marcas(x)?'<span class="ltmark">'+marcas(x)+'</span>':'')+(SES_OK&&x.lugar&&LUG==null?'<span class="seslbl">📍 '+esc(x.lugar)+'</span>':'')+'</div>').join('')+'</div>';
  return h+(ro?'':editorHtml(s))}
 
@@ -378,11 +378,11 @@ function dirHtml(){
  h+=antesHtml(E);
  const en=ALL.find(x=>x.id==EST.escena_id);
  if(EST.mostrando&&en&&en.escenario_id!=sel){const m=mapaDe(en),e=encDe(en);
-  h+='<div class="dfuera">📺 <b>En pantalla:</b> '+esc(escTit(en))+' <small>('+esc(nomEsc(en.escenario_id))+')</small><div class="escrow">'+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir su mapa</button>':'')+(B_OK&&e?encBot(e):'')+'<button onclick="ocultar()">⬛ Ocultar</button></div></div>'}
+  h+='<div class="dfuera">📺 <b>En pantalla:</b> '+esc(escTit(en))+' <small>('+esc(nomEsc(en.escenario_id))+')</small><div class="escrow">'+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir su mapa</button>':'')+(B_OK&&e?encBot(e):'')+'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button></div></div>'}
  if(!T.length)h+='<div class="box"><i>Esta sesión no tiene escenas. Usá el banco ⚡ o una escena rápida.</i></div>';
  else if(s){const m=mapaDe(s),e=encDe(s),bq=s.bloques||[];
   h+='<div class="box"><h3>🎬 Escena actual</h3><div class="dcur'+(live(s)?' live':'')+'"><img src="'+esc(s.imagen)+'" alt=""><div><b>'+esc(escTit(s))+'</b>'+(s.lugar?'<br><small>📍 '+esc(s.lugar)+'</small>':'')+'<br><small>'+(live(s)?'📺 <b>Los jugadores la están viendo</b>':'No se está mostrando')+(J.has(s.id)?' · ✔ ya jugada':'')+'</small></div></div>'+
-   '<div class="escrow">'+(live(s)?'<button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+'</div>';
+   '<div class="escrow">'+(live(s)?'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+'</div>';
   if(bq.length)h+='<details open><summary><b>📝 Textos</b> <small>(el ojo revela o esconde al instante)</small></summary>'+bq.map(b=>'<details class="dblq"><summary><button class="ojo'+(b.v?' on':'')+'" onclick="event.preventDefault();visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button> '+esc(b.t)+(b.p?' 🤫 '+esc(nomJ(b.p)):'')+'</summary><div class="tx">'+esc(b.x||'')+'</div></details>').join('')+'</details>';
   if(s.loot_id)h+='<details><summary><b>🎁 Loot de la escena</b></summary>'+lootBoxHtml(s)+'</details>';
   h+='</div>';
@@ -511,6 +511,13 @@ async function setEstado(o){if(!DIRIGE){msg.textContent='Solo el DM que dirige l
  if(error){msg.textContent=error.message;return false}msg.textContent='';Object.assign(EST,o);rtPing('escenario');return true}
 async function mostrar(){const s=scn();if(!s)return;await flushYa();if(await setEstado({escenario_id:sel,escena_id:s.id,mostrando:true}))pintar()}
 async function ocultar(){if(await setEstado({mostrando:false}))pintar()}
+// 🗺 Al mapa: levanta el telón (oculta la escena), abre su mapa si tiene y muestra el tablero a los jugadores
+async function alMapa(mid){if(!DIRIGE){msg.textContent='Solo el DM que dirige la mesa puede hacerlo.';return}
+ if(mid){const r=await sb.rpc('tablero_mapa_abrir',{p_id:mid});if(r.error){msg.textContent=r.error.message;return}}
+ const t=await sb.from('tablero_estado').update({activo:true}).eq('id',1);
+ if(!await setEstado({mostrando:false}))return;
+ rtPing('tablero');if(mid)await cargarKit();pintar();
+ msg.textContent='🗺 Telón arriba: los jugadores ven el tablero'+(t.error?' (si lo tenés mostrado)':'')+'.'}
 async function irA(i){if(i<0||i>=SC.length)return;vista=i;pintar();if(vivo&&EST.mostrando&&EST.escenario_id==sel)await mostrar()}
 const ir=d=>irA(vista+d);
 function vivoSet(v){vivo=v;try{localStorage.setItem('escVivo',v?'1':'0')}catch(e){}}
