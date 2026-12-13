@@ -661,15 +661,46 @@ function caerDonde(f){const otros=new Set(),g0={...f,al:0};
  if(libre(f))return {a:f.a,b:f.b};let best=null,bd=99;
  for(let da=-6;da<=6;da++)for(let db=-6;db<=6;db++){const c={a:f.a+da,b:f.b+db},d=distancia(f,c);if(d<1||d>6||d>=bd)continue;if(libre(c)){best=c;bd=d}}
  return best}
-async function vueCaer(f){if(VUE_YA||!((f.al|0)>0))return;const h=f.al|0,c=caerDonde(f);if(!c){aviso('No hay ningún lugar libre cerca para caer.');return}const mov=c.a!==f.a||c.b!==f.b;
+// auto = motivo de la caída automática ("quedó Derribado"…): sin avisos de error (otro dispositivo puede haberla hecho caer antes)
+async function vueCaer(f,auto){if(VUE_YA||!((f.al|0)>0))return false;const h=f.al|0,c=caerDonde(f);if(!c){if(!auto)aviso('No hay ningún lugar libre cerca para caer.');return false}const mov=c.a!==f.a||c.b!==f.b;
  if(modo==='local'){f.al=0;f.a=c.a;f.b=c.b;guardarLocal()}
- else{VUE_YA=true;pintarVue();let r;try{r=await sb.rpc('tablero_caer',{p_id:f.id,p_a:c.a,p_b:c.b})}catch(e){r={error:e}}VUE_YA=false;
+ else{VUE_YA=true;pintarVue();let r;try{r=await sb.rpc('tablero_caer',{p_id:f.id,p_a:c.a,p_b:c.b,p_auto:!!auto})}catch(e){r={error:e}}VUE_YA=false;
   if(r.error){if(faltaFn(r.error)&&modo==='dm'){f.al=0;f.a=c.a;f.b=c.b;persistirF([f]);aviso('(Para que los jugadores también puedan dejarse caer, corré setup_caer.sql)')}
-   else{aviso(faltaFn(r.error)?'Para dejarse caer, el DM tiene que correr setup_caer.sql.':(r.error.message||String(r.error)));VUESIG='';pintarVue();return}}
+   else{if(!auto)aviso(faltaFn(r.error)?'Para dejarse caer, el DM tiene que correr setup_caer.sql.':(r.error.message||String(r.error)));VUESIG='';pintarVue();return false}}
   else{const d=r.data||{};f.al=0;if(d.a!=null){f.a=d.a;f.b=d.b}try{rtPing('tablero')}catch(e){}ver(true)}}
  LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
- const nd=h>=10?Math.min(20,Math.floor(h/10)):0;
- estado('🪂 '+f.nombre+' se dejó caer '+valTxt(h)+(mov?' (abajo había otra ficha: cayó en la casilla libre más cercana)':'')+' sin gastar movimiento'+(nd?' · daño de caída '+nd+'d6':'')+'.')}
+ estado('🪂 '+f.nombre+(auto?' se cayó ('+auto+')':' se dejó caer sin gastar movimiento')+': '+valTxt(h)+(mov?' · abajo había otra ficha: cayó en la casilla libre más cercana':'')+'.');
+ caerDano(f,h,auto);return true}
+// 🎲 daño de caída: 1d6 cada 10 pies (máx. 20d6). Se tira en la mesa (todos lo ven) y NO se descuenta de la vida.
+async function caerDano(f,h,auto){const n=h>=10?Math.min(20,Math.floor(h/10)):0;
+ if(!n){caerCartel(f,h,auto,null,[]);return}
+ let v=null,t=null;
+ if(typeof DMESA!=='undefined'&&modo!=='local'){const r=await DMESA.tirar({'6':n},('🪂 Caída de '+f.nombre).slice(0,30),false,'n');
+  if(r&&r.data){const g=(r.data.d||[]).find(x=>x.c==6)||(r.data.d||[])[0];v=g&&Array.isArray(g.v)?g.v:null;t=r.data.t}}
+ if(!v){const a=new Uint32Array(n);crypto.getRandomValues(a);v=[...a].map(x=>1+x%6);t=null}
+ if(t==null)t=v.reduce((s,x)=>s+x,0);
+ caerCartel(f,h,auto,t,v)}
+function caerCartel(f,h,auto,t,v){const p=document.fullscreenElement||document.body;let b=$('caeRes');
+ if(!b){b=document.createElement('div');b.id='caeRes';b.title='Tocá para cerrar';b.onclick=()=>{b.hidden=true};
+  b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;background:#2a1414f2;color:#fff;border:3px solid #e0533c;border-radius:12px;padding:10px 16px;font:15px Tahoma,Verdana,sans-serif;text-align:center;box-shadow:0 4px 16px #000a;cursor:pointer;width:min(92vw,420px)'}
+ if(b.parentNode!==p)p.appendChild(b);
+ b.innerHTML='🪂 <b>'+esc(f.nombre)+'</b> '+(auto?'se cayó ('+esc(auto)+')':'se dejó caer')+' desde <b>'+esc(valTxt(h))+'</b><br>'+
+  (t==null?'<span style="font-size:18px">Menos de 10 pies: sin daño</span>':
+   '<span style="font-size:40px;font-weight:bold;color:#ffd54a;line-height:1.2">'+t+'</span> <span style="font-size:18px">de daño</span><br><small style="opacity:.85">'+v.length+'d6: '+v.join(', ')+'</small>')+
+  '<br><small style="opacity:.75">No se descontó de la vida: aplicalo a mano si corresponde.</small>';
+ b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>{b.hidden=true},15000);try{if(navigator.vibrate)navigator.vibrate([40,40,80])}catch(e){}}
+// caída automática: si una ficha en el aire queda Derribada, con velocidad 0 (Agarrada, Apresada, Paralizada, Petrificada, Inconsciente) o en 0 PG.
+// Solo al CAMBIAR el estado (si el DM la vuelve a subir con el mismo estado, se queda: sirve para las que flotan).
+// Lo hace quien dirige para cualquier ficha y cada jugador para su PJ (el servidor deja caer una sola vez).
+var CAEK={},CAE_YA=false;
+function caerCond(f){if(!S.cmb)return '';if(esMuerta(f)||esCaido(f))return 'quedó en 0 PG';
+ const E=estEf(estF(f)),all=E.dir.map(e=>e.k).concat(E.der),q=ETQUIETO.find(k=>all.includes(k));
+ if(q)return 'quedó '+ETK[q].n+', velocidad 0';return all.includes('derribado')?'quedó Derribado':''}
+async function caerMira(){if(TV||modo==='local'||!S.cmb||CAE_YA)return;const L=[];
+ S.fichas.forEach(f=>{const m=caerCond(f),prev=CAEK[f.id];CAEK[f.id]=m;
+  if(prev===undefined||!m||prev===m||!((f.al|0)>0))return;
+  if(modo==='dm'||(modo==='jug'&&!S.deleg&&f.tipo==='pj'&&f.jugador===S.yo))L.push([f,m])});
+ if(!L.length)return;CAE_YA=true;try{for(const[f,m]of L)await vueCaer(f,m)}finally{CAE_YA=false}}
 $('vueIn').addEventListener('click',e=>{if(e.target.closest('[data-caer]')){const f=ficha(sel);if(f)vueCaer(f);return}
  const x=e.target.closest('[data-vx]');if(x){const i=$('vueX');if(i){i.value=x.dataset.vx;i.dispatchEvent(new Event('change',{bubbles:true}))}return}
  const t=e.target.closest('[data-vu]');if(!t)return;const f=ficha(sel);if(!f)return;const v=t.dataset.vu;
@@ -1876,7 +1907,7 @@ function hpDe(f){const c=combDe(f);if(!c)return null;
  if(c.tipo==='pj'){const p=VIDA.pj[c.jugador];return p?{hp:p.hp,max:p.hp_max,tmp:p.hp_temp||0,c}:{hp:null,max:null,tmp:0,c}}
  return{hp:c.hp,max:c.hp_max,tmp:0,c}}
 const hpTxt=v=>v&&v.hp!=null?(v.hp<=0?'💀 ':'')+'❤ '+v.hp+'/'+v.max+(v.tmp?' +'+v.tmp:''):'';
-function pintarVida(){pintarEst();const b=$('vidaBox');if(!b||!VIDA)return;const f=ficha(sel);
+function pintarVida(){caerMira();pintarEst();const b=$('vidaBox');if(!b||!VIDA)return;const f=ficha(sel);
  if(modo!=='dm'||TV||!f||!S.cmb){b.hidden=true;return}
  b.hidden=false;vidaCargar();
  const v=hpDe(f),sig=f.id+'|'+(v?[v.c.id,v.hp,v.max,v.tmp].join(','):'-')+'|'+VIDA.t;
