@@ -46,7 +46,7 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span>⚔ ${titulo}</span><span>👤 ${p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?' · 🧙 '+p.nombre.replace(/[<>&"]/g,''):''} · 💰 <span id="oro">${p.gold}</span> po</span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  avIniciar(p); tuIniciar(p);
+  bnIniciar(p); avIniciar(p); tuIniciar(p);
   return p;
 }
 
@@ -86,6 +86,7 @@ function avPintar() {
   let b = document.getElementById('avBox');
   const nav = document.querySelector('.nav a[href="equipo.html"]');
   if (nav) nav.textContent = 'Equipamiento' + (AV.l.length ? ' 🎁' : '');
+  bnPunto('equipo.html', AV.l.length);
   if (!AV.l.length) { if (b) b.remove(); return; }
   const g = {};
   AV.l.forEach(x => { const key = x.t + '|' + (x.n || '') + '|' + (x.de || ''); if (!g[key]) g[key] = { ...x, c: 0 }; g[key].c += x.c || 0; });
@@ -140,6 +141,7 @@ async function tuVer() {
   let r; try { r = await sb.rpc('mi_turno'); } catch (e) { return; }
   if (r.error) { if (r.error.code == 'PGRST202' || /mi_turno|schema cache/i.test(r.error.message || '')) TU.ok = false; return; }
   TU.d = r.data || { a: false };
+  bnPunto('combate.html', TU.d.a && TU.d.yo);
   if (typeof alTurno == 'function') try { alTurno(TU.d); } catch (e) {}
   tuPintar();
 }
@@ -187,6 +189,7 @@ function tuHtml() {
     ics = l => (Array.isArray(l) ? l : []).filter(e => e && TUE[e.k]).map(e => '<span title="' + TUE[e.k][1] + '">' + TUE[e.k][0] + '</span>').join('');
   let h, col = '#ffd54a';
   const min = TU.min && tipo != 'sig';
+  TU.box.classList.toggle('tumin', !!min);
   if (min) {
     col = tipo == 'c' ? '#e57373' : col;
     h = '<b>' + (tipo == 'yo' ? '⚔ Tu turno' : '🐉 ' + esc(d.c.n)) + '</b> <small>R' + d.r + '</small> ' + ics(tipo == 'yo' ? d.e : d.c.e) + ' ' + pas(false) +
@@ -273,4 +276,62 @@ async function tuPasar() {
   setTimeout(async () => { try { if (!base) base = await leer('force-cache'); } catch (e) {} }, 4000);
   document.addEventListener('visibilitychange', revisar);
   setInterval(revisar, 600000);
+})();
+
+// ===== Barra de abajo en el celular (hasta 760 px de ancho; la dibuja cabecera) =====
+// Su alto queda en la variable CSS --bn: todo lo que va pegado abajo se corre con calc(… + var(--bn)).
+// En el Tablero se pliega con ▾ (se recuerda en localStorage bnMin). Se esconde mientras se escribe.
+function bnIniciar(p) {
+  if (document.getElementById('bnav') || new URLSearchParams(location.search).get('tv') == '1') return;
+  const pag = location.pathname.split('/').pop() || 'main.html', tab = pag == 'tablero.html';
+  const L = p.is_dm ? [['main.html', '🏠', 'Inicio'], ['dm.html', '👑', 'Panel'], ['dm-escenarios.html', '🎬', 'Sesiones'], ['combate.html', '⚔️', 'Combate'], ['tablero.html', '🗺️', 'Tablero']]
+    : [['main.html', '🏠', 'Inicio'], ['ficha.html', '🧙', 'Ficha'], ['equipo.html', '🎒', 'Equipo'], ['combate.html', '⚔️', 'Combate'], ['tablero.html', '🗺️', 'Tablero']].concat(p.master ? [['dm.html', '🎭', 'Panel']] : []);
+  const s = document.createElement('style'), B = 'calc(', V = ' + var(--bn))!important}', pie = navigator.standalone === true ? 16 : 0;   // iPhone como app: lugar para la rayita de abajo
+  s.textContent = ':root{--bn:0px}#bnav,#bnAb{display:none}@media(max-width:760px){' +
+    'body.conbn{--bn:' + (52 + pie) + 'px}body.conbn.bnmin,body.conbn.bntx{--bn:0px}' +
+    'body.conbn{padding-bottom:calc(8px + var(--bn))}body.conbn.tzon{padding-bottom:calc(56px + var(--bn))}' +
+    'body.conbn #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;height:' + (52 + pie) + 'px;padding-bottom:' + pie + 'px;box-sizing:border-box;z-index:45;background:linear-gradient(#3a6fd8,#12327f);border-top:2px solid #c9a227;box-shadow:0 -2px 8px #0006;user-select:none;-webkit-user-select:none}' +
+    'body.conbn.bnmin #bnav,body.conbn.bntx #bnav{display:none}body.conbn.bnmin:not(.bntx) #bnAb{display:block}' +
+    '#bnav a{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;text-decoration:none;font:11px Tahoma,Verdana,sans-serif;-webkit-tap-highlight-color:transparent}' +
+    '#bnav a i{font-style:normal;font-size:20px;line-height:22px}#bnav a.on{background:#0a1f57;color:#ffd54a;font-weight:bold;box-shadow:inset 0 3px 0 #ffd54a}#bnav a:active{background:#0a1f57}' +
+    '#bnav a.pt::after{content:"";position:absolute;top:4px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-sizing:border-box}' +
+    '#bnCe{flex:0 0 34px;margin:0;padding:0;border:0;border-left:1px solid #ffffff40;background:none;color:#fff;font-size:18px}' +
+    '#bnAb{position:fixed;right:6px;bottom:' + pie + 'px;z-index:45;margin:0;padding:3px 14px;border:2px solid #c9a227;border-bottom:0;border-radius:8px 8px 0 0;background:#12327f;color:#fff;font-size:15px}' +
+    // lo que ya iba pegado abajo en cada página
+    '.tzbar{bottom:var(--bn)!important}.tzres,.tzhi{bottom:' + B + '54px' + V + '#concOv,#agOv{bottom:' + B + '8px' + V + '#rtBadge{bottom:' + B + '4px' + V + '#verBox{bottom:' + B + '64px' + V +
+    'body>#dmToast{bottom:' + B + '44px' + V + 'body>#telPill{bottom:' + B + '34px' + V + (tab ? 'body>#tuBox.tumin{bottom:' + B + '56px' + V : '') +
+    '#vista:not(:fullscreen):not(.fsx) #sdrw{bottom:' + B + '6px' + V + '#vista:not(:fullscreen):not(.fsx) #sMsg{bottom:' + B + '54vh + 12px' + V + '}';
+  document.head.appendChild(s);
+  const n = document.createElement('nav'); n.id = 'bnav'; n.setAttribute('aria-label', 'Secciones');
+  n.innerHTML = L.map(x => '<a href="' + x[0] + '"' + (x[0] == pag ? ' class="on" aria-current="page"' : '') + '><i>' + x[1] + '</i>' + x[2] + '</a>').join('') + (tab ? '<button id="bnCe" title="Plegar la barra" aria-label="Plegar la barra">▾</button>' : '');
+  document.body.appendChild(n); document.body.classList.add('conbn');
+  if (tab) {
+    const ab = document.createElement('button'); ab.id = 'bnAb'; ab.textContent = '▴'; ab.title = 'Mostrar la barra'; ab.setAttribute('aria-label', 'Mostrar la barra'); document.body.appendChild(ab);
+    const pon = m => { document.body.classList.toggle('bnmin', m); try { localStorage.setItem('bnMin', m ? '1' : '0'); } catch (e) {} };
+    try { if (localStorage.getItem('bnMin') == '1') document.body.classList.add('bnmin'); } catch (e) {}
+    document.getElementById('bnCe').onclick = () => pon(true); ab.onclick = () => pon(false);
+  }
+  const esTx = e => e && e.matches && e.matches('textarea,[contenteditable=true],input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]):not([type=range]):not([type=color])');
+  document.addEventListener('focusin', e => document.body.classList.toggle('bntx', !!esTx(e.target)));
+  document.addEventListener('focusout', () => setTimeout(() => { if (!esTx(document.activeElement)) document.body.classList.remove('bntx'); }, 150));
+}
+// puntito rojo en un botón de la barra (🎁 en Equipo, tu turno en Combate)
+function bnPunto(href, on) { const a = document.querySelector('#bnav a[href="' + href + '"]'); if (a) a.classList.toggle('pt', !!on); }
+
+// ===== Pantalla siempre encendida en Combate y Tablero (el modo TV tiene la suya) =====
+// Se suelta tras 30 minutos sin tocar nada (para no gastar batería si quedó olvidada) y vuelve al tocar.
+(() => {
+  if (!navigator.wakeLock || !/(combate|tablero)\.html$/.test(location.pathname) || new URLSearchParams(location.search).get('tv') == '1') return;
+  let w = null, pidiendo = false, ult = Date.now();
+  async function pedir() {
+    if (w || pidiendo || document.hidden) return;
+    pidiendo = true;
+    try { const x = await navigator.wakeLock.request('screen'); w = x; x.addEventListener('release', () => { if (w === x) w = null; }); } catch (e) {}
+    pidiendo = false;
+  }
+  const toque = () => { ult = Date.now(); pedir(); };
+  document.addEventListener('pointerdown', toque, true); document.addEventListener('keydown', toque, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) toque(); });
+  setInterval(() => { if (w && Date.now() - ult > 1800000) w.release().catch(() => {}); }, 60000);
+  pedir();
 })();
