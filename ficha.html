@@ -203,6 +203,8 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
  {const vo=voCalc(d);if(!RO&&UID&&d.vo!==vo){d.vo=vo;guardarD()}}   // visión en la oscuridad (pies): el Tablero la usa con el mapa a oscuras
  {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
+ {const g=d.conj?{k:d.conj,cd:vCd(),atk:vCatk(),m:mc(d.conj)}:null;   // CD, ataque y modificador de conjuros con bonos: ✨ Conjuros del Tablero
+  if(!RO&&UID&&JSON.stringify(d.cjs||null)!==JSON.stringify(g)){if(g)d.cjs=g;else delete d.cjs;guardarD()}}
  {const x=dgAuto(d.clase);if(!RO&&UID&&(d.dgx??null)!==x){d.dgx=x;guardarD()}}   // dado de golpe por la clase y mod. de Con con bonos: los usa descanso_corto
  {const m=mc('con');if(!RO&&UID&&d.mcon!==m){d.mcon=m;guardarD()}}
  rcSugPintar();   // 💡 rasgos de clase sugeridos (si cambió clase o nivel)
