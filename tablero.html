@@ -315,7 +315,20 @@ body.tv #iniTira{left:6px;right:6px}
 #vista.conmenu #sMsg{bottom:auto;top:110px}
 #atOv{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:76;width:min(440px,calc(100% - 16px));max-height:56vh;overflow:auto;background:#fffdf3;color:#222;border:3px solid #8a1c1c;border-radius:10px;box-shadow:0 4px 18px #0008;padding:6px 10px;font:14px Tahoma,Verdana,sans-serif;box-sizing:border-box;cursor:auto;touch-action:pan-y}
 #atOv .trE{border-top:1px dotted #999;padding:5px 0}#atOv .atN{font-size:16px}#atOv button{margin:0}
-body.tv #ficMenu,body.tv #atOv{display:none!important}
+body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
+/* 🛡 conjuros que se resuelven solos: caja de la carta ✨ y cartel */
+.csb{border:1px solid #6a4fa3;border-radius:6px;background:#f1ebff;padding:5px 7px;margin:5px 0}
+.csb label{display:inline-flex;align-items:center;gap:5px}.csb input[type=checkbox]{width:auto;margin:0}
+.csr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:5px 0}.csr input[type=text]{width:92px;margin:0}.csr input[type=number]{width:56px;margin:0}.csr select{width:auto;margin:0;min-width:0}
+.csch{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.csch button{margin:0;padding:4px 9px;min-height:34px;background:#fff;border:1px solid #6a4fa3;border-radius:14px;color:#222}
+.csch .no{opacity:.55;text-decoration:line-through}.csob{display:block;color:#b00020;margin:4px 0}
+#csOv{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:77;width:min(460px,calc(100% - 16px));max-height:66vh;overflow:auto;background:#fbf8ff;color:#222;border:3px solid #6a4fa3;border-radius:10px;box-shadow:0 4px 18px #0008;padding:6px 10px;font:14px Tahoma,Verdana,sans-serif;box-sizing:border-box;cursor:auto;touch-action:pan-y}
+#csOv[hidden]{display:none}#csOv button{margin:0}#csOv button:disabled{opacity:.5}
+#csOv .trE{border-top:1px dotted #999;padding:5px 0}#csOv .atN{font-size:16px}#csOv .atT{background:#6a4fa3!important}#csOv .atM .on{background:#ffd54a;border-color:#8a6a2a;font-weight:bold}
+.csg{width:100%;min-height:44px;font-size:16px}
+.csf{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border-top:1px solid #ddd3f0;padding:4px 0}.csn{flex:1 1 96px;min-width:0;overflow-wrap:anywhere}.csf.hecho{opacity:.7}
+.csf button{padding:3px 8px;min-height:34px}.csf .ok{color:#1e7b34}.csf .no{color:#b00020}.csf .on{background:#ffd54a}.csf .off{opacity:.45}
+.csf select{width:auto;max-width:108px;margin:0;min-height:34px}.csd{min-width:34px;text-align:right;color:#b00020}.csx{flex-basis:100%;color:#555}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -575,4 +588,4 @@ body.tv #ficMenu,body.tv #atOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=27"></script><script src="dados.js?v=2"></script><script src="mipj.js?v=7"></script><script src="telon.js?v=2"></script><script src="tablero.js?v=65"></script></body></html>
+<script src="comun.js?v=27"></script><script src="dados.js?v=2"></script><script src="mipj.js?v=7"></script><script src="telon.js?v=2"></script><script src="tablero.js?v=66"></script></body></html>
