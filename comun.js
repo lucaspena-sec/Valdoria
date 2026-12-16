@@ -27,6 +27,7 @@ function tarjetaItem(i){const d=i.datos||{};
  x+=ln('Competencia',[d.comp,d.tipoArma].filter(Boolean).join(' · '))+ln('Propiedades',(d.props||[]).join(', '))+ln('Alcance',d.alcance)+ln('Maestría',d.maestria);
  x+=ln('Tipo de armadura',d.armTipo)+ln('CA',d.armCA)+ln('Requisito de Fuerza',d.armFue)+(d.armSig?'<p><b>Desventaja en Sigilo</b></p>':'');
  x+=ln('Bonos al equiparlo',bonLista(d.bon).join(' · '));
+ {const c=curaDe(d,i.descripcion);if(c)x+=ln('🧪 Al usarla cura',curaTxt(c))}
  if(d.cat||d.esp)x+=ln('Ocupa',invTam(d)+' lugar'+(invTam(d)>1?'es':'')+' (mochila o cofre)');
  if(invCapDe(d))x+=ln('Mochila','+'+invCapDe(d)+' espacios al llevarla en la Espalda');
  if(invBolsa(d))x+=ln('Bolsa',bolsaTxt(invBolsa(d)));
@@ -261,9 +262,10 @@ function invTam(d){d=d||{};if(/^[1-4]$/.test(String(d.esp??'')))return +d.esp;co
 function invCapDe(d){const c=String((d||{}).cap??'');return /^\d{1,3}$/.test(c)?Math.min(30,Math.floor(+c/6)*6):0}
 function espForm(px,d){d=d||{};const e=/^[1-4]$/.test(String(d.esp??''))?+d.esp:0,c=invCapDe(d);
  return '<div class="fg"><label>Lugares que ocupa<select id="'+px+'esp"><option value="0">Automático (según tipo)</option>'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(e===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'+bolForm(px,d)}
+  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'+curaForm(px,d)+bolForm(px,d)}
 function espLeer(px,d){const g=id=>{const e=document.getElementById(px+id);return e?parseInt(e.value)||0:0},e=g('esp'),c=g('cap');
  if(e>=1&&e<=4)d.esp=e;else delete d.esp;if(c>0)d.cap=Math.min(30,Math.floor(c/6)*6);else delete d.cap;
+ const cu=document.getElementById(px+'cura');if(cu){const v=cu.value.trim().toLowerCase(),l=curaLeer(v);if(v=='no')d.cura='no';else if(l)d.cura=l.t;else delete d.cura}
  const on=document.getElementById(px+'bol');
  if(on){if(on.checked){const b={c:Math.min(20,Math.max(1,g('bc')||1)),x:Math.min(99,Math.max(1,g('bx')||1))};
    const k=Object.keys(CATN).filter(c=>{const e=document.getElementById(px+'bk_'+c);return e&&e.checked});if(k.length)b.cats=k;
@@ -283,6 +285,62 @@ function bolForm(px,d){const b=invBolsa(d)||{c:1,x:1,cats:[],pal:'',g:false},on=
   '<p style="margin:4px 0">Solo estas categorías (ninguna = cualquiera):<br>'+Object.keys(CATN).map(c=>'<label style="display:inline-block;margin-right:8px"><input type="checkbox" id="'+px+'bk_'+c+'" style="width:auto"'+(b.cats.includes(c)?' checked':'')+'> '+CATN[c]+'</label>').join('')+'</p>'+
   '<label>Solo si el nombre tiene (separá con comas; vacío = cualquiera)<input id="'+px+'bp" value="'+esc(b.pal)+'" placeholder="flecha, virote"></label>'+
   '<label><input type="checkbox" id="'+px+'bg" style="width:auto"'+(b.g?' checked':'')+'> Admite armas grandes (de 2 o más lugares)</label></details>'}
+
+// ---- Pociones que curan (setup_pociones.sql): la MISMA regla que cura_leer y cura_de del servidor; mantenerlas iguales ----
+// datos.cura = "2d4+2" (o "no" = nunca cura). Sin ese campo, un consumible cura si su texto dice que recupera NdN puntos de golpe.
+// Regla de la mesa: acción adicional = se tiran los dados; acción = cura el máximo.
+function curaLeer(s){const t=String(s??'').toLowerCase().replace(/[−–]/g,'-').replace(/\s/g,'');
+ if(!/^(\d{0,2}d\d{1,2}|\d{1,3})([+-](\d{0,2}d\d{1,2}|\d{1,3}))*$/.test(t))return null;
+ let n=0,m=0,mn=0,mx=0,mal=false;
+ t.replace(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g,(_,g,a,c,f)=>{if(c){const q=a===''?1:+a;if(g=='-'||q<1||![4,6,8,10,12,20].includes(+c))mal=true;n+=q;mn+=q;mx+=q*c}else m+=g=='-'?-f:+f;return ''});
+ return mal||n>40||mx+m<1||mx+m>999?null:{t,mn:Math.max(1,mn+m),mx:mx+m}}
+function curaDe(d,desc){d=d||{};const c=String(d.cura??'').trim();if(c.toLowerCase()=='no')return null;if(c)return curaLeer(c);
+ if(d.cat&&d.cat!='consumibles')return null;
+ const t=[desc||''].concat(...['accion','adicional','pasivas','reaccion'].map(k=>Array.isArray(d[k])?d[k].map(e=>(e&&e.t)||''):[])).join('.').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+ const s=t.split(/[.;\n\r]/).find(s=>/\b(recuper|restaur|restablec|cura|sana|regain|restore|heal)/.test(s)&&/\d\s*d\s*\d/.test(s)&&/\b(pg|hp|vida|hit points?|puntos? de golpe)\b/.test(s)&&!/\b(tempora|cada|each)/.test(s));
+ return s?curaLeer(/\d+\s*d\s*\d+(?:\s*\+\s*\d+(?:\s*d\s*\d+)?)*/.exec(s)[0]):null}
+const curaTxt=c=>c.t.replace(/([+-])/g,' $1 ')+' PG'+(c.mn<c.mx?' (entre '+c.mn+' y '+c.mx+')':'');
+function curaForm(px,d){const v=String((d||{}).cura??'');
+ return '<label>🧪 Cura al usarla (dados)<input id="'+px+'cura" value="'+esc(v)+'" placeholder="vacío = lo lee del texto · 2d4+2 · no" maxlength="30" oninput="curaPista(this)"></label><small id="'+px+'cura_p">'+curaPistaTxt(v)+'</small>'}
+function curaPistaTxt(v){v=String(v||'').trim();if(!v)return 'Se usa desde el cinturón: con la acción adicional se tiran los dados; con la acción cura el máximo. Vacío: si es un consumible, lo saca del texto («recuperás 2d4 + 2 PG»).';
+ if(v.toLowerCase()=='no')return '🚫 No cura, aunque el texto lo diga.';const c=curaLeer(v);
+ return c?'✔ '+curaTxt(c):'⚠ No lo entiendo: escribilo como 2d4+2 (dados d4 a d20). Así no se va a guardar.'}
+function curaPista(i){document.getElementById(i.id+'_p').textContent=curaPistaTxt(i.value)}
+// ventanita para usarla: c = casillero de cinturon_ver {p, n, c, cu}; alUsar(data) se llama cuando ya se gastó
+let CURA=null;
+function curaAbrir(c,alUsar){const x=curaLeer(c&&c.cu);if(!x)return false;curaCerrar();
+ const ov=document.createElement('div');ov.id='curaOv';ov.style.cssText='position:fixed;inset:0;z-index:95;background:#0009;display:flex;align-items:center;justify-content:center;padding:10px;font:15px Tahoma,Verdana,sans-serif;color:#1a1a1a';
+ ['pointerdown','wheel','touchstart'].forEach(e=>ov.addEventListener(e,v=>v.stopPropagation(),{passive:true}));   // en el Tablero el mapa se roba los toques
+ ov.addEventListener('click',e=>{if(e.target==ov){curaCerrar();return}const b=e.target.closest('button[data-k]');if(!b||CURA.yendo)return;const k=b.dataset.k;
+  if(k=='x')curaCerrar();else if(k=='v'){CURA.conf=null;curaPintar()}else if(k=='si')curaUsar(CURA.conf.mx,true);else curaUsar(k=='a',false)});
+ ov.addEventListener('change',e=>{if(e.target.id=='curaA')CURA.para=e.target.value});
+ (document.fullscreenElement||document.body).appendChild(ov);
+ CURA={c,x,alUsar,ov,para:'',dest:[],conf:null,res:null,err:'',yendo:false};curaPintar();
+ const yo=CURA;sb.rpc('cura_destinos').then(r=>{if(CURA!==yo||r.error)return;yo.dest=r.data||[];if(!yo.res&&!yo.conf&&!yo.yendo)curaPintar()});
+ return true}
+function curaCerrar(){if(CURA){CURA.ov.remove();CURA=null}}
+function curaPintar(){const z=CURA;if(!z)return;const {c,x}=z,bt='display:block;width:100%;margin:6px 0;padding:10px;font-size:16px',ds=z.yendo?' disabled':'';
+ let h='<b style="font-size:17px">🧪 '+esc(c.n)+'</b> ';
+ if(z.res){const r=z.res,g=r.d||[],m=(g[0]||{}).dm|0,ls=g.flatMap(q=>q.v||[]);
+  h+='<div style="text-align:center;margin:10px 0"><div style="font-size:40px;font-weight:bold;color:#1e7b34;line-height:1.1">+'+(r.cur|0)+' PG</div>'+
+   '<div>'+(r.a?'<b>'+esc(r.a)+'</b> recuperó vida.':'Ahora tenés <b>'+r.hp+' / '+r.hpmax+'</b>.')+(r.lev?' <b>¡'+(r.a?'Se levanta':'Te levantás')+'!</b>':'')+'</div>'+
+   '<small>'+(z.mx?'Máximo: ':'🎲 ')+(ls.length?ls.join(' + ')+(m?(m>0?' + ':' − ')+Math.abs(m):'')+' = ':'')+r.t+(r.cur<r.t?' (hasta completar la vida)':'')+'<br>'+(r.q?'Te quedan '+r.q+'.':'Era la última.')+'</small></div><button data-k="x" style="'+bt+'">OK</button>'}
+ else if(z.conf)h+='<div style="margin:8px 0;color:#8a4b00"><b>⚠ Ojo:</b><br>'+z.conf.l.map(esc).join('<br>')+'</div><button data-k="si" style="'+bt+'"'+ds+'>Usarla igual</button><button data-k="v" style="'+bt+'"'+ds+'>Volver</button>';
+ else h+='<small>(te quedan '+c.c+')</small>'+(z.dest.length?'<label style="display:block;margin:8px 0">¿Quién la toma?<select id="curaA" style="width:100%"><option value="">La tomo yo</option>'+z.dest.map(d=>'<option value="'+esc(d.u)+'"'+(z.para==d.u?' selected':'')+'>Se la doy a '+esc(d.n)+(d.k?' 💔 (caído)':'')+'</option>').join('')+'</select></label>':'')+
+   '<button data-k="b" style="'+bt+'"'+ds+'>🎲 <b>Acción adicional</b><br><small>'+(x.mn==x.mx?'Cura ':'Tirás ')+esc(x.t.replace(/([+-])/g,' $1 '))+'</small></button>'+
+   '<button data-k="a" style="'+bt+'"'+ds+'>⚔ <b>Acción</b><br><small>Cura el máximo: '+x.mx+' PG</small></button><button data-k="x" style="'+bt+'"'+ds+'>Cancelar</button>';
+ if(z.err)h+='<div style="color:#b00020;font-weight:bold">'+esc(z.err)+'</div>';
+ z.ov.innerHTML='<div role="dialog" aria-label="Usar poción" style="background:#fffdf4;border:3px outset #c9a227;box-shadow:0 6px 24px #000a;padding:12px;width:min(360px,100%);max-height:100%;overflow:auto;box-sizing:border-box">'+h+'</div>'}
+async function curaUsar(mx,ok){const z=CURA;if(!z||z.yendo)return;z.yendo=true;z.err='';curaPintar();
+ const a={p_pos:z.c.p,p_max:!!mx,p_ok:!!ok};if(z.para)a.p_para=z.para;
+ let r;try{r=await sb.rpc('pocion_usar',a)}catch(e){r={error:{message:'Sin conexión: revisá tu inventario antes de volver a tocar.'}}}
+ z.yendo=false;const d=r.data;
+ if(r.error){z.conf=null;z.err=r.error.message||'No se pudo usar.'}
+ else if(d&&d.conf)z.conf={l:d.conf,mx};
+ else{z.conf=null;z.res=d;z.mx=mx;if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+  if(typeof rtPing=='function'){rtPing('combate');rtPing('dados')}
+  if(z.alUsar)try{z.alUsar(d)}catch(e){}}
+ if(CURA===z)curaPintar()}
 
 // ---- Equipo de las criaturas: COPIAS de ítems del catálogo dentro de criaturas.datos.equipo ----
 // Cada objeto: {n, q (cantidad), iid (id del catálogo), r (rareza), img, ds (descripción), d (datos del ítem), k ('fue'|'des'|'' = auto)}

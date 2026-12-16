@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=27"></script><script src="dados.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=28"></script><script src="dados.js?v=3"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -559,6 +559,7 @@ function cinHtml(){if(!CIN||!CIN.length)return '';
   CIN.map(c=>'<div class="cmbrow"><b style="flex:1 1 120px">'+cinIc(c)+' '+esc(c.n)+'</b><span><b'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</b></span><span>'+
    (c.c?'<button onclick="cinUsar('+c.p+')">Usar</button>':'<button onclick="cinQuitarC('+c.p+')" title="Sacarlo del cinturón">Quitar</button>')+'</span></div>').join('')+'</details>'}
 async function cinUsar(p){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO)return;
+ if(c.cu&&curaAbrir(c,async d=>{await cargar();if(d.cmb){await cargarTir();pintarGrid()}if(typeof DMESA!='undefined')DMESA.cargar()}))return;   // poción que cura (setup_pociones.sql)
  if(!confirm('¿Usar 1 '+c.n+'? (te quedan '+c.c+')'))return;
  CIN_USANDO=true;const{data,error}=await sb.rpc('cinturon_usar',{p_pos:p});CIN_USANDO=false;
  if(error){aviso(error);await cargarCin();pintarMio();return}
@@ -676,7 +677,7 @@ function dadoHtml(t,s){
  const todos=[];(t.d||[]).forEach(g=>(g.v||[]).forEach(v=>todos.push([g.c,v])));
  const dl=g0&&g0.dl!=null,solo=todos.length==1&&!dl,mx=12;   /* dl = daño tirado desde la ficha */
  const tit=dl?' title="'+esc(g0.dl+': '+(g0.mx?g0.mx+' (máx.) + ':'')+(t.d||[]).map(g=>(g.v||[]).join('+')).join(' + ')+(g0.dm?(g0.dm>0?' + ':' − ')+Math.abs(g0.dm):''))+'"':'';
- return '<div class="cds"'+tit+'>'+todos.slice(0,mx).map(x=>dadoSvg(x[0],x[1],s,solo)).join('')+(todos.length>mx?'<b class="mas">+'+(todos.length-mx)+'</b>':'')+'</div><div class="ctot">'+(dl?'<small class="tzlab">'+esc(g0.dl)+'</small>':'')+'= '+t.t+'</div>'}
+ return '<div class="cds"'+tit+'>'+todos.slice(0,mx).map(x=>dadoSvg(x[0],x[1],s,solo)).join('')+(todos.length>mx?'<b class="mas">+'+(todos.length-mx)+'</b>':'')+'</div><div class="ctot">'+(dl?'<small class="tzlab">'+esc(g0.dl)+'</small>':'')+(g0&&g0.cu?'❤ +'+t.t+' PG':'= '+t.t)+'</div>'}
 async function cargarTir(){
  const{data,error}=await sb.rpc('tiradas_ver');
  if(error||!Array.isArray(data))return true; /* sin el SQL de dados, el combate sigue igual */

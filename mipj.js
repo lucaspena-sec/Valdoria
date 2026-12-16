@@ -98,6 +98,7 @@ async function d20(){if(M.roll)return;const modo=modoEf();M.modo='n';M.man=false
 
 /* ---------- cinturón y usos ---------- */
 async function cinUsar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
+ if(c.cu&&typeof curaAbrir==='function'&&curaAbrir(c,()=>cargar()))return;   // poción que cura (comun.js, setup_pociones.sql)
  const cq='¿Usar 1 '+c.n+'? (te quedan '+c.c+')';
  if(document.fullscreenElement||document.querySelector('.fsx')){if(!(M.cinOk&&M.cinOk.p==p&&Date.now()-M.cinOk.t<5000)){M.cinOk={p,t:Date.now()};msg(cq+' Tocá Usar de nuevo para confirmar.');return}M.cinOk=null}
  else if(!confirm(cq))return;

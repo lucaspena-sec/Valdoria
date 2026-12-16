@@ -19,14 +19,14 @@ function detalle(x){const d=Array.isArray(x.d)?x.d:[],g=d[0]||{};
  if(g.l!=null&&g.c==20&&Array.isArray(g.v)){
   return 'd20 '+(g.v.length>1?g.v.join(' / ')+(g.k=='v'?' ⬆':g.k=='d'?' ⬇':''):g.v[0])+
    (g.m?(g.m>0?' + ':' − ')+Math.abs(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')}
- const p=d.map(z=>(z.v||[]).length+'d'+z.c+' ('+(z.v||[]).join(', ')+')').join(' + ');
- return (g.mx?'máx. '+g.mx+' + ':'')+p+(g.dm?(g.dm>0?' + ':' − ')+Math.abs(g.dm):'')}
+ const p=d.filter(z=>(z.v||[]).length).map(z=>z.v.length+'d'+z.c+' ('+(z.v||[]).join(', ')+')').join(' + ');
+ return (g.mx?'máx. '+g.mx+' + ':'')+(!p&&g.dm?g.dm:p+(g.dm?(g.dm>0?' + ':' − ')+Math.abs(g.dm):''))}
 function nat(x){const g=(x.d||[])[0];if(!g||g.c!=20||!Array.isArray(g.v))return 0;
  if(g.l!=null)return g.v[g.v.length>1?(g.e|0):0];
  return x.d.length==1&&g.v.length==1?g.v[0]:0}
 function etq(x){const g=(x.d||[])[0]||{};return x.e||g.l||g.dl||g.et||''}
 function texto(x){const n=nat(x);
- return (x.p?'🔒 ':'')+'<b>'+e_(x.n||'¿?')+'</b>'+(etq(x)?' · '+e_(etq(x)):'')+': <b class="dmt'+(n==20?' n20':n==1?' n1':'')+'">'+e_(x.t)+'</b>'+
+ return (x.p?'🔒 ':'')+'<b>'+e_(x.n||'¿?')+'</b>'+(etq(x)?' · '+e_(etq(x)):'')+': <b class="dmt'+(n==20?' n20':n==1?' n1':'')+'">'+((((x.d||[])[0])||{}).cu?'❤ +'+e_(x.t)+' PG':e_(x.t))+'</b>'+
   (n==20?' ✨':n==1?' 💀':'')+' <small>'+e_(detalle(x))+'</small>'}
 function hace(ts){const s=Math.max(0,Math.round((Date.now()-ts)/1000));return s<60?'recién':s<3600?'hace '+Math.floor(s/60)+' min':'hace '+Math.floor(s/3600)+' h'}
 function lista(n){if(D.ok===false)return '<i>Para ver las tiradas de toda la mesa corré setup_dados.sql en Supabase.</i>';
