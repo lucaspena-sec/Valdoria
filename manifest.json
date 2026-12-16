@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Red de Valdoria",
+  "short_name": "Valdoria",
+  "description": "Portal de la campaña de Valdoria: ficha, tienda, combate y tablero.",
+  "lang": "es",
+  "start_url": "main.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071033",
+  "theme_color": "#12327f",
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icono-mask-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icono-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tablero", "url": "tablero.html", "icons": [{ "src": "img/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Combate", "url": "combate.html", "icons": [{ "src": "img/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Ficha PJ", "url": "ficha.html", "icons": [{ "src": "img/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Equipamiento", "url": "equipo.html", "icons": [{ "src": "img/icono-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -220,3 +220,57 @@ async function tuPasar() {
   document.dispatchEvent(new Event('valdoria-turno'));
   tuVer();
 }
+
+// ===== App instalable (PWA): manifest.json + sw.js. Todo queda adentro de esta función: no agrega nombres globales =====
+(() => {
+  const TV = new URLSearchParams(location.search).get('tv') == '1';
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+
+  // Botón de instalar: aparece en <div id="instBox"> (Inicio) solo si se puede instalar y todavía no se abrió como app
+  let ped = null;
+  const enApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  function instalar() {
+    const b = document.getElementById('instBox'); if (!b) return;
+    const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), ff = /Android/.test(ua) && /Firefox/.test(ua);
+    b.innerHTML = enApp() ? '' : ped ? '<button style="font-weight:bold;width:100%">📲 Instalar Valdoria</button>' :
+      ios || ff ? '<details><summary style="cursor:pointer;font-weight:bold;padding:6px 0">📲 Instalar Valdoria</summary><ol style="margin:4px 0;padding-left:20px">' +
+        (ios ? '<li>Tocá <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Elegí <b>Agregar a inicio</b>.</li><li>Tocá <b>Agregar</b>. Al abrirla, puede pedirte la clave una vez más.</li>'
+          : '<li>Abrí el menú <b>⋮</b> del navegador.</li><li>Elegí <b>Instalar</b> o <b>Agregar a pantalla de inicio</b>.</li>') + '</ol></details>' : '';
+    const bt = b.querySelector('button');
+    if (bt) bt.onclick = async () => { const p = ped; ped = null; try { p.prompt(); await p.userChoice; } catch (e) {} instalar(); };
+  }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ped = e; instalar(); });
+  addEventListener('appinstalled', () => { ped = null; const b = document.getElementById('instBox'); if (b) b.innerHTML = '<b>✅ ¡Listo! Ya tenés el ícono de Valdoria.</b>'; });
+  document.addEventListener('DOMContentLoaded', instalar);
+
+  // Aviso de versión nueva: compara esta página con la publicada (al volver a la pestaña y cada 10 min). Nunca recarga sola.
+  if (TV) return;
+  const url = location.href.split('#')[0];
+  let base = null, visto = 0, ult = Date.now(), caja = null, yendo = false;
+  const leer = async cache => { const r = await fetch(url, { cache }); if (!r.ok) throw 0; return { f: Date.parse(r.headers.get('last-modified')) || 0, t: await r.text() }; };
+  async function revisar() {
+    if (document.hidden || yendo || Date.now() - ult < 120000) return;
+    yendo = true; ult = Date.now();
+    try {
+      if (!base) base = await leer('force-cache');
+      const n = await leer('no-cache');
+      if (n.t !== base.t && n.f > base.f && n.f > visto) avisar(n.f);
+    } catch (e) {}
+    yendo = false;
+  }
+  function avisar(f) {
+    if (caja) caja.remove();
+    caja = document.createElement('div'); caja.id = 'verBox';
+    caja.style.cssText = 'position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:75;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;background:#fffdf4;border:3px outset #ffd54a;box-shadow:0 4px 16px #000a;padding:8px 10px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
+    caja.innerHTML = '✨ <b>Hay una versión nueva de esta página.</b><div style="margin-top:4px"><button>🔄 Actualizar</button> <button>Después</button></div>';
+    const [a, b] = caja.querySelectorAll('button');
+    a.onclick = () => location.reload();
+    b.onclick = () => { visto = f; caja.remove(); caja = null; };
+    caja.addEventListener('pointerdown', e => e.stopPropagation());   // en el Tablero el mapa se roba los toques
+    (document.fullscreenElement || document.body).appendChild(caja);
+  }
+  document.addEventListener('fullscreenchange', () => { if (caja) (document.fullscreenElement || document.body).appendChild(caja); });
+  setTimeout(async () => { try { if (!base) base = await leer('force-cache'); } catch (e) {} }, 4000);
+  document.addEventListener('visibilitychange', revisar);
+  setInterval(revisar, 600000);
+})();
