@@ -2367,7 +2367,7 @@ async function abrirCmb(pre){
   if(c){const dex=dmod(((c.datos||{}).car||{}).des),nn=String(f.nombre||'').toLowerCase(),ya=CB.some(x=>x.ficha?x.ficha===f.id:(x.tipo==='criatura'&&x.criatura_id==c.id&&(String(x.nombre||'').toLowerCase()===nn||String(x.alias||'').toLowerCase()===nn)));
    crs.push({f,k:'cr',cr:c,dex,ini:d20()+dex,ya,on:ON(f,ya),vis});return}
   {const nn=String(f.nombre||'').toLowerCase(),y=CB.find(x=>x.ficha?x.ficha===f.id:(x.tipo==='criatura'&&x.criatura_id==null&&String(x.nombre||'').toLowerCase()===nn));npc.push({f,k:'npc',dex:0,ini:d20(),ya:!!y,pg0:y?y.hp_max:null,on:!!pre&&pre.has(f.id)&&!y,vis,sinBes:f.tipo==='criatura'})}});
- CMBF=[...pj,...crs,...npc];pintarCmbOv();$('cmbOv').hidden=false;estado('')}
+ CMBF=[...pj,...crs,...npc];pintarCmbOv();cmbHost();$('cmbOv').hidden=false;estado('')}
 function cmbFila(r,i){const f=r.f,ic=r.k==='pj'?'🧙':r.k==='cr'?'👹':(f.em||'🧑');
  return '<div class="cfi'+(r.on?'':' off')+'" id="cr'+i+'"><label><input type="checkbox" id="cf'+i+'"'+(r.on?' checked':'')+' data-i="'+i+'"> '+ic+' '+esc(f.nombre||'?')+
   (r.vis?'':' <small>🙈 oculta</small>')+(r.ya?' <small>(ya está en Combate)</small>':'')+(r.sinBes?' <small>(ya no está en el bestiario)</small>':'')+'</label>'+
@@ -2385,13 +2385,17 @@ function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):''
    n?'<button type="button" id="cmbGo">⚔ Empezar (con los '+n+' que ya estaban)</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar</button>':'<button type="button" id="cmbGo">⚔ Empezar el combate</button>')+
   '<button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
  const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}}
-$('cmbIni').onclick=()=>abrirCmb();
+$('cmbIni').onclick=()=>abrirCmb();$('botBtn').onclick=()=>abrirBotin(false);
 $('cmbOv').addEventListener('click',e=>{const t=e.target;
  if(t.id==='cmbOv'||t.id==='cmbNo'){$('cmbOv').hidden=true;return}
  if(t.dataset&&t.dataset.d!=null){const r=CMBF[+t.dataset.d];$('ci'+t.dataset.d).value=d20()+r.dex;return}
  if(t.id==='cmbRe'){CMBF.forEach((r,i)=>{$('ci'+i).value=d20()+r.dex});return}
  if(t.id==='cmbGo')cmbHacer('empezar');else if(t.id==='cmbSumar')cmbHacer('sumar');else if(t.id==='cmbReem')cmbHacer('reemplazar');
- else if(t.id==='finGo')finHacer(false);else if(t.id==='finLoot')finHacer(true)});
+ });
+// en pantalla completa de verdad solo se ve lo que está dentro de #vista: la ventanita se muda ahí mientras dura
+function cmbHost(){const h=document.fullscreenElement||document.body,o=$('cmbOv');if(o.parentNode!==h)h.appendChild(o)}
+document.addEventListener('fullscreenchange',cmbHost);
+['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('cmbOv').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 $('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked)}
  if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}});
 $('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off')}}});
@@ -2469,22 +2473,34 @@ function pintarSum(){const b=$('sumBar');if(!b)return;const l=S.fichas.filter(f=
  b.hidden=false;$('sumTxt').textContent='⚔ Hay un combate en curso: ¿sumar '+(l.length>1?'las '+l.length+' fichas nuevas':'a '+l[0].nombre)+'?'}
 function sumCerrar(){SUMP.clear();pintarSum()}
 $('sumSi').onclick=()=>abrirCmb(new Set(SUMP));$('sumNo').onclick=sumCerrar;
-// 🏁 terminar el combate desde el tablero
-function abrirFin(){if(modo!=='dm'||!S.cmb)return;const m=S.fichas.filter(esMuerta);
- $('cmbBox').innerHTML='<h3>🏁 Terminar el combate</h3><p style="margin:4px 0">Se quitan todos los combatientes de Combate. Las fichas del tablero se quedan donde están.</p>'+
-  (m.length?'<label style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="finMu" checked style="width:auto;margin:0"> Quitar del tablero las criaturas muertas ('+m.length+': '+esc(m.map(f=>f.nombre).slice(0,8).join(', '))+(m.length>8?'…':'')+')</label>':'')+
-  '<div class="trow"><button type="button" id="finLoot">🎁 Primero repartir el loot</button><button type="button" id="finGo">🏁 Terminar ahora</button><button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
- $('cmbOv').hidden=false}
-async function finHacer(loot){
- if(loot){window.open('combate.html?loot=1','_blank');$('cmbOv').hidden=true;estado('🎁 Combate quedó abierto en otra pestaña: repartí el loot y después terminá el combate (acá o allá).');return}
- const mu=$('finMu')&&$('finMu').checked?S.fichas.filter(esMuerta).map(f=>f.id):[];
- $('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Terminando…';
+// 🏁 terminar el combate y 🎁 repartir botín sin salir del tablero: la ventanita es de botin.js (BOTIN); acá va lo que toca el mapa y el combate
+function abrirFin(){if(modo==='dm'&&S.cmb)abrirBotin(true)}
+async function abrirBotin(fin){if(modo!=='dm'||TV)return;if(!window.BOTIN){avisoMapa('Falta botin.js: recargá la página.');return}
+ const n=(L,t,ts)=>L.length?L.length+' '+(L.length>1?ts:t):'',ab=L=>L.filter(e=>e.st==='pend'||e.st==='res');
+ const pend=[n(CSL,'conjuro','conjuros'),n(ab(ATEV),'ataque','ataques'),n(ab(TEV),'trampa','trampas'),n(ab(MEV),'agarre o empujón','agarres o empujones')].filter(Boolean);
+ const m=MAPS.find(x=>x.id===MAPA);
+ BOTIN.abrir({hayCmb:!!S.cmb,mapa:m?{e:m.e,s:m.s}:null,pjs:async()=>(await leerPJs())||PJS,enMapa:new Set(S.fichas.filter(f=>f.tipo==='pj'&&f.jugador).map(f=>f.jugador)),
+  comprimir,diario:finDiario,terminar:finHacer,fin:fin?{pend,muertas:S.fichas.filter(esMuerta).map(f=>f.nombre),efectos:EF.length}:null})}
+// anota en el diario de la sesión (la del mapa en pantalla; si no tiene, la de la última escena mostrada). Nunca frena nada.
+async function finDiario(k,x){try{const m=MAPS.find(z=>z.id===MAPA);let id=m&&m.s!=null?m.s:null;
+ if(id==null){const e=await sb.from('escenario_estado').select('escenario_id').eq('id',1).maybeSingle();id=e.data&&e.data.escenario_id}
+ if(id==null)return;const r=await sb.from('escenarios').select('id,estado,diario').eq('id',id).maybeSingle();if(r.error||!r.data||r.data.estado==='jugada'||r.data.estado==='arch')return;
+ await sb.from('escenarios').update({diario:(r.data.diario||[]).concat({ts:new Date().toISOString(),k,x:String(x).slice(0,300)}).slice(-300)}).eq('id',id);
+ try{rtPing('escenario')}catch(e){}}catch(e){}}
+// devuelve '' si salió bien o el mensaje del error
+async function finHacer(o){if(!S.cmb){estado('El combate ya había terminado.');return ''}
+ await vidaCargar(true);const mu=o.muertas?S.fichas.filter(esMuerta).map(f=>f.id):[],cb=(VIDA&&VIDA.cb)||[],ronda=S.cmb.ronda,cu={};
+ cb.filter(c=>c.tipo!=='pj'&&c.hp<=0).forEach(c=>{const b=baseNom(c.alias||c.nombre)||c.nombre;cu[b]=(cu[b]||0)+1});
+ const cai=cb.filter(c=>c.tipo==='pj'&&VIDA.pj[c.jugador]&&VIDA.pj[c.jugador].hp<=0).map(c=>{const p=PJS.find(x=>x.id===c.jugador);return p?p.nombre:c.nombre});
  try{const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar');
   const u=await sb.from('combate_estado').update({activo:false,ronda:1,turno:null,actualizado:new Date().toISOString()}).eq('id',1);if(u.error)throw u.error;
-  $('cmbOv').hidden=true;S.cmb=null;sumCerrar();if(mu.length)quitarFichas(mu,'',true);else pintarFichas();
+  S.cmb=null;sumCerrar();if(mu.length)quitarFichas(mu,'',true);else pintarFichas();
+  if(o.efectos&&EF.length){EF=[];recalcEf();op(sb.rpc('tablero_efectos_limpiar'))}
   try{rtPing('combate')}catch(e){}
-  estado('🏁 Combate terminado.'+(mu.length?' Se quitaron del tablero '+mu.length+' criatura'+(mu.length>1?'s muertas':' muerta')+' (↶ para deshacer).':''));ver(true)}
- catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}}
+  const l=Object.entries(cu).map(([n,c])=>n+(c>1?' ×'+c:''));
+  finDiario('enc','Terminó el combate (ronda '+ronda+')'+(l.length?'. Cayeron: '+l.join(', '):'')+(cai.length?'. En 0 PG: '+cai.join(', '):''));
+  avisoMapa('🏁 Combate terminado.'+(mu.length?' Se quitaron del tablero '+mu.length+' criatura'+(mu.length>1?'s muertas':' muerta')+' (↶ para deshacer).':''));ver(true);return ''}
+ catch(e){return (e&&e.message)||String(e)}}
 // ⏭ pasar el turno desde el tablero (quien dirige, o el jugador en su turno) — usa pasar_turno, igual que Combate
 var PASANDO=false;
 var PASARM=null,PASARMT=0;
@@ -3279,7 +3295,7 @@ pintarUndo();
 /* ---------- barra lateral (dentro y fuera de pantalla completa): se abre con la flechita ❯ del borde ---------- */
 // Los cuadros que ya existen (regla, vida, estados, visibilidad…) se MUDAN al cajón mientras está abierto y vuelven a su lugar al cerrarlo.
 // En el iPhone (sin pantalla completa de verdad) el mapa ocupa toda la pantalla con la clase fsx.
-const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Moverse y agarrar'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['fot','📷','Foto temporal y nombre'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
+const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Moverse y agarrar'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['fot','📷','Foto temporal y nombre'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['bot','🎁','Repartir botín'],['und','↶','Deshacer']];
 const SBOX={fot:['selBar'],vue:['vueBox'],acc:['accBox'],agr:['agBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
@@ -3321,6 +3337,7 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'
  if(k==='vue'){const f=ficha(sel)||(S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):null);return {ver:modo!=='local'&&!!f&&vuePuede(f),ok:true}}
  if(k==='vid'||k==='est'||k==='vis')return {ver:modo==='dm',ok:true};
  if(k==='esc')return {ver:modo==='dm'&&!TV&&!!(window.TELON&&TELON.panel),ok:true};
+ if(k==='bot')return {ver:modo==='dm'&&!TV&&!!window.BOTIN,ok:true};
  if(k==='fot')return {ver:false,ok:true};   // se abre desde el menú de la ficha
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
  return {ver:true,ok:true}}
@@ -3347,6 +3364,7 @@ function fsCambio(){const fs=esFs(),ct=$('cmbTurno');
 $('sbBtns').addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!b||b.disabled)return;const k=b.dataset.sb;
  if(k==='pas'){pasarT();return}
  if(k==='cen'){sbCentrar();return}
+ if(k==='bot'){abrirBotin(false);return}
  if(k==='und'){deshacer();setTimeout(sbPintar,300);return}
  sbAbrir(k)});
 $('sbTog').onclick=()=>sbVer($('sbar').classList.contains('pleg'));
