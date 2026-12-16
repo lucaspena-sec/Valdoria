@@ -3436,17 +3436,21 @@ function menuDe(f){if(!f||TV||fichaTapada(f))return [];const L=[],dm=modo==='dm'
   L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}
  if(dm&&c){L.push(['ata','⚔','Atacar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar'])}
  L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);return L}
+// la flechita pliega la tira abajo de todo (arranca plegada y se recuerda); brilla mientras hay una ficha elegida
+var MEPL=true;try{MEPL=localStorage.getItem('valdoriaFmPleg')!=='0'}catch(e){}
+function menuPlegar(on){MEPL=on;try{localStorage.setItem('valdoriaFmPleg',on?'1':'0')}catch(e){}pintarMenu()}
 function menuPoner(id){MEF=id;pintarMenu()}
 function pintarMenu(){const m=$('ficMenu');if(!m||TV)return;
  if(AT&&(!ficha(AT.f)||!S.cmb))AT=null;
  if(AT&&AT.o&&!ficha(AT.o))AT.o=null;
  if(modo!=='jug')MEF=sel;
  const f=ficha(MEF),L=AT?[]:menuDe(f),ver=!REG_ON&&!AG_TOOL&&!SBK&&!(G&&G.t==='token'&&G.moved)&&!GIR&&!CRSELLO&&(AT||L.length);
- $('ficMenu').classList.toggle('at',!!AT);vista.classList.toggle('conmenu',!!ver);
+ $('ficMenu').classList.toggle('at',!!AT);m.classList.toggle('pleg',MEPL);vista.classList.toggle('conmenu',!!ver&&!MEPL);
  if(!ver){m.hidden=true;MESIG='';return}
  const h=AT?atHtml():'<div class="fmT"><b>'+esc((f.em&&!f.imagen?f.em+' ':'')+f.nombre)+'</b><button type="button" data-fm="x" title="Cerrar">✖</button></div><div class="fmB">'+
   L.map(([k,i,t])=>'<button type="button" data-fm="'+k+'" title="'+esc(t)+'"><span>'+i+'</span><small>'+esc(k==='atq'?'Atacar':t)+'</small></button>').join('')+'</div>'+(modo==='dm'&&S.cmb&&!Array.isArray(S.cmb.h)?'<small class="no">⚠ Los jugadores no ven las barritas ni te llegan sus ataques: corré setup_tablero22.sql</small>':'');
- if(MESIG!==h||m.hidden){const s=m.scrollTop;MESIG=h;m.innerHTML=h;m.hidden=false;m.scrollTop=s}}
+ const tg=$('fmTog'),tx=MEPL?'Mostrar el menú de la ficha':'Esconder el menú';if(tg.title!==tx){tg.title=tx;tg.setAttribute('aria-label',tx);tg.setAttribute('aria-expanded',String(!MEPL));tg.textContent=MEPL?'▲':'▼'}
+ if(MESIG!==h||m.hidden){const i=$('fmIn'),s=i.scrollTop;MESIG=h;i.innerHTML=h;m.hidden=false;i.scrollTop=s}}
 var SBTMP=false;   // la barra se abrió desde el menú: al cerrar el cuadro se vuelve a plegar
 function menuAbrir(k){const f=ficha(MEF);if(!f)return;
  if(sel!==f.id&&puedeMover(f)||modo!=='jug'){sel=f.id;pintarFichas();pintarHl()}
@@ -3506,7 +3510,7 @@ async function atAbrir(fid,oid){const f=ficha(fid);if(!f||!S.cmb)return;if(GIR){
 function atCerrar(){AT=null;pintarMenu();estado(ayuda())}
 // toque en el mapa con ⚔ abierto: una ficha = objetivo; el piso no mueve nada hasta cerrar (salvo que ya haya tirado)
 function atTap(fid){if(!AT)return false;const o=fid&&ficha(fid);
- if(o&&o.id!==AT.f&&!fichaTapada(o)){if(AT.ocu)return true;AT.o=o.id;AT.res=null;AT.man=null;pintarMenu();atCargar([o]).then(pintarMenu);return true}
+ if(o&&o.id!==AT.f&&!fichaTapada(o)){if(AT.ocu)return true;AT.o=o.id;AT.res=null;AT.man=null;MEPL=false;pintarMenu();atCargar([o]).then(pintarMenu);return true}
  if(AT.res&&!AT.ocu){AT=null;pintarMenu();return false}
  avisoMapa(AT.o?'⚔ Tocá 🎲 Tirar ataque, otro objetivo, o ✖ para cerrar.':'⚔ Tocá la ficha del objetivo, o ✖ para cerrar.');return true}
 function atHtml(){const f=ficha(AT.f),o=ficha(AT.o),L=atArmas(f),w=L[AT.i],dm=modo==='dm',R=AT.res;
@@ -3553,7 +3557,7 @@ async function atDano(){const A=AT,R=A&&A.res;if(!R||R.dano!=null||A.ocu)return;
  pintarMenu()}
 async function atQuitar(mitad){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap||A.ocu)return;const n=mitad?Math.floor(R.dano/2):R.dano;A.ocu=true;pintarMenu();
  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n}]);const v=hpDe(o);R.ap='−'+n+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');A.ocu=false;pintarMenu()}
-$('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.fm,a=b.dataset.at;
+$('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fmTog'){menuPlegar(!MEPL);return}const k=b.dataset.fm,a=b.dataset.at;
  if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
   if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miPJ();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
  if(!AT)return;
