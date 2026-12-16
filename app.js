@@ -284,8 +284,8 @@ async function tuPasar() {
 function bnIniciar(p) {
   if (document.getElementById('bnav') || new URLSearchParams(location.search).get('tv') == '1') return;
   const pag = location.pathname.split('/').pop() || 'main.html', tab = pag == 'tablero.html';
-  const L = p.is_dm ? [['main.html', '🏠', 'Inicio'], ['dm.html', '👑', 'Panel'], ['dm-escenarios.html', '🎬', 'Sesiones'], ['combate.html', '⚔️', 'Combate'], ['tablero.html', '🗺️', 'Tablero']]
-    : [['main.html', '🏠', 'Inicio'], ['ficha.html', '🧙', 'Ficha'], ['equipo.html', '🎒', 'Equipo'], ['combate.html', '⚔️', 'Combate'], ['tablero.html', '🗺️', 'Tablero']].concat(p.master ? [['dm.html', '🎭', 'Panel']] : []);
+  const L = p.is_dm ? [['main.html', 'inicio', 'Inicio'], ['dm.html', 'panel', 'Panel'], ['dm-escenarios.html', 'sesiones', 'Sesiones'], ['combate.html', 'combate', 'Combate'], ['tablero.html', 'tablero', 'Tablero']]
+    : [['main.html', 'inicio', 'Inicio'], ['ficha.html', 'ficha', 'Ficha'], ['equipo.html', 'equipo', 'Equipo'], ['combate.html', 'combate', 'Combate'], ['tablero.html', 'tablero', 'Tablero']].concat(p.master ? [['dm.html', 'panel', 'Panel']] : []);
   const s = document.createElement('style'), B = 'calc(', V = ' + var(--bn))!important}', pie = navigator.standalone === true ? 16 : 0;   // iPhone como app: lugar para la rayita de abajo
   s.textContent = ':root{--bn:0px}#bnav,#bnAb{display:none}@media(max-width:760px){' +
     'body.conbn{--bn:' + (52 + pie) + 'px}body.conbn.bnmin,body.conbn.bntx{--bn:0px}' +
@@ -293,8 +293,8 @@ function bnIniciar(p) {
     'body.conbn #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;height:' + (52 + pie) + 'px;padding-bottom:' + pie + 'px;box-sizing:border-box;z-index:45;background:linear-gradient(#3a6fd8,#12327f);border-top:2px solid #c9a227;box-shadow:0 -2px 8px #0006;user-select:none;-webkit-user-select:none}' +
     'body.conbn.bnmin #bnav,body.conbn.bntx #bnav{display:none}body.conbn.bnmin:not(.bntx) #bnAb{display:block}' +
     '#bnav a{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;text-decoration:none;font:11px Tahoma,Verdana,sans-serif;-webkit-tap-highlight-color:transparent}' +
-    '#bnav a i{font-style:normal;font-size:20px;line-height:22px}#bnav a.on{background:#0a1f57;color:#ffd54a;font-weight:bold;box-shadow:inset 0 3px 0 #ffd54a}#bnav a:active{background:#0a1f57}' +
-    '#bnav a.pt::after{content:"";position:absolute;top:4px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-sizing:border-box}' +
+    '#bnav a img{display:block;border-radius:5px;box-shadow:0 0 0 1px #8fb4f0}#bnav a.on img{box-shadow:0 0 0 1px #ffd54a}#bnav a.on{background:#0a1f57;color:#ffd54a;font-weight:bold;box-shadow:inset 0 3px 0 #ffd54a}#bnav a:active{background:#0a1f57}' +
+    '#bnav a.pt::after{content:"";position:absolute;top:2px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-sizing:border-box}' +
     '#bnCe{flex:0 0 34px;margin:0;padding:0;border:0;border-left:1px solid #ffffff40;background:none;color:#fff;font-size:18px}' +
     '#bnAb{position:fixed;right:6px;bottom:' + pie + 'px;z-index:45;margin:0;padding:3px 14px;border:2px solid #c9a227;border-bottom:0;border-radius:8px 8px 0 0;background:#12327f;color:#fff;font-size:15px}' +
     // lo que ya iba pegado abajo en cada página
@@ -303,7 +303,7 @@ function bnIniciar(p) {
     '#vista:not(:fullscreen):not(.fsx) #sdrw{bottom:' + B + '6px' + V + '#vista:not(:fullscreen):not(.fsx) #sMsg{bottom:' + B + '54vh + 12px' + V + '}';
   document.head.appendChild(s);
   const n = document.createElement('nav'); n.id = 'bnav'; n.setAttribute('aria-label', 'Secciones');
-  n.innerHTML = L.map(x => '<a href="' + x[0] + '"' + (x[0] == pag ? ' class="on" aria-current="page"' : '') + '><i>' + x[1] + '</i>' + x[2] + '</a>').join('') + (tab ? '<button id="bnCe" title="Plegar la barra" aria-label="Plegar la barra">▾</button>' : '');
+  n.innerHTML = L.map(x => '<a href="' + x[0] + '"' + (x[0] == pag ? ' class="on" aria-current="page"' : '') + '><img src="img/ico-' + x[1] + '.svg" alt="" width="28" height="28" draggable="false">' + x[2] + '</a>').join('') + (tab ? '<button id="bnCe" title="Plegar la barra" aria-label="Plegar la barra">▾</button>' : '');
   document.body.appendChild(n); document.body.classList.add('conbn');
   if (tab) {
     const ab = document.createElement('button'); ab.id = 'bnAb'; ab.textContent = '▴'; ab.title = 'Mostrar la barra'; ab.setAttribute('aria-label', 'Mostrar la barra'); document.body.appendChild(ab);
