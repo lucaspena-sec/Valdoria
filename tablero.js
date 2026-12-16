@@ -1554,6 +1554,13 @@ function cjCartaT(F,x){const e=x.e,a=cjArea(e),C=cjCostos(F,e),c=cjCosto(F,e),nv
  if((!atq&&F.atk!=null)||!da)h+='<details class="cjot" data-cjd="otras"'+(CJT.otras?' open':'')+'><summary>Otras tiradas</summary><div class="cjbs">'+(!atq&&F.atk!=null?bAtq:'')+
   (!da?'<button type="button" data-cj="dano"'+dis+'>'+(CJT.cr?'💥 Dados (crítico)':'🎲 Dados')+'</button><input type="text" data-cjs="dmg" maxlength="24" placeholder="2d6+3" value="'+esc(CJT.dmg||'')+'" aria-label="Dados">':'')+'</div></details>';
  return h+'<details class="cjtx" data-cjd="fich"'+(CJT.fich?' open':'')+'><summary>📖 Ficha del conjuro</summary>'+cjCarta(e)+'</details>'}
+// 🧠 en qué se concentra quien lanza, con ✖ Dejar (dos toques, como en Combate pero sin confirm())
+function cjConcH(F){const e=S.cmb?cjYaConc(F):null;if(!e)return '';const arm=CJT.arm&&CJT.arm.k==='dejar|'+(e.x||'')&&Date.now()-CJT.arm.t<6000;
+ return '<div class="cjcon"><span>🧠 '+(F.pj?'Concentrado':esc(F.nom)+' se concentra')+(e.x?' en <b>'+esc(e.x)+'</b>':'')+(e.d?' <small>'+esc(durTxtT(e.d,F.pj?F.f?cmbIdDe(F.f):null:F.c.id))+'</small>':'')+'</span><button type="button" data-cj="dejar"'+(arm?' class="arm"':'')+(CJT.ocu?' disabled':'')+'>'+(arm?'¿Seguro? Tocá otra vez':'✖ Dejar')+'</button></div>'}
+async function cjDejar(){const F=cjFuente(),e=cjYaConc(F);if(!e||CJT.ocu)return;const k='dejar|'+(e.x||'');
+ if(!(CJT.arm&&CJT.arm.k===k&&Date.now()-CJT.arm.t<6000)){CJT.arm={k,t:Date.now()};cjPintar(true);setTimeout(()=>cjPintar(),6100);return}
+ CJT.arm=null;CJT.ocu=true;cjPintar(true);let ok=false;try{ok=await concFijarT(null,null,F.pj?null:F.c.id)}finally{CJT.ocu=false}
+ cjPintar(true);if(ok)avisoMapa('🧠 '+(F.pj?'Dejaste':F.nom+' dejó')+' la concentración'+(e.x?' en «'+e.x+'»':'')+'.')}
 function cjPintar(forzar){const b=$('cjDet');if(!b)return;
  if(TV||modo==='local'||!REG_ON||typeof cjCarta!=='function'){b.hidden=true;return}
  cjCargar();const F=cjFuente(),IN=$('cjIn'),q=$('cjQ'),foco=document.activeElement;
@@ -1564,7 +1571,7 @@ function cjPintar(forzar){const b=$('cjDet');if(!b)return;
  $('cjRes').textContent=(F.cd!=null?'CD '+F.cd+' · Ataque '+cjSg(F.atk):'')+(F.ab&&CJNOM[F.ab]?' · '+CJNOM[F.ab]:'');
  if(!forzar&&foco&&IN.contains(foco)&&(foco.tagName==='INPUT'||foco.tagName==='SELECT'))return;
  const h=(F.otros?x?'<small>🧙 '+esc(F.nom)+'</small>':'<label class="cjpag">🧙 Lanza <select data-cjs="who">'+F.otros.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===F.id?' selected':'')+'>'+esc(f.nombre)+'</option>').join('')+'</select></label>':'')+
-  (F.av?'<small class="cjnot">'+F.av+'</small>':'')+(x?cjCartaT(F,x):cjLista(F));
+  (F.av?'<small class="cjnot">'+F.av+'</small>':'')+cjConcH(F)+(x?cjCartaT(F,x):cjLista(F));
  if(IN._h!==h){IN._h=h;IN.innerHTML=h}}
 function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=null;CJT.cr=false;
  if(a){HAB_ON=false;$('habConc').checked=false;$('habNom').value='';if(AREA_M!=='medir'){AREA_M='medir';AREA=null;recalcArea();pintarAreaUI()}}
@@ -1633,6 +1640,7 @@ $('cjIn').addEventListener('click',async ev=>{const b=ev.target.closest('[data-c
  if(A==='abrir')cjAbrir(b.dataset.k);
  else if(A==='volver')cjCerrar();
  else if(A==='lanzar')cjLanzar();
+ else if(A==='dejar')cjDejar();
  else if(A==='atq')cjAtq();
  else if(A==='dano')cjDano();
  else if(A==='modo'){CJT.man=b.dataset.k;cjPintar(true)}
