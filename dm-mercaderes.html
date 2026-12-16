@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Mercaderes DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=26"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Mercaderes DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=27"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .mc{display:flex;gap:8px;align-items:center;border:2px outset #fff;background:#fffdf4;padding:6px;margin:6px 0}
 .mc .mf{width:56px;height:56px;flex:0 0 56px;background:#d8cfb0 center/cover;border:1px solid #0005}
 .mc .mx{flex:1;min-width:0}.mc .mx b{overflow-wrap:anywhere}.mc .mx small{display:block;color:#555}
@@ -155,7 +155,7 @@ function pintarAdd(){const B=g('addB');if(!B)return;
  B.innerHTML='<div class="fbar"><input id="aq" placeholder="🔍 Buscar en el catálogo" value="'+esc(AQ)+'" oninput="AQ=this.value;pintarAdd()">'+
   '<select onchange="AC=this.value;pintarAdd()"><option value="">Categoría</option>'+cats.map(c=>'<option value="'+c+'"'+(c==AC?' selected':'')+'>'+CATN[c]+'</option>').join('')+'</select>'+
   '<select onchange="AR=this.value;pintarAdd()"><option value="">Rareza</option>'+Object.keys(RARN).map(r=>'<option value="'+r+'"'+(r==AR?' selected':'')+'>'+RARN[r]+'</option>').join('')+'</select></div>';
- const L=IT.filter(i=>!ya.has(i.id)&&(!AQ||i.nombre.toLowerCase().includes(AQ.trim().toLowerCase()))&&(!AC||i.categoria==AC)&&(!AR||i.rareza==AR));
+ const L=IT.filter(i=>!ya.has(i.id)&&(!AQ||cjNorm(i.nombre).includes(cjNorm(AQ)))&&(!AC||i.categoria==AC)&&(!AR||i.rareza==AR));
  B.innerHTML+='<div class="adl">'+(L.slice(0,80).map(i=>'<label class="r-'+i.rareza+'"><input type="checkbox"'+(AS.has(i.id)?' checked':'')+' onchange="if(this.checked)AS.add('+i.id+');else AS.delete('+i.id+');addBtn()"><span>'+esc(i.nombre)+' <small>· '+esc(CATN[i.categoria]||'')+'</small></span><small>'+i.precio+' po</small></label>').join('')||'<i>No hay ítems para agregar con esos filtros.</i>')+
   (L.length>80?'<small>Hay '+L.length+': afiná la búsqueda para ver el resto.</small>':'')+'</div>'+
   '<div class="acc"><label>Stock de cada uno <input id="ast" type="number" min="0" placeholder="∞" style="width:70px"></label><button id="abtn" onclick="agregar()"></button></div>';

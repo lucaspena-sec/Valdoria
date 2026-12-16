@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Tienda</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=26"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Tienda</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=27"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .tmodo{display:flex;gap:4px;margin:6px 0}.tmodo button{flex:1}.tmodo button.on{border-style:inset;background:#c9a227;font-weight:bold}
 .tbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.tbar input{flex:1 1 140px;min-width:0}.tbar select{flex:0 1 auto;max-width:48%}
 .tcap{font-size:12px;margin:2px 0 6px}.tcap b.lleno{color:#b00020}
@@ -98,7 +98,7 @@ function pintarCompra(m){
 
 function pintarLista(){
  const m=D.me[actual],its=m.its||[],el=document.getElementById('tlis');if(!el)return;
- const ver=its.map((it,ix)=>({it,ix})).filter(({it})=>(!FQ||nom(it.n).includes(nom(FQ)))&&(!FC||it.cat==FC)&&(!FR||it.r==FR));
+ const ver=its.map((it,ix)=>({it,ix})).filter(({it})=>(!FQ||cjNorm(it.n).includes(cjNorm(FQ)))&&(!FC||it.cat==FC)&&(!FR||it.r==FR));
  if(!its.length){el.innerHTML='<i>Este mercader no tiene nada para vender.</i>';return}
  if(!ver.length){el.innerHTML='<i>Nada coincide con la búsqueda.</i>';return}
  const caro=it=>it.p>D.oro,ag=it=>it.s===0,tach=it=>it.pc!=null&&it.p<it.pc?'<s><small>'+it.pc+' po</small></s> ':'';

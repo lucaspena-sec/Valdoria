@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=26"></script><script src="parsers.js?v=5"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=27"></script><script src="parsers.js?v=6"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Criaturas</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -86,7 +86,9 @@ ftp.innerHTML='<option value="">Todas las especies</option>'+opts(TIPOS);
 frz.innerHTML='<option value="">Todas las rarezas</option>'+Object.keys(RZ).map(k=>'<option value="'+k+'">'+RZ[k]+'</option>').join('');
 c_car.innerHTML=AB.map(([k,n])=>'<div class="cb"><small>'+n+'</small><input type="number" min="1" max="30" id="cc_'+k+'"></div>').join('');
 c_salv.innerHTML=AB.map(([k,n])=>'<label><input type="checkbox" style="width:auto" id="cs_'+k+'"> '+n+'</label>').join('');
-grupos.innerHTML=GR.map(([k,t])=>'<h4>'+t+'</h4><div id="gr_'+k+'"></div><button onclick="addE(\''+k+'\')">+ Agregar</button>').join('');
+const ADDN={rasgos:'rasgo',acciones:'acción',adicionales:'acción adicional',reacciones:'reacción',legendarias:'acción legendaria'};
+grupos.innerHTML=GR.map(([k,t])=>k=='legendarias'?'<div class="box" style="border-left:6px solid #b8860b"><h4>👑 '+t+'</h4><small>Agregá todas las que tenga. Si una gasta más de un uso, ponelo en el nombre: «Ataque de ala (cuesta 2 acciones)».</small><div class="fg"><label>Usos por ronda<input type="number" min="0" max="20" id="lg_n" placeholder="3"></label><label>Usos en su guarida (opcional)<input type="number" min="0" max="20" id="lg_g"></label></div><label>Texto de presentación (opcional)<textarea id="lg_t" rows="2"></textarea></label><div id="gr_'+k+'"></div><button onclick="addE(\''+k+'\')">＋ Agregar '+ADDN[k]+'</button></div>'
+ :'<h4>'+t+'</h4><div id="gr_'+k+'"></div><button onclick="addE(\''+k+'\')">＋ Agregar '+ADDN[k]+'</button>').join('');
 
 
 /* ---------- conjuros de la criatura (copias de la biblioteca común) ---------- */
@@ -155,12 +157,89 @@ const eqDeCat=(it,o)=>({n:it.nombre,q:1,iid:it.id,r:it.rareza||'comun',img:it.im
 const eqFirmaCat=it=>JSON.stringify([it.nombre,it.descripcion||'',it.imagen||'',it.rareza||'comun',eqDatos(it)]);
 const eqFirmaCopia=e=>JSON.stringify([e.n,e.ds||'',e.img||'',e.r||'comun',e.d||{}]);
 ek_cat.innerHTML='<option value="">Todas las categorías</option>'+Object.keys(CATN).map(k=>'<option value="'+k+'">'+CATN[k]+'</option>').join('');
-function eqResolver(){EQL.forEach((e,i)=>{if(!e.pend)return;const b=ECAT.find(x=>cjNorm(x.nombre)==cjNorm(e.n))||ECAT.find(x=>eqNorm(x.nombre)==eqNorm(e.n));if(b)EQL[i]=eqDeCat(b,{q:e.q})})}
+// Nombres que son lo mismo (manuales distintos e inglés): cada renglón es un objeto
+const EQSIN=`espada larga|longsword
+espada corta|shortsword
+mandoble|espadon|espada a dos manos|greatsword
+estoque|rapier
+cimitarra|scimitar
+daga|dagger
+hacha de mano|hachuela|handaxe
+hacha de batalla|hacha de guerra|battleaxe
+gran hacha|hacha a dos manos|hacha grande|greataxe
+martillo de guerra|warhammer
+martillo ligero|light hammer
+maza|mace
+mazo|maza a dos manos|gran maza|maul
+garrote|porra|club
+gran garrote|garrote grande|gran porra|greatclub
+lucero del alba|morningstar
+mangual|flail
+pico de guerra|war pick
+lanza|spear
+jabalina|javelin
+lanza de caballeria|lance
+pica|pike
+alabarda|halberd
+guja|glaive
+tridente|trident
+latigo|whip
+hoz|sickle
+baston|quarterstaff
+arco corto|shortbow
+arco largo|longbow
+ballesta ligera|light crossbow
+ballesta pesada|heavy crossbow
+ballesta de mano|hand crossbow
+honda|sling
+dardo|dart
+cerbatana|blowgun
+flecha|arrow
+virote|bolt|crossbow bolt
+armadura acolchada|acolchada|padded armor
+armadura de cuero|cota de cuero|cuero|leather armor|leather
+armadura de cuero tachonado|cuero tachonado|studded leather armor|studded leather
+armadura de pieles|pieles|hide armor|hide
+camisote de mallas|camisote|camisa de mallas|chain shirt
+cota de escamas|armadura de escamas|escamas|scale mail
+coraza|peto|breastplate
+media armadura|semiplacas|armadura de semiplacas|half plate armor|half plate
+cota de anillas|anillas|ring mail
+cota de mallas|armadura de mallas|mallas|chain mail
+armadura de bandas|bandas|tablillas|armadura laminada|splint armor|splint
+armadura de placas|placas|armadura completa|plate armor|plate
+escudo|shield`.split('\n').map(l=>l.split('|'));
+const EQSTOP=new Set(['de','del','la','el','los','las','con','a','al','un','una','the','of']);
+// palabras clave sin tildes, plural ni género: "Cotas de malla" = "cota mallas"
+const eqTok=s=>cjNorm(s).replace(/[^a-z0-9+ ]/g,' ').split(' ').filter(w=>w&&!EQSTOP.has(w)).map(w=>w.length>3?w.replace(/(?:es|s)$/,'').replace(/[aeo]$/,''):w);
+const EQGR=new Map();EQSIN.forEach((l,i)=>l.forEach(n=>EQGR.set(eqTok(n).join(' '),'#'+i)));
+const eqCan=t=>{const k=t.join(' ');return EQGR.get(k)||k};
+const EQARM=['armas','armaduras','escudos'];
+// Busca en el catálogo el objeto que corresponde a un nombre de la ficha pegada
+function eqBuscar(n,soft){
+ const L=ECAT.filter(x=>soft=='arma'?x.categoria=='armas':soft=='ca'?(x.categoria=='armaduras'||x.categoria=='escudos'):true).sort((a,b)=>(a.rareza!='comun')-(b.rareza!='comun'));
+ const t=eqTok(n),c=eqCan(t),mas=t.some(w=>/^\+\d/.test(w));if(!t.length)return null;
+ let it=L.find(x=>cjNorm(x.nombre)==cjNorm(n))||L.find(x=>eqCan(eqTok(x.nombre))==c);if(it)return it;
+ if(mas)return null;   // "Espada larga +1" no se cambia por una común
+ // "Espada larga oxidada" → "Espada larga"
+ if(c[0]!='#'&&soft!='arma')for(let k=t.length-1;k>0;k--){const p=eqCan(t.slice(0,k));it=L.find(x=>(k>1||EQARM.includes(x.categoria))&&eqCan(eqTok(x.nombre))==p);if(it)return it}
+ // "Escudo" → "Escudo de madera" (solo comunes y si no hay uno con el nombre justo)
+ if(c[0]=='#')return L.filter(x=>{const y=eqTok(x.nombre);return x.rareza=='comun'&&EQARM.includes(x.categoria)&&!y.some(w=>/^\+\d/.test(w))&&eqCan(y)[0]!='#'&&y.some((_,k)=>k&&eqCan(y.slice(0,k))==c)}).sort((a,b)=>a.nombre.length-b.nombre.length)[0]||null;
+ return null}
+// Reemplaza lo leído de la ficha por copias del catálogo. Devuelve lo que equipó, para avisar
+function eqResolver(){const out=[],puse=[];
+ EQL.forEach(e=>{if(!e.pend){out.push(e);return}
+  const b=eqBuscar(e.n,e.soft);if(!b){if(!e.soft)out.push(e);return}
+  if(out.some(x=>x.iid==b.id))return;
+  // la armadura o el escudo de la nota de CA no se suman si la lista de equipo ya traía otro
+  if(e.soft=='ca'&&out.some(x=>!x.pend&&(x.d||{}).cat==b.categoria))return;
+  out.push(eqDeCat(b,{q:e.q}));puse.push(b.nombre+(e.q>1?' ×'+e.q:'')+(eqNorm(b.nombre)==eqNorm(e.n)?'':' (por «'+e.n+'»)'))});
+ EQL=out;return puse}
 function eqForm(){const car={};AB.forEach(([k])=>car[k]=cl(g('cc_'+k),1,30));return{car,vd:g('c_vd'),equipo:EQL}}
 function pintarEQ(){
  const cc=crEqCalc(eqForm());
  eq_ca.innerHTML=cc.ca?'<div>CA sugerida con este equipo: <b>'+cc.ca.tot+'</b> <small>('+esc(cc.ca.det)+')</small> '+(parseInt(g('c_ca'))===cc.ca.tot?'<small>✔ coincide con la CA de la ficha</small>':'<button onclick="eqUsarCA()">Usar esta CA</button>')+'</div>':'';
- eq_lst.innerHTML=EQL.map((e,i)=>{const b=e.iid?ECAT.find(x=>x.id==e.iid):null,nuevo=b&&eqFirmaCat(b)!==eqFirmaCopia(e),a=cc.armas.find(x=>x.i==i);
+ eq_lst.innerHTML=EQL.map((e,i)=>{if(e.soft)return '';const b=e.iid?ECAT.find(x=>x.id==e.iid):null,nuevo=b&&eqFirmaCat(b)!==eqFirmaCopia(e),a=cc.armas.find(x=>x.i==i);
   return '<div class="box"><b>'+esc(e.n)+'</b> <small>'+(e.pend?'':esc(CATN[(e.d||{}).cat]||'')+' · '+esc(RARN[e.r]||''))+'</small>'+
   (e.pend?' <span style="color:#b00">⚠ No está en el catálogo: <button onclick="ekAbrir('+i+')">buscar</button></span>':'')+
   (nuevo?' <button onclick="eqActualizar('+i+')" title="El objeto cambió en el catálogo">🔄 Actualizar</button>':'')+
@@ -185,15 +264,15 @@ ed.addEventListener('input',ev=>{if(!eq_lst.contains(ev.target)&&!eq_pk.contains
 const revGet=id=>CR.find(x=>x.id==id),revRedraw=()=>pintar();
 async function cargar(){const{data,error}=await sb.from('criaturas').select('*');if(error){msg.textContent=error.message;return}CR=data||[];pintar()}
 function pintar(){
- const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=fb.value.trim().toLowerCase();
- const l=CR.filter(c=>pasaF(c)&&(!b||c.nombre.toLowerCase().includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
+ const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=cjNorm(fb.value);
+ const l=CR.filter(c=>pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
  lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
   chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>No hay criaturas con esos filtros.</i>';
  ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
 function pintarHB(){c_hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button onclick="hb('+i+')">'+SIM[HB[i]||0]+'</button> '+n+' <small>('+a.toUpperCase()+')</small></div>').join('')}
 const hb=i=>{HB[i]=((HB[i]||0)+1)%3;pintarHB()};
 function pintarGr(k){document.getElementById('gr_'+k).innerHTML=LST[k].map((e,i)=>'<div class="box"><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="LST[\''+k+'\']['+i+'].n=this.value"><textarea rows="3" placeholder="Descripción" oninput="LST[\''+k+'\']['+i+'].t=this.value">'+esc(e.t)+'</textarea><button onclick="quitarE(\''+k+'\','+i+')">Quitar</button></div>').join('')}
-const addE=k=>{LST[k].push({n:'',t:''});pintarGr(k)};
+const addE=k=>{LST[k].push({n:'',t:''});if(k=='legendarias'&&lg_n.value==='')lg_n.value=3;pintarGr(k)};
 const quitarE=(k,i)=>{LST[k].splice(i,1);pintarGr(k)};
 function editar(id,pre){
  const c=pre||(id?CR.find(x=>x.id==id):{id:'',nombre:'',tipo:'Humanoide',rareza:'comun',imagen:'',datos:{}}),D=DEFC(),d={...D,...c.datos,car:{...D.car,...(c.datos||{}).car}};
@@ -203,10 +282,11 @@ function editar(id,pre){
  AB.forEach(([k])=>{document.getElementById('cc_'+k).value=d.car[k];document.getElementById('cs_'+k).checked=!!(d.salv||{})[k]});
  HB=Array.from({length:18},(_,i)=>(d.hab||[])[i]||0);pintarHB();
  LST={};GR.forEach(([k])=>{LST[k]=(d[k]||[]).map(e=>({...e}));pintarGr(k)});
+ {const v=d.leg||{};lg_n.value=v.n||'';lg_g.value=v.g||'';lg_t.value=v.t||''}
  cj_ab.value=(d.cj||{}).ab||'';cj_cd.value=(d.cj||{}).cd??'';cj_atq.value=(d.cj||{}).atq??'';CJESP={...((d.cj||{}).esp||{})};CJL=(d.conjuros||[]).map(e=>({...e}));cj_pk.style.display='none';pintarCJ();
- EQL=(d.equipo||[]).map(e=>({...e}));eq_pk.style.display='none';EKI=null;pintarEQ();
- cargarCat().then(()=>{if(EQL.some(e=>e.pend)){eqResolver();const n=EQL.filter(e=>e.pend).length;if(n)msg.textContent=(msg.textContent?msg.textContent+' ':'')+'Hay '+n+' objeto'+(n==1?'':'s')+' del equipo que no está'+(n==1?'':'n')+' en el catálogo: buscalos en 🛡 Equipo.'}pintarEQ()});
- cargarBib().then(()=>{if(CJL.some(e=>e.pend)){cjResolver();const n=CJL.filter(e=>e.pend).length;if(n)msg.textContent='Hay '+n+' conjuro'+(n==1?'':'s')+' de la ficha que no está'+(n==1?'':'n')+' en la biblioteca: buscalos o creálos en la sección ✨ Lanzamiento de conjuros.'}pintarCJ()});
+ EQL=(d.equipo||[]).map(e=>({...e}));eq_pk.style.display='none';EKI=null;pintarEQ();const EQ0=EQL;
+ cargarCat().then(()=>{if(EQL!==EQ0)return;if(EQL.some(e=>e.pend)){const puse=eqResolver(),n=EQL.filter(e=>e.pend).length;if(puse.length)msg.textContent=(msg.textContent?msg.textContent+' ':'')+'🛡 Equipé del catálogo: '+puse.join(', ')+'.';if(n)msg.textContent=(msg.textContent?msg.textContent+' ':'')+'Hay '+n+' objeto'+(n==1?'':'s')+' del equipo que no está'+(n==1?'':'n')+' en el catálogo: buscalos en 🛡 Equipo.'}pintarEQ()});
+ cargarBib().then(()=>{if(CJL.some(e=>e.pend)){cjResolver();const n=CJL.filter(e=>e.pend).length;if(n)msg.textContent=(msg.textContent?msg.textContent+' ':'')+'Hay '+n+' conjuro'+(n==1?'':'s')+' de la ficha que no está'+(n==1?'':'n')+' en la biblioteca: buscalos o creálos en la sección ✨ Lanzamiento de conjuros.'}pintarCJ()});
  ed.scrollIntoView()}
 function leerFicha(){const t=pf_t.value.trim();if(!t){msg.textContent='Pegá primero el texto de la ficha.';return}
  const x=leerCriatura(t);pf.style.display='none';pf_t.value='';
@@ -218,10 +298,11 @@ async function guardar(){
  const d={desc:g('c_desc'),tamano:g('c_tam'),alin:g('c_alin').trim(),vd:g('c_vd'),ca:parseInt(g('c_ca'))||0,caNota:g('c_canota').trim(),pg:parseInt(g('c_pg'))||0,dados:g('c_dados').trim(),ini:g('c_ini')===''?null:parseInt(g('c_ini')),vel:g('c_vel').trim(),car,salv,hab:HB.slice(),
   vul:g('c_vul').trim(),res:g('c_res').trim(),inmD:g('c_inmd').trim(),inmE:g('c_inme').trim(),sentidos:g('c_sent').trim(),idiomas:g('c_idi').trim(),notas:g('c_notas')};
  GR.forEach(([k])=>d[k]=LST[k].filter(e=>e.n.trim()||e.t.trim()));
+ if(d.legendarias.length){const v={},n=parseInt(g('lg_n')),x=parseInt(g('lg_g')),t=g('lg_t').trim();if(n>0)v.n=Math.min(20,n);if(x>0)v.g=Math.min(20,x);if(t)v.t=t;if(Object.keys(v).length)d.leg=v}
  const pend=CJL.filter(e=>e.pend);
  if(pend.length){if(!confirm('Estos conjuros no están en la biblioteca y no se pueden guardar en la criatura:\n\n'+pend.map(e=>'• '+e.n).join('\n')+'\n\nSi seguís, quedan anotados en las notas del DM. ¿Guardar igual?'))return;
   d.notas+=(d.notas?'\n':'')+'Conjuros sin cargar: '+pend.map(e=>e.n).join(', ')}
- const epend=EQL.filter(e=>e.pend);
+ const epend=EQL.filter(e=>e.pend&&!e.soft);
  if(epend.length){if(!confirm('Estos objetos no están en el catálogo y no se pueden guardar en el equipo:\n\n'+epend.map(e=>'• '+e.n+(e.q>1?' ×'+e.q:'')).join('\n')+'\n\nSi seguís, quedan anotados en las notas del DM. ¿Guardar igual?'))return;
   d.notas+=(d.notas?'\n':'')+'Equipo sin cargar: '+epend.map(e=>e.n+(e.q>1?' ×'+e.q:'')).join(', ')}
  if(NOTAOC!==null)d.notas=NOTAOC+(NOTAOC&&d.notas.trim()?'\n':'')+d.notas.trim();

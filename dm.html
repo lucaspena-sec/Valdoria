@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=26"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=27"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -202,12 +202,12 @@ function grupoHtml(g){
 function pintar(){
  const gd={},ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id);
  document.querySelectorAll('#lista input').forEach(e=>{if(e.id)gd[e.id]=e.value});
- const b=bj.value.trim().toLowerCase(),G={};
+ const b=cjNorm(bj.value),G={};
  US.forEach(x=>{(G[x.cuenta_id]=G[x.cuenta_id]||[]).push(x)});
  const gr=Object.entries(G).map(([cid,a])=>{
   const vivos=a.filter(x=>!x.borrado_en).sort((p,q)=>Number(!!q.es_actual)-Number(!!p.es_actual)||String(p.creado).localeCompare(String(q.creado))),bor=a.filter(x=>x.borrado_en);
   return{cid,u:a[0].username,vivos,bor,act:vivos[0]}})
-  .filter(g=>!b||g.u.toLowerCase().includes(b)||g.vivos.concat(g.bor).some(x=>(x.nombre||'').toLowerCase().includes(b)));
+  .filter(g=>!b||cjNorm(g.u).includes(b)||g.vivos.concat(g.bor).some(x=>cjNorm(x.nombre).includes(b)));
  const oc=g=>g.act&&OC.has(g.act.id)?1:0;
  gr.sort((p,q)=>oc(p)-oc(q)||p.u.localeCompare(q.u));
  lista.innerHTML=gr.map(grupoHtml).join('')||'<i>No hay jugadores.</i>';
@@ -217,8 +217,8 @@ function pintar(){
 const RAR1={comun:'común',infrecuente:'infrecuente',rara:'rara',epica:'épica',legendaria:'legendaria'};
 const itTxt=i=>esc(i.nombre)+' <small>['+(CAT[i.categoria]||i.categoria)+' / '+(RAR1[i.rareza]||i.rareza)+']</small>';
 function filtrarSel(){
- const c=[...document.querySelectorAll('[data-t=cat]:checked')].map(e=>e.value),r=[...document.querySelectorAll('[data-t=rar]:checked')].map(e=>e.value),b=bi.value.trim().toLowerCase();
- const f=IT.filter(i=>(!c.length||c.includes(i.categoria))&&(!r.length||r.includes(i.rareza))&&(!b||i.nombre.toLowerCase().includes(b)));
+ const c=[...document.querySelectorAll('[data-t=cat]:checked')].map(e=>e.value),r=[...document.querySelectorAll('[data-t=rar]:checked')].map(e=>e.value),b=cjNorm(bi.value);
+ const f=IT.filter(i=>(!c.length||c.includes(i.categoria))&&(!r.length||r.includes(i.rareza))&&(!b||cjNorm(i.nombre).includes(b)));
  const hay=b||c.length||r.length;
  dRes.innerHTML=!hay?'<small>Escribí para buscar entre '+IT.length+' ítems, o usá los filtros.</small>':(f.slice(0,40).map(i=>'<button class="r-'+esc(i.rareza)+(i.id==DIT?' sel':'')+'" onclick="dElegir('+i.id+')">'+itTxt(i)+'</button>').join('')+(f.length>40?'<br><small>…y '+(f.length-40)+' más: afiná la búsqueda.</small>':'')||'<i>Sin resultados.</i>');
  const it=IT.find(i=>i.id==DIT);

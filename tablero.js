@@ -1964,8 +1964,8 @@ $('bJugs').onclick=async()=>{
  if(S.fichas.length+nuevas.length>60){aviso('Se pasaría de 60 fichas.');return}
  aviso('',true);S.fichas.push(...nuevas);pintarFichas();persistirF(nuevas);pintarPJs();alCmb(nuevas);estado('Se agregaron '+nuevas.length+' ficha'+(nuevas.length==1?'':'s')+' de jugadores.')};
 // criatura del bestiario (con su foto)
-function opcionesCR(){const q=$('crQ').value.trim().toLowerCase(),v=$('crSel').value;
- $('crSel').innerHTML=CRS.filter(c=>!q||c.nombre.toLowerCase().includes(q)).map(c=>'<option value="'+c.id+'">'+esc(c.nombre)+' · '+esc(c.tipo)+'</option>').join('')||'<option value="">(sin resultados)</option>';
+function opcionesCR(){const q=sinTil($('crQ').value.trim()),v=$('crSel').value;
+ $('crSel').innerHTML=CRS.filter(c=>!q||sinTil(c.nombre).includes(q)).map(c=>'<option value="'+c.id+'">'+esc(c.nombre)+' · '+esc(c.tipo)+'</option>').join('')||'<option value="">(sin resultados)</option>';
  if([...$('crSel').options].some(o=>o.value===v))$('crSel').value=v}
 $('crQ').oninput=opcionesCR;
 $('bCrB').onclick=()=>{const c=CRS.find(x=>String(x.id)===$('crSel').value);if(!c){aviso('Elegí una criatura de la lista.');return}

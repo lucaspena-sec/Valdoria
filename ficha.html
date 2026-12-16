@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=26"></script><script src="parsers.js?v=5"></script><script src="rt.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=17"></script><script src="comun.js?v=27"></script><script src="parsers.js?v=6"></script><script src="rt.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -345,8 +345,8 @@ function pintarCj(){
  const todos=cjs().slice().sort((a,b)=>a.nv-b.nv||a.n.localeCompare(b.n,'es')),pre=todos.filter(c=>c.prep);
  let h='';[...new Set(pre.map(c=>c.nv))].forEach(n=>{h+='<h5 style="margin:6px 0 2px">'+(n==0?'Trucos':'Nivel '+n)+'</h5>'+pre.filter(c=>c.nv==n).map(c=>filaCj(c,'p')).join('')});
  cj_prep.innerHTML=h||'<small><i>No hay conjuros preparados. Marcá la casilla de un conjuro en el listado.</i></small>';
- const q=cj_q.value.trim().toLowerCase(),nv=cj_nv.value;
- cj_lista.innerHTML=todos.filter(c=>(!q||c.n.toLowerCase().includes(q))&&(nv===''||c.nv==nv)).map(c=>filaCj(c,'l')).join('')||'<small><i>No hay conjuros.</i></small>';
+ const q=cjNorm(cj_q.value),nv=cj_nv.value;
+ cj_lista.innerHTML=todos.filter(c=>(!q||cjNorm(c.n).includes(q))&&(nv===''||c.nv==nv)).map(c=>filaCj(c,'l')).join('')||'<small><i>No hay conjuros.</i></small>';
  cj_cnt.textContent='('+todos.length+' en total, '+pre.length+' preparados'+bibNAct()+')';
  const ver=S.datos.verLista!==false;cj_box.style.display=ver?'block':'none';cj_eye.innerHTML=ver?OJOA:OJOC;
  ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(cj_prep);lockRO(cj_lista)}

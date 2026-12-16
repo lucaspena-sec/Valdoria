@@ -50,6 +50,8 @@ function sangreSvg(s){if(!s)return'';const R='#a30f17',D='#7a0a10';let o='';
 // ---- Ficha de criatura (la usan dm-criaturas y combate) ----
 // o.rev = Set de claves reveladas a los jugadores: si viene, se dibujan los casilleros del bestiario (solo DM)
 const pbVD=v=>{const p=String(v||'0').split('/'),n=p.length>1?p[0]/p[1]:+p[0];return n<5?2:n<9?3:n<13?4:n<17?5:n<21?6:n<25?7:n<29?8:9};
+// datos.leg = {n: usos por ronda, g: usos en su guarida, t: texto de presentación}
+const crLeg=g=>!g||!(g.n||g.t)?'':'<p style="white-space:pre-wrap">'+(g.n?'<b>Usos por ronda:</b> '+(+g.n)+(g.g?' ('+(+g.g)+' en su guarida)':''):'')+(g.t?(g.n?'\n':'')+'<small>'+esc(uni(g.t))+'</small>':'')+'</p>';
 function bloque(c,o){o=o||{};const R=o.rev||null,d=c.datos||{},car=d.car||{},pb=pbVD(d.vd),m=k=>md(car[k]??10);
  const ini=d.ini!=null&&d.ini!==''?+d.ini:m('des');
  const cb=k=>R?'<input type="checkbox" class="rv" data-c="'+c.id+'" data-k="'+esc(k)+'"'+(R.has(k)?' checked':'')+' onchange="revTog(this)" title="Que lo vean los jugadores"> ':'';
@@ -57,14 +59,14 @@ function bloque(c,o){o=o||{};const R=o.rev||null,d=c.datos||{},car=d.car||{},pb=
  const hl=HAB.map(([n,a],i)=>[n,a,(d.hab||[])[i]||0,i]).filter(x=>x[2]),ht=x=>x[0]+' '+sgn(m(x[1])+pb*x[2]);
  const habs=!hl.length?'':R?'<p><b>Habilidades</b></p>'+hl.map(x=>'<div>'+cb('hab.'+x[3])+esc(ht(x))+'</div>').join(''):'<p><b>Habilidades</b> '+esc(hl.map(ht).join(', '))+'</p>';
  const ln=(t,v,k)=>v?'<p>'+(k?cb(k):'')+'<b>'+t+'</b> '+esc(uni(v))+'</p>':'';
- const gr=(t,a,g)=>(a&&a.length)?'<h4>'+t+'</h4>'+a.map(e=>'<p style="white-space:pre-wrap">'+cb(g+'|'+e.n)+'<b><i>'+(cjLz(e.n)?'✨ ':'')+esc(e.n)+'.</i></b> '+esc(uni(e.t))+'</p>').join(''):'';
+ const gr=(t,a,g,x)=>(a&&a.length)?'<h4>'+t+'</h4>'+(x||'')+a.map(e=>'<p style="white-space:pre-wrap">'+cb(g+'|'+e.n)+'<b><i>'+(cjLz(e.n)?'✨ ':'')+esc(e.n)+'.</i></b> '+esc(uni(e.t))+'</p>').join(''):'';
  const top=R?'<div class="revtop"><label>'+cb('u')+'<b>Desbloqueada</b> (aparece en el Bestiario con su nombre y foto)</label><br><button onclick="revBulk('+c.id+',\'todo\')">Revelar todo</button> <button onclick="revBulk('+c.id+',\'basico\')">Solo lo básico</button> <button onclick="revBulk('+c.id+',\'nada\')">Ocultar todo</button><br><small>Tildá lo que los jugadores pueden ver. Las notas del DM nunca se muestran.</small></div>':'';
  return '<div class="sb">'+top+(c.imagen?'<img class="foto-cr" src="'+esc(c.imagen)+'" alt="">':'')+
   '<p>'+cb('tipo')+'<i>'+esc(d.tamano||'')+' '+esc(c.tipo)+(d.alin?', '+esc(d.alin):'')+'</i></p>'+(d.desc?'<p style="white-space:pre-wrap">'+cb('desc')+esc(uni(d.desc))+'</p>':'')+
   '<p>'+cb('ca')+'<b>CA</b> '+esc(d.ca)+(d.caNota?' ('+esc(d.caNota)+')':'')+' &nbsp; '+cb('ini')+'<b>Iniciativa</b> '+sgn(ini)+' ('+(10+ini)+')</p><p>'+cb('pg')+'<b>PG</b> '+esc(d.pg)+(d.dados?' ('+esc(d.dados)+')':'')+'</p>'+
   ln('Velocidad',d.vel,'vel')+tabla+habs+ln('Vulnerabilidades',d.vul,'vul')+ln('Resistencias',d.res,'res')+ln('Inmunidades a daño',d.inmD,'inmD')+ln('Inmunidades a estados',d.inmE,'inmE')+ln('Sentidos',d.sentidos,'sentidos')+ln('Idiomas',d.idiomas,'idiomas')+
   '<p>'+cb('vd')+'<b>VD</b> '+esc(d.vd)+' (bonificador de competencia +'+pb+')</p>'+
-  gr('Rasgos',d.rasgos,'rasgos')+cjHtml(d.conjuros,(d.conjuros||[]).length?cjStats(d):null,{cb})+crEqHtml(d,{cb,calc:true})+gr('Acciones',d.acciones,'acciones')+gr('Acciones adicionales',d.adicionales,'adicionales')+gr('Reacciones',d.reacciones,'reacciones')+gr('Acciones legendarias',d.legendarias,'legendarias')+
+  gr('Rasgos',d.rasgos,'rasgos')+cjHtml(d.conjuros,(d.conjuros||[]).length?cjStats(d):null,{cb})+crEqHtml(d,{cb,calc:true})+gr('Acciones',d.acciones,'acciones')+gr('Acciones adicionales',d.adicionales,'adicionales')+gr('Reacciones',d.reacciones,'reacciones')+gr('Acciones legendarias',d.legendarias,'legendarias',crLeg(d.leg))+
   (d.notas&&notaMia(c)?'<h4>Notas del DM</h4><p style="white-space:pre-wrap">'+esc(uni(d.notas))+'</p>':'')+'<div style="clear:both"></div></div>'}
 
 // ---- Bestiario revelable: qué ve cada jugador de una criatura ----
