@@ -4,7 +4,7 @@
 <a href="dm.html">← Volver al panel de jugadores</a>
 <div id="msg" class="err"></div>
 <p><a class="btn" href="dm-mercaderes.html">🏪 Mercaderes y sus tiendas →</a></p>
-<h3>Catálogo de ítems</h3><button onclick="editar(0)">+ Nuevo ítem</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button> <input id="bq" placeholder="Buscar ítem por nombre" oninput="pintar()"> <span id="fdmBox"></span>
+<h3>Catálogo de ítems</h3><button onclick="editar(0)">+ Nuevo ítem</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button> <input id="bq" placeholder="Buscar ítem por nombre" oninput="pintar()"> <span id="fdmBox"></span> <span id="cpBox"></span>
 <div id="pf" class="box" style="display:none"><textarea id="pf_t" rows="8" placeholder="Pegá acá el texto de la ficha del ítem. Podés pegar varios ítems juntos."></textarea><button onclick="leerFichaItem()">Leer ficha</button> <button onclick="pf.style.display='none'">Cancelar</button><br><small>Si es uno solo, se abre el editor con los datos cargados para revisar. Si pegás varios, te los muestro en una lista para guardarlos de una vez.</small><div id="pf_l"></div></div>
 <div id="ed" class="box" style="display:none">
  <input type="hidden" id="e_id">
@@ -40,6 +40,9 @@ const RARP={comun:'Comunes',infrecuente:'Infrecuentes',rara:'Raras',epica:'Épic
 const GR=[['pasivas','Habilidades pasivas'],['accion','Acciones'],['adicional','Acciones adicionales'],['reaccion','Reacciones'],['multi','Multiataque']];
 const PROPS=['Ligera','Sutil','Pesada','Alcance','Arrojadiza','Carga','Distancia','Dos manos','Munición','Versátil'];
 const opts=a=>a.map(v=>'<option>'+v+'</option>').join('');
+// Lo compartido lo edita cualquier DM o sub-DM (setup_subdm_edita.sql); borrar sigue siendo de puedeEd
+const puedeEdC=x=>puedeEd(x)||!!(YO&&YO.master&&x.compartido);
+const SINPERM='No se guardó: lo creó otro DM y no tenés permiso. Si está compartido, el DM tiene que correr setup_subdm_edita.sql.';
 let IT=[],LST={};
 e_cat.innerHTML=Object.keys(CATN).map(k=>'<option value="'+k+'">'+CATN[k]+'</option>').join('');
 e_rar.innerHTML=Object.keys(RARN).map(k=>'<option value="'+k+'">'+RARN[k]+'</option>').join('');
@@ -52,7 +55,7 @@ grupos.innerHTML=GR.map(([k,t])=>'<h4>'+t+'</h4><div id="gr_'+k+'"></div><button
 function bloques(){const c=g('e_cat');b_arma.style.display=c=='armas'?'block':'none';b_arm.style.display=(c=='armaduras'||c=='escudos')?'block':'none'}
 async function cargar(){
  const a=await sb.from('items').select('*').order('nombre');
- IT=a.data||[];pintar()}
+ IT=a.data||[];pintar();pintarCP()}
 async function q(p){const{error}=await p;msg.textContent=error?error.message:'';if(!error)rtPing('tienda');await cargar()}
 function pintar(){
  const abiertos=[...document.querySelectorAll('details[open]')].map(d=>d.id),bq_=bq.value.trim().toLowerCase();
@@ -60,7 +63,7 @@ function pintar(){
   return '<details id="c'+c+'" class="box"><summary><b>'+CATN[c]+'</b> ('+IT.filter(i=>i.categoria==c).length+')</summary>'+
   Object.keys(RARP).map(r=>{const l=del.filter(i=>i.rareza==r);
    return '<div class="rg r-'+r+'"><b>'+RARP[r]+':</b> '+(l.map(i=>'<details id="i'+i.id+'" class="box r-'+r+'" style="border-left:8px solid var(--rc)"><summary>'+(i.imagen?'<img class="mini" src="'+esc(i.imagen)+'" alt="">':'')+esc(i.nombre)+' · '+i.precio+' po</summary>'+
-    tarjetaItem({...i,datos:{...i.datos,cat:i.categoria}})+chipDM('items',i)+(puedeEd(i)?'<button onclick="editar('+i.id+')">Editar</button> ':'')+'<button onclick="dup('+i.id+')">Duplicar</button>'+(puedeEd(i)?' <button onclick="borrar('+i.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>—</i>')+'</div>'}).join('')+'</details>'}).join('');
+    tarjetaItem({...i,datos:{...i.datos,cat:i.categoria}})+chipDM('items',i)+(puedeEdC(i)?'<button onclick="editar('+i.id+')">Editar</button> ':'')+'<button onclick="dup('+i.id+')">Duplicar</button>'+(puedeEd(i)?' <button onclick="borrar('+i.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>—</i>')+'</div>'}).join('')+'</details>'}).join('');
  abiertos.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
 }
 function pintarGr(k){document.getElementById('gr_'+k).innerHTML=LST[k].map((e,i)=>'<div class="box"><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="LST[\''+k+'\']['+i+'].n=this.value"><textarea rows="3" placeholder="Descripción" oninput="LST[\''+k+'\']['+i+'].t=this.value">'+esc(e.t)+'</textarea><button onclick="quitarE(\''+k+'\','+i+')">Quitar</button></div>').join('')}
@@ -103,7 +106,8 @@ async function guardar(){
  const bn=bonLeer('eb_');if(bn)d.bon=bn;
  espLeer('es_',d);
  const fila={nombre:n,descripcion:g('e_desc'),precio:parseInt(g('e_precio'))||0,categoria:cat,rareza:g('e_rar'),imagen:g('e_img').trim(),datos:d};
- const{error}=g('e_id')?await sb.from('items').update(fila).eq('id',g('e_id')):await sb.from('items').insert(fila);
+ const{data,error}=g('e_id')?await sb.from('items').update(fila).eq('id',g('e_id')).select('id'):await sb.from('items').insert(fila);
+ if(!error&&g('e_id')&&!(data||[]).length){msg.textContent=SINPERM;return}
  msg.textContent=error?error.message:'Guardado.';if(!error){ed.style.display='none';rtPing('tienda')}cargar()}
 async function dup(id){const i=IT.find(x=>x.id==id);const{error}=await sb.from('items').insert({nombre:i.nombre+' (copia)',descripcion:i.descripcion,precio:i.precio,categoria:i.categoria,rareza:i.rareza,imagen:i.imagen,datos:i.datos});msg.textContent=error?error.message:'';cargar()}
 function borrar(id){if(confirm('¿Eliminar este ítem del catálogo? Lo que ya tienen los jugadores no se borra.'))q(sb.from('items').delete().eq('id',id))}
@@ -112,6 +116,14 @@ async function subir(inp,dest){const a=inp.files[0];if(!a)return;if(a.size>2e6){
  const{error}=await b.upload(n,a,{contentType:a.type});
  if(error){msg.textContent=error.message;return}
  document.getElementById(dest).value=b.getPublicUrl(n).data.publicUrl;msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
+/* botón para compartir con los DM los ítems privados que ya tenías */
+const privadosMios=()=>IT.filter(i=>'compartido' in i&&!i.compartido&&esMio(i));
+function pintarCP(){const n=privadosMios().length;
+ cpBox.innerHTML=n?'<button onclick="compartirTodos()">👥 Compartir todos los míos ('+n+' privado'+(n==1?'':'s')+')</button>':''}
+async function compartirTodos(){const n=privadosMios().length;
+ if(!n||!confirm('Vas a compartir con los DM tus '+n+' ítems privados: los van a poder ver y editar. Después podés volver a hacerlos privados de a uno con el chip. ¿Seguir?'))return;
+ const{data,error}=await sb.from('items').update({compartido:true}).eq('creador',_cuenta()).eq('compartido',false).select('id');
+ const k=(data||[]).length;msg.textContent=error?error.message:'Listo: '+k+' ítem'+(k==1?'':'s')+' compartido'+(k==1?'':'s')+'.';cargar()}
 function refiltrarDM(){pintar()}function recargarDM(){cargar()}
 (async()=>{const p=await cabecera('Catálogo DM');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;rtIniciar('_dmcat',()=>{});fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();cargar()})();
 </script></body></html>

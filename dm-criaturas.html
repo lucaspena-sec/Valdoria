@@ -73,6 +73,10 @@ const TAM=['Diminuto','Pequeño','Mediano','Grande','Enorme','Gargantuesco'];
 const RZ={comun:'Común',infrecuente:'Infrecuente',rara:'Rara',epica:'Épica',legendaria:'Legendaria'};
 const VDS=['0','1/8','1/4','1/2'].concat(Array.from({length:30},(_,i)=>String(i+1)));
 const GR=[['rasgos','Rasgos'],['acciones','Acciones'],['adicionales','Acciones adicionales'],['reacciones','Reacciones'],['legendarias','Acciones legendarias']];
+// Lo compartido lo edita cualquier DM o sub-DM (setup_subdm_edita.sql); borrar sigue siendo de puedeEd
+const puedeEdC=x=>puedeEd(x)||!!(YO&&YO.master&&x.compartido);
+const SINPERM='No se guardó: lo creó otro DM y no tenés permiso. Si está compartido, el DM tiene que correr setup_subdm_edita.sql.';
+let NOTAOC=null; // notas privadas del autor cuando edita otro DM: no se muestran y se conservan
 const DEFC=()=>({desc:'',tamano:'Mediano',alin:'',vd:'1/4',ca:10,caNota:'',pg:10,dados:'',ini:null,vel:'9 m',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),res:'',vul:'',inmD:'',inmE:'',sentidos:'',idiomas:'',rasgos:[],acciones:[],adicionales:[],reacciones:[],legendarias:[],notas:''});
 let CR=[],LST={},HB=[];
 const opts=a=>a.map(v=>'<option>'+v+'</option>').join('');
@@ -183,8 +187,8 @@ async function cargar(){const{data,error}=await sb.from('criaturas').select('*')
 function pintar(){
  const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=fb.value.trim().toLowerCase();
  const l=CR.filter(c=>pasaF(c)&&(!b||c.nombre.toLowerCase().includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
- lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEd(c))?{rev:revSet(c)}:{})+
-  chipDM('criaturas',c)+(puedeEd(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>No hay criaturas con esos filtros.</i>';
+ lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
+  chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>No hay criaturas con esos filtros.</i>';
  ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
 function pintarHB(){c_hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button onclick="hb('+i+')">'+SIM[HB[i]||0]+'</button> '+n+' <small>('+a.toUpperCase()+')</small></div>').join('')}
 const hb=i=>{HB[i]=((HB[i]||0)+1)%3;pintarHB()};
@@ -195,7 +199,7 @@ function editar(id,pre){
  const c=pre||(id?CR.find(x=>x.id==id):{id:'',nombre:'',tipo:'Humanoide',rareza:'comun',imagen:'',datos:{}}),D=DEFC(),d={...D,...c.datos,car:{...D.car,...(c.datos||{}).car}};
  ed.style.display='block';c_id.value=c.id;c_nombre.value=c.nombre;c_tipo.value=c.tipo;c_rz.value=c.rareza;c_img.value=c.imagen||'';
  c_desc.value=d.desc;c_tam.value=d.tamano;c_alin.value=d.alin;c_vd.value=d.vd;c_ca.value=d.ca;c_canota.value=d.caNota;c_pg.value=d.pg;c_dados.value=d.dados;c_ini.value=d.ini??'';c_vel.value=d.vel;
- c_vul.value=d.vul;c_res.value=d.res;c_inmd.value=d.inmD;c_inme.value=d.inmE;c_sent.value=d.sentidos;c_idi.value=d.idiomas;c_notas.value=d.notas;
+ c_vul.value=d.vul;c_res.value=d.res;c_inmd.value=d.inmD;c_inme.value=d.inmE;c_sent.value=d.sentidos;c_idi.value=d.idiomas;NOTAOC=c.id&&!notaMia(c)&&!YO.is_dm?(d.notas||''):null;c_notas.value=NOTAOC===null?d.notas:'';c_notas.placeholder=NOTAOC===null?'':'Las notas del autor son privadas y no se tocan. Lo que escribas acá se le agrega al final.';
  AB.forEach(([k])=>{document.getElementById('cc_'+k).value=d.car[k];document.getElementById('cs_'+k).checked=!!(d.salv||{})[k]});
  HB=Array.from({length:18},(_,i)=>(d.hab||[])[i]||0);pintarHB();
  LST={};GR.forEach(([k])=>{LST[k]=(d[k]||[]).map(e=>({...e}));pintarGr(k)});
@@ -220,12 +224,14 @@ async function guardar(){
  const epend=EQL.filter(e=>e.pend);
  if(epend.length){if(!confirm('Estos objetos no están en el catálogo y no se pueden guardar en el equipo:\n\n'+epend.map(e=>'• '+e.n+(e.q>1?' ×'+e.q:'')).join('\n')+'\n\nSi seguís, quedan anotados en las notas del DM. ¿Guardar igual?'))return;
   d.notas+=(d.notas?'\n':'')+'Equipo sin cargar: '+epend.map(e=>e.n+(e.q>1?' ×'+e.q:'')).join(', ')}
+ if(NOTAOC!==null)d.notas=NOTAOC+(NOTAOC&&d.notas.trim()?'\n':'')+d.notas.trim();
  const eqs=EQL.filter(e=>!e.pend).map(e=>{const o={...e};if(!o.k)delete o.k;o.q=Math.max(1,+o.q||1);return o});if(eqs.length)d.equipo=eqs;
  const cjs=CJL.filter(e=>!e.pend).map(e=>{const o={...e};if(o.fr=='d')o.mx=Math.max(1,+o.mx||1);else delete o.mx;return o});
  if(cjs.length||g('cj_ab')){const esp={};cjs.filter(e=>e.fr=='e').forEach(e=>{const n=Math.max(1,+e.nv||1);esp[n]=+CJESP[n]||0});
   d.cj={ab:g('cj_ab'),cd:g('cj_cd')===''?null:+g('cj_cd'),atq:g('cj_atq')===''?null:+g('cj_atq'),esp};d.conjuros=cjs}
  const fila={nombre:n,tipo:g('c_tipo'),rareza:g('c_rz'),imagen:g('c_img').trim(),datos:d};
- const{error}=g('c_id')?await sb.from('criaturas').update(fila).eq('id',g('c_id')):await sb.from('criaturas').insert(CP_OK?{...fila,compartido:true}:fila);
+ const{data,error}=g('c_id')?await sb.from('criaturas').update(fila).eq('id',g('c_id')).select('id'):await sb.from('criaturas').insert(CP_OK?{...fila,compartido:true}:fila);
+ if(!error&&g('c_id')&&!(data||[]).length){msg.textContent=SINPERM;return}
  msg.textContent=error?error.message:'Guardado.';if(!error)ed.style.display='none';cargar()}
 async function dup(id){const c=CR.find(x=>x.id==id);const{error}=await sb.from('criaturas').insert({nombre:c.nombre+' (copia)',tipo:c.tipo,rareza:c.rareza,imagen:c.imagen,datos:c.datos,...(CP_OK?{compartido:true}:{})});msg.textContent=error?error.message:'';cargar()}
 async function borrar(id){if(!confirm('¿Eliminar esta criatura?'))return;const{error}=await sb.from('criaturas').delete().eq('id',id);msg.textContent=error?error.message:'';cargar()}
