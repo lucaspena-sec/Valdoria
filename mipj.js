@@ -215,6 +215,7 @@ window.MPJ={
   pintar();cargar()},
  cerrar(sinAviso){if(M.ov){M.ov.remove();M.ov=null}else if(M.el){M.el.innerHTML=''}M.el=null;if(!sinAviso&&typeof MPJ.alCerrar==='function')MPJ.alCerrar()},
  refrescar(){if(M.el)pintar()},
+ gastarMun,   // la usa ⚔ Atacar del Tablero: gasta 1 munición del cinturón y devuelve el aviso
  alCerrar:null};
 document.addEventListener('fullscreenchange',()=>{if(M.ov){(document.fullscreenElement||document.body).appendChild(M.ov)}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mpEtq')M.etq=e.target.value});

@@ -1711,7 +1711,7 @@ function contorno(cs){const m=new Map(),K=p=>Math.round(p[0]*100)+','+Math.round
  let d='';m.forEach(e=>{if(e.n===1)d+='M'+e.p[0].toFixed(1)+' '+e.p[1].toFixed(1)+'L'+e.q[0].toFixed(1)+' '+e.q[1].toFixed(1)});return d}
 function pathCeldas(cs){return cs.map(c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z').join('')}
 function setHl(id,cs){const f=$(id+'f'),c=$(id+'c');if(!f||!c)return;const ok=cs&&cs.length;f.setAttribute('d',ok?pathCeldas(cs):'');c.setAttribute('d',ok?contorno(cs):'')}
-function pintarHl(){pintarSel();if(!$('hsf'))return;const f=ficha(sel);setHl('hs',f?huella(f):null);dibujarAlcance();pintarCmb();if(REG_ON)cjPintar()}
+function pintarHl(){pintarSel();if(!$('hsf'))return;const f=ficha(sel);setHl('hs',f?huella(f):null);dibujarAlcance();pintarCmb();if(REG_ON)cjPintar();pintarMenu()}
 // c = celda ancla de destino; con la ficha f se muestra toda su huella ahí
 function mostrarHh(c,f){setHl('hh',c?(f?huella({...f,a:c.a,b:c.b,talla:f.talla,rot:f.rot}):[c]):null)}
 // tamaño del círculo de la ficha, según lo que ocupa
@@ -1754,11 +1754,11 @@ function pintarFichas(){
   el.style.setProperty('--c',COL[f.tipo]||'#888');
   const em=el.firstChild,nm=el.lastChild;em.textContent=f.em;em.style.fontSize=(w*.55)+'px';
   nm.textContent=(esMuerta(f)?'💀 ':esCaido(f)?'💔 ':esSangra(f)?'🩸 ':'')+marcaVis(f)+f.nombre;el.classList.toggle('turnoF',esTurno(f));el.classList.toggle('muerta',esMuerta(f));el.classList.toggle('caido',esCaido(f));el.classList.toggle('sangra',esSangra(f));el.style.setProperty('--w',w+'px');nm.style.fontSize=Math.max(9,S.size*.22)+'px';
-  el.classList.toggle('sel',f.id===sel);el.style.visibility=fichaTapada(f)?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('parcial',f.vis!==false&&!!(f.oc&&f.oc.length));el.classList.toggle('mia',modo==='jug'&&puedeMover(f));estIcoEl(el,f);
+  el.classList.toggle('sel',f.id===sel);el.style.visibility=fichaTapada(f)?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('parcial',f.vis!==false&&!!(f.oc&&f.oc.length));el.classList.toggle('mia',modo==='jug'&&puedeMover(f));estIcoEl(el,f);hpbEl(el,f);
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia()}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia();pintarMenu()}
 // si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
 let NBVK='';function nieblaAlDia(){if(!S.som)return;const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'):'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
@@ -1914,7 +1914,7 @@ vista.addEventListener('pointerdown',e=>{
   if(w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H){const c=celdaEn(w.x,w.y);RG={a0:c.a,b0:c.b,a1:c.a,b1:c.b};dibujarRegla()}else{RG=null;dibujarRegla()}
   return}
  const el=e.target.closest('.ficha'),f=el&&ficha(el.dataset.id);
- if(f&&puedeMover(f)){const w=aMundo(e.clientX,e.clientY),c=posFicha(f);
+ if(f&&puedeMover(f)&&!(AT&&f.id!==AT.f)){const w=aMundo(e.clientX,e.clientY),c=posFicha(f);   // con ⚔ abierto, tocar otra ficha la elige como objetivo
   G={t:'token',id:f.id,moved:false,dx:w.x-c.x,dy:w.y-c.y,px:c.x,py:c.y}}
  else{if(f&&modo==='jug'&&!S.deleg&&S.cmb&&f.tipo==='pj'&&f.jugador===S.yo)estado('⚔ Todavía no es tu turno.');G={t:'pan',moved:false,vx:V.x,vy:V.y,fid:f?f.id:null}}});
 vista.addEventListener('pointermove',e=>{
@@ -1933,7 +1933,7 @@ vista.addEventListener('pointermove',e=>{
  const mv=Math.hypot(p.x-p.sx,p.y-p.sy);
  if(G.t==='pan'){if(mv>6)G.moved=true;if(G.moved){V.x=G.vx+p.x-p.sx;V.y=G.vy+p.y-p.sy;aplicarV()}return}
  if(G.t==='token'){
-  if(!G.moved&&mv>6){G.moved=true;const el=elF(G.id);if(el)el.classList.add('drag')}
+  if(!G.moved&&mv>6){G.moved=true;const el=elF(G.id);if(el)el.classList.add('drag');pintarMenu()}
   if(G.moved){const w=aMundo(p.x,p.y),f=ficha(G.id),el=elF(G.id);if(!f||!el)return;
    G.px=w.x-G.dx;G.py=w.y-G.dy;el.style.left=G.px+'px';el.style.top=G.py+'px';
    const c=anclaDe(G.px,G.py,f);mostrarHh(c,f);
@@ -1950,12 +1950,14 @@ function fin(e,cancel){
  if(g.t==='token'){const f=ficha(g.id),el=elF(g.id);if(!f||!el)return;
   if(g.moved){el.classList.remove('drag');mostrarHh(null);
    if(cancel)pintarFichas();else mover(f,anclaDe(g.px,g.py,f))}
-  else if(!cancel){sel=sel===f.id?null:f.id;pintarFichas();pintarHl();estado(sel?(estTxt(f)||f.nombre+' elegido. Tocá una celda para moverlo.'):ayuda())}}
+  else if(!cancel){sel=sel===f.id&&MEF===f.id?null:f.id;MEF=sel;pintarFichas();pintarHl();estado(sel?(estTxt(f)||f.nombre+' elegido. Tocá una celda para moverlo.'):ayuda())}}
  else if(g.t==='pan'&&!g.moved&&!cancel){
   const w=aMundo(e.clientX,e.clientY),f=ficha(sel),pu=!TV&&S.mu.length?puertaEn(w):null;
-  if(girTap(w)||crSello(w));else if(pu&&puertaPuede(pu))tocarPuerta(pu);
+  if(girTap(w)||atTap(g.fid)||crSello(w));
+  else if(modo==='jug'&&g.fid&&g.fid!==sel&&menuDe(ficha(g.fid)).length){const ft=ficha(g.fid);menuPoner(g.fid);estado(estTxt(ft)||ft.nombre)}   // una ficha ajena en combate: su menú (no se mueve encima)
+  else if(pu&&puertaPuede(pu))tocarPuerta(pu);
   else if(f&&puedeMover(f)&&w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)mover(f,anclaDeCentro(w.x,w.y,f));
-  else{const ft=g.fid&&ficha(g.fid),tx=ft&&!fichaTapada(ft)?estTxt(ft):'';   // tocar una ficha ajena: el resumen de sus 🩹 estados
+  else{const ft=g.fid&&ficha(g.fid),tx=ft&&!fichaTapada(ft)?estTxt(ft):'';if(MEF!=null){MEF=null;pintarMenu()}   // tocar una ficha ajena: el resumen de sus 🩹 estados
    if(sel){sel=null;pintarFichas();pintarHl();estado(tx||ayuda())}
    else if(tx)estado(tx);
    else{const o=objEn(celdaEn(w.x,w.y));if(o)estado(objTxt(o))}}}}
@@ -2667,7 +2669,7 @@ function estIcoEl(el,f){let s=el.querySelector('.es');if(!s){s=document.createEl
  const E=estEf(estF(f)),L=E.dir.map(e=>esc(estIco(e))).concat(E.der.map(k=>'<i>'+ETK[k].ic+'</i>')),h=L.length?L.slice(0,3).join('')+(L.length>3?'+'+(L.length-3):''):'';
  if(s._h!==h){s._h=h;s.innerHTML=h;s.hidden=!h}
  s.style.fontSize=Math.max(10,Math.min(22,anchoFicha(f)*.24))+'px'}
-function estIconos(){S.fichas.forEach(f=>{const el=elF(f.id);if(el)estIcoEl(el,f)})}
+function estIconos(){S.fichas.forEach(f=>{const el=elF(f.id);if(el){estIcoEl(el,f);hpbEl(el,f)}})}
 // 🩹 desplegable de la ficha elegida (solo quien dirige, con combate en curso)
 var ESTSIG='',ET_YA=false;
 function pintarEst(){const b=$('estBox');if(!b)return;const f=ficha(sel);
@@ -3271,12 +3273,12 @@ pintarUndo();
 /* ---------- barra lateral (dentro y fuera de pantalla completa): se abre con la flechita ❯ del borde ---------- */
 // Los cuadros que ya existen (regla, vida, estados, visibilidad…) se MUDAN al cajón mientras está abierto y vuelven a su lugar al cerrarlo.
 // En el iPhone (sin pantalla completa de verdad) el mapa ocupa toda la pantalla con la clase fsx.
-const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Moverse y agarrar'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
-const SBOX={vue:['vueBox'],acc:['accBox'],agr:['agBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
+const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Moverse y agarrar'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['fot','📷','Foto temporal y nombre'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
+const SBOX={fot:['selBar'],vue:['vueBox'],acc:['accBox'],agr:['agBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
 function sbDevolver(){SBPH.forEach(([ph,el])=>{if(ph.parentNode)ph.replaceWith(el)});SBPH=[]}
-function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}if(SBK==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar()}
+function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}if(SBK==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar();if(SBTMP){SBTMP=false;sbVer(false,true)}}
 function sbVisible(el){return !!el&&!el.hidden&&el.style.display!=='none'}
 function sbAbrir(k){if((k==='vue'||k==='agr')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
  if((k==='dad'||k==='fic')&&SBK===k&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')){sbCerrar();return}
@@ -3313,9 +3315,10 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'
  if(k==='vue'){const f=ficha(sel)||(S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):null);return {ver:modo!=='local'&&!!f&&vuePuede(f),ok:true}}
  if(k==='vid'||k==='est'||k==='vis')return {ver:modo==='dm',ok:true};
  if(k==='esc')return {ver:modo==='dm'&&!TV&&!!(window.TELON&&TELON.panel),ok:true};
+ if(k==='fot')return {ver:false,ok:true};   // se abre desde el menú de la ficha
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
  return {ver:true,ok:true}}
-function sbPintar(){const b=$('sbBtns');if(!b)return;let luz=false;
+function sbPintar(){pintarMenu();const b=$('sbBtns');if(!b)return;let luz=false;
  if(!b.children.length)b.innerHTML=SBI.map(([k,i,t])=>'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('');
  b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);if(p.ver&&p.tu)luz=true;x.style.display=p.ver?'':'none';x.disabled=!p.ok;
   const on=k==='reg'?REG_ON:(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
@@ -3411,6 +3414,181 @@ $('iniTira').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');
  centrarEn(f,'🎯 '+f.nombre)});
 $('accBox').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(b)accMarcar(+b.dataset.acc,b.dataset.k)});
 
+/* ---------- ❤ barrita de vida, ☰ menú de la ficha y ⚔ atacar desde el mapa (setup_tablero22.sql) ---------- */
+// la vida llega del servidor ya filtrada (cmb.h): p = porcentaje (barra) · st = etapa 0-4 (solo sangre) · hp/mx/t (números)
+function hpbDe(f){const c=S.cmb;if(!c)return null;
+ if(Array.isArray(c.h))return c.h.find(x=>(!!x.f&&x.f===f.id)||(f.tipo==='pj'&&!!f.jugador&&x.j===f.jugador))||null;
+ if(modo!=='dm'||TV||!VIDA||!VIDA.t)return null;   // sin el SQL 22: quien dirige igual las ve
+ const v=hpDe(f);return v&&v.hp!=null?{p:Math.round(100*Math.max(0,v.hp)/Math.max(1,v.max||1)),hp:v.hp,mx:v.max,t:v.tmp||undefined}:null}
+function hpbEl(el,f){let b=el.querySelector('.hpb');const h=esMuerta(f)?null:hpbDe(f);
+ if(!h){if(b)b.remove();return}
+ if(!b){b=document.createElement('span');b.className='hpb';b.innerHTML='<i></i><u></u>';el.insertBefore(b,el.lastChild)}
+ const sg=h.p==null,p=sg?100:clamp(h.p,0,100),e=sg?h.st|0:p>75?0:p>50?1:p>25?2:p>0?3:4,n=h.hp!=null;
+ const k=[sg,p,e,n?h.hp+'/'+h.mx+'+'+(h.t||0):'',S.size].join('|');if(b._k===k)return;b._k=k;
+ b.className='hpb e'+e+(sg?' sg':'')+(n?' num':'');b.firstChild.style.width=p+'%';b.lastChild.textContent=n?h.hp+'/'+h.mx+(h.t?' +'+h.t:''):'';b.style.fontSize=Math.max(9,S.size*.17)+'px'}
+function hpbPintar(){S.fichas.forEach(f=>{const el=elF(f.id);if(el)hpbEl(el,f)})}
+
+/* ☰ menú al tocar una ficha: una tira pegada abajo del mapa (no tapa las casillas de alrededor). Abre los cuadros de siempre */
+var MEF=null,AT=null,MESIG='';   // MEF = ficha tocada (la elegida o, para un jugador, una ajena) · AT = ataque en curso
+const miPJ=()=>S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo)||null:null;
+function menuDe(f){if(!f||TV||fichaTapada(f))return [];const L=[],dm=modo==='dm',c=!!S.cmb,mio=f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo;
+ if(modo==='jug'){if(!c||!miPJ())return L;
+  L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}
+ if(dm&&c){L.push(['ata','⚔','Atacar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar'])}
+ L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);return L}
+function menuPoner(id){MEF=id;pintarMenu()}
+function pintarMenu(){const m=$('ficMenu');if(!m||TV)return;
+ if(AT&&(!ficha(AT.f)||!S.cmb))AT=null;
+ if(AT&&AT.o&&!ficha(AT.o))AT.o=null;
+ if(modo!=='jug')MEF=sel;
+ const f=ficha(MEF),L=AT?[]:menuDe(f),ver=!REG_ON&&!AG_TOOL&&!SBK&&!(G&&G.t==='token'&&G.moved)&&!GIR&&!CRSELLO&&(AT||L.length);
+ $('ficMenu').classList.toggle('at',!!AT);vista.classList.toggle('conmenu',!!ver);
+ if(!ver){m.hidden=true;MESIG='';return}
+ const h=AT?atHtml():'<div class="fmT"><b>'+esc((f.em&&!f.imagen?f.em+' ':'')+f.nombre)+'</b><button type="button" data-fm="x" title="Cerrar">✖</button></div><div class="fmB">'+
+  L.map(([k,i,t])=>'<button type="button" data-fm="'+k+'" title="'+esc(t)+'"><span>'+i+'</span><small>'+esc(k==='atq'?'Atacar':t)+'</small></button>').join('')+'</div>'+(modo==='dm'&&S.cmb&&!Array.isArray(S.cmb.h)?'<small class="no">⚠ Los jugadores no ven las barritas ni te llegan sus ataques: corré setup_tablero22.sql</small>':'');
+ if(MESIG!==h||m.hidden){const s=m.scrollTop;MESIG=h;m.innerHTML=h;m.hidden=false;m.scrollTop=s}}
+var SBTMP=false;   // la barra se abrió desde el menú: al cerrar el cuadro se vuelve a plegar
+function menuAbrir(k){const f=ficha(MEF);if(!f)return;
+ if(sel!==f.id&&puedeMover(f)||modo!=='jug'){sel=f.id;pintarFichas();pintarHl()}
+ const pl=$('sbar').classList.contains('pleg');if(pl){SBTMP=true;sbVer(true,true)}
+ if(SBK!==k)sbAbrir(k);pintarMenu()}
+
+/* ⚔ atacar */
+// datos para atacar: lo del PJ lo guarda la ficha (cmbEq con los bonos, critMin); las criaturas, su equipo y sus acciones con tirada de ataque
+var ATPJ={},ATEV=[],ATMIN=0,ATMX=0,ATSIG='',AT_OK=true,AT_YA=false;
+async function atCargarPJ(ids,forzar){ids=[...new Set(ids)].filter(i=>i&&(forzar||!ATPJ[i]||Date.now()-ATPJ[i].t>20000));if(!ids.length)return;
+ const r=await sb.from('fichas').select('user_id,eq:datos->cmbEq,ca:datos->>ca,cm:datos->critMin').in('user_id',ids);
+ if(r&&!r.error)ids.forEach(i=>{const x=(r.data||[]).find(z=>z.user_id===i)||{};ATPJ[i]={t:Date.now(),eq:x.eq||null,ca:x.ca,cm:+x.cm||20}})}
+async function atCargarCR(cids){cids=[...new Set(cids)].filter(i=>i!=null&&!CJT.CR[i]);if(!cids.length)return;
+ const r=await sb.from('criaturas').select('id,datos').in('id',cids);if(r&&!r.error)cids.forEach(i=>{const c=(r.data||[]).find(x=>String(x.id)===String(i));CJT.CR[i]={t:Date.now(),d:c?c.datos||{}:{}}})}
+const atCargar=fs=>Promise.all([atCargarPJ(fs.filter(f=>f&&f.tipo==='pj').map(f=>f.jugador)),modo==='dm'?atCargarCR(fs.filter(f=>f&&f.cid!=null).map(f=>f.cid)):null]).catch(()=>{});
+// alcance en pies {n normal, l largo, me cuerpo a cuerpo (0 = solo a distancia)}; null = no se sabe
+function atAlc(txt,pr,dist){const m=/(\d+)\s*(?:\/\s*(\d+))?/.exec(aPies(String(txt||''))),me=dist?0:pr.includes('Alcance')?10:5;
+ const n=m?+m[1]:0,l=m&&m[2]?+m[2]:n;
+ if(dist)return n?{n,l,me:0}:null;
+ return pr.includes('Arrojadiza')&&n?{n,l,me}:{n:Math.max(me,/\//.test(m&&m[0]||'')?0:Math.min(n,30)),l:0,me}}
+// acciones escritas en la ficha de la criatura: "Mordisco: … +5 … alcance 5 pies … Impacto: 10 (2d6 + 3) de daño perforante"
+function atAccion(e){const t=aPies(String(e.t||'')).replace(/[−–]/g,'-'),a=/(?:ataque|attack)[^.]{0,60}?([+-]\s*\d+)|([+-]\s*\d+)\s*(?:al ataque|para golpear|para impactar|a impactar|to hit)/i.exec(t);if(!a)return null;
+ const ih=/(?:impacto|acierto|al impactar|si impacta|hit)\s*:?/i.exec(t.slice(a.index)),hit=ih?t.slice(a.index+ih.index+ih[0].length):t.slice(a.index+a[0].length),rx=/(\d*d\d+)((?:\s*[+-]\s*\d+(?!\s*d))?)/gi;let m,x='',fin=0,ti='';
+ while((m=rx.exec(hit))){if(x){const en=hit.slice(fin,m.index);if(/[.;]/.test(en.replace(/\d\.\d/g,''))||/\b(?:o|or|u)\b/i.test(en)||!/\b(?:más|mas|plus|y|and)\b/i.test(en))break}
+  x+=(x?' + ':'')+m[1]+m[2].replace(/\s+/g,'');fin=m.index+m[0].length;if(!ti){const q=/(contundente|cortante|perforante|fuego|fr[ií]o|[aá]cido|veneno|rel[aá]mpago|trueno|necr[oó]tico|radiante|ps[ií]quico|fuerza)/i.exec(hit.slice(fin,fin+50));ti=q?q[1].toLowerCase():''}}
+ if(!x){const q=/(\d+)\s*(?:puntos? )?de da[ñn]o/i.exec(hit);x=q?q[1]:''}
+ const al=/(?:alcance|reach|rango|range|distancia)\s*(?:de\s*)?:?\s*(\d+(?:\s*\/\s*\d+)?)/gi,as=[];let z;while((z=al.exec(t)))as.push(z[1]);
+ const lar=as.find(s=>/\//.test(s)),cor=as.find(s=>!/\//.test(s)),dist=/a distancia|ranged/i.test(t),cc=/cuerpo a cuerpo|melee/i.test(t)||!dist,q=lar?lar.split('/').map(Number):dist&&cor?[+cor,+cor]:null;
+ return{n:e.n||'Ataque',a:parseInt((a[1]||a[2]).replace(/\s+/g,''))||0,d:x,t:ti,al:cc?{n:q&&lar?q[0]:+cor||5,l:q&&lar?q[1]:0,me:lar?(+cor||5):+cor||5}:q?{n:q[0],l:q[1],me:0}:null}}
+function atArmas(f){if(!f)return [];
+ if(f.tipo==='pj'){const r=(ATPJ[f.jugador]||{}).eq;return (r&&Array.isArray(r.l)?r.l:[]).filter(e=>e.a!=null).map(e=>{const ch=e.ch||[],tx=ch.find(c=>/^Alcance \S/.test(c));
+   return{n:e.u?'Desarmado':e.n,u:!!e.u,a:parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,d:String(e.d||''),t:e.t||'',mun:!!e.mun,al:e.u?{n:5,l:0,me:5}:atAlc(tx,ch,['A distancia','Distancia','Munición'].some(k=>ch.includes(k)))}})
+   .filter((e,i,L)=>!e.u||L.findIndex(x=>x.u)===i)}
+ const d=f.cid!=null&&CJT.CR[f.cid]&&CJT.CR[f.cid].d;if(!d)return [];
+ const L=crEqCalc(d).armas.map(a=>{const q=(d.equipo[a.i]||{}).d||{},pr=q.props||[];return{n:a.n,a:a.atk,d:a.dmg,t:a.t,al:atAlc(q.alcance,pr,q.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición'))}});
+ ['acciones','adicionales','reacciones','legendarias'].forEach(k=>(d[k]||[]).forEach(e=>{const x=e&&atAccion(e);if(x&&!L.some(y=>sinTil(y.n)===sinTil(x.n)))L.push(x)}));return L}
+const atPies=(f,o)=>Math.max(mnDist(f,o)*FT,Math.abs((f.al|0)-(o.al|0)));
+// distancia, aviso de alcance y ventaja/desventaja que corresponde: {d, av aviso, md modo, por motivos, cr crítico si pega}
+function atMira(f,o,w){const d=atPies(f,o),v=[],x=[],al=w.al,ks=L=>(L||[]).map(e=>typeof e==='string'?e:e&&e.k),mi=ks(estF(f)),su=ks(estF(o)),N=k=>(ETK[k]||{}).n||k;let av='';
+ if(al){const mx=Math.max(al.n,al.l,al.me);if(d>mx)av='⚠ Fuera de alcance: está a '+valTxt(d)+' y llega a '+valTxt(mx);
+  else if(d>al.me&&al.l>al.n&&d>al.n)x.push('a distancia larga');
+  if(d>al.me||!al.me){if(d<=5)x.push('a distancia con el enemigo pegado')}}
+ mi.forEach(k=>{if(EST_ATQV.includes(k))v.push(N(k));else if(EST_ATQD.includes(k))x.push(N(k))});
+ const ag=(estF(f)||[]).find(e=>e&&e.k==='agarrado');if(ag&&String(ag.c)!==String(cmbIdDe(o)))x.push('te agarra otro');
+ su.forEach(k=>{if(['aturdido','cegado','paralizado','petrificado','inconsciente','apresado'].includes(k))v.push('objetivo '+N(k).toLowerCase());else if(k==='invisible')x.push('objetivo invisible');
+  if(k==='derribado'||k==='inconsciente')(d<=5?v:x).push('objetivo derribado')});
+ return{d,av,md:v.length&&!x.length?'v':x.length&&!v.length?'d':'n',por:v.map(s=>'⬆ '+s).concat(x.map(s=>'⬇ '+s)).join(' · '),cr:d<=5&&su.some(k=>k==='paralizado'||k==='inconsciente')}}
+function atCA(f){if(!f)return null;let v=null;if(f.tipo==='pj'){const p=ATPJ[f.jugador];v=p?(p.eq&&p.eq.ca!=null?p.eq.ca:p.ca):null}else if(f.cid!=null&&CJT.CR[f.cid])v=CJT.CR[f.cid].d.ca;
+ const m=/\d+/.exec(String(v??''));return m?+m[0]:null}
+const atPega=(x,ca)=>x.nat===1?false:x.nat>=(x.cm||20)?true:ca==null?null:x.t>=ca;
+const atVeo=(x,ca)=>{const p=atPega(x,ca);return p==null?'❔ sin CA cargada':p?'<b class="ok">✅ pega</b>':'<b class="no">❌ falla</b>'};
+async function atAbrir(fid,oid){const f=ficha(fid);if(!f||!S.cmb)return;if(GIR){GIR=null;dibujarAlcance()}
+ AT={f:fid,o:oid||null,i:null,man:null,res:null,carg:true};if(sel!==fid&&(modo!=='jug'||puedeMover(f))){sel=fid;pintarFichas();pintarHl()}
+ pintarMenu();const o=ficha(oid);await Promise.all([f.tipo==='pj'?atCargarPJ([f.jugador],true):0,atCargar([f,o])]);
+ if(!AT||AT.f!==fid)return;AT.carg=false;const L=atArmas(f);let u=null;try{u=JSON.parse(localStorage.getItem('valdoriaAtArma')||'{}')[f.tipo==='pj'?f.jugador:f.cid]}catch(e){}
+ const k=L.findIndex(x=>x.n===u);AT.i=L.length?(k>=0?k:0):null;pintarMenu()}
+function atCerrar(){AT=null;pintarMenu();estado(ayuda())}
+// toque en el mapa con ⚔ abierto: una ficha = objetivo; el piso no mueve nada hasta cerrar (salvo que ya haya tirado)
+function atTap(fid){if(!AT)return false;const o=fid&&ficha(fid);
+ if(o&&o.id!==AT.f&&!fichaTapada(o)){if(AT.ocu)return true;AT.o=o.id;AT.res=null;AT.man=null;pintarMenu();atCargar([o]).then(pintarMenu);return true}
+ if(AT.res&&!AT.ocu){AT=null;pintarMenu();return false}
+ avisoMapa(AT.o?'⚔ Tocá 🎲 Tirar ataque, otro objetivo, o ✖ para cerrar.':'⚔ Tocá la ficha del objetivo, o ✖ para cerrar.');return true}
+function atHtml(){const f=ficha(AT.f),o=ficha(AT.o),L=atArmas(f),w=L[AT.i],dm=modo==='dm',R=AT.res;
+ let h='<div class="fmT"><b>⚔ '+esc(f.nombre)+(o?' → '+esc(o.nombre):'')+'</b><button type="button" data-at="x" title="Cerrar">✖</button></div>';
+ if(AT.carg)return h+'<i>Cargando…</i>';
+ if(!L.length)return h+'<small>'+(f.tipo==='pj'?(dm?'Ese personaje no tiene ataques guardados: que abra su Ficha PJ una vez.':'Abrí tu <a href="ficha.html" target="_blank" rel="noopener">Ficha PJ</a> una vez para ver acá tus ataques.'):'No tiene ataques cargados: ponele equipo o una acción con tirada de ataque en el bestiario.')+'</small>';
+ if(!R)h+='<div class="atL">'+L.map((e,i)=>'<button type="button" data-at="w" data-i="'+i+'" class="'+(i===AT.i?'on':'')+'"><b>'+(e.u?'🖐 ':'')+esc(e.n)+'</b> <small>'+cjSg(e.a)+(e.d?' · '+esc(e.d):'')+(e.al?' · '+(e.al.l>e.al.n?valTxt(e.al.n)+'/'+valTxt(e.al.l):valTxt(Math.max(e.al.n,e.al.me))):'')+'</small></button>').join('')+'</div>';
+ if(!o)return h+'<div class="atO">👆 Tocá al objetivo en el mapa</div>';
+ const M=atMira(f,o,w),md=AT.man||M.md,ca=dm?atCA(o):null;
+ if(!R)return h+'<div class="atI">📏 '+valTxt(M.d)+(dm?' · 🛡 CA '+(ca==null?'¿?':ca):'')+(M.av?' <b class="no">'+M.av+'</b>':'')+(M.por?'<br><small>'+esc(M.por)+'</small>':'')+(M.cr?'<br><small>💥 Si pega, es crítico (a 5 pies).</small>':'')+'</div>'+
+  '<div class="atM">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button type="button" data-at="m" data-k="'+k+'" class="'+(md===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
+  '<button type="button" data-at="t" class="atT"'+(AT.ocu?' disabled':'')+'>🎲 Tirar ataque'+(M.av?' igual':'')+'</button>';
+ h+='<div class="atR">'+cjResH(R.w.n,R.det,R.t,(R.cr&&R.nat!==1?'<br><b style="color:#7dffa0">¡CRÍTICO'+(R.nat>=R.cm?'':' si pega')+'!</b>':R.nat===1?'<br><b style="color:#ff9c9c">¡Pifia! Falla.</b>':'')+(R.mun?'<br><small>'+esc(R.mun)+'</small>':''))+
+  (dm?'<div>contra CA '+(ca==null?'¿?':ca)+': '+atVeo(R,ca)+'</div>':R.nat===1?'':'<small>El DM decide si pega.</small>')+'</div>';
+ if(R.dano!=null)h+='<div class="atR">'+cjResH((R.cr?'Daño crítico':'Daño')+(R.w.t?' '+R.w.t:''),R.ddet,R.dano,'')+'</div>'+
+   (dm?(R.ap?'<small>✔ '+esc(R.ap)+'</small>':!hpDe(o)?'<small>'+esc(o.nombre)+' no está en el combate: descontalo a mano.</small>':'<div class="atM"><button type="button" data-at="q" class="atT"'+(AT.ocu?' disabled':'')+'>❤ Descontar '+R.dano+'</button><button type="button" data-at="h"'+(AT.ocu?' disabled':'')+'>½ ('+Math.floor(R.dano/2)+')</button></div>'):'<small>El DM decide si se descuenta.</small>');
+ else if(R.nat!==1&&R.w.d)h+='<button type="button" data-at="d" class="atT"'+(AT.ocu?' disabled':'')+'>'+(R.cr?'💥 Tirar daño crítico':'🎲 Tirar daño')+' <small>('+esc(R.w.d)+')</small></button>';
+ return h+'<button type="button" data-at="o"'+(AT.ocu?' disabled':'')+'>⚔ Otro ataque</button>'+(dm?' <small>🔒 Solo lo ves vos.</small>':AT_OK?'':' <small>(Para que al DM le llegue solo, tiene que correr setup_tablero22.sql)</small>')}
+const atDet=g=>g.v.map((v,i)=>i===(g.v.length>1?g.e|0:0)?'d20: '+v:'<s>'+v+'</s>').join(' / ')+(g.m?' '+cjSg(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')+(g.k==='v'?' · ventaja':g.k==='d'?' · desventaja':'');
+function atPing(){try{rtPing('ataque');rtPing('dados');rtPing('combate')}catch(e){}}
+async function atTirar(){const f=ficha(AT.f),o=ficha(AT.o),w=atArmas(f)[AT.i],A=AT;if(!f||!o||!w||A.ocu)return;const M=atMira(f,o,w),md=A.man||M.md;A.ocu=true;pintarMenu();
+ try{const K=f.tipo==='pj'?f.jugador:f.cid,u=JSON.parse(localStorage.getItem('valdoriaAtArma')||'{}');u[K]=w.n;localStorage.setItem('valdoriaAtArma',JSON.stringify(u))}catch(e){}
+ const R={w,o:o.id,cm:f.tipo==='pj'?(ATPJ[f.jugador]||{}).cm||20:20,ev:null,dano:null,mun:''};let g,err=null;
+ if(modo==='jug'){let r=null;const m=clamp(w.a,-20,30);
+  if(AT_OK){try{r=await sb.rpc('ataque_tirar',{p_fa:f.id,p_fo:o.id,p_arma:w.n.slice(0,40),p_mod:m,p_modo:md,p_cm:R.cm,p_auto:M.cr,p_nota:M.av?M.av.slice(0,80):null})}catch(e){r={error:e}}
+   if(r.error&&faltaFn(r.error)){AT_OK=false;r=null}}
+  if(!r)try{r=await sb.rpc('tirar_prueba',{p_etiqueta:('Ataque: '+w.n).slice(0,30),p_mod:m,p_modo:md})}catch(e){r={error:e}}
+  if(r.error)err=r.error.message||String(r.error);else{g=r.data.d[0];R.t=r.data.t;R.ev=r.data.id||null}}
+ else{const v=md==='n'?[cjAzar(20)]:[cjAzar(20),cjAzar(20)],ag=(estF(f)||[]).find(z=>z&&z.k==='agotado'),x=ag?-2*agN(ag):0;
+  g={v,e:v.length>1&&(md==='v'?v[1]>v[0]:v[1]<v[0])?1:0,m:w.a,k:md,x};R.t=v[g.e]+w.a+x}
+ if(!err){R.nat=g.v[g.v.length>1?g.e|0:0];R.det=atDet(g);R.cr=R.nat>=R.cm||(M.cr&&R.nat!==1);
+  if(modo==='jug'&&w.mun&&window.MPJ&&MPJ.gastarMun)try{R.mun=await MPJ.gastarMun(w.n)}catch(e){}
+  A.res=R;A.man=null;try{navigator.vibrate&&navigator.vibrate(R.cr?[80,40,80]:40)}catch(e){}
+  const x=INI.d&&S.cmb&&INI.d.l.find(z=>z.c===S.cmb.id);if(modo==='dm'&&x&&x.acc&&!x.acc.a&&String(cmbIdDe(f))===String(x.c))accMarcar(x.c,'a');   // en su turno gasta la Acción (al jugador se la marca el servidor)
+  if(modo==='jug')atPing();iniCargar(true)}
+ A.ocu=false;if(err)avisoAt(err);pintarMenu()}
+const avisoAt=t=>{aviso(t);if(!esFs()&&!SBK)sbAviso(t)};
+async function atDano(){const A=AT,R=A&&A.res;if(!R||R.dano!=null||A.ocu)return;const w=R.w,p=cjExpr(w.d),fijo=p?0:Math.max(0,parseInt(w.d)||0);if(!p&&!fijo){avisoAt('Ese ataque no tiene dados de daño cargados.');return}
+ A.ocu=true;pintarMenu();const mx=p&&R.cr?Object.entries(p.d).reduce((a,[k,n])=>a+k*n,0):0;let d=null,t=0,err=null;
+ if(modo==='jug'&&(p||R.ev)){let r;try{r=R.ev?await sb.rpc('ataque_dano',{p_ev:R.ev,p_dados:p?p.d:{},p_mod:p?p.m:fijo,p_tipo:w.t||null}):await sb.rpc('tirar_dano',{p_etiqueta:((R.cr?'💥 ':'')+'Daño: '+w.n).slice(0,30),p_dados:p.d,p_mod:p.m,p_crit:!!R.cr})}catch(e){r={error:e}}
+  if(r.error)err=r.error.message||String(r.error);else{d=r.data.d;t=r.data.t}}
+ else{d=p?Object.entries(p.d).map(([k,n])=>({c:+k,v:Array.from({length:n},()=>cjAzar(+k))})):[];t=Math.max(0,d.reduce((a,g)=>a+g.v.reduce((b,v)=>b+v,0),0)+mx+(p?p.m:fijo))}
+ A.ocu=false;if(err)avisoAt(err);else{R.dano=t;R.ddet=(mx?mx+' (máx.) + ':'')+(d||[]).map(g=>g.v.length+'d'+g.c+' ('+g.v.join(', ')+')').join(' + ')+(p&&p.m?' '+cjSg(p.m):p?'':'fijo');if(modo==='jug')atPing()}
+ pintarMenu()}
+async function atQuitar(mitad){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap||A.ocu)return;const n=mitad?Math.floor(R.dano/2):R.dano;A.ocu=true;pintarMenu();
+ while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n}]);const v=hpDe(o);R.ap='−'+n+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');A.ocu=false;pintarMenu()}
+$('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.fm,a=b.dataset.at;
+ if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
+  if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miPJ();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
+ if(!AT)return;
+ if(a==='x')atCerrar();else if(a==='w'){AT.i=+b.dataset.i;AT.man=null;pintarMenu()}else if(a==='m'){AT.man=b.dataset.k;pintarMenu()}
+ else if(a==='t')atTirar();else if(a==='d')atDano();else if(a==='q'||a==='h')atQuitar(a==='h');else if(a==='o'){AT.res=null;AT.man=null;pintarMenu()}});
+['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('ficMenu').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+
+/* cartel del DM: los ataques de los jugadores, con la CA y si pega (solo le llegan a quien dirige) */
+function atOvEl(){let o=$('atOv');const p=document.fullscreenElement||document.body;
+ if(!o){o=document.createElement('div');o.id='atOv';o.hidden=true;['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>o.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));o.addEventListener('click',atOvClick)}
+ if(o.parentNode!==p)p.appendChild(o);return o}
+async function atEvCargar(){if(modo!=='dm'||!AT_OK||!S.cmb)return;let r;try{r=await sb.rpc('ataques_ev')}catch(e){return}
+ if(r.error){if(faltaFn(r.error))AT_OK=false;return}ATEV=Array.isArray(r.data)?r.data:[];
+ if(ATEV.length)await atCargar(ATEV.map(e=>ficha(e.fo)).filter(Boolean));pintarAtOv()}
+function pintarAtOv(){if(modo!=='dm'||TV)return;const L=S.cmb?ATEV.filter(e=>+e.id>ATMIN):[],mx=Math.max(0,...L.map(e=>+e.id));
+ const h=L.slice(-5).map(e=>{const o=ficha(e.fo),ca=atCA(o),p=atPega(e,ca),v=o&&hpDe(o),q=' data-id="'+e.id+'"'+(AT_YA?' disabled':'');
+  return '<div class="trE"><div><b>'+esc(e.na||'?')+'</b> → <b>'+esc(o?o.nombre:e.no||'?')+'</b> <small>'+esc(e.ar||'')+(v&&v.hp!=null?' · '+hpTxt(v):'')+'</small></div>'+
+   '<div class="atN">🎲 <b>'+e.t+'</b> contra CA <b>'+(ca==null?'¿?':ca)+'</b> '+atVeo(e,ca)+(e.cr&&e.nat!==1?' 💥':'')+' <small>(d20: '+e.nat+')</small></div>'+(e.nt?'<div><small class="no">'+esc(e.nt)+'</small></div>':'')+
+   (e.d!=null?'<div>Daño: <b>'+e.d+'</b> '+esc(e.ti||'')+'</div><div class="atM">'+(v?'<button type="button" data-ao="1"'+q+' class="'+(p===false?'':'atT')+'">❤ Descontar '+e.d+'</button><button type="button" data-ao="2"'+q+'>½ ('+Math.floor(e.d/2)+')</button>':'<small>No está en el combate.</small>')+'<button type="button" data-ao="0"'+q+' class="'+(p===false?'atT':'')+'">Ignorar</button></div>':
+    '<div class="atM">'+(p===false?'':'<small>⏳ Falta que tire el daño.</small>')+'<button type="button" data-ao="0"'+q+'>'+(p===false?'OK':'Cerrar')+'</button></div>')+'</div>'}).join('');
+ if(mx>ATMX){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}ATMX=mx}
+ if(h===ATSIG&&(!h||$('atOv')&&!$('atOv').hidden))return;ATSIG=h;
+ if(!h){const o=$('atOv');if(o)o.hidden=true;return}
+ const o=atOvEl();o.innerHTML='<div class="fmT"><b>⚔ Ataques de los jugadores</b><button type="button" data-ao="x" title="Más tarde: vuelve con el próximo ataque">✖</button></div>'+h;o.hidden=false}
+async function atOvClick(ev){const b=ev.target.closest('button[data-ao]');if(!b||AT_YA)return;const k=b.dataset.ao;
+ if(k==='x'){ATMIN=Math.max(ATMIN,...ATEV.map(e=>+e.id));pintarAtOv();return}
+ const e=ATEV.find(x=>+x.id===+b.dataset.id);if(!e)return;AT_YA=true;pintarAtOv();
+ try{const n=k==='2'?Math.floor(e.d/2):e.d|0,r=await sb.rpc('ataque_listo',{p_ev:e.id,p_on:k!=='0'});
+  if(r.error)avisoAt(r.error.message||String(r.error));
+  else{if(r.data===true&&k!=='0'&&n>0){const o=ficha(e.fo);if(o){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));await vidaAplicar([{f:o,d:-n}])}else avisoAt('No encuentro esa ficha en este mapa: descontalo a mano.')}
+   ATEV=ATEV.filter(x=>x!==e)}}
+ finally{AT_YA=false}pintarAtOv();atEvCargar()}
+function atIniciar(){if(TV||modo==='local')return;hpbPintar();if(modo!=='dm')return;
+ atEvCargar();rtIniciar('ataque',atEvCargar);let n=0;setInterval(()=>{if(document.hidden||!S.cmb)return;n++;if(ATEV.length||n%2===0)atEvCargar()},4000)}
+
 /* ---------- arranque ---------- */
 
 (async()=>{
@@ -3438,7 +3616,7 @@ $('accBox').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');
  if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
- trIniciar();mnIniciar();
+ trIniciar();mnIniciar();atIniciar();
  if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);

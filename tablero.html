@@ -274,6 +274,41 @@ body.tv #iniTira{left:6px;right:6px}
 #trpOv .trR{font-size:16px;font-weight:bold;margin:4px 0}
 #trpOv button{margin:2px}
 #trpOv button.on{outline:2px solid #c9a227;background:#fff3c4}
+/* ❤ barrita de vida sobre la ficha */
+.ficha .hpb{position:absolute;left:4%;width:92%;bottom:-5px;height:6px;box-sizing:border-box;background:#000d;border:1px solid #000;border-radius:4px;overflow:hidden;pointer-events:none;z-index:1}
+.ficha .hpb i{position:absolute;left:0;top:0;bottom:0;background:#43a047}
+.ficha .hpb.e1 i{background:#9ccc3c}.ficha .hpb.e2 i{background:#ffa726}.ficha .hpb.e3 i,.ficha .hpb.e4 i{background:#e53935}
+.ficha .hpb.sg{left:25%;width:50%}
+.ficha .hpb u{display:none}
+.ficha .hpb.num{height:1.35em;bottom:-8px}
+.ficha .hpb.num u{display:block;position:relative;text-decoration:none;color:#fff;font-weight:bold;line-height:1.2;text-align:center;white-space:nowrap;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+.ficha .hpb~.nm{margin-top:6px}.ficha .hpb.num~.nm{margin-top:9px}
+/* ☰ menú de la ficha y ⚔ atacar: tira pegada abajo del mapa */
+#ficMenu{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:11;max-width:calc(100% - 12px);max-height:62%;overflow:auto;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:10px;padding:4px 6px;box-shadow:0 3px 12px #000a;cursor:auto;touch-action:pan-y;font-size:14px;box-sizing:border-box}
+#ficMenu.at{width:min(430px,calc(100% - 12px))}
+#ficMenu button{margin:0}
+.fmT{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.fmT b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmT button{flex:none;padding:2px 10px!important;min-height:30px}
+.fmB{display:flex;gap:4px;justify-content:center;margin-top:3px}
+.fmB button{min-width:50px;min-height:46px;padding:2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.fmB span{font-size:20px}.fmB small{font-size:11px}
+.atL{display:flex;flex-direction:column;gap:3px;margin:4px 0;max-height:150px;overflow:auto}
+.atL button{text-align:left;padding:5px 8px;min-height:34px;background:#fff;border:1px solid #cbb98a;border-radius:6px;color:#222}
+.atL button.on,.atM button.on{background:#ffd54a;border-color:#8a6a2a;font-weight:bold}
+.atO{font-weight:bold;text-align:center;padding:5px;color:#8a1c1c}
+.atI{margin:4px 0}.atM{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center}
+.atM button{flex:1 1 auto;padding:5px 8px;min-height:34px}
+.atT{background:#8a1c1c!important;color:#fff!important;font-weight:bold}
+#ficMenu>.atT{width:100%;padding:8px;min-height:40px;margin:3px 0}
+#ficMenu button:disabled,#atOv button:disabled{opacity:.5}
+.atR{background:#1d1830;color:#fff;border-radius:6px;padding:5px 8px;margin:4px 0}
+#ficMenu .no,#atOv .no{color:#b00020}#ficMenu .ok,#atOv .ok{color:#1e7b34}
+#ficMenu .atR .no{color:#ff9c9c}#ficMenu .atR .ok{color:#7dffa0}
+#vista.conmenu #sMsg{bottom:auto;top:110px}
+#atOv{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:76;width:min(440px,calc(100% - 16px));max-height:56vh;overflow:auto;background:#fffdf3;color:#222;border:3px solid #8a1c1c;border-radius:10px;box-shadow:0 4px 18px #0008;padding:6px 10px;font:14px Tahoma,Verdana,sans-serif;box-sizing:border-box;cursor:auto;touch-action:pan-y}
+#atOv .trE{border-top:1px dotted #999;padding:5px 0}#atOv .atN{font-size:16px}#atOv button{margin:0}
+body.tv #ficMenu,body.tv #atOv{display:none!important}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🗺 Tablero</h2>
@@ -468,6 +503,7 @@ body.tv #iniTira{left:6px;right:6px}
  <div id="sMsg"></div>
  <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
+ <div id="ficMenu" hidden></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
@@ -532,4 +568,4 @@ body.tv #iniTira{left:6px;right:6px}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=27"></script><script src="dados.js?v=2"></script><script src="mipj.js?v=6"></script><script src="telon.js?v=2"></script><script src="tablero.js?v=63"></script></body></html>
+<script src="comun.js?v=27"></script><script src="dados.js?v=2"></script><script src="mipj.js?v=7"></script><script src="telon.js?v=2"></script><script src="tablero.js?v=64"></script></body></html>
