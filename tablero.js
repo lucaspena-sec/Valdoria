@@ -556,7 +556,7 @@ function guardarLuzF(f){
 /* ---------- combate: velocidad, alcance de movimiento y turnos ---------- */
 let MOV={},MOVKEY='',ALC_ON=true,CMB_OK=false;   // MOV = pies gastados este turno por ficha (solo modo local o sin setup_movimiento)
 // T7 (setup_movimiento): el servidor lleva el movimiento de la ficha del turno. MVI = {f ficha, c combatiente, g gastado, x extra por correr, r con qué corrió, v velocidad con estados}
-var MV_OK=false,XP_OK=false,MVI=null,CORAB=false,CORRIENDO=false,VU_OK=false,ARR_ON=true;
+var MV_OK=false,XP_OK=false,MVI=null,CORRIENDO=false,VU_OK=false,ARR_ON=true;
 const mvDe=f=>MV_OK&&modo!=='local'?(MVI&&MVI.f===f.id?MVI:null):null;
 // "9 m", "30 pies", "40 ft", "30" -> pies. Sin unidad, los números chicos (hasta 18) se toman como metros.
 function leerVel(t){if(t==null)return null;const m=String(t).replace(',','.').match(/(\d+(?:\.\d+)?)\s*(metros?\b|mts?\b|m\b|ft\b|feet\b|foot\b|pies?\b)?/i);if(!m)return null;
@@ -598,10 +598,18 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girD
   if(c<=wm)w+=cel(a,b);else if(c<=dm)d+=cel(a,b)});
  g.innerHTML=(d?'<path d="'+d+'" fill="rgba(33,150,243,.11)" stroke="rgba(33,150,243,.35)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>':'')+
   (w?'<path d="'+w+'" fill="rgba(33,150,243,.30)" stroke="rgba(33,150,243,.75)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')}
-// 👣 lo que le queda a la ficha del turno y 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
-function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',dm=modo==='dm';
- return ' <span class="mvq" title="Movimiento que le queda en este turno">👣 '+(dm?esc(f.nombre)+': ':'')+valTxt(R.w)+'</span> <button type="button" id="cmbCorB" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+' title="Correr: suma tu velocidad ('+valTxt(MVI.v|0)+') al movimiento de este turno">🏃 Correr'+(r?' ✓':'')+'</button>'+
-  (CORAB?' <span class="corS">'+corModoHtml(f)+'<button type="button" data-cor="a" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('a')?'↩ Deshacer ⚔ Acción':'⚔ Como Acción')+'</button> <button type="button" data-cor="b" style="padding:1px 8px"'+(CORRIENDO?' disabled':'')+'>'+(r.includes('b')?'↩ Deshacer ⚡ Adicional':'⚡ Como Acción adicional')+'</button></span>':'')}
+// cartel del turno: solo 👣 lo que queda y ✊ a quién agarra (o quién lo agarra); tocarlos abre ✊ Moverse y agarrar, donde están los botones
+function turnoChips(){let h='';const f=turnoF();if(!f)return '';const ch=(t,ti)=>' <span class="cmbchip" data-abag="1" role="button" tabindex="0" title="'+ti+'">'+t+'</span>';
+ if(MVI&&MVI.f===f.id)h+=ch('👣 '+valTxt(movResto(f,MVI.v|0).w),'Movimiento que le queda en este turno. Tocá para correr, agarrar, soltar o girar');
+ const L=agMia(f)?agarradas(f):[],p=agMia(f)?agPor(f):null;
+ if(L.length)h+=ch('✊ '+esc(L.map(x=>x.nombre).join(', ')),'Lo que tiene agarrado. Tocá para arrastrar, soltar o girar');
+ if(p)h+=ch('✊ Agarrado por '+esc(p.n),'Tocá para escaparse');
+ return h}
+// 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
+function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',ds=CORRIENDO?' disabled':'';
+ const b=(k,t)=>'<button type="button" data-cor="'+k+'"'+(r.includes(k)?' class="corOn"':'')+ds+'>'+(r.includes(k)?'↩ Deshacer '+t:t)+'</button>';
+ return '<div>👣 A <b>'+esc(f.nombre)+'</b> le quedan <b>'+valTxt(R.w)+'</b></div><div class="trow"><b>🏃 Correr</b> '+corModoHtml(f)+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div>'}
+
 // 🏃🪽 Correr (2024): suma tu Velocidad, o una velocidad especial (vuelo) si elegís esa. CORM: null = automático (volando si está en el aire)
 var CORM=null,COR2=true;
 function corVel(f,md){return velEf({...f,al:md==='v'?Math.max(1,f.al|0):0,vux:md==='v'?vueDe(f):f.vux}).v}
@@ -615,7 +623,7 @@ async function correr(k){if(!MVI||CORRIENDO)return;const on=!(MVI.r||'').include
  CORRIENDO=false;
  if(r.error){aviso(r.error.message||String(r.error));pintarCmb();return}
  const n=r.data.n!=null?r.data.n:r.data.v;
- Object.assign(MVI,{g:r.data.g,x:r.data.x,r:r.data.r},r.data.n!=null?{v:r.data.v}:{});CORAB=false;CORM=null;pintarCmb();dibujarAlcance();
+ Object.assign(MVI,{g:r.data.g,x:r.data.x,r:r.data.r},r.data.n!=null?{v:r.data.v}:{});CORM=null;pintarCmb();dibujarAlcance();
  estado(on?'🏃 '+(f?f.nombre:'')+' corre'+(r.data.m==='v'?' volando':'')+': +'+valTxt(n)+' (usó su '+(k==='a'?'Acción':'Acción adicional')+').'+(!COR2&&f&&vueDe(f)>0?' (Para correr volando con la velocidad de vuelo, corré setup_correr2.sql)':''):'↩ Se deshizo correr con la '+(k==='a'?'Acción':'Acción adicional')+'.');
  try{rtPing('combate');rtPing('tablero')}catch(e){}if(typeof iniCargar==='function')iniCargar(true)}
 /* ---------- T8 (setup_vuelo): ✊ arrastrar a quien agarra y 🪽 volar ---------- */
@@ -651,9 +659,9 @@ function arrMult(f,L){if(!L.length)return 1;if(f.tipo==='pj'&&f.jugador&&GRAP[f.
 function arrDe(f){if(!VU_OK||!S.cmb||!mvDe(f))return [];return ARR_ON?agarradas(f):[]}
 function arrHtml(){if(!MVI||!VU_OK)return '';const f=ficha(MVI.f);if(!f)return '';const L=agarradas(f);if(!L.length)return '';grapCargar(f);
  const mu=arrMult(f,L);
- return ' <span class="mvq" title="Tocá para elegir si al moverte lo llevás con vos o lo soltás">✊ Agarrás a '+esc(L.map(x=>x.nombre).join(', '))+'</span> <button type="button" id="cmbArrB" style="padding:1px 8px">'+(ARR_ON?'🔗 Lo arrastrás'+(mu>1?' (×2)':''):'✋ Lo soltás al moverte')+'</button>'+
-  ' <button type="button" data-agsol="'+L.map(x=>{const c=agCDe(x);return c!=null?c:''}).filter(Boolean).join(',')+'" style="padding:1px 8px" title="Soltarlo ya, sin moverte (no gasta nada)">✋ Soltar</button>'+
-  L.map(x=>' <button type="button" data-aggir="'+esc(x.id)+'" style="padding:1px 8px'+(GIR&&GIR.g===x.id?';outline:3px solid #ff9800':'')+'" title="Te quedás quieto y lo ponés en otra casilla a tu alrededor (no gasta movimiento)">🔄 Girar'+(L.length>1?' a '+esc(x.nombre):'')+'</button>').join('')}
+ return '<div>✊ <b>'+esc(f.nombre)+'</b> agarra a <b>'+esc(L.map(x=>x.nombre).join(', '))+'</b></div><div class="trow"><span>Al moverse:</span><button type="button" id="cmbArrB" title="Tocá para cambiar: llevarlo o soltarlo al moverse">'+(ARR_ON?'🔗 Lo arrastra'+(mu>1?' (cuesta ×2)':''):'✋ Lo suelta')+'</button></div><div class="trow">'+
+  '<button type="button" data-agsol="'+L.map(x=>{const c=agCDe(x);return c!=null?c:''}).filter(Boolean).join(',')+'"'+(AG_YA?' disabled':'')+' title="Soltarlo ya, sin moverse (no gasta nada)">✋ Soltar ya</button>'+
+  L.map(x=>'<button type="button" data-aggir="'+esc(x.id)+'"'+(GIR&&GIR.g===x.id?' style="outline:3px solid #ff9800"':'')+' title="Se queda quieto y lo pone en otra casilla a su alrededor (no gasta movimiento)">🔄 Girar'+(L.length>1?' a '+esc(x.nombre):'')+'</button>').join('')+'</div>'}
 /* ---------- ✊🔄 Girar con lo agarrado (setup_girar): quien agarra se queda y lo pone en otra casilla a su alrededor, sin gastar movimiento ---------- */
 var GIR=null,GIR_YA=false;   // {f: quien agarra, g: la agarrada, ok: Set de anclas 'a,b'}
 function girOpc(F,G){const ok=new Set(),M=bordesMov(),otros=new Set(),dirs=S.forma==='hex'?HED:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
@@ -668,8 +676,8 @@ function girOpc(F,G){const ok=new Set(),M=bordesMov(),otros=new Set(),dirs=S.for
 function girAbrir(gid){if(GIR&&GIR.g===gid){GIR=null;dibujarAlcance();pintarCmb();estado('🔄 Giro cancelado.');return}
  const G=ficha(gid),F=MVI&&ficha(MVI.f);if(!G||!F){aviso('No encuentro las fichas para girar.');return}
  const ok=girOpc(F,G);if(!ok.size){aviso('🔄 No hay otra casilla libre alrededor de '+F.nombre+' para poner a '+G.nombre+'.');return}
- GIR={f:F.id,g:G.id,ok};dibujarAlcance();pintarCmb();
- estado('🔄 Tocá una casilla naranja para poner ahí a '+G.nombre+' (no gasta movimiento). Tocá 🔄 Girar otra vez para cancelar.')}
+ if(REG_ON)$('bReg').click();GIR={f:F.id,g:G.id,ok};dibujarAlcance();pintarCmb();
+ avisoMapa('🔄 Tocá una casilla naranja para poner ahí a '+G.nombre+' (no gasta movimiento). Tocá 🔄 Girar otra vez para cancelar.')}
 function girDibujo(){const G=GIR&&ficha(GIR.g);if(!G)return '';let d='';const off=offsets(G.talla,G.rot);
  GIR.ok.forEach(k=>{const p=k.split(','),a=+p[0],b=+p[1];off.forEach(o=>{d+='M'+poligono(a+o[0],b+o[1]).split(' ').join('L')+'Z'})});
  return d?'<path d="'+d+'" fill="rgba(255,152,0,.30)" stroke="rgba(255,152,0,.9)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':''}
@@ -696,16 +704,18 @@ function agMia(f){return !!f&&!TV&&modo!=='local'&&(modo==='dm'||(modo==='jug'&&
 // ficha del turno (para el cartel)
 function turnoF(){if(!S.cmb)return null;if(MVI&&ficha(MVI.f))return ficha(MVI.f);if(S.cmb.f&&ficha(S.cmb.f))return ficha(S.cmb.f);
  if(S.cmb.tipo==='pj'&&S.cmb.jugador)return S.fichas.find(f=>f.tipo==='pj'&&f.jugador===S.cmb.jugador)||null;return null}
-function escHtml(){const f=turnoF();if(!agMia(f))return '';const p=agPor(f);if(!p||p.yo==null)return '';
- return ' <span class="mvq">✊ '+(modo==='dm'?esc(f.nombre)+' está agarrado por ':'Te agarra ')+esc(p.n)+'</span> <button type="button" data-ages="'+esc(f.id)+'" style="padding:1px 8px" title="Prueba de Atletismo o Acrobacias contra la CD de quien agarra (usa la Acción)">🤸 Escaparse</button>'}
-// ✊ Agarre de la ficha elegida (debajo del mapa)
-function pintarAg(){const b=$('agBox');if(!b)return;const f=ficha(sel)||(modo==='jug'&&!S.deleg&&S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):null);
- const p=f&&agMia(f)?agPor(f):null,L=f&&agMia(f)?agarradas(f):[];
+// ✊ Moverse y agarrar: arriba lo del turno (correr, arrastrar, soltar, girar) y abajo la ficha elegida (agarrar, empujar, escaparse).
+// Sin ficha elegida: el jugador ve la suya y quien dirige la del turno. AGLUZ enciende el ✊ de la barra si agarra a alguien o lo agarran.
+var AGLUZ=false;
+function pintarAg(){const b=$('agBox');if(!b)return;const tf=turnoF(),f=ficha(sel)||(modo==='jug'&&!S.deleg&&S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):modo==='dm'?tf:null);
+ const mt=!TV&&agMia(tf),T=$('agTu'),ht=mt?corHtml()+arrHtml():'';if(T._h!==ht){T._h=ht;T.innerHTML=ht}
+ const p=f&&agMia(f)?agPor(f):null,L0=f&&agMia(f)?agarradas(f):[];AGLUZ=!!p||L0.length>0||(mt&&tf!==f&&agarradas(tf).length>0);
+ const L=mt&&tf===f&&MVI&&VU_OK?[]:L0;   // lo que agarra la ficha del turno ya está arriba
  const atk=mnAtk(f);
- if(!p&&!L.length&&!atk){b.hidden=true;AGRSIG='';return}b.hidden=false;MNF=f.id;
+ if(!p&&!L.length&&!atk){b.hidden=!ht;AGRSIG='';$('agIn').innerHTML='';$('agRes').textContent='';return}b.hidden=false;MNF=f.id;
  const tu=!!(S.cmb&&p&&p.yo!=null&&String(S.cmb.id)===String(p.yo)),jug=modo==='jug';
  const sig=[f.id,p?p.c+'|'+p.n+'|'+p.yo:'',L.map(x=>x.id).join(','),tu,AG_YA,modo,atk?mnVec(f).map(x=>x.g.id+':'+x.g.nombre+':'+x.no).join(',')+'|'+mnTurno(f)+'|'+MN_YA:''].join('|');
- $('agRes').textContent=p?'· agarrado':L.length?'· agarra a '+L.length:'';if(sig===AGRSIG)return;AGRSIG=sig;
+ $('agRes').textContent=p?'· agarrado':L0.length?'· agarra a '+L0.length:'';if(sig===AGRSIG)return;AGRSIG=sig;
  $('agIn').innerHTML=(p?'<div class="trow" style="align-items:center"><span style="flex:1 1 160px">✊ <b>'+esc(f.nombre)+'</b> está agarrado por <b>'+esc(p.n)+'</b>. <small>Velocidad 0; desventaja al atacar a otro que no sea quien lo agarra.</small></span>'+
    (p.yo!=null?'<button type="button" data-ages="'+esc(f.id)+'"'+(AG_YA||(jug&&!tu)?' disabled':'')+' title="Prueba de Atletismo o Acrobacias contra la CD de quien agarra">🤸 Escaparse</button>':'')+
    (modo==='dm'&&p.yo!=null?'<button type="button" data-agsol="'+esc(p.yo)+'"'+(AG_YA?' disabled':'')+'>✋ Que lo suelte</button>':'')+'</div>'+
@@ -1044,7 +1054,7 @@ function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
    if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
   else{
   const h=(fs?'<button type="button" id="cmbMinB" data-min="1" style="float:right;padding:0 6px;margin:0 0 0 6px" title="Achicar el cartel">➖</button>':'')+'⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   pasB+((modo==='dm'||mio)&&!TV?corHtml()+arrHtml()+escHtml():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
+   pasB+((modo==='dm'||mio)&&!TV?turnoChips():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();pintarAg();
@@ -1607,7 +1617,7 @@ function mover(f,c){
    const AG=VU_OK&&S.cmb&&m?agarradas(f):[];if(AG.length&&!esFs())ARR_ON=confirm('¿Arrastrás a '+AG.map(x=>x.nombre).join(', ')+'?\n\nAceptar: va con vos'+(arrMult(f,AG)>1?' y el movimiento cuesta el doble':'')+'.\nCancelar: lo soltás y deja de estar Agarrado.');
    const AR=AG.length&&ARR_ON?AG:[];
    const VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),A=alcance(f,enCmb?Math.max(0,Math.min(600,R.w)):600,VE,arrMult(f,AR)),cs=A.cost.get(kd);
-   if(cs==null&&jug){estado(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá 🏃 Correr (arriba) para sumar '+valTxt(VE)+'.':''):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
+   if(cs==null&&jug){avisoMapa(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá ✊ y 🏃 Correr para sumar '+valTxt(VE)+'.':''):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
    if(cs!=null){const cam=caminoA(A,kd);
     if(!cam.length||cam.length>120){estado('🧱 Es muy lejos: andá de a tramos.');pintarFichas();return}
     sel=f.id;caminarRemoto(f,c0,cam,cs,AR,AG.length>AR.length);return}}}
@@ -1775,7 +1785,7 @@ function aplicar(d){
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
  S.cmb=d.cmb||null;if(modo==='dm'&&S.cmb&&S.cmb.m!==undefined)setTimeout(cmbVincular,300);CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
  XP_OK=d.xp!==undefined;S.xp=d.xp!==false;S.xp1=!!d.xp1;VU_OK=d.vu!==undefined;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
- {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};CORAB=false;if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
+ {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
  NB_OK=d.nb!==undefined;
@@ -2153,7 +2163,7 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
  const filas=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
   if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,false,false),...pgk('prom'),...fik(true),...fck(f),...eck(true)}}
   if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=cmbPG(c.datos,pgm);
-   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(pgm),...fik(!alias),...fck(f),...eck(r.vis)}}
+   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:fotoTemp(f)?f.imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(pgm),...fik(!alias&&!fotoTemp(f)),...fck(f),...eck(r.vis)}}
   const hp=Math.min(9999,parseInt($('cp'+i).value));
   return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,false,false),...pgk('prom'),...fik(false),...fck(f),...eck(r.vis)}});
  CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
@@ -2283,7 +2293,15 @@ async function revelarEsc(){const L=escondidas();if(!L.length)return;
  pintarRevB();try{rtPing('combate');rtPing('tablero')}catch(e){}
  estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
 document.addEventListener('valdoria-turno',()=>ver(true));
-$('cmbTurno').addEventListener('click',e=>{{const gb=e.target&&e.target.closest&&e.target.closest('[data-aggir]');if(gb){girAbrir(gb.dataset.aggir);return}}{const s=e.target&&e.target.closest&&e.target.closest('[data-agsol],[data-ages]');if(s){if(s.dataset.agsol!=null)agSoltar(s.dataset.agsol);else agAbrir(s.dataset.ages);return}}if(e.target&&e.target.id==='cmbCorB'){CORAB=!CORAB;pintarCmb()}if(e.target&&e.target.id==='cmbArrB'){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();estado(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}{const cb=e.target&&e.target.closest&&e.target.closest('[data-cor]');if(cb)correr(cb.dataset.cor)}{const cm=e.target&&e.target.closest&&e.target.closest('[data-corm]');if(cm){CORM=cm.dataset.corm;pintarCmb()}}
+// botones de ✊ Moverse y agarrar (lo del turno)
+$('agTu').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);let b;
+ if(b=q('[data-aggir]'))girAbrir(b.dataset.aggir);
+ else if(b=q('[data-agsol]'))agSoltar(b.dataset.agsol);
+ else if(q('#cmbArrB')){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();avisoMapa(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}
+ else if(b=q('[data-corm]')){CORM=b.dataset.corm;pintarCmb()}
+ else if(b=q('[data-cor]'))correr(b.dataset.cor)});
+$('cmbTurno').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.abag)sbMostrar('agr')});
+$('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-abag]')){sbMostrar('agr');return}
  if(e.target&&e.target.id==='cmbMinB'){CMBMIN=e.target.dataset.min==='1';try{localStorage.setItem('valdoriaCmbMin',CMBMIN?'1':'0')}catch(x){}pintarCmb()}
  if(e.target&&e.target.id==='cmbAtrB')atrasT();
  if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
@@ -2962,7 +2980,7 @@ $('agIn').addEventListener('click',e=>{const m=e.target.closest('[data-mn]');if(
  const s=e.target.closest('[data-agsol],[data-ages]');if(!s)return;if(s.dataset.agsol!=null)agSoltar(s.dataset.agsol);else agAbrir(s.dataset.ages)});
 function pintarSel(){pintarVue();pintarAg();const b=$('selBar');if(!b)return;const f=ficha(sel),td=$('ftamDet');
  if(!f||!undoOk()||TV){b.hidden=true;if(td)td.hidden=true;pintarVida();return}
- b.hidden=false;$('selNom').textContent=(f.em&&!f.imagen?f.em+' ':'')+f.nombre;
+ b.hidden=false;$('selNom').textContent=(f.em&&!f.imagen?f.em+' ':'')+f.nombre;pintarFoto(f);
  if(td){td.hidden=false;$('ftamRes').textContent='('+(TALLAS[f.talla-1]||'')+' · '+valTxt(velDe(f))+')'}
  pintarVida()}
 function quitarFichas(ids,msg,sinCmb){const s=new Set(ids),quit=S.fichas.filter(x=>s.has(x.id));S.fichas=S.fichas.filter(x=>!s.has(x.id));if(sel&&s.has(sel))sel=null;
@@ -2970,7 +2988,39 @@ function quitarFichas(ids,msg,sinCmb){const s=new Set(ids),quit=S.fichas.filter(
  if(modo==='dm')op(sb.from('tablero_fichas').delete().in('id',ids));else guardarLocal();estado(msg);
  if(!sinCmb)cmbSacar(quit)}
 $('sbDel').onclick=()=>{const f=ficha(sel);if(!f)return;quitarFichas([f.id],'🗑 '+f.nombre+' quitado del tablero. (↶ para deshacer)')};
-$('sbRen').onclick=()=>$('bRen').click();
+// ✏ renombrar ahí mismo (un cuadro del navegador sacaría de la pantalla completa)
+var RENF=null;
+function renFin(ok){const i=$('selRen'),f=ficha(RENF),n=i.value.trim().slice(0,30);if(RENF==null)return;RENF=null;i.hidden=true;$('selNom').hidden=false;
+ if(ok&&f&&n&&n!==f.nombre){f.nombre=n;pintarFichas();pintarSel();persistirF([f]);estado('✏ Ahora se llama '+n+'.')}}
+$('sbRen').onclick=()=>{const f=ficha(sel);if(!f)return;if(RENF!=null){renFin(true);return}RENF=f.id;const i=$('selRen');i.value=f.nombre;i.hidden=false;$('selNom').hidden=true;i.focus();i.select()};
+$('selRen').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')renFin(true);else if(e.key==='Escape')renFin(false)};
+$('selRen').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('selRen'))renFin(true)},150);
+/* ---------- 📷 foto temporal de una ficha (sin SQL): vive en el almacén "items" como ficha-….jpg (Combate solo barre las skin-…) ---------- */
+// si está en el combate cambia también su carta y, como en Combate, se tapa su ficha del bestiario. La original nunca se toca.
+function fotoTemp(f){return !!f&&/\/items\/(?:ficha|skin)-[^\/?]+|^data:image\//.test(f.imagen||'')}
+function fotoOrig(f){if(f.tipo==='pj')return f.jugador?retrato(f.jugador):'';const c=f.cid!=null?CRS.find(x=>String(x.id)===String(f.cid)):null;return c&&c.imagen||''}
+const fotoCopias=f=>f.tipo==='criatura'&&f.cid!=null?S.fichas.filter(x=>x.tipo==='criatura'&&String(x.cid)===String(f.cid)):[f];
+var FOTO_YA=false;
+function pintarFoto(f){$('sbFoto').disabled=FOTO_YA;$('sbFoto').textContent=FOTO_YA?'⏳ Subiendo…':'📷 Cambiar foto';$('sbFotoO').hidden=!fotoTemp(f);
+ const n=fotoCopias(f).length;$('sbFotoT').hidden=n<2;$('sbFotoN').textContent='La foto, a las '+n+' copias de esta criatura'}
+async function fotoPoner(id,url){const f=ficha(id);if(!f)return;   // url null = la original de cada una
+ const L=$('sbFotoTo').checked?fotoCopias(f):[f];undoPre();L.forEach(x=>x.imagen=url==null?fotoOrig(x):url);undoPost();
+ pintarFichas();pintarSel();persistirF(L);let cmb=false;
+ if(modo==='dm'&&S.cmb){await vidaCargar(true);const cs=L.map(combDe).filter(c=>c&&c.tipo==='criatura');
+  if(cs.length){const r=await sb.from('combatientes').update({imagen:L[0].imagen||'',...(url!=null&&await cmbCol('ver_ficha')?{ver_ficha:false}:{})}).in('id',cs.map(c=>c.id));
+   if(r.error){aviso('La foto cambió en el tablero, pero no en Combate: '+r.error.message);return}cmb=true;try{rtPing('combate')}catch(e){}iniCargar(true)}}
+ aviso((url==null?'↩ Volvió la foto original':'📷 Foto cambiada')+(L.length>1?' en '+L.length+' fichas':'')+(cmb?', acá y en Combate.':'.')+(cmb&&url!=null?' Su ficha del bestiario quedó oculta a los jugadores.':''),true)}
+$('sbFoto').onclick=()=>$('sbFotoF').click();
+$('sbFotoO').onclick=()=>{if(sel!=null)fotoPoner(sel,null)};
+$('sbFotoF').onchange=async e=>{const a=e.target.files[0],id=sel;e.target.value='';if(!a||!ficha(id)||FOTO_YA)return;
+ if(a.type&&a.type.indexOf('image/')!==0){aviso('Elegí una foto.');return}
+ FOTO_YA=true;pintarFoto(ficha(id));let url=null;
+ try{const blob=await comprimir(a,modo==='dm'?500:160);
+  if(modo==='dm'){const nom='ficha-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'.jpg',b=sb.storage.from('items');
+   const up=await b.upload(nom,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;url=b.getPublicUrl(nom).data.publicUrl}
+  else url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)})}
+ catch(x){aviso('No se pudo cambiar la foto: '+(x.message||x))}
+ FOTO_YA=false;if(url)await fotoPoner(id,url);const g=ficha(sel);if(g)pintarFoto(g)};
 $('sbNo').onclick=()=>{sel=null;pintarFichas();pintarHl()};
 $('bDelNpc').onclick=()=>{const l=S.fichas.filter(f=>f.tipo==='npc');if(!l.length){aviso('No hay NPC ni animales en el tablero.',true);return}
  if(!confirm('¿Quitar los '+l.length+' NPC y animales del tablero?\n\n'+l.map(f=>f.nombre).slice(0,12).join(', ')+(l.length>12?'…':'')+'\n\n(Lo podés deshacer con ↶)'))return;
@@ -2980,10 +3030,10 @@ document.addEventListener('keydown',e=>{if(!undoOk()||TV)return;const t=e.target
  if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();deshacer()}
  else if((e.key==='Delete'||e.key==='Supr')&&ficha(sel)){e.preventDefault();$('sbDel').click()}});
 pintarUndo();
-/* ---------- barra lateral en pantalla completa (T3 primera partida) ---------- */
+/* ---------- barra lateral (dentro y fuera de pantalla completa): se abre con la flechita ❯ del borde ---------- */
 // Los cuadros que ya existen (regla, vida, estados, visibilidad…) se MUDAN al cajón mientras está abierto y vuelven a su lugar al cerrarlo.
 // En el iPhone (sin pantalla completa de verdad) el mapa ocupa toda la pantalla con la clase fsx.
-const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Agarrar, empujar y escaparse'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
+const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Moverse y agarrar'],['reg','📏','Regla, áreas y 📣 Lanzar'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['und','↶','Deshacer']];
 const SBOX={vue:['vueBox'],acc:['accBox'],agr:['agBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
@@ -3000,6 +3050,15 @@ function sbAbrir(k){if((k==='vue'||k==='agr')&&!ficha(sel)&&S.yo){const mf=S.fic
  if(k==='esc'&&window.TELON)TELON.panel($('sdrwMp'));
  if(k==='dad'||k==='fic'){if(window.MPJ)MPJ.abrir(k==='dad'?'dados':'ficha',$('sdrwMp'));else $('sdrwMp').innerHTML='<i>Falta mipj.js (recargá la página).</i>'}
  sbPintar()}
+// abre la barra (si estaba cerrada) y un cuadro
+function sbMostrar(k){if($('sbar').classList.contains('pleg'))sbVer(true);if(SBK!==k)sbAbrir(k)}
+const sbClave=()=>esFs()?'valdoriaSbPleg':'valdoriaSbPlegN';
+function sbVer(ab,noGuardar){$('sbar').classList.toggle('pleg',!ab);vista.classList.toggle('sbab',!!ab);if(!ab&&SBK)sbCerrar();
+ if(!noGuardar){try{localStorage.setItem(sbClave(),ab?'0':'1')}catch(x){}sbPintar()}}
+// como quedó la última vez en este modo (la primera: abierta en pantalla completa, cerrada afuera)
+function sbRecordar(){let v=null;try{v=localStorage.getItem(sbClave())}catch(x){}sbVer(v==null?esFs():v!=='1',true)}
+// mensaje que se ve aunque el texto de abajo del mapa esté tapado
+function avisoMapa(t){estado(t);if(esFs()||SBK)sbAviso(t,true)}
 function sbCentrar(){let f=null;
  if(S.cmb)f=S.fichas.find(x=>esTurno(x)&&!fichaTapada(x));
  if(!f&&S.yo)f=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo&&!fichaTapada(x));
@@ -3010,7 +3069,7 @@ function sbAviso(t,ok){const m=$('sMsg');if(!m)return;m.textContent=t||'';m.clas
 function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
  if(k==='pas')return {ver:!!c&&modo!=='local',ok:modo==='dm'||mio,tu:mio};
  if(k==='acc')return {ver:!!S.cmb&&!TV&&accLista().length>0,ok:true};
- if(k==='agr')return {ver:!!S.cmb&&!TV&&modo!=='local',ok:true};
+ if(k==='agr')return {ver:!!S.cmb&&!TV&&modo!=='local',ok:true,tu:AGLUZ};
  if(k==='fic')return {ver:modo==='jug'&&!!(window.MPJ&&MPJ.yo),ok:true};
  if(k==='dad')return {ver:modo!=='local'&&!!window.MPJ,ok:true};
  if(k==='vue'){const f=ficha(sel)||(S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo):null);return {ver:modo!=='local'&&!!f&&vuePuede(f),ok:true}}
@@ -3018,33 +3077,33 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'
  if(k==='esc')return {ver:modo==='dm'&&!TV&&!!(window.TELON&&TELON.panel),ok:true};
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
  return {ver:true,ok:true}}
-function sbPintar(){const b=$('sbBtns');if(!b)return;
+function sbPintar(){const b=$('sbBtns');if(!b)return;let luz=false;
  if(!b.children.length)b.innerHTML=SBI.map(([k,i,t])=>'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('');
- b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);x.style.display=p.ver?'':'none';x.disabled=!p.ok;
+ b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);if(p.ver&&p.tu)luz=true;x.style.display=p.ver?'':'none';x.disabled=!p.ok;
   const on=k==='reg'?REG_ON:(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
   x.classList.toggle('on',!!on);x.classList.toggle('tu',!!p.tu);
   if(k==='pas'){x.title=p.tu?'Terminar mi turno':modo==='dm'?'Pasar turno':'Pasar turno (solo en tu turno)';const a=pasArm(),t=a?'✔':'⏭';if(x.textContent!==t)x.textContent=t;x.style.background=a?'#ffcdd2':''}});
- const tg=$('sbTog');if(tg)tg.textContent=$('sbar').classList.contains('pleg')?'☰':'◀';
+ const tg=$('sbTog'),pl=$('sbar').classList.contains('pleg');tg.textContent=pl?'❯':'❮';tg.classList.toggle('av',pl&&luz);
  // aviso dentro del cajón: lo que necesita una ficha elegida
  const no=$('sdrwNo');if(!no)return;let h='';
  if(SBK&&SBOX[SBK]&&SBK!=='reg'&&SBK!=='acc'){const prin=$(SBOX[SBK][1]||SBOX[SBK][0]);if(!sbVisible(prin))h='<i>Tocá una ficha del mapa para elegirla.</i>'+(SBK==='vid'||SBK==='est'?' <small>(tiene que estar en el combate)</small>':'')}
  if(SBK==='vis'&&modo==='dm'){const L=typeof escondidas==='function'?escondidas():[];if(L.length)h+='<div class="trow"><button type="button" id="sbRevE">👁 Revelar escondidas del combate ('+L.length+')</button></div>'}
  if(no._h!==h){no._h=h;no.innerHTML=h}}
-function sbTick(){if(!esFs()){clearInterval(SBTM);SBTM=null;return}sbPintar();
- const m=$('msg'),t=m&&m.textContent||'';if(t!==SBMSG){SBMSG=t;if(t)sbAviso(t,m.className==='ok')}}
+function sbTick(){if(TV||document.hidden)return;sbPintar();
+ const m=$('msg'),t=m&&m.textContent||'';if(t!==SBMSG){SBMSG=t;if(t&&(esFs()||SBK))sbAviso(t,m.className==='ok')}}
 function fsCambio(){const fs=esFs(),ct=$('cmbTurno');
  document.body.classList.toggle('fsx',vista.classList.contains('fsx'));
  if(fs){if(ct&&ct.parentNode!==vista){ct._ph=ct._ph||document.createComment('ct');ct.replaceWith(ct._ph);vista.appendChild(ct)}
-  if(!SBTM)SBTM=setInterval(sbTick,500);SBMSG=$('msg').textContent;sbPintar()}
- else{sbCerrar();if(ct&&ct._ph&&ct._ph.parentNode)ct._ph.replaceWith(ct);sbAviso('')}
- pintarCmb();if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
+  SBMSG=$('msg').textContent}
+ else{if(ct&&ct._ph&&ct._ph.parentNode)ct._ph.replaceWith(ct);sbAviso('')}
+ sbRecordar();sbPintar();pintarCmb();if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
 $('sbBtns').addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!b||b.disabled)return;const k=b.dataset.sb;
  if(k==='pas'){pasarT();return}
  if(k==='cen'){sbCentrar();return}
  if(k==='und'){deshacer();setTimeout(sbPintar,300);return}
  sbAbrir(k)});
-$('sbTog').onclick=()=>{const s=$('sbar');s.classList.toggle('pleg');if(s.classList.contains('pleg'))sbCerrar();try{localStorage.setItem('valdoriaSbPleg',s.classList.contains('pleg')?'1':'0')}catch(x){}sbPintar()};
-try{if(localStorage.getItem('valdoriaSbPleg')==='1')$('sbar').classList.add('pleg')}catch(x){}
+$('sbTog').onclick=()=>sbVer($('sbar').classList.contains('pleg'));
+sbRecordar();SBTM=setInterval(sbTick,500);
 $('sdrwX').onclick=sbCerrar;
 $('sdrw').addEventListener('click',e=>{if(e.target&&e.target.id==='sbRevE')revelarEsc()});
 // que tocar la barra o el cajón no mueva ni haga zoom en el mapa
@@ -3106,8 +3165,8 @@ async function accMarcar(c,k){const x=INI.d&&INI.d.l.find(z=>z.c===c);if(!x||!ac
 function centrarEn(f,txt){const r=rect(),p=centroFicha(f);if(!r.width)return;
  if(V.k<.5)V.k=clamp(.9,MIN_K,MAX_K);
  let x0=0,w=r.width,h=r.height;const dw=$('sdrw');   // si el cajón está abierto, centra en lo que queda libre (a su derecha, o arriba en el celular)
- if(esFs()&&dw.classList.contains('ab')){const d=dw.getBoundingClientRect();if(d.top-r.top>r.height*.3)h=d.top-r.top;else{x0=d.right-r.left;w=r.width-x0}}
- V.x=x0+w/2-p.x*V.k;V.y=h/2-p.y*V.k;aplicarV();if(txt){if(esFs())sbAviso(txt,true);else estado(txt)}}
+ if(dw.classList.contains('ab')){const d=dw.getBoundingClientRect();if(d.width>r.width*.7)h=clamp(d.top-r.top,r.height*.3,r.height);else{x0=d.right-r.left;w=r.width-x0}}
+ V.x=x0+w/2-p.x*V.k;V.y=h/2-p.y*V.k;aplicarV();if(txt)avisoMapa(txt)}
 $('iniTira').addEventListener('click',e=>{const b=e.target.closest('[data-ic]');if(!b||!INI.d)return;
  const x=INI.d.l.find(z=>z.c===+b.dataset.ic),f=iniFicha(x);
  if(!f||fichaTapada(f)){const t=(x?x.n:'Esa ficha')+' no está a la vista en este mapa.';if(esFs())sbAviso(t);else estado(t);return}
