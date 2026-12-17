@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=28"></script><script src="parsers.js?v=6"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.seslbl{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#000b;color:#fff;font-size:10px;padding:0 3px}.sesbox textarea{width:100%}.sesbox .escrow label{display:flex;gap:4px;align-items:center}.lugc.on{outline:3px solid #ffd54a}.kit h4{margin:8px 0 3px}.kit .kmini{width:96px;height:62px;object-fit:cover;vertical-align:middle;border:1px solid #555;background:#37474f}.kit .kav{color:#a15c00}.kit .kok{color:#2e7d32}.kit select,.kit input{max-width:100%}.kcam{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0;padding:3px;border:1px dashed #999}.kcam input{flex:1 1 140px;width:auto}.kdesde button{font-size:12px;padding:1px 6px}
+<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=28"></script><script src="parsers.js?v=7"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.seslbl{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#000b;color:#fff;font-size:10px;padding:0 3px}.sesbox textarea{width:100%}.sesbox .escrow label{display:flex;gap:4px;align-items:center}.lugc.on{outline:3px solid #ffd54a}.kit h4{margin:8px 0 3px}.kit .kmini{width:96px;height:62px;object-fit:cover;vertical-align:middle;border:1px solid #555;background:#37474f}.kit .kav{color:#a15c00}.kit .kok{color:#2e7d32}.kit select,.kit input{max-width:100%}.kcam{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0;padding:3px;border:1px dashed #999}.kcam input{flex:1 1 140px;width:auto}.kdesde button{font-size:12px;padding:1px 6px}.pefila{overflow:hidden}.pefila .pemini{float:right;width:76px;height:50px;object-fit:cover;margin-left:6px;background:#37474f;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}.pefila select{max-width:100%;width:auto;margin-top:3px}.pesin{border-style:dashed;background:#f2f2f2}.pefin{background:#e8f5e9;border:1px solid #2e7d32;padding:4px;margin:4px 0}.peav{color:#b00}.pebq{border-top:1px dotted #bbb;padding:2px 0}
 .dir h3{margin:6px 0}.dcur{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}.dcur img{width:150px;max-width:45%;height:96px;object-fit:cover;border:3px solid #555}.dcur.live img{border-color:#d22}
 .dopt{display:block;width:100%;text-align:left;margin:4px 0;padding:8px;font-size:15px}.dopt small{display:block;color:#555}
 .dlist{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.dlist button{font-size:13px;padding:3px 7px}.dlist button.jug{opacity:.6}.dlist button.cur{outline:3px solid #ffd54a}.dlist button.live{outline:3px solid #d22}
@@ -146,9 +146,9 @@ async function flush(){
  const ids=[...pend];pend.clear();
  for(const id of ids){const s=ALL.find(x=>x.id==id);if(!s)continue;
   const{error}=await sb.from('escenas').update({titulo:s.titulo,mostrar_titulo:s.mostrar_titulo,bloques:s.bloques,...(SES_OK?{lugar:(s.lugar||'').trim().slice(0,40)}:{}),...(B_OK?{lleva:(s.lleva||[]).filter(c=>ALL.some(x=>x.id==c.e)).slice(0,20),lista:!!s.lista}:{})}).eq('id',id);
-  if(error){msg.textContent=error.message;return}}
+  if(error){msg.textContent=error.message;return false}}
  if(EST.mostrando&&ids.includes(EST.escena_id))rtPing('escenario');
- if(g('gd'))g('gd').textContent='💾 guardado'}
+ if(g('gd'))g('gd').textContent='💾 guardado';return true}
 const flushYa=()=>{clearTimeout(tmr);return flush()};
 function setTit(v){const s=scn();s.titulo=v;pend.add(s.id);mod()}
 function setLug(v){const s=scn();s.lugar=v.slice(0,40);pend.add(s.id);mod()}
@@ -183,24 +183,81 @@ async function limpiarVacios(){
  af.forEach(s=>{s.bloques=s.bloques.filter(b=>(b.x||'').trim());pend.add(s.id)});await flushYa();pintar()}
 
 /* ---- pegar escena: detecta etapa, título de la escena, títulos de cada parte y sus párrafos ---- */
-function peAbrir(){PE={texto:'',res:null,sel:0,on:[],nom:[],tit:true,rem:false,dest:new Set([scn().id])};pintarPE()}
+/* ---- 📋 Pegar escena(s): una sola, o una sesión entera (cuadros ``` de Markdown) asignando cada escena a una foto.
+   Bloques "DM"/"Nota" → 🔒 nota del DM; "Susurro para X" → 🤫 solo ese personaje (si no lo encuentra, queda como nota) ---- */
+function peAbrir(){PE={texto:'',res:null,sel:0,on:[],nom:[],tit:true,rem:false,lug:true,dest:new Set([scn().id]),A:null,fn:{},fin:''};pintarPE()}
 function peCerrar(){PE=null;pintarPE()}
 function pintarPE(){const el=g('pe');if(el)el.innerHTML=peHtml()}
-function peLeer(){
+// nombres de los personajes tal como están en su ficha (para los susurros); si no se pueden leer, alcanza con el perfil
+async function peNombres(){const fn={};
+ try{const r=await sb.from('fichas').select('user_id,nom:datos->>nombre');(r.data||[]).forEach(f=>{if(f.nom)fn[f.user_id]=[f.nom]})}catch(e){}
+ return fn}
+const peNorm=s=>cjNorm(String(s||'').replace(/[_\-]+/g,' ')).replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+function peQuien(n){const q=peNorm(n);if(!q)return[];
+ return JUG.filter(u=>[u.nombre,u.username].concat(PE.fn[u.id]||[]).filter(Boolean).some(x=>{const a=peNorm(x);return a===q||(' '+a+' ').includes(' '+q+' ')}))}
+function peSus(E){E.forEach(e=>e.bloques.forEach(b=>{if(!b.sus)return;delete b.p;delete b.av;const q=peQuien(b.sus);
+ if(q.length===1){b.p=q[0].id;delete b.k}
+ else{b.k='nota';b.av=q.length?'hay '+q.length+' personajes que coinciden con “'+b.sus+'”':'no encontré ningún personaje llamado “'+b.sus+'”'}}))}
+const peTag=b=>b.k==='nota'?' <span class="pto">🔒 nota del DM</span>'+(b.av?' <span class="peav">⚠ susurro: '+esc(b.av)+' → queda como nota privada</span>':''):b.p?' <span class="pto">🤫 solo '+esc(nomJ(b.p))+'</span>':'';
+const peBloque=(b,t)=>Object.assign({id:nuevoId(),t:(t||'').trim()||b.t||'Bloque',x:b.x,v:false},b.k?{k:b.k}:{},b.p?{p:b.p}:{});
+const peTit=e=>(e.etapa?e.etapa+(e.titulo?' · ':''):'')+(e.titulo||'');
+async function peLeer(){
  const t=((g('pe_t')||{}).value||'').trim();if(!t){msg.textContent='Pegá primero el texto de la escena.';return}
- PE.texto=t;PE.res=leerEscena(t);
- if(!PE.res.escenas.length||!PE.res.escenas.some(e=>e.bloques.length)){msg.textContent='No encontré texto para armar bloques. Revisá que hayas pegado la escena.';PE.res=null;return}
- msg.textContent='';peElegir(0)}
+ PE.texto=t;const r=leerEscena(t);r.escenas=r.escenas.filter(e=>e.bloques.length);
+ if(!r.escenas.length){msg.textContent='No encontré texto para armar bloques. Revisá que hayas pegado la escena.';return}
+ msg.textContent='Leyendo…';const fn=await peNombres();msg.textContent='';if(!PE)return;
+ PE.fn=fn;PE.res=r;PE.fin='';peSus(r.escenas);
+ if(r.escenas.length>1){PE.A=r.escenas.map(()=>({f:''}));peSugerir(0);pintarPE()}else{PE.A=null;peElegir(0)}}
 function peElegir(i){PE.sel=i;const E=PE.res.escenas[i];PE.on=E.bloques.map(()=>true);PE.nom=E.bloques.map(b=>b.t);pintarPE()}
+// foto sugerida: 1) el "foto: …" del archivo igual o parecido al título de una foto, 2) "la del pub" = la misma foto que una escena anterior,
+// 3) el título de la escena igual o parecido al de una foto ("parecido" = uno contiene al otro; si el título de la foto es más corto, tiene que tener 3 palabras o más). orden=1: la 1.ª escena a la 1.ª foto, y así.
+function peSugerir(orden){
+ const F=delSel(),E=PE.res.escenas,ft=s=>peNorm(s.titulo),pista=E.some(e=>e.foto!=null);let n=0;
+ const parecida=h=>h&&h.length>=4?F.find(s=>ft(s)===h)||F.find(s=>{const a=ft(s);return a.length>=5&&(a.includes(h)||(h.includes(a)&&a.split(" ").length>=3))}):null;
+ E.forEach((e,i)=>{let f=null;
+  if(orden)f=F[i]||null;
+  else{
+   const h=peNorm(e.foto);
+   if(h){f=parecida(h);
+    if(!f){const h2=h.replace(/^(?:(?:la|el|lo)\s+)?(?:misma\s+)?(?:foto\s+)?(?:que\s+)?(?:(?:la|el)\s+)?(?:de|del)\s+(?:(?:la|el|los|las)\s+)?/,'').trim();
+     if(h2.length>=3)for(let j=i-1;j>=0&&!f;j--){if(PE.A[j].f&&peNorm(E[j].titulo+' '+(E[j].hdr||'')).includes(h2))f=F.find(s=>s.id==PE.A[j].f)||null}
+     if(!f&&h2!==h)f=parecida(h2)}}
+   if(!f)f=parecida(peNorm(e.titulo))||parecida(peNorm(e.hdr))}
+  PE.A[i].f=f?f.id:'';if(f)n++});
+ if(!orden&&!n&&!pista&&F.length)return peSugerir(1)}
+function peFotoOpts(sel){return '<option value="">⏭ Sin foto (queda para después)</option>'+delSel().map((s,i)=>'<option value="'+s.id+'"'+(sel==s.id?' selected':'')+'>'+(i+1)+' · '+esc(escTit(s).slice(0,40))+((s.bloques||[]).length?' ('+s.bloques.length+' bloques)':'')+'</option>').join('')}
+function peFila(e,i){
+ const a=PE.A[i],s=delSel().find(x=>x.id==a.f),comp=a.f&&PE.A.findIndex(o=>o.f==a.f)!==i,ya=s?(s.bloques||[]).length:0;
+ const nN=e.bloques.filter(b=>b.k==='nota').length,nS=e.bloques.filter(b=>b.p).length,av=e.bloques.some(b=>b.av);
+ return '<div class="escblq pefila'+(a.f?'':' pesin')+'">'+(s?'<img src="'+esc(s.imagen)+'" alt="" class="pemini">':'<span class="pemini">📷 ?</span>')+
+  '<b>'+(e.n||i+1)+'. '+esc(peTit(e)||'(sin título)')+'</b>'+(e.lugar&&SES_OK?' <small>📍 '+esc(e.lugar)+'</small>':'')+(e.foto!=null?' <small>· foto: '+esc(e.foto||'falta')+'</small>':'')+
+  '<br><select onchange="PE.A['+i+'].f=this.value?+this.value:\'\';pintarPE()">'+peFotoOpts(a.f)+'</select>'+
+  (comp?'<br><small>🔗 Misma foto que una escena anterior: estos bloques van a continuación de aquellos.</small>':'')+
+  (ya&&!comp?(PE.rem?'<br><small class="peav">⚠ Se borran los '+ya+' bloques que ya tiene esa foto.</small>':'<br><small>Esa foto ya tiene '+ya+' bloque'+(ya==1?'':'s')+': los nuevos van al final.</small>'):'')+
+  (av?'<br><small class="peav">⚠ Tiene un susurro sin destinatario: queda como nota privada.</small>':'')+
+  '<details><summary>'+e.bloques.length+' bloque'+(e.bloques.length==1?'':'s')+(nN?' · 🔒 '+nN:'')+(nS?' · 🤫 '+nS:'')+' (ver)</summary>'+
+  e.bloques.map(b=>'<div class="pebq"><b>'+esc(b.t)+'</b>'+peTag(b)+'<br><small>'+esc(b.x.slice(0,140).replace(/\n+/g,' '))+(b.x.length>140?'…':'')+'</small></div>').join('')+'</details></div>'}
+function peHtmlVarias(){
+ const E=PE.res.escenas,F=delSel(),n=PE.A.filter(a=>a.f).length,lug=SES_OK&&E.some(e=>e.lugar);
+ return '<div class="box"><b>📋 '+E.length+' escenas leídas'+(PE.res.cuadros?' (de '+PE.res.cuadros+' cuadros)':'')+'</b>'+(PE.fin?'<div class="pefin">'+PE.fin+'</div>':'')+
+  (F.length?'':'<div class="peav">Esta sesión todavía no tiene fotos: subilas (📷) y después tocá ✨ Por nombre.</div>')+
+  '<div class="escrow"><button onclick="peSugerir(0);pintarPE()">✨ Por nombre</button><button onclick="peSugerir(1);pintarPE()">🔢 Por orden</button><button onclick="PE.A.forEach(a=>a.f=\'\');pintarPE()">⏭ Ninguna</button></div>'+
+  '<small>Elegí la foto de cada escena. ✨ la busca por el “foto: …” del archivo o por el título; 🔢 pone la 1.ª escena en la 1.ª foto y así. Si dos escenas van a la misma foto, quedan juntas en esa foto, una detrás de la otra.</small>'+
+  E.map(peFila).join('')+
+  '<label style="display:block;margin-top:6px"><input type="checkbox" style="width:auto" '+(PE.tit?'checked':'')+' onchange="PE.tit=this.checked"> Poner el título de cada escena en su foto</label>'+
+  (lug?'<label style="display:block"><input type="checkbox" style="width:auto" '+(PE.lug?'checked':'')+' onchange="PE.lug=this.checked"> Poner el lugar 📍 a las fotos que todavía no tienen</label>':'')+
+  '<label style="display:block"><input type="checkbox" style="width:auto" '+(PE.rem?'checked':'')+' onchange="PE.rem=this.checked;pintarPE()"> Reemplazar los bloques que ya tienen esas fotos (si no, se agregan al final)</label>'+
+  '<small>🔒 Los bloques “DM” o “Nota” quedan como Nota del DM: los jugadores nunca los ven. 🤫 Los susurros quedan ocultos hasta que los reveles con el ojo, y solo para ese personaje. Lo que ya está igual en una foto no se repite.</small>'+
+  '<div class="escrow"><button onclick="peAplicarTodo()"'+(n?'':' disabled')+'><b>✔ Guardar '+n+' escena'+(n==1?'':'s')+' en sus fotos</b></button><button onclick="PE.res=null;PE.fin=\'\';pintarPE()">⬅ Volver al texto</button><button onclick="peCerrar()">Cerrar</button></div></div>'}
 function peHtml(){
  if(!PE)return '';
- if(!PE.res)return '<div class="box"><b>📋 Pegar escena</b><br><textarea id="pe_t" rows="8" placeholder="Pegá acá el texto de la escena (con sus títulos y párrafos)…" oninput="PE.texto=this.value">'+esc(PE.texto)+'</textarea><div class="escrow"><button onclick="peLeer()">Leer escena</button><button onclick="peCerrar()">Cancelar</button></div><small>Detecta “Etapa…”, “Escena: …”, el título de cada parte y sus párrafos, y une los renglones cortados por el copiado. Después elegís qué guardar y en qué fotos.</small></div>';
- const E=PE.res.escenas[PE.sel],multi=PE.res.escenas.length>1;
+ if(!PE.res)return '<div class="box"><b>📋 Pegar escena</b><br><textarea id="pe_t" rows="8" placeholder="Pegá acá el texto de una escena, o un archivo entero con varias (cada una entre ```)…" oninput="PE.texto=this.value">'+esc(PE.texto)+'</textarea><div class="escrow"><button onclick="peLeer()">Leer escena</button><button onclick="peCerrar()">Cancelar</button></div><small>Detecta “Etapa…”, “Escena: …”, el título de cada parte y sus párrafos, y une los renglones cortados por el copiado. Si pegás un archivo con varias escenas en cuadros (```), las asignás a sus fotos y las guardás todas juntas. Un bloque “DM” queda como 🔒 nota y “Susurro para Nombre” como 🤫 susurro.</small></div>';
+ if(PE.A)return peHtmlVarias();
+ const E=PE.res.escenas[PE.sel];
  return '<div class="box"><b>📋 Escena leída</b>'+
-  (multi?'<div>Encontré '+PE.res.escenas.length+' escenas. Elegí la que querés aplicar ahora:<br>'+PE.res.escenas.map((e,i)=>'<label><input type="radio" name="pesel" style="width:auto" '+(i==PE.sel?'checked':'')+' onchange="peElegir('+i+')"> '+esc((e.etapa?e.etapa+' · ':'')+(e.titulo||'(sin título)'))+'</label>').join('<br>')+'</div>':'')+
-  (E.titulo||E.etapa?'<label style="display:block;margin-top:6px"><input type="checkbox" style="width:auto" '+(PE.tit?'checked':'')+' onchange="PE.tit=this.checked"> Poner “'+esc((E.etapa?E.etapa+' · ':'')+E.titulo)+'” como título de esta foto</label>':'')+
+  (E.titulo||E.etapa?'<label style="display:block;margin-top:6px"><input type="checkbox" style="width:auto" '+(PE.tit?'checked':'')+' onchange="PE.tit=this.checked"> Poner “'+esc(peTit(E))+'” como título de esta foto</label>':'')+
   '<div style="margin-top:6px"><b>Bloques detectados ('+E.bloques.length+')</b></div>'+
-  E.bloques.map((b,i)=>'<div class="escblq"><label><input type="checkbox" style="width:auto" '+(PE.on[i]?'checked':'')+' onchange="PE.on['+i+']=this.checked"> <input value="'+esc(PE.nom[i])+'" oninput="PE.nom['+i+']=this.value" style="width:80%"></label><br><small>'+esc(b.x.slice(0,110).replace(/\n+/g,' '))+(b.x.length>110?'…':'')+' <i>('+b.x.length+' caracteres)</i></small></div>').join('')+
+  E.bloques.map((b,i)=>'<div class="escblq"><label><input type="checkbox" style="width:auto" '+(PE.on[i]?'checked':'')+' onchange="PE.on['+i+']=this.checked"> <input value="'+esc(PE.nom[i])+'" oninput="PE.nom['+i+']=this.value" style="width:80%"></label>'+peTag(b)+'<br><small>'+esc(b.x.slice(0,110).replace(/\n+/g,' '))+(b.x.length>110?'…':'')+' <i>('+b.x.length+' caracteres)</i></small></div>').join('')+
   '<div style="margin-top:6px"><b>Ponerlos en estas fotos:</b></div>'+picker('pek',PE.dest,null)+
   '<div class="escrow"><button onclick="peDest(0)">Solo esta foto</button><button onclick="peDest(1)">Todas las fotos</button></div>'+
   '<label style="display:block"><input type="checkbox" style="width:auto" '+(PE.rem?'checked':'')+' onchange="PE.rem=this.checked"> Reemplazar los bloques que ya tienen esas fotos (si no, se agregan al final)</label>'+
@@ -210,12 +267,39 @@ function peDest(todas){PE.dest=new Set(todas?SC.map(s=>s.id):[scn().id]);pintarP
 async function peAplicar(){
  const E=PE.res.escenas[PE.sel],dest=[...document.querySelectorAll('.pek:checked')].map(c=>+c.dataset.id);
  if(!dest.length){msg.textContent='Elegí al menos una foto.';return}
- const nuevos=E.bloques.map((b,i)=>({id:nuevoId(),t:((PE.nom[i]||'').trim()||b.t||'Bloque'),x:b.x,v:false,_on:PE.on[i]})).filter(b=>b._on).map(({_on,...b})=>b);
- const titulo=PE.tit&&(E.titulo||E.etapa)?(E.etapa?E.etapa+(E.titulo?' · ':''):'')+E.titulo:null;
+ const nuevos=E.bloques.map((b,i)=>PE.on[i]?peBloque(b,PE.nom[i]):null).filter(Boolean);
+ const titulo=PE.tit&&(E.titulo||E.etapa)?peTit(E):null;
  if(!nuevos.length&&!titulo){msg.textContent='No hay bloques tildados.';return}
+ const con=dest.map(id=>ALL.find(x=>x.id==id)).filter(s=>s&&(s.bloques||[]).length);
+ if(PE.rem&&con.length&&!confirm('Se van a BORRAR los bloques que ya tiene'+(con.length==1?' esa foto':'n '+con.length+' fotos')+' y se reemplazan por los nuevos. Esto no se deshace. ¿Seguro?'))return;
  dest.forEach(id=>{const s=ALL.find(x=>x.id==id);if(!s)return;s.bloques=(PE.rem?[]:(s.bloques||[])).concat(clon(nuevos));pend.add(s.id)});
  if(titulo){const s=scn();s.titulo=titulo;pend.add(s.id)}
- await flushYa();PE=null;msg.textContent='Listo: '+nuevos.length+' bloque'+(nuevos.length==1?'':'s')+' en '+dest.length+' foto'+(dest.length==1?'':'s')+(dest.length>1?' (vinculados 🔗)':'')+'.';pintar()}
+ if(await flushYa()===false){await cargar();return}
+ PE=null;msg.textContent='Listo: '+nuevos.length+' bloque'+(nuevos.length==1?'':'s')+' en '+dest.length+' foto'+(dest.length==1?'':'s')+(dest.length>1?' (vinculados 🔗)':'')+'.';pintar()}
+async function peAplicarTodo(){
+ const E=PE.res.escenas,F=delSel(),plan=new Map();
+ E.forEach((e,i)=>{const s=F.find(x=>x.id==PE.A[i].f);if(!s)return;
+  if(!plan.has(s.id))plan.set(s.id,{s,b:[],tit:'',lug:''});const p=plan.get(s.id);
+  if(!p.tit)p.tit=peTit(e);if(!p.lug&&e.lugar)p.lug=e.lugar;
+  e.bloques.forEach(b=>p.b.push(peBloque(b)))});
+ if(!plan.size){msg.textContent='Elegí la foto de al menos una escena.';return}
+ const P=[...plan.values()],con=P.filter(p=>(p.s.bloques||[]).length);
+ if(PE.rem&&con.length&&!confirm('Se van a BORRAR los bloques que ya tiene'+(con.length==1?'':'n')+' '+con.length+' foto'+(con.length==1?'':'s')+' ('+con.map(p=>escTit(p.s)).join(', ')+') y se reemplazan por los nuevos. Esto no se deshace. ¿Seguro?'))return;
+ let rep=0,nb=0;
+ P.forEach(p=>{const s=p.s,ant=PE.rem?[]:(s.bloques||[]);
+  const nuevos=p.b.filter(b=>{const ya=ant.some(y=>(y.t||'')===b.t&&(y.x||'').trim()===b.x.trim());if(ya)rep++;return !ya});
+  nb+=nuevos.length;s.bloques=ant.concat(nuevos);
+  if(PE.tit&&p.tit)s.titulo=p.tit;
+  if(PE.lug&&SES_OK&&p.lug&&!(s.lugar||'').trim())s.lugar=p.lug.slice(0,40);
+  pend.add(s.id)});
+ msg.textContent='Guardando…';
+ if(await flushYa()===false){const e=msg.textContent;await cargar();msg.textContent='⚠ No se pudo guardar todo ('+e+'). Revisá y volvé a tocar ✔: lo que ya quedó guardado no se repite.';return}
+ const quedan=E.filter((e,i)=>!F.some(x=>x.id==PE.A[i].f)),ok=E.length-quedan.length;
+ const txt='✅ Guardé '+ok+' escena'+(ok==1?'':'s')+' en '+P.length+' foto'+(P.length==1?'':'s')+' ('+nb+' bloque'+(nb==1?'':'s')+(rep?'; '+rep+' ya estaban iguales y no se repitieron':'')+').';
+ if(quedan.length){PE.res.escenas=quedan;PE.A=quedan.map(()=>({f:''}));PE.rem=false;
+  PE.fin=txt+'<br>⚠ Quedan <b>'+quedan.length+'</b> sin cargar: '+esc(quedan.map(e=>(e.n?e.n+'. ':'')+(e.titulo||'(sin título)')).join(', '))+'. Siguen acá: subí sus fotos y asignalas, o tocá Cerrar para dejarlas.';msg.textContent=''}
+ else{PE=null;msg.textContent=txt}
+ pintar()}
 
 /* ---- susurros y loot vinculado a la escena ---- */
 const lblJ=u=>u.username+(u.nombre&&u.nombre!==u.username?' · '+u.nombre:'');
@@ -613,7 +697,7 @@ function narrMarcar(){const o=g('narr');if(!o)return;o.querySelectorAll('.ncard'
  const c=o.querySelector('.ncard.cur');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})}
 async function narrMover(d){const s=narrEsc();if(!s)return;const B=narrBloques(s);if(!B.length)return;
  const j=Math.max(0,Math.min(B.length-1,NARRI+d));if(j===NARRI)return;NARRI=j;narrMarcar();
- const b=B[j];if(d>0&&NARRAUTO&&b.k!=='nota'&&!b.v)await narrVis(b.id,true)}
+ const b=B[j];if(d>0&&NARRAUTO&&b.k!=='nota'&&!b.p&&!b.v)await narrVis(b.id,true)}
 async function narrVis(bid,on){const s=narrEsc();if(!s)return;const b=(s.bloques||[]).find(x=>x.id==bid);if(!b||b.k==='nota')return;
  const v=on?true:!b.v;narrSes(s,bid).forEach(x=>{x.bloques.forEach(y=>{if(y.id==bid)y.v=v});pend.add(x.id)});
  await flushYa();pintarNarr();

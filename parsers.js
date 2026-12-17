@@ -540,7 +540,43 @@ function _armarTexto(lines,lista){
   res+=(k?(u.li&&out[k-1].li?'\n':'\n\n'):'')+t});
  return res.trim()}
 
+// Bloques especiales por su título: "DM" / "Nota" / "Nota del DM" → {k:'nota'}; "Susurro para Lira" → {sus:'Lira'}
+const _ESC_NOTA=/^(?:dm|nota|notas|nota del dm|notas del dm|nota para el dm|notas para el dm|solo dm|solo el dm|para el dm)$/;
+const _ESC_SUS=/^\W*susurros?\s+(?:para|a)\s+(.+?)\s*$/i;
+function _escKind(t){
+ const a=_sa(String(t||'')).toLowerCase().replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+ if(_ESC_NOTA.test(a))return{k:'nota'};
+ const m=_ESC_SUS.exec(String(t||'').replace(/[:：]\s*$/,''));
+ return m&&m[1].trim()?{sus:m[1].trim()}:null}
+// "### 3. El puente · foto: la del muelle · tablero: X" → {n:3, titulo, foto ('' = falta), tablero}
+function _escHdr(h){
+ const o={n:null,titulo:'',foto:null,tablero:''};if(!h)return o;
+ String(h).replace(/\*+/g,'').split(/\s+[·|]\s+/).forEach((p,i)=>{let m;p=p.trim();
+  if(m=/^foto\s*:\s*(.*)$/i.exec(p)){const f=m[1].trim();o.foto=/^(falta|faltan|no hay|ninguna|sin foto|-+|—|\?)$/i.test(f)?'':f}
+  else if(m=/^tablero\s*:\s*(.*)$/i.exec(p))o.tablero=m[1].trim();
+  else if(!i){m=/^(\d+)[.)\-]?\s*(.*)$/.exec(p);if(m){o.n=+m[1];p=m[2]}o.titulo=p.replace(/^[:—–\-]\s*/,'').trim()}});
+ return o}
+// Archivo en Markdown con cada escena entre ``` … ```: solo cuenta lo de adentro de los cuadros.
+// Arriba de cada cuadro puede ir "### N. Título · foto: X" y antes una sección "## Lugar". Sin cuadros, lee todo el texto como siempre.
 function leerEscena(txt){
+ const L=String(txt||'').replace(/\r\n?/g,'\n').split('\n'),cuadros=[];let ab=null,hdr=null,lug='';
+ for(let i=0;i<L.length;i++){const l=L[i].trim();let m;
+  if(/^(```|~~~)/.test(l)){if(ab){cuadros.push(ab);ab=null;hdr=null}else ab={l:[],h:hdr,lug};continue}
+  if(ab){ab.l.push(L[i]);continue}
+  if(m=/^###\s+(.+?)\s*#*$/.exec(l)){hdr=m[1];continue}
+  if(m=/^##\s+(.+?)\s*#*$/.exec(l)){lug=m[1].replace(/\*+/g,'').trim();hdr=null}}
+ if(ab&&ab.l.some(x=>x.trim()))cuadros.push(ab);
+ if(!cuadros.length){const nh=L.filter(l=>/^\s*#{1,6}\s+\S/.test(l)).length;return _escCore(txt,nh>=2)}
+ const escenas=[],avisos=[];
+ cuadros.forEach((c,k)=>{
+  const H=_escHdr(c.h),r=_escCore(c.l.join('\n'),c.l.some(l=>/^\s*#{1,6}\s+\S/.test(l)));
+  if(!r.escenas.length){avisos.push('el cuadro '+(H.n||k+1)+' está vacío');return}
+  r.escenas.forEach((e,j)=>{if(!e.titulo)e.titulo=H.titulo;
+   if(!j){e.n=H.n;e.hdr=H.titulo;if(H.foto!=null)e.foto=H.foto;if(H.tablero)e.tablero=H.tablero}
+   if(c.lug)e.lugar=c.lug.slice(0,40);escenas.push(e)})});
+ if(!escenas.length)avisos.push('no encontré texto para armar la escena');
+ return {escenas,avisos,cuadros:cuadros.length}}
+function _escCore(txt,soloH){
  const raw=String(txt||'').normalize('NFC').replace(/\r\n?/g,'\n')
   .replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g,' ').replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g,'')
   .replace(/([a-záéíóúñü])-\n\s*([a-záéíóúñü])/g,'$1$2');
@@ -557,12 +593,12 @@ function leerEscena(txt){
   if(s.length<=80&&(m=_ESC_ETAPA.exec(s))&&(h||_eMay(s)||/[—–:\-]/.test(s))){cerrarEsc();etapa=_eEtapa(s);continue}
   if(s.length<=120&&(m=_ESC_ESCENA.exec(s))){cerrarEsc();S={etapa,titulo:_eCap(m[2]),bloques:[]};B=null;continue}
   if(!S)S={etapa,titulo:'',bloques:[]};
-  const tit=h?s:_esTitulo(R,i);
+  const tit=h?s:soloH?null:_esTitulo(R,i);
   if(tit){cerrarBloque();B={t:_eCap(tit.replace(/[:：]\s*$/,'')),l:[],lista:/[:：]\s*$/.test(tit)};continue}
   if(!B)B={t:'',l:[],lista:false};
   B.l.push(s)}
  cerrarEsc();
- const res=escenas.map(e=>({etapa:e.etapa,titulo:e.titulo,bloques:e.bloques.map(b=>({t:b.t||e.titulo||'Narración',x:_armarTexto(b.l,b.lista)})).filter(b=>b.x||b.t)}));
+ const res=escenas.map(e=>({etapa:e.etapa,titulo:e.titulo,bloques:e.bloques.map(b=>{const t=b.t||e.titulo||'Narración';return Object.assign({t,x:_armarTexto(b.l,b.lista)},_escKind(b.t))}).filter(b=>b.x||b.t)}));
  const avisos=[];
  if(!res.length)avisos.push('no encontré texto para armar la escena');
  res.forEach(e=>{if(e.bloques.length===1&&!e.titulo)avisos.push('no detecté títulos: quedó todo en un solo bloque (podés dividirlo a mano)')});
