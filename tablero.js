@@ -1904,7 +1904,7 @@ function cancelarFicha(){if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='muro')muFi
 
 const vista=$('vista');
 vista.addEventListener('pointerdown',e=>{
- if(e.target.closest('#zctl,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
+ if(e.target.closest('#zctl,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv,#fichaOv'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
  if(e.pointerType==='mouse'&&e.button!==0)return;
  try{vista.setPointerCapture(e.pointerId)}catch(_){}
  P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
@@ -3459,7 +3459,7 @@ function menuDe(f){if(!f||TV||fichaTapada(f))return [];const L=[],dm=modo==='dm'
  if(modo==='jug'){if(!c||!miPJ())return L;
   L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}
  if(dm&&c){L.push(['ata','⚔','Atacar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar'])}
- L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);return L}
+ L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);if(fivTiene(f))L.push(['fiv','📜','Ficha']);return L}
 // la flechita pliega la tira abajo de todo (arranca plegada y se recuerda); brilla mientras hay una ficha elegida
 var MEPL=true;try{MEPL=localStorage.getItem('valdoriaFmPleg')!=='0'}catch(e){}
 function menuPlegar(on){MEPL=on;try{localStorage.setItem('valdoriaFmPleg',on?'1':'0')}catch(e){}pintarMenu()}
@@ -3480,6 +3480,33 @@ function menuAbrir(k){const f=ficha(MEF);if(!f)return;
  if(sel!==f.id&&puedeMover(f)||modo!=='jug'){sel=f.id;pintarFichas();pintarHl()}
  const pl=$('sbar').classList.contains('pleg');if(pl){SBTMP=true;sbVer(true,true)}
  if(SBK!==k)sbAbrir(k);pintarMenu()}
+
+/* 📜 ficha completa de la criatura o del personaje sin salir del mapa (solo quien dirige). La dibujan bloque/bloquePJ de comun.js, igual que en Combate */
+var FIV=null;   // ficha abierta: {f id de la ficha del tablero, c criatura, p ficha del personaje}
+const fivTiene=f=>modo==='dm'&&!TV&&!!f&&(f.tipo==='pj'?!!f.jugador:f.cid!=null);
+function fivEl(){let o=$('fichaOv');const p=document.fullscreenElement||document.body;
+ if(!o){o=document.createElement('div');o.id='fichaOv';['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>o.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-fiv="x"]'))fivCerrar()})}
+ if(o.parentNode!==p)p.appendChild(o);return o}
+function fivCerrar(){FIV=null;const o=$('fichaOv');if(o){o.style.display='none';o.innerHTML=''}}
+function fivPintar(){const o=fivEl(),f=FIV&&ficha(FIV.f);if(!f){fivCerrar();return}
+ const c=FIV.c,p=FIV.p,v=S.cmb?hpDe(f):null,ant=o.querySelector('.fcuerpo'),y=ant?ant.scrollTop:0;
+ const nom=c?f.nombre+(sinTil(c.nombre)!==sinTil(baseNom(f.nombre))?' ('+c.nombre+')':''):p?(p.datos||{}).nombre||f.nombre:f.nombre;
+ const pg=p?'❤ '+p.hp+'/'+p.hp_max+(p.hp_temp?' +'+p.hp_temp:''):hpTxt(v),es=estTxt(f);
+ o.innerHTML='<div class="fcard"><div class="fcab"><b>'+esc(nom)+'</b><span>'+esc(pg)+'</span><button type="button" data-fiv="x" title="Cerrar" aria-label="Cerrar la ficha">✖</button></div><div class="fcuerpo">'+
+  (es?'<p class="fivE">'+esc(es)+'</p>':'')+(c?bloque(c,'revelado' in c?{rev:revSet(c)}:{}):p?bloquePJ(p,{notas:true,img:retrato(f.jugador)}):'<i>'+esc(FIV.m||'Cargando…')+'</i>')+'</div></div>';
+ o.style.display='flex';o.querySelector('.fcuerpo').scrollTop=y}
+async function fivAbrir(id){const f=ficha(id);if(!fivTiene(f))return;const A=FIV={f:id};fivPintar();const pj=f.tipo==='pj';let r;
+ try{r=(await Promise.all([pj?sb.from('fichas').select('*').eq('user_id',f.jugador):sb.from('criaturas').select('*').eq('id',f.cid),S.cmb?vidaCargar(true):null]))[0]}catch(e){r={error:e}}
+ if(FIV!==A)return;const x=r.data&&r.data[0];
+ if(r.error)A.m='No se pudo cargar: '+(r.error.message||r.error);else if(!x)A.m=pj?'Ese jugador todavía no abrió su ficha.':'Esa criatura ya no está en el bestiario (o es privada de otro DM).';
+ else if(pj)A.p=x;else A.c=x;
+ fivPintar()}
+// los casilleros "que lo vean los jugadores" de comun.js piden estas dos funciones globales
+window.revGet=id=>FIV&&FIV.c&&FIV.c.id==id?FIV.c:null;window.revRedraw=()=>{if(FIV)fivPintar()};
+document.addEventListener('fullscreenchange',()=>{if(FIV)fivEl()});
+// con la ficha abierta el teclado no toca el mapa (Supr quitaría la ficha elegida)
+document.addEventListener('keydown',e=>{if(!FIV)return;if(e.key==='Escape'){e.stopPropagation();fivCerrar()}else if(e.key==='Delete'||((e.ctrlKey||e.metaKey)&&/^z$/i.test(e.key)))e.stopPropagation()},true);
 
 /* ⚔ atacar */
 // datos para atacar: lo del PJ lo guarda la ficha (cmbEq con los bonos, critMin); las criaturas, su equipo y sus acciones con tirada de ataque
@@ -3583,7 +3610,7 @@ async function atQuitar(mitad){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap
  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n}]);const v=hpDe(o);R.ap='−'+n+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');A.ocu=false;pintarMenu()}
 $('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fmTog'){menuPlegar(!MEPL);return}const k=b.dataset.fm,a=b.dataset.at;
  if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
-  if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miPJ();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
+  if(k==='fiv')fivAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miPJ();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
  if(!AT)return;
  if(a==='x')atCerrar();else if(a==='w'){AT.i=+b.dataset.i;AT.man=null;pintarMenu()}else if(a==='m'){AT.man=b.dataset.k;pintarMenu()}
  else if(a==='t')atTirar();else if(a==='d')atDano();else if(a==='q'||a==='h')atQuitar(a==='h');else if(a==='o'){AT.res=null;AT.man=null;pintarMenu()}});
@@ -3753,7 +3780,7 @@ function csIniciar(){if(TV||modo==='local')return;csCargar();rtIniciar('conjuro'
 /* ---------- arranque ---------- */
 
 (async()=>{
- const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);DMESA.iniciar()}
+ const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;YO=p;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);DMESA.iniciar()}
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
  if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){
