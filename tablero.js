@@ -1278,7 +1278,7 @@ $('bMapGuardar').onclick=async()=>{
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
  let n=null;if(MAPA==null){n=prompt('Nombre para guardar este tablero como mapa');if(!n||!n.trim())return;n=n.trim().slice(0,40)}
  const r=await mres(sb.rpc('tablero_mapa_guardar',{p_nombre:n,p_nuevo:false}));if(!r)return;
- const donde=n?await aCarpeta(r.data):'';await cargarMapas();await miniSubir();estado('Mapa guardado'+donde+'.')};
+ const donde=n?await aCarpeta(r.data):'';await cargarMapas();tlGuardado();await miniSubir();estado('Mapa guardado'+donde+'.')};
 $('bMapNuevoG').onclick=async()=>{
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
  const n=prompt('Nombre del mapa nuevo (copia de lo que ves ahora)');if(!n||!n.trim())return;
@@ -2993,7 +2993,7 @@ function pintarAgr(){
  $('agrVal').parentNode.style.display=(AG_TOOL==='altura'||AG_TOOL==='profundidad')?'':'none';
  $('agrVal').parentNode.firstChild.textContent=AG_TOOL==='profundidad'?'Profundidad: ':'Altura: ';
  $('agrAyuda').textContent=T?(T[1]+': '+T[3]+'. Tocá o arrastrá sobre las celdas. Con dos dedos movés el mapa. Tocá el botón de nuevo para dejar de usarlo.'):'Elegí un agregado y después tocá (o arrastrá sobre) las celdas del tablero.';
- $('vista').classList.toggle('reg',!!AG_TOOL||REG_ON);pintarLados();pintarSom()}
+ $('vista').classList.toggle('reg',!!AG_TOOL||REG_ON);pintarLados();pintarSom();tlChip()}
 function elegirAg(t){
  const nuevo=t==='trampa'||t.indexOf('niebla')===0;
  if(t==='objeto'&&modo!=='local'&&!OBJ_OK&&AG_TOOL!=='objeto'){   // se vuelve a probar al tocar (por si el SQL se corrió con la página abierta)
@@ -3432,7 +3432,7 @@ const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx
 function sbDevolver(){SBPH.forEach(([ph,el])=>{if(ph.parentNode)ph.replaceWith(el)});SBPH=[]}
 function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}if(SBK==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar();if(SBTMP){SBTMP=false;sbVer(false,true)}}
 function sbVisible(el){return !!el&&!el.hidden&&el.style.display!=='none'}
-function sbAbrir(k){if((k==='vue'||k==='agr')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
+function sbAbrir(k){if(tlAngosto()&&tlAbierto())tlCerrar();if((k==='vue'||k==='agr')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
  if((k==='dad'||k==='fic')&&SBK===k&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')){sbCerrar();return}
  if(SBK&&SBK!==k){const era=SBK;if((era==='dad'||era==='fic')&&(k==='dad'||k==='fic')){}else{if(window.MPJ&&(era==='dad'||era==='fic'))MPJ.cerrar(true);if(era==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver()}}
  SBK=k;const it=SBI.find(x=>x[0]===k);$('sdrwT').textContent=it[1]+' '+it[2];$('sdrw').classList.add('ab');
@@ -3503,6 +3503,78 @@ $('sdrwX').onclick=sbCerrar;
 $('sdrw').addEventListener('click',e=>{if(e.target&&e.target.id==='sbRevE')revelarEsc()});
 // que tocar la barra o el cajón no mueva ni haga zoom en el mapa
 ['sbar','sdrw','sMsg','cmbTurno','iniTira','trpOv'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+/* ---------- 🛠 Taller (derecha, solo quien edita): las herramientas para ARMAR el mapa sin salir del tablero ----------
+   Igual que la barra izquierda: los cuadros del panel de Ajustes se MUDAN al cajón mientras está abierto y vuelven al cerrarlo. */
+const TLI=[['fic','🧍','Fichas',['gFichas']],['obj','🪨','Objetos, terreno y trampas',['agrDet']],['mur','🧱','Paredes y puertas',['gSom']],
+ ['luz','💡','Luz y visión',['gLuz','gMem','gAlt','gFog','fogPrevR']],['map','🗺','Cuadrícula, tamaño y fondo',['gGrid']],
+ ['bib','📚','Mapas guardados',['mapBox']],['enc','⚔','Combate y encuentros',['encDet']],['mes','📺','Mesa',['gMesa']]];
+let TLK=null,TLPH=[],TLB={m:undefined,f:'',t:0},TLSUC=false,TLFT=0,TLNOM=false;
+try{TLK=localStorage.getItem('valdoriaTlTab')||'fic'}catch(e){TLK='fic'}
+const tlEdita=()=>(modo==='dm'||modo==='local')&&!TV;
+const tlAbierto=()=>$('tdrw').classList.contains('ab');
+const tlAngosto=()=>window.matchMedia('(max-width:600px)').matches;
+function tlPuede(k){return k==='bib'||k==='enc'||k==='mes'?modo==='dm':true}
+function tlDevolver(){TLPH.forEach(([ph,el,o])=>{if(ph.parentNode){ph.replaceWith(el);if(el.tagName==='DETAILS')el.open=o}});TLPH=[]}
+function tlMudar(k){tlDevolver();const it=TLI.find(x=>x[0]===k);if(!it)return;const box=$('tlBox');
+ it[3].forEach((id,i)=>{const el=$(id);if(!el)return;const ph=document.createComment('tl');const o=el.tagName==='DETAILS'?el.open:false;el.replaceWith(ph);box.appendChild(el);TLPH.push([ph,el,o]);
+  if(el.tagName==='DETAILS'){if(it[3].length===1||i===0)el.open=true}else{const d=el.querySelector('details');if(d)d.open=true}});
+ box.classList.toggle('uno',it[3].length===1)}
+function tlAbrir(k){if(!tlEdita())return;k=k&&tlPuede(k)?k:(tlPuede(TLK)?TLK:'fic');
+ if(tlAngosto()&&SBK)sbCerrar();
+ TLK=k;try{localStorage.setItem('valdoriaTlTab',k)}catch(e){}
+ tlMudar(k);$('tdrw').classList.add('ab');vista.classList.add('tlab');$('tdrwIn').scrollTop=0;tlPintar(true)}
+function tlCerrar(){tlDevolver();TLNOM=false;if($('tdrw'))$('tdrw').classList.remove('ab');vista.classList.remove('tlab');tlPintar(true)}
+// a qué pestaña lleva cada herramienta (para el ⚙ del cartel)
+function tlTabDe(t){if(!t)return 'fic';if(t.indexOf('mu_')===0)return 'mur';if(t.indexOf('mem_')===0||t.indexOf('niebla')===0||t==='luz'||t==='oscuro')return 'luz';return 'obj'}
+// firma de lo que se guarda con el mapa (para el punto "sin guardar")
+function tlFirma(){const u=snapU();return u.f+u.a+u.m+u.n+JSON.stringify([S.forma,S.orient,S.size,S.ox,S.oy,S.ver,S.color,S.alpha,S.bg,S.cw,S.ch,S.ex,S.ey,S.fit,S.som,S.luz,S.vista,S.memf,S.mem,S.mg,S.vg])}
+function tlGuardado(){TLB={m:MAPA,f:tlFirma(),t:0};TLSUC=false;tlPintar(true)}
+function tlSucio(){if(modo!=='dm'||!MAPS_OK||MAPA==null)return false;const ah=Date.now();
+ if(TLB.m!==MAPA){if(!TLB.t){TLB.t=ah;return false}if(ah-TLB.t<1500||pend||(typeof ocupado==='function'&&ocupado()))return false;TLB={m:MAPA,f:tlFirma(),t:0};TLSUC=false;return false}
+ if(ah-TLFT>2000&&!pend&&!(typeof ocupado==='function'&&ocupado())){TLFT=ah;TLSUC=tlFirma()!==TLB.f}
+ return TLSUC}
+async function tlGuardar(nom){
+ if(modo==='local'){avisoMapa('En modo local todo se guarda solo en este dispositivo.');return}
+ if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
+ if(MAPA==null&&!nom){TLNOM=true;tlPintar(true);setTimeout(()=>{const i=$('tlNom');if(i)i.focus()},50);return}
+ const b=$('tlSave');if(b)b.disabled=true;
+ const r=await mres(sb.rpc('tablero_mapa_guardar',{p_nombre:nom||null,p_nuevo:false}));
+ if(b)b.disabled=false;if(!r)return;
+ const donde=nom?await aCarpeta(r.data):'';TLNOM=false;await cargarMapas();tlGuardado();miniSubir();const t='💾 Mapa guardado'+donde+'.';estado(t);sbAviso(t,true)}
+// cartel de la herramienta que está prendida (arriba del mapa): para saber qué toca el dedo y soltarla sin abrir nada
+function tlChip(){const c=$('tlChip');if(!c)return;let h='';
+ if(!TV&&AG_TOOL){const T=ALLT.find(x=>x[0]===AG_TOOL);if(T){let n=(AICO[AG_TOOL]?AICO[AG_TOOL]+' ':'')+T[1];
+  if(AG_TOOL==='objeto'&&typeof OBJ_I==='number'&&OBJS[OBJ_I])n='🏛 '+OBJS[OBJ_I][0]+' '+OBJS[OBJ_I][1];
+  if(AG_TOOL==='trampa'&&$('trapNom').value)n+=': '+$('trapNom').value;
+  h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+(tlEdita()?'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
+ else if(!TV&&CRSM&&tlEdita()){const c0=CRSELLO&&crDe(CRSELLO);h='<span class="tcn" style="border-left:6px solid #b71c1c">📌 '+esc(c0?'Poner: '+c0.nombre:'Elegí una criatura ⭐')+'</span><button type="button" data-tc="cfg" title="Ver las criaturas">⚙</button><button type="button" data-tc="x" title="Dejar de poner criaturas">✖</button>'}
+ if(c._h!==h){c._h=h;c.innerHTML=h;c.hidden=!h}}
+function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
+ bt.style.display=ed?'':'none';if(!ed){if(tlAbierto())tlCerrar();tlChip();return}
+ const ab=tlAbierto(),su=tlSucio();bt.classList.toggle('on',ab);bt.classList.toggle('sucio',su);
+ bt.title=su?'Taller: armar el mapa (● hay cambios sin guardar)':'Taller: armar el mapa';
+ tlChip();if(!ab&&!forzar)return;
+ const tb=$('tlTabs');if(!tb.children.length)tb.innerHTML=TLI.map(([k,i,t])=>'<button type="button" data-tl="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('');
+ tb.querySelectorAll('[data-tl]').forEach(x=>{x.style.display=tlPuede(x.dataset.tl)?'':'none';x.classList.toggle('on',x.dataset.tl===TLK)});
+ const it=TLI.find(x=>x[0]===TLK)||TLI[0];$('tdrwT').textContent=it[1]+' '+it[2];
+ const sv=$('tlSave'),dt=$('tlDot'),loc=modo==='local';sv.style.display=loc?'none':'';
+ dt.textContent=loc?'💾 se guarda solo':(MAPS_OK&&MAPA!=null?(su?'● sin guardar':'✔ guardado'):(MAPS_OK?'● sin nombre':''));
+ dt.className=su||(MAPS_OK&&MAPA==null&&!loc)?'sucio':'';
+ const nr=$('tlNomR');if(nr)nr.hidden=!TLNOM}
+$('bTal').onclick=()=>{if(tlAbierto())tlCerrar();else tlAbrir(TLK)};
+$('tdrwX').onclick=tlCerrar;
+$('tlTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tl]');if(!b)return;if(b.dataset.tl===TLK&&tlAbierto()){tlCerrar();return}tlAbrir(b.dataset.tl)});
+$('tlSave').onclick=()=>tlGuardar();
+$('tlNomOk').onclick=()=>{const n=($('tlNom').value||'').trim().slice(0,40);if(!n){$('tlNom').focus();return}tlGuardar(n)};
+$('tlNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tlNomOk').click()}else if(e.key==='Escape'){TLNOM=false;tlPintar(true)}});
+$('tlNomNo').onclick=()=>{TLNOM=false;tlPintar(true)};
+$('tlChip').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');if(!b)return;
+ if(b.dataset.tc==='x'){if(AG_TOOL){AG_TOOL=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();tlChip();return}
+ if(b.dataset.tc==='cfg')tlAbrir(AG_TOOL?tlTabDe(AG_TOOL):'fic')});
+['tdrw','tlChip'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+// Ctrl+S = 💾 guardar el mapa (en la compu)
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')&&modo==='dm'&&!TV){e.preventDefault();tlGuardar()}});
+setInterval(()=>{if(!document.hidden&&!TV)tlPintar()},500);
 // pantalla completa: la de verdad si el navegador la tiene; si no (iPhone), la "simulada"
 $('bFs').style.display='';
 $('bFs').onclick=()=>{
