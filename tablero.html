@@ -221,6 +221,19 @@ body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
  #vista.tlab #tlChip{display:none}
  body:has(#vista.tlab) #telPill{display:none!important}}
 body.tv #tdrw,body.tv #tlChip,body.tv #bTal{display:none!important}
+#tlRec{display:flex;gap:3px;align-items:center;padding:3px 6px;overflow-x:auto;scrollbar-width:thin;background:#f9f1dc;border-bottom:1px solid #e0cf9f}
+#tlRec[hidden]{display:none}
+.tlrb{margin:0;flex:none;width:52px;min-height:44px;padding:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.tlrb span{font-size:19px}.tlrb img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.tlrb small{font-size:9px;max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tlKeys{display:block;color:#666;margin:6px 0 2px}
+#tlKeys[hidden]{display:none}
+#tlMenu{position:absolute;z-index:14;width:min(290px,calc(100% - 8px));background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:8px;box-shadow:0 4px 16px #000a;padding:4px 6px;cursor:auto;touch-action:auto}
+#tlMenu[hidden]{display:none}
+#tlMenu .tlmh{display:flex;align-items:center;gap:6px;margin-bottom:3px}#tlMenu .tlmh b{flex:1}#tlMenu .tlmh button{margin:0;padding:2px 8px}
+#tlMenu .tlmr{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}
+#tlMenu .tlmb{display:flex;flex-wrap:wrap;gap:3px}#tlMenu .tlmb button{margin:0;padding:4px 8px;min-height:36px}
+body.tv #tlMenu{display:none!important}
 #mpOv{position:fixed;inset:0;z-index:80;background:#0008;display:flex;align-items:flex-start;justify-content:center;padding:4vh 8px;overflow:auto}
 #mpBox{background:#f4ecd8;color:#222;border:3px ridge #c9a227;border-radius:8px;width:100%;max-width:460px;padding:6px 8px;max-height:92vh;overflow-y:auto}
 .mptabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
@@ -559,8 +572,9 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bTal" title="Taller: armar el mapa" style="display:none">🛠</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button><button id="bDad" title="Mis dados y mi ficha">🎲</button></div>
  <div id="sbar" class="pleg"><button type="button" id="sbTog" title="Mostrar u ocultar las herramientas" aria-label="Mostrar u ocultar las herramientas">❯</button><div id="sbBtns"></div></div>
  <div id="sdrw"><div id="sdrwH"><b id="sdrwT"></b><button type="button" id="sdrwX" title="Cerrar">✖</button></div><div id="sdrwIn"><div id="sdrwNo"></div><div id="sdrwBox"></div><div id="sdrwMp"></div></div></div>
- <div id="tdrw"><div id="tdrwH"><b id="tdrwT">🛠 Taller</b><small id="tlDot"></small><button type="button" id="tlSave" title="Guardar el mapa (Ctrl+S)">💾 Guardar</button><button type="button" id="tdrwX" title="Cerrar">✖</button></div><div id="tlTabs"></div><div id="tlNomR" class="trow" hidden><input id="tlNom" maxlength="40" placeholder="Nombre del mapa nuevo" style="flex:1 1 140px;width:auto;margin:0"><button type="button" id="tlNomOk">💾 Guardar</button><button type="button" id="tlNomNo">✖</button></div><div id="tdrwIn"><div id="tlBox"></div></div></div>
+ <div id="tdrw"><div id="tdrwH"><b id="tdrwT">🛠 Taller</b><small id="tlDot"></small><button type="button" id="tlSave" title="Guardar el mapa (Ctrl+S)">💾 Guardar</button><button type="button" id="tdrwX" title="Cerrar">✖</button></div><div id="tlTabs"></div><div id="tlRec" hidden></div><div id="tlNomR" class="trow" hidden><input id="tlNom" maxlength="40" placeholder="Nombre del mapa nuevo" style="flex:1 1 140px;width:auto;margin:0"><button type="button" id="tlNomOk">💾 Guardar</button><button type="button" id="tlNomNo">✖</button></div><div id="tdrwIn"><div id="tlBox"></div><small id="tlKeys" hidden>⌨ Teclas: F fichas · O objetos · P paredes · L luz · C cuadrícula · M mapas · E encuentros · T mesa · R regla · G goma · Esc suelta · Ctrl+S guarda · clic derecho en el mapa: 📍 Poner acá</small></div></div>
  <div id="tlChip" hidden></div>
+ <div id="tlMenu" hidden></div>
  <div id="sMsg"></div>
  <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
@@ -629,4 +643,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=29"></script><script src="dados.js?v=3"></script><script src="mipj.js?v=10"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=73"></script></body></html>
+<script src="comun.js?v=29"></script><script src="dados.js?v=3"></script><script src="mipj.js?v=10"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=74"></script></body></html>

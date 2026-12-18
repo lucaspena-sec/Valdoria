@@ -2246,9 +2246,9 @@ function agregar(tipo){
  S.fichas.push(f);sel=f.id;aviso('',true);pintarFichas();pintarHl();persistirF([f]);estado(f.nombre+' agregado.');alCmb([f])}
 $('bPJ').onclick=()=>agregar('pj');
 // agrega "cant" NPC iguales (con número si no se les puso nombre), cada uno en un lugar libre según su tamaño
-function agregarNPC(em,nom,auto,talla,cant){cant=clamp(cant|0||1,1,10);talla=talla||3;
+function agregarNPC(em,nom,auto,talla,cant,cx){cant=clamp(cant|0||1,1,10);talla=talla||3;
  if(S.fichas.length+cant>60){aviso('Máximo 60 fichas (quedan '+Math.max(0,60-S.fichas.length)+' lugares).');return}
- const ocup=ocupadas(),c0=centroVista(),nuevas=[];let n=S.fichas.filter(f=>f.tipo==='npc'&&f.em===em).length;
+ const ocup=ocupadas(),c0=cx||centroVista(),nuevas=[];let n=S.fichas.filter(f=>f.tipo==='npc'&&f.em===em).length;
  for(let i=0;i<cant;i++){const c=celdaLibre(c0,ocup,talla),num=auto&&(n||cant>1)?' '+(n+1):'';n++;
   nuevas.push(normFicha({id:nuevoId()+i,tipo:'npc',nombre:(nom.slice(0,30-num.length)+num),em,talla,a:c.a,b:c.b}))}
  S.fichas.push(...nuevas);sel=nuevas[nuevas.length-1].id;aviso('',true);pintarFichas();pintarHl();persistirF(nuevas);alCmb(nuevas);
@@ -2256,7 +2256,7 @@ function agregarNPC(em,nom,auto,talla,cant){cant=clamp(cant|0||1,1,10);talla=tal
 // NPC y animales: grilla con categorías, buscador y recientes (como los objetos). Se elige el icono y se toca ＋ Agregar.
 let NPC_I=0,NPC_CAT='',NPC_REC=[];
 function cargarNpcRec(){try{NPC_REC=JSON.parse(localStorage.getItem('valdoriaNpcRec1')||'[]').filter(x=>Array.isArray(x)&&NPCS.some(o=>o[0]===x[0]&&o[1]===x[1])).slice(0,8)}catch(e){NPC_REC=[]}}
-function npcReciente(i){const o=NPCS[i];if(!o)return;NPC_REC=[[o[0],o[1]]].concat(NPC_REC.filter(x=>!(x[0]===o[0]&&x[1]===o[1]))).slice(0,8);
+function npcReciente(i){const o=NPCS[i];if(!o)return;tlRecSumar({k:'npc',e:o[0],n:o[1]});NPC_REC=[[o[0],o[1]]].concat(NPC_REC.filter(x=>!(x[0]===o[0]&&x[1]===o[1]))).slice(0,8);
  try{localStorage.setItem('valdoriaNpcRec1',JSON.stringify(NPC_REC))}catch(e){}pintarNpcRec()}
 const npcBtn=i=>{const o=NPCS[i];return '<button class="objic npcic'+(i===NPC_I?' on':'')+'" data-i="'+i+'" title="'+esc(o[1])+' ('+TALLAS[o[3]-1]+')"><span>'+o[0]+'</span><small>'+esc(o[1])+'</small></button>'};
 function pintarNpcRec(){const l=NPC_REC.map(x=>NPCS.findIndex(o=>o[0]===x[0]&&o[1]===x[1])).filter(i=>i>=0);
@@ -2355,7 +2355,7 @@ try{CRREC=JSON.parse(localStorage.getItem('valdoriaCrRec1')||'[]')}catch(e){}
 if(!Array.isArray(CRFAV))CRFAV=[];CRFAV=Array.from({length:10},(_,i)=>CRFAV[i]==null?null:CRFAV[i]);if(!Array.isArray(CRREC))CRREC=[];
 const crDe=id=>id==null?null:CRS.find(x=>x.id===id)||null;
 function crGuardar(){try{localStorage.setItem('valdoriaCrFav1',JSON.stringify(CRFAV));localStorage.setItem('valdoriaCrRec1',JSON.stringify(CRREC))}catch(e){}}
-function crReciente(id){CRREC=[id].concat(CRREC.filter(x=>x!==id)).slice(0,8);crGuardar();pintarCrFav()}
+function crReciente(id){tlRecSumar({k:'cr',id});CRREC=[id].concat(CRREC.filter(x=>x!==id)).slice(0,8);crGuardar();pintarCrFav()}
 const crCara=c=>(c.imagen?'<img src="'+esc(c.imagen)+'" alt="" loading="lazy">':'<span>👹</span>')+'<small>'+esc(c.nombre)+'</small>';
 function pintarCrFav(){const g=$('crFav');if(!g)return;
  g.innerHTML=CRFAV.map((id,i)=>{const c=crDe(id);return c?'<button type="button" data-cf="'+i+'" class="'+((CRSM&&CRSELLO===c.id)||CRED===i?'on':'')+'" title="'+esc(c.nombre)+' · '+esc(c.tipo||'')+'">'+crCara(c)+'</button>'
@@ -2936,7 +2936,7 @@ function flushAg(g){
   if(modo==='local'){guardarLocal();return}
   for(let i=0;i<arr.length;i+=500){const parte=arr.slice(i,i+500);op(g.mode==='niebla'?sb.rpc('tablero_niebla_poner',{p_cells:parte,p_vis:FOG_VIS}):sb.rpc('tablero_niebla_borrar',{p_cells:parte}))}
   return}
- if(g.mode==='objeto')objReciente(OBJ_I);
+ if(g.mode==='objeto')objReciente(OBJ_I);if(g.mode==='luz')tlRecSumar({k:'luz',i:LUZ_I});
  if(modo==='local'){guardarLocal();return}
  for(let i=0;i<arr.length;i+=200){const parte=arr.slice(i,i+200);
   op(g.mode==='goma'?sb.rpc('tablero_agr_borrar',{p_cells:parte}):sb.rpc('tablero_agr_poner',{p_items:parte.map(agFila)}))}
@@ -2948,7 +2948,7 @@ async function cargarAgr(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_agregad
 /* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
 const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function cargarObjRec(){try{OBJ_REC=JSON.parse(localStorage.getItem('valdoriaObjRec1')||'[]').filter(x=>Array.isArray(x)&&OBJS.some(o=>o[0]===x[0]&&o[1]===x[1])).slice(0,8)}catch(e){OBJ_REC=[]}}
-function objReciente(i){const o=OBJS[i];if(!o)return;OBJ_REC=[[o[0],o[1]]].concat(OBJ_REC.filter(x=>!(x[0]===o[0]&&x[1]===o[1]))).slice(0,8);
+function objReciente(i){const o=OBJS[i];if(!o)return;tlRecSumar({k:'obj',e:o[0],n:o[1]});OBJ_REC=[[o[0],o[1]]].concat(OBJ_REC.filter(x=>!(x[0]===o[0]&&x[1]===o[1]))).slice(0,8);
  try{localStorage.setItem('valdoriaObjRec1',JSON.stringify(OBJ_REC))}catch(e){}pintarObjRec()}
 const objBtn=i=>{const o=OBJS[i];return '<button class="objic'+(i===OBJ_I?' on':'')+'" data-i="'+i+'" title="'+esc(o[1])+'"><span>'+o[0]+'</span><small>'+esc(o[1])+'</small></button>'};
 function pintarObjRec(){const l=OBJ_REC.map(x=>OBJS.findIndex(o=>o[0]===x[0]&&o[1]===x[1])).filter(i=>i>=0);
@@ -3544,7 +3544,7 @@ async function tlGuardar(nom){
 // cartel de la herramienta que está prendida (arriba del mapa): para saber qué toca el dedo y soltarla sin abrir nada
 function tlChip(){const c=$('tlChip');if(!c)return;let h='';
  if(!TV&&AG_TOOL){const T=ALLT.find(x=>x[0]===AG_TOOL);if(T){let n=(AICO[AG_TOOL]?AICO[AG_TOOL]+' ':'')+T[1];
-  if(AG_TOOL==='objeto'&&typeof OBJ_I==='number'&&OBJS[OBJ_I])n='🏛 '+OBJS[OBJ_I][0]+' '+OBJS[OBJ_I][1];
+  if(AG_TOOL==='objeto'&&typeof OBJ_I==='number'&&OBJS[OBJ_I])n=OBJS[OBJ_I][0]+' '+OBJS[OBJ_I][1];
   if(AG_TOOL==='trampa'&&$('trapNom').value)n+=': '+$('trapNom').value;
   h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+(tlEdita()?'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
  else if(!TV&&CRSM&&tlEdita()){const c0=CRSELLO&&crDe(CRSELLO);h='<span class="tcn" style="border-left:6px solid #b71c1c">📌 '+esc(c0?'Poner: '+c0.nombre:'Elegí una criatura ⭐')+'</span><button type="button" data-tc="cfg" title="Ver las criaturas">⚙</button><button type="button" data-tc="x" title="Dejar de poner criaturas">✖</button>'}
@@ -3554,7 +3554,7 @@ function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
  const ab=tlAbierto(),su=tlSucio();bt.classList.toggle('on',ab);bt.classList.toggle('sucio',su);
  bt.title=su?'Taller: armar el mapa (● hay cambios sin guardar)':'Taller: armar el mapa';
  tlChip();if(!ab&&!forzar)return;
- const tb=$('tlTabs');if(!tb.children.length)tb.innerHTML=TLI.map(([k,i,t])=>'<button type="button" data-tl="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('');
+ const tb=$('tlTabs');if(!tb.children.length)tb.innerHTML=TLI.map(([k,i,t])=>'<button type="button" data-tl="'+k+'" title="'+esc(t)+' (tecla '+(Object.keys(TLKEY).find(x=>TLKEY[x]===k)||'').toUpperCase()+')">'+i+'</button>').join('');
  tb.querySelectorAll('[data-tl]').forEach(x=>{x.style.display=tlPuede(x.dataset.tl)?'':'none';x.classList.toggle('on',x.dataset.tl===TLK)});
  const it=TLI.find(x=>x[0]===TLK)||TLI[0];$('tdrwT').textContent=it[1]+' '+it[2];
  const sv=$('tlSave'),dt=$('tlDot'),loc=modo==='local';sv.style.display=loc?'none':'';
@@ -3575,6 +3575,86 @@ $('tlChip').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');i
 // Ctrl+S = 💾 guardar el mapa (en la compu)
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')&&modo==='dm'&&!TV){e.preventDefault();tlGuardar()}});
 setInterval(()=>{if(!document.hidden&&!TV)tlPintar()},500);
+/* ---------- 🛠 Taller, tanda 2: recientes, 📍 "Poner acá" (mantener apretado o clic derecho) y atajos de teclado ---------- */
+// recientes de todo junto (criaturas, NPC, objetos, luces): localStorage valdoriaTlRec1, los 10 últimos
+let TLREC=[],TLM=null,TLMT=0,TLLP=null;
+try{TLREC=JSON.parse(localStorage.getItem('valdoriaTlRec1')||'[]');if(!Array.isArray(TLREC))TLREC=[]}catch(e){TLREC=[]}
+const tlRecK=x=>x.k+':'+(x.k==='cr'?x.id:x.k==='luz'?x.i:x.e+x.n);
+function tlRecSumar(x){const k=tlRecK(x);TLREC=[x].concat(TLREC.filter(y=>tlRecK(y)!==k)).slice(0,10);try{localStorage.setItem('valdoriaTlRec1',JSON.stringify(TLREC))}catch(e){}tlRecPintar()}
+// lo que se puede usar de un reciente (o null si ya no existe)
+function tlRecDe(x){if(!x)return null;
+ if(x.k==='cr'){const c=crDe(x.id);return c?{ic:c.imagen?'<img src="'+esc(c.imagen)+'" alt="">':'👹',n:c.nombre,c}:null}
+ if(x.k==='npc'){const i=NPCS.findIndex(o=>o[0]===x.e&&o[1]===x.n);return i>=0?{ic:x.e,n:x.n,i}:null}
+ if(x.k==='obj'){const i=OBJS.findIndex(o=>o[0]===x.e&&o[1]===x.n);return i>=0?{ic:x.e,n:x.n,i}:null}
+ if(x.k==='luz'){const p=LUZPRE[x.i];return p?{ic:p[0],n:p[1],i:x.i}:null}
+ return null}
+const tlRecBtn=(x,j,a)=>{const d=tlRecDe(x);return d?'<button type="button" class="tlrb" data-'+a+'="'+j+'" title="'+esc(d.n)+'"><span>'+d.ic+'</span><small>'+esc(d.n)+'</small></button>':''};
+function tlRecPintar(){const el=$('tlRec');if(!el)return;const h=TLREC.map((x,j)=>tlRecBtn(x,j,'tr')).join('');el.innerHTML=h?'<small>🕘</small>'+h:'';el.hidden=!h}
+function tlAgOk(t){if(modo==='local')return true;
+ if(t==='objeto'&&!OBJ_OK){aviso('Para objetos corré setup_tablero12.sql en Supabase.');return false}
+ if(t==='luz'&&!LUZ_OK){aviso('Para luces corré setup_tablero17.sql en Supabase.');return false}
+ if(!AG_OK){aviso('Para usar Agregados corré setup_tablero4.sql en Supabase.');return false}return true}
+// poner un agregado (objeto o luz) en un punto del mundo, como si se tocara con su herramienta
+function tlPonerAg(t,w){if(!tlAgOk(t))return;const r=rect(),cx=w.x*V.k+V.x+r.left,cy=w.y*V.k+V.y+r.top,prev=AG_TOOL;
+ AG_TOOL=t;const g={mode:t,cells:new Map(),ult:''};try{pintarEn(cx,cy,g)}finally{AG_TOOL=prev}flushAg(g)}
+// usar un reciente: con w lo pone ahí; sin w, lo de siempre (criatura y NPC al centro de la vista; objeto y luz prenden su herramienta)
+function tlRecUsar(x,w){const d=tlRecDe(x);if(!d){avisoMapa('Ese reciente ya no existe.');return}
+ if(x.k==='cr'){if(w)ponerCr(d.c,anclaDeCentro(w.x,w.y,{talla:tallaDe(d.c.tam),rot:0}),1);else crUsar(d.c);return}
+ if(x.k==='npc'){const o=NPCS[d.i];agregarNPC(o[0],o[1],true,o[3],1,w?anclaDeCentro(w.x,w.y,{talla:o[3],rot:0}):null);npcReciente(d.i);return}
+ if(x.k==='obj'){elegirObj(d.i);if(w)tlPonerAg('objeto',w);else if(AG_TOOL!=='objeto'&&tlAgOk('objeto'))elegirAg('objeto');return}
+ if(x.k==='luz'){const p=LUZPRE[d.i];LUZ_I=d.i;LUZ_B=p[2];LUZ_T=p[3];$('luzNom').value='';
+  if(w)tlPonerAg('luz',w);else if(AG_TOOL!=='luz'&&tlAgOk('luz'))elegirAg('luz');pintarSom()}}
+$('tlRec').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(b)tlRecUsar(TLREC[+b.dataset.tr])});
+// 📍 menú "Poner acá"
+function tlMenuCerrar(){TLM=null;const m=$('tlMenu');if(m){m.hidden=true;m.innerHTML=''}}
+function tlMenuAbrir(cx,cy){if(!tlEdita()||Date.now()-TLMT<700)return;const w=aMundo(cx,cy);
+ if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;TLMT=Date.now();TLM={w};
+ const m=$('tlMenu'),r=rect(),R=TLREC.map((x,j)=>tlRecBtn(x,j,'mr')).join(''),dm=modo==='dm';
+ m.innerHTML='<div class="tlmh"><b>📍 Poner acá</b><button type="button" data-mx="1" title="Cerrar">✖</button></div>'+
+  (R?'<div class="tlmr">'+R+'</div>':'<small>Lo que pongas va quedando acá para repetirlo con un toque.</small>')+
+  '<div class="tlmb">'+(dm?'<button type="button" data-mo="cr">👹 Criatura…</button>':'')+'<button type="button" data-mo="npc">🧑 NPC…</button><button type="button" data-mo="obj">🏛 Objeto…</button><button type="button" data-mo="luz">💡 '+esc((LUZPRE[LUZ_I]||LUZPRE[0])[1])+'</button><button type="button" data-mo="tr">🪤 Trampa…</button><button type="button" data-mo="mu">🧱 Paredes…</button></div>';
+ m.hidden=false;const mw=m.offsetWidth,mh=m.offsetHeight;
+ m.style.left=clamp(cx-r.left+8,4,Math.max(4,r.width-mw-4))+'px';m.style.top=clamp(cy-r.top+8,4,Math.max(4,r.height-mh-4))+'px';
+ try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+$('tlMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!TLM)return;const w=TLM.w;
+ if(b.dataset.mx){tlMenuCerrar();return}
+ if(b.dataset.mr!=null){tlMenuCerrar();tlRecUsar(TLREC[+b.dataset.mr],w);return}
+ const o=b.dataset.mo;tlMenuCerrar();
+ if(o==='luz'){tlPonerAg('luz',w);return}
+ if(o==='cr'){tlAbrir('fic');if(!CRSM)$('crSello').click();avisoMapa('📌 Elegí una criatura ⭐ y tocá el mapa donde va.');return}
+ if(o==='npc'){tlAbrir('fic');$('npcDet').open=true;setTimeout(()=>{try{$('npcDet').scrollIntoView({block:'nearest'})}catch(x){}},60);return}
+ if(o==='obj'){tlAbrir('obj');if(AG_TOOL!=='objeto'&&tlAgOk('objeto'))elegirAg('objeto');return}
+ if(o==='tr'){tlAbrir('obj');if(AG_TOOL!=='trampa'&&tlAgOk('trampa'))elegirAg('trampa');return}
+ if(o==='mu')tlAbrir('mur')});
+['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick','contextmenu'].forEach(ev=>$('tlMenu').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+// tocar el mapa con el menú abierto solo lo cierra; mantener apretado medio segundo en un lugar vacío lo abre
+vista.addEventListener('pointerdown',e=>{
+ if(TLM&&!e.target.closest('#tlMenu')){tlMenuCerrar();e.stopPropagation();return}
+ clearTimeout(TLLP&&TLLP.t);TLLP=null;
+ if(!tlEdita()||AG_TOOL||REG_ON||CRSM||(e.pointerType==='mouse')||P.size>0||e.target.closest('.ficha,#zctl,#sbar,#sdrw,#tdrw,#tlChip,#cmbTurno,#iniTira,#ficMenu'))return;
+ const x=e.clientX,y=e.clientY,id=e.pointerId;
+ TLLP={id,x,y,t:setTimeout(()=>{TLLP=null;if(P.size!==1||!G||G.t!=='pan'||G.moved)return;G=null;tlMenuAbrir(x,y)},550)}},true);
+vista.addEventListener('pointermove',e=>{if(TLLP&&e.pointerId===TLLP.id&&Math.hypot(e.clientX-TLLP.x,e.clientY-TLLP.y)>8){clearTimeout(TLLP.t);TLLP=null}},true);
+['pointerup','pointercancel'].forEach(ev=>vista.addEventListener(ev,()=>{if(TLLP){clearTimeout(TLLP.t);TLLP=null}},true));
+vista.addEventListener('contextmenu',e=>{if(!tlEdita()||e.target.closest('#tdrw,#sdrw,#tlMenu,#ficMenu'))return;e.preventDefault();
+ if(TLLP){clearTimeout(TLLP.t);TLLP=null}if(e.target.closest('.ficha'))return;if(G&&G.t==='pan')G=null;tlMenuAbrir(e.clientX,e.clientY)});
+// ⌨ atajos (compu): letra = pestaña del Taller, R regla, G goma, Esc suelta/cierra
+const TLKEY={f:'fic',o:'obj',p:'mur',l:'luz',c:'map',m:'bib',e:'enc',t:'mes'};
+document.addEventListener('keydown',e=>{if(!tlEdita()||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target&&e.target.tagName;
+ if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(e.target&&e.target.isContentEditable))return;
+ try{if(FIV)return}catch(x){}
+ if(document.querySelector('#finOv:not([hidden]),#cmbOv:not([hidden])'))return;
+ if(e.key==='Escape'){
+  if(TLM){tlMenuCerrar();e.stopPropagation();e.preventDefault();return}
+  if(AG_TOOL){AG_TOOL=null;pintarAgr();estado(ayuda());e.stopPropagation();e.preventDefault();return}
+  if(CRSM){$('crSello').click();e.stopPropagation();e.preventDefault();return}
+  if(tlAbierto()){tlCerrar();e.stopPropagation();e.preventDefault()}return}
+ const k=(e.key||'').toLowerCase();
+ if(TLKEY[k]){if(!tlPuede(TLKEY[k]))return;e.preventDefault();if(tlAbierto()&&TLK===TLKEY[k])tlCerrar();else tlAbrir(TLKEY[k]);return}
+ if(k==='r'){e.preventDefault();$('bReg').click();return}
+ if(k==='g'){e.preventDefault();if(tlAgOk('goma'))elegirAg('goma')}},true);
+$('tlKeys').hidden=!window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+tlRecPintar();
 // pantalla completa: la de verdad si el navegador la tiene; si no (iPhone), la "simulada"
 $('bFs').style.display='';
 $('bFs').onclick=()=>{
