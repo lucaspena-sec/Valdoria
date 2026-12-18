@@ -22,6 +22,7 @@
 <div id="rsOut"></div>
 <div id="mesaBox" class="box" style="display:none"></div>
 <div id="accBox" class="box" style="display:none"></div>
+<details class="box" id="fsBox" style="display:none"><summary><b>🧹 Fotos sin usar</b> <small>(liberar espacio en Supabase)</small></summary><div id="fsIn"><p><small>Busca las fotos subidas (ítems, skins y fotos temporales de combate, fondos y mosaicos del tablero, escenas) que ya no usa nada en la base: ni el catálogo, ni un inventario, ni una escena, ni un mapa guardado. Las de las últimas 24 horas no se tocan.</small></p><button onclick="fsBuscar()">🔎 Buscar fotos sin usar</button></div></details>
 <div id="noDir" class="box" style="display:none">🎬 Ahora dirige la mesa otro DM. Mientras tanto podés crear y preparar tu contenido (catálogo, criaturas, escenarios) desde los botones de arriba.</div>
 <div id="jug"><div class="box"><input id="bj" placeholder="Buscar jugador" oninput="pintar()"><button onclick="ojos(true)">Ocultar todos</button> <button onclick="ojos(false)">Mostrar todos</button></div>
 <details class="box" id="darBox" open><summary><b>🎁 Dar a los jugadores</b></summary>
@@ -308,8 +309,35 @@ async function espiar(){if(!confirm('¿Seguro que querés espiar contenido que l
 async function espiaOff(){await sb.rpc('espiar_off');location.reload()}
 async function mesa(c){const{error}=await sb.rpc('mesa_fijar',{p_cuenta:c});msg.textContent=error?error.message:'';if(!error&&!ROL.dm){location.reload();return}await cargarMesa()}
 async function subdm(c,on){let tr=false;if(!on){if(!confirm('¿Quitarle el rol de sub-DM a esta cuenta?'))return;tr=confirm('¿Querés quedarte con el contenido que creó?\nAceptar = pasa a ser tuyo\nCancelar = queda a su nombre')}const{error}=await sb.rpc('dm_subdm',{p_cuenta:c,p_on:on,p_transferir:tr});msg.textContent=error?error.message:'';await cargarMesa()}
+/* 🧹 fotos sin usar (setup_limpieza.sql): el servidor dice cuáles no nombra ninguna fila; se borran con la API de Storage */
+let FS=[];
+const fsMB=n=>(n/1048576).toLocaleString('es-AR',{maximumFractionDigits:1})+' MB';
+const fsUrl=x=>sb.storage.from(x.b).getPublicUrl(x.n).data.publicUrl;
+const FSB={items:'Ítems y fichas',tablero:'Tablero',escenarios:'Escenas'};
+async function fsBuscar(){fsIn.innerHTML='<p>Buscando…</p>';
+ const r=await sb.rpc('fotos_sueltas');
+ if(r.error){fsIn.innerHTML='<p class="err">'+esc(/fotos_sueltas|function|schema cache/i.test(r.error.message)?'Corré setup_limpieza.sql en Supabase.':r.error.message)+'</p><button onclick="fsBuscar()">🔎 Probar de nuevo</button>';return}
+ FS=(r.data||[]).map(x=>Object.assign(x,{on:true}));fsPintar()}
+function fsPintar(){if(!FS.length){fsIn.innerHTML='<p>✨ No hay fotos sin usar.</p><button onclick="fsBuscar()">🔎 Buscar otra vez</button>';return}
+ const tot=FS.reduce((a,x)=>a+x.s,0),el=FS.filter(x=>x.on),te=el.reduce((a,x)=>a+x.s,0);
+ let h='<p>Hay <b>'+FS.length+'</b> archivo'+(FS.length==1?'':'s')+' sin usar ('+fsMB(tot)+'). Destildá los que quieras conservar.</p>'+
+  '<p><button onclick="fsTodos(true)">Todos</button> <button onclick="fsTodos(false)">Ninguno</button></p><div style="display:flex;flex-wrap:wrap;gap:6px">';
+ FS.forEach((x,i)=>{const vid=/^video/.test(x.t);
+  h+='<label style="width:104px;font-size:11px;text-align:center;border:1px solid #9a8f6a;padding:3px;background:'+(x.on?'#fff3e0':'#eee')+'"><input type="checkbox" '+(x.on?'checked ':'')+'onchange="FS['+i+'].on=this.checked;fsPintar()"><br>'+
+   (vid?'<div style="height:70px;line-height:70px;font-size:30px">🎞</div>':'<img loading="lazy" src="'+esc(fsUrl(x))+'" style="width:96px;height:70px;object-fit:cover;display:block;margin:auto">')+
+   esc(FSB[x.b]||x.b)+'<br>'+fsMB(x.s)+' · '+esc(new Date(x.c).toLocaleDateString('es-AR'))+'</label>'});
+ h+='</div><p><button onclick="fsBorrar()"'+(el.length?'':' disabled')+'>🗑 Borrar '+el.length+' ('+fsMB(te)+')</button> <button onclick="fsBuscar()">🔄 Buscar otra vez</button></p>'+
+  '<p><small>⚠ Se borran para siempre. Una copia de seguridad vieja que las nombre quedaría con esas fotos rotas.</small></p>';
+ fsIn.innerHTML=h}
+function fsTodos(on){FS.forEach(x=>x.on=on);fsPintar()}
+async function fsBorrar(){const el=FS.filter(x=>x.on);if(!el.length)return;
+ if(!confirm('¿Borrar para siempre '+el.length+' archivo'+(el.length==1?'':'s')+' ('+fsMB(el.reduce((a,x)=>a+x.s,0))+')?\n\nNo se puede deshacer.'))return;
+ let ok=0,mal='';const gr={};el.forEach(x=>(gr[x.b]=gr[x.b]||[]).push(x.n));
+ for(const b of Object.keys(gr))for(let i=0;i<gr[b].length;i+=100){fsIn.innerHTML='<p>Borrando… '+ok+' de '+el.length+'</p>';
+  const r=await sb.storage.from(b).remove(gr[b].slice(i,i+100));if(r.error){mal=r.error.message;break}ok+=(r.data||[]).length}
+ await fsBuscar();fsIn.insertAdjacentHTML('afterbegin','<p class="'+(mal?'err':'')+'">'+(mal?'⚠ '+esc(mal)+' · ':'')+'🗑 Se borraron '+ok+' archivo'+(ok==1?'':'s')+'.</p>')}
 (async()=>{const p=await cabecera('Panel DM');if(!p)return;if(!p.master){location.href='main.html';return}
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
  if(p.dirige)await cargar();else{jug.style.display='none';noDir.style.display='block'}
- cargarMesa();if(p.is_dm){cargarAcc();avisoCopia()}})();
+ cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=''}})();
 </script></body></html>
