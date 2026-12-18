@@ -297,6 +297,10 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
 // Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
 function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
+// pintar de a muchas casillas (pincel, ▭, 🪣): se redibuja UNA vez por cuadro de pantalla y no por casilla (en un mapa colosal eran miles de redibujos completos)
+var RDQ=new Set(),RDR=0;
+function redib(...k){k.forEach(x=>RDQ.add(x));if(!RDR)RDR=requestAnimationFrame(()=>{RDR=0;const q=RDQ;RDQ=new Set();
+ if(q.has('ag'))dibujarAgr();if(q.has('al'))dibujarAlcance();if(q.has('mu'))dibujarMuros();if(q.has('n'))dibujarNiebla();if(q.has('f'))pintarFichas()})}
 let PREV_J='',PREV_KEY='';   // vista previa: '' = todos los PJ juntos; si no, el id del jugador
 const nbOk=c=>S.fichas.some(f=>f.tipo==='pj'&&f.vis!==false&&(!PREV_J||f.jugador===PREV_J)&&distancia({a:f.a,b:f.b},c)*FT<=c.v);
 // lista de jugadores para la vista previa (solo se rehace si cambian, para no cerrar el desplegable)
@@ -675,7 +679,7 @@ async function cargarMem(){const r=await sb.rpc(TV?'tablero_memoria_tv':'tablero
 function memPintar(c,g){const k=c.a+','+c.b;
  if(g.mode==='mem_rev'){if(MEMR.has(k))return;MEMR.add(k)}
  else{let hay=MEMR.delete(k);if(MEMJ.delete(k))hay=true;MEMP.forEach(s=>{if(s.delete(k))hay=true});if(!hay)return}
- g.cells.set(k,[c.a,c.b]);dibujarNiebla();
+ g.cells.set(k,[c.a,c.b]);redib('n');
  estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='mem_rev'?' revelada'+(g.cells.size==1?'':'s')+' (los jugadores la ven en gris).':' olvidada'+(g.cells.size==1?'':'s')+'.'))}
 function memFlush(g,arr){if(modo==='local'){guardarLocal();return}
  for(let i=0;i<arr.length;i+=3000)op(sb.rpc('tablero_revelar',{p_cells:arr.slice(i,i+3000),p_on:g.mode==='mem_rev'}))}
@@ -3144,21 +3148,21 @@ function pintarEn(cx,cy,g){
  if(g.mode.indexOf('mem_')===0){memPintar(c,g);return}
  if(g.mode==='niebla'){
   if(S.nb.length>=NBMAX&&!NBM.has(k)){aviso('Máximo '+NBMAX+' celdas de niebla.');return}
-  const o={a:c.a,b:c.b,v:FOG_VIS,ok:true},i=S.nb.findIndex(x=>x.a===c.a&&x.b===c.b);if(i>=0)S.nb[i]=o;else S.nb.push(o);NBM.set(k,o);g.cells.set(k,{a:c.a,b:c.b});
-  aviso('',true);dibujarNiebla();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' con niebla (se ve '+valTxt(FOG_VIS)+' adentro).');return}
+  const e=NBM.get(k);if(e){e.v=FOG_VIS;e.ok=true}else{const o={a:c.a,b:c.b,v:FOG_VIS,ok:true};S.nb.push(o);NBM.set(k,o)}g.cells.set(k,{a:c.a,b:c.b});
+  aviso('',true);redib('n');estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' con niebla (se ve '+valTxt(FOG_VIS)+' adentro).');return}
  if(g.mode==='niebla_x'){
   if(!NBM.has(k))return;S.nb=S.nb.filter(x=>!(x.a===c.a&&x.b===c.b));NBM.delete(k);g.cells.set(k,{a:c.a,b:c.b});
-  dibujarNiebla();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' despejada'+(g.cells.size==1?'':'s')+'.');return}
+  redib('n');estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+' despejada'+(g.cells.size==1?'':'s')+'.');return}
  if(g.mode==='goma'){
   const borra=x=>(modo!=='jug'||x.vis!==false)&&(esObj(x)?huellaObj(x).some(h=>h.a===c.a&&h.b===c.b):(x.a===c.a&&x.b===c.b));   // un objeto se borra tocando cualquiera de sus celdas
   if(!S.agr.some(borra))return;
-  S.agr=S.agr.filter(x=>!borra(x));g.cells.set(k,{a:c.a,b:c.b});dibujarAlcance()}
+  S.agr=S.agr.filter(x=>!borra(x));g.cells.set(k,{a:c.a,b:c.b});redib('al')}
  else{
   if(esCob(g.mode)&&!AG_LADOS){aviso('Elegí al menos un lado de la cobertura.');return}
   if(S.agr.length>=AGMAX&&!S.agr.some(x=>x.a===c.a&&x.b===c.b&&x.t===g.mode)){aviso('Máximo '+AGMAX+' agregados.');return}
   const it=itemAg(c),i=S.agr.findIndex(x=>x.a===c.a&&x.b===c.b&&x.t===g.mode);
   const o={a:it.a,b:it.b,t:it.t,l:it.l,v:it.v,vis:it.vis,i:it.i||'',n:it.n||''};if(i>=0)S.agr[i]=o;else S.agr.push(o);g.cells.set(k,it)}
- aviso('',true);dibujarAgr();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='goma'?' borrada'+(g.cells.size==1?'':'s'):' con '+(ALLT.find(x=>x[0]===g.mode)||[])[1].toLowerCase())+'.')}
+ aviso('',true);redib('ag');estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='goma'?' borrada'+(g.cells.size==1?'':'s'):' con '+(ALLT.find(x=>x[0]===g.mode)||[])[1].toLowerCase())+'.')}
 function flushAg(g){
  if(g.mode==='todo_x'){tlBorrarFlush(g);return}
  const arr=[...g.cells.values()];g.cells=new Map();if(!arr.length)return;
@@ -3892,7 +3896,7 @@ function tlBorrarCelda(c,g){const k=c.a+','+c.b;g.nb=g.nb||new Map();g.mu=g.mu||
  if(NBM.has(k)){S.nb=S.nb.filter(x=>!(x.a===c.a&&x.b===c.b));NBM.delete(k);g.nb.set(k,{a:c.a,b:c.b});n++}
  for(let l=0;l<nLados();l++){const q=ladoCanon(c.a,c.b,l),mk=q.a+','+q.b+','+q.l;if(!MUM.has(mk))continue;
   MUM.delete(mk);S.mu=S.mu.filter(z=>!(z.a===q.a&&z.b===q.b&&z.l===q.l));MUV++;g.mu.set(mk,q);n++}
- if(!n)return;VISC.k=null;dibujarAgr();dibujarAlcance();dibujarMuros();dibujarNiebla();pintarFichas();
+ if(!n)return;VISC.k=null;redib('ag','al','mu','n','f');
  const t=g.cells.size+g.nb.size+g.mu.size;estado('🧽 '+t+' cosa'+(t==1?'':'s')+' borrada'+(t==1?'':'s')+'.')}
 function tlBorrarFlush(g){const A=[...g.cells.values()],N=[...(g.nb||new Map()).values()],M=[...(g.mu||new Map()).values()];g.cells=new Map();g.nb=new Map();g.mu=new Map();
  if(!A.length&&!N.length&&!M.length)return;pintarSom();if(modo==='dm')pintarTrLst();
