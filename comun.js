@@ -28,6 +28,7 @@ function tarjetaItem(i){const d=i.datos||{};
  x+=ln('Tipo de armadura',d.armTipo)+ln('CA',d.armCA)+ln('Requisito de Fuerza',d.armFue)+(d.armSig?'<p><b>Desventaja en Sigilo</b></p>':'');
  x+=ln('Bonos al equiparlo',bonLista(d.bon).join(' · '));
  {const c=curaDe(d,i.descripcion);if(c)x+=ln('🧪 Al usarla cura',curaTxt(c))}
+ {const l=itLuz(i.nombre,d);if(l)x+=ln('💡 Ilumina',itLuzTxt(l))}
  if(d.cat||d.esp)x+=ln('Ocupa',invTam(d)+' lugar'+(invTam(d)>1?'es':'')+' (mochila o cofre)');
  if(invCapDe(d))x+=ln('Mochila','+'+invCapDe(d)+' espacios al llevarla en la Espalda');
  if(invBolsa(d))x+=ln('Bolsa',bolsaTxt(invBolsa(d)));
@@ -262,10 +263,11 @@ function invTam(d){d=d||{};if(/^[1-4]$/.test(String(d.esp??'')))return +d.esp;co
 function invCapDe(d){const c=String((d||{}).cap??'');return /^\d{1,3}$/.test(c)?Math.min(30,Math.floor(+c/6)*6):0}
 function espForm(px,d){d=d||{};const e=/^[1-4]$/.test(String(d.esp??''))?+d.esp:0,c=invCapDe(d);
  return '<div class="fg"><label>Lugares que ocupa<select id="'+px+'esp"><option value="0">Automático (según tipo)</option>'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(e===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
-  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'+curaForm(px,d)+bolForm(px,d)}
+  '<label>Si es mochila: espacios extra<select id="'+px+'cap"><option value="0">— (no es mochila)</option>'+[6,12,18,24,30].map(n=>'<option value="'+n+'"'+(c===n?' selected':'')+'>+'+n+' (una fila cada 6)</option>').join('')+'</select></label></div>'+curaForm(px,d)+itLuzForm(px,d)+bolForm(px,d)}
 function espLeer(px,d){const g=id=>{const e=document.getElementById(px+id);return e?parseInt(e.value)||0:0},e=g('esp'),c=g('cap');
  if(e>=1&&e<=4)d.esp=e;else delete d.esp;if(c>0)d.cap=Math.min(30,Math.floor(c/6)*6);else delete d.cap;
  const cu=document.getElementById(px+'cura');if(cu){const v=cu.value.trim().toLowerCase(),l=curaLeer(v);if(v=='no')d.cura='no';else if(l)d.cura=l.t;else delete d.cura}
+ itLuzLeer(px,d);
  const on=document.getElementById(px+'bol');
  if(on){if(on.checked){const b={c:Math.min(20,Math.max(1,g('bc')||1)),x:Math.min(99,Math.max(1,g('bx')||1))};
    const k=Object.keys(CATN).filter(c=>{const e=document.getElementById(px+'bk_'+c);return e&&e.checked});if(k.length)b.cats=k;
@@ -285,6 +287,36 @@ function bolForm(px,d){const b=invBolsa(d)||{c:1,x:1,cats:[],pal:'',g:false},on=
   '<p style="margin:4px 0">Solo estas categorías (ninguna = cualquiera):<br>'+Object.keys(CATN).map(c=>'<label style="display:inline-block;margin-right:8px"><input type="checkbox" id="'+px+'bk_'+c+'" style="width:auto"'+(b.cats.includes(c)?' checked':'')+'> '+CATN[c]+'</label>').join('')+'</p>'+
   '<label>Solo si el nombre tiene (separá con comas; vacío = cualquiera)<input id="'+px+'bp" value="'+esc(b.pal)+'" placeholder="flecha, virote"></label>'+
   '<label><input type="checkbox" id="'+px+'bg" style="width:auto"'+(b.g?' checked':'')+'> Admite armas grandes (de 2 o más lugares)</label></details>'}
+
+// ---- Luz de un objeto (setup_luces.sql y setup_luces2.sql): la MISMA regla que luz_de del servidor; mantenerlas iguales ----
+// datos.luz = {b, t, m?, s?} (pies de luz brillante y de tenue extra; m = no se gasta; s = siempre encendida al equiparla) o "no".
+// Sin el campo: por el nombre (antorcha 20/20, linterna sorda 60/60, linterna o farol 30/30, lámpara 15/30, vela 5/5).
+const ITLUZ=[['🕯 Vela',5,5],['🔥 Antorcha',20,20],['🪔 Lámpara',15,30],['🏮 Linterna',30,30],['🔦 Linterna sorda',60,60],['✨ Luz / Llama continua',20,20]];
+function itLuz(n,d){const l=(d||{}).luz;if(l==='no')return null;
+ if(l&&typeof l==='object'){const c=v=>Math.max(0,Math.min(120,parseInt(v)||0)),b=c(l.b),t=c(l.t);if(b+t<1)return null;
+  const r={b,t};if(l.m===true)r.m=true;if(l.s===true)r.s=true;return r}
+ const s=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(/antorcha|torch/.test(s))return {b:20,t:20};if(/linterna sorda|bullseye/.test(s))return {b:60,t:60};
+ if(/linterna|farol|lantern/.test(s))return {b:30,t:30};if(/lampara|lamp/.test(s))return {b:15,t:30};if(/vela|candle/.test(s))return {b:5,t:5};
+ return null}
+const itLuzTxt=x=>x.b+' pies de luz brillante'+(x.t?' y '+x.t+' pies más de luz tenue':'')+(x.m?' · no se gasta':'')+(x.s?' · siempre encendida al equiparla':'');
+function itLuzForm(px,d){const l=(d||{}).luz,o=!!(l&&typeof l==='object'),k=l==='no'?'no':o?'si':'',x=(o&&itLuz('',d))||{b:20,t:20};
+ return '<details'+(k?' open':'')+'><summary>💡 Da luz</summary><label>¿Da luz?<select id="'+px+'lzk" onchange="itLuzVer(\''+px+'\')">'+
+  '<option value="">Automático por el nombre (antorchas, lámparas, linternas, velas)</option>'+
+  '<option value="si"'+(k=='si'?' selected':'')+'>Sí: elijo cuánto ilumina</option>'+
+  '<option value="no"'+(k=='no'?' selected':'')+'>No da luz (aunque el nombre lo diga)</option></select></label>'+
+  '<div id="'+px+'lzc"'+(k=='si'?'':' style="display:none"')+'><p style="margin:4px 0">'+ITLUZ.map(p=>'<button type="button" onclick="itLuzPon(\''+px+'\','+p[1]+','+p[2]+')">'+p[0]+' '+p[1]+'/'+p[2]+'</button> ').join('')+'</p>'+
+  '<div class="fg"><label>Luz brillante (pies)<input type="number" id="'+px+'lzb" min="0" max="120" step="5" value="'+x.b+'"></label>'+
+  '<label>Más luz tenue (pies)<input type="number" id="'+px+'lzt" min="0" max="120" step="5" value="'+x.t+'"></label></div>'+
+  '<label><input type="checkbox" id="'+px+'lzm" style="width:auto"'+(x.m?' checked':'')+'> ✨ No se gasta (mágica: no aparece el 🗑 «Se gastó»)</label><br>'+
+  '<label><input type="checkbox" id="'+px+'lzs" style="width:auto"'+(x.s?' checked':'')+'> ☀ Siempre encendida: se prende sola al equiparla (no hace falta el cinturón)</label></div></details>'}
+function itLuzVer(px){document.getElementById(px+'lzc').style.display=document.getElementById(px+'lzk').value=='si'?'':'none'}
+function itLuzPon(px,b,t){document.getElementById(px+'lzb').value=b;document.getElementById(px+'lzt').value=t}
+function itLuzLeer(px,d){const k=document.getElementById(px+'lzk');if(!k)return;
+ if(k.value=='no'){d.luz='no';return}if(k.value!='si'){delete d.luz;return}
+ const n=id=>Math.max(0,Math.min(120,parseInt(document.getElementById(px+id).value)||0)),l={b:n('lzb'),t:n('lzt')};
+ if(document.getElementById(px+'lzm').checked)l.m=true;if(document.getElementById(px+'lzs').checked)l.s=true;
+ if(l.b+l.t>0)d.luz=l;else delete d.luz}
 
 // ---- Pociones que curan (setup_pociones.sql): la MISMA regla que cura_leer y cura_de del servidor; mantenerlas iguales ----
 // datos.cura = "2d4+2" (o "no" = nunca cura). Sin ese campo, un consumible cura si su texto dice que recupera NdN puntos de golpe.
