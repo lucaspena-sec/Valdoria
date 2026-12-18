@@ -447,13 +447,16 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
   </details>
   <details id="gMem" class="box rec"><summary><b>🧠 Memoria de lo explorado</b></summary>
    <div class="trow"><label><input type="checkbox" id="memOn" style="width:auto;margin:0"> Lo que ya vieron queda en gris</label>
-    <label id="memGrL"><input type="checkbox" id="memGr" style="width:auto;margin:0"> 👥 El grupo comparte lo explorado</label></div>
+    <label id="memGrL"><input type="checkbox" id="memGr" style="width:auto;margin:0"> 👥 El grupo comparte lo explorado</label>
+    <label id="memFL"><input type="checkbox" id="memF" style="width:auto;margin:0"> 📷 Lo explorado muestra la foto del mapa</label></div>
    <small id="memInfo"></small>
    <div id="memTools" class="trow"></div>
    <div class="trow"><button id="bMemClr">🕳 Olvidar todo lo explorado</button></div>
    <small>En gris se ve el mapa y las paredes, pero NO las fichas ni las trampas que haya ahí (eso solo con la vista). “🗺 Revelar zona” sirve para lo que ya conocen (un mapa, una ciudad que recorrieron); “🕳 Olvidar zona” lo vuelve a negro. Con “👁 Ver como un jugador” ves en gris lo que ese jugador recuerda.</small>
   </details>
   <details id="gLuz" class="box rec"><summary><b>💡 Luz y oscuridad</b></summary>
+   <div id="ambBox" class="trow"></div>
+   <div class="trow"><label>🌫 Alcance de la vista <select id="vistaMapa" style="width:auto;margin:0"><option value="">Sin límite</option><option value="300">300 pies</option><option value="120">120 pies</option><option value="60">60 pies</option><option value="30">30 pies</option><option value="15">15 pies</option></select></label></div>
    <div class="trow"><label>Luz del mapa <select id="luzMapa" style="width:auto;margin:0"><option value="dia">☀ De día (todo iluminado)</option><option value="tenue">🌆 Penumbra (luz tenue)</option><option value="oscuro">🌑 Oscuro (noche, cueva)</option></select></label></div>
    <small id="luzInfo"></small>
    <div id="luzTools" class="trow"></div>
@@ -463,7 +466,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
     <label>+ tenue <input type="number" id="luzT" min="0" max="120" step="5" value="20" style="width:64px;margin:0"> pies</label>
     <input id="luzNom" maxlength="30" placeholder="Nombre" style="flex:1 1 140px;margin:0">
    </div>
-   <small>Con el mapa oscuro, cada PJ ve solo lo iluminado o lo que alcanza su <b>visión en la oscuridad</b> (sale de la especie en la Ficha PJ; la podés corregir al elegir la ficha). Las paredes cortan la luz. Una ficha puede llevar luz (antorcha, farol…): elegila y usá “💡 Luz”; los jugadores pueden prender la de su PJ. En penumbra se ve más oscuro; con visión en la oscuridad, azulado. La 🌑 oscuridad mágica no la atraviesa nadie con la vista. Para sacar una luz o la oscuridad usá la 🧽 Goma de Agregados. Moverse no depende de la luz, solo de las paredes.</small>
+   <small>Los ambientes rápidos ponen la luz y el alcance juntos. El 🌫 <b>alcance de la vista</b> corta todo lo que esté más lejos (neblina, bosque cerrado), aunque esté iluminado; caminar no depende de eso. Con el mapa oscuro, cada PJ ve solo lo iluminado o lo que alcanza su <b>visión en la oscuridad</b> (sale de la especie en la Ficha PJ; la podés corregir al elegir la ficha). Las paredes cortan la luz. Una ficha puede llevar luz (antorcha, farol…): elegila y usá “💡 Luz”; los jugadores pueden prender la de su PJ. En penumbra se ve más oscuro; con visión en la oscuridad, azulado. La 🌑 oscuridad mágica no la atraviesa nadie con la vista. Para sacar una luz o la oscuridad usá la 🧽 Goma de Agregados. Moverse no depende de la luz, solo de las paredes.</small>
   </details>
   <details id="gAlt" class="box rec"><summary><b>⛰ Alturas</b></summary>
    <small>Con las 🌑 Sombras activadas, las <b>alturas y profundidades</b> de Agregados cuentan para ver: desde arriba se ve por encima de lo que es más bajo, y desde un pozo casi no se ve afuera. Los objetos que tapan del todo (cobertura total) tienen su <b>↕ Alto</b> (vacío = hasta el techo). Una ficha que vuela o trepa se marca con 🪽 al elegirla (Está a … pies del suelo). Las paredes, puertas y ventanas siguen siendo de piso a techo, y moverse no depende de la altura.</small>
@@ -591,4 +594,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=28"></script><script src="dados.js?v=3"></script><script src="mipj.js?v=8"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=68"></script></body></html>
+<script src="comun.js?v=28"></script><script src="dados.js?v=3"></script><script src="mipj.js?v=8"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=69"></script></body></html>
