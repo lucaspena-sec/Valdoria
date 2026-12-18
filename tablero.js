@@ -2009,7 +2009,11 @@ function cambiarGrid(fn){
 /* ---------- vista: zoom y arrastre del mapa ---------- */
 const rect=()=>$('vista').getBoundingClientRect();
 const aMundo=(cx,cy)=>{const r=rect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V.y)/V.k}};
-function aplicarV(){$('mundo').style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';dibujarRegla();if(MOS)mosHandle();gridLuego()}
+// la capa de la placa de video (will-change) solo mientras se mueve o se hace zoom: quieta, el navegador dibuja solo lo que se ve
+// a su tamaño real (si queda siempre, en el celular un mapa grande con fotos agota la memoria gráfica y la página se rompe)
+var MUNT=null;
+function aplicarV(){const m=$('mundo');m.style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';
+ if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400);dibujarRegla();if(MOS)mosHandle();gridLuego()}
 function encajar(){const r=rect();if(!r.width)return;V.k=clamp(Math.min(r.width/S.W,r.height/S.H),MIN_K,MAX_K);V.x=(r.width-S.W*V.k)/2;V.y=(r.height-S.H*V.k)/2;aplicarV()}
 function zoomEn(cx,cy,f){const r=rect(),w=aMundo(cx,cy);V.k=clamp(V.k*f,MIN_K,MAX_K);V.x=cx-r.left-w.x*V.k;V.y=cy-r.top-w.y*V.k;aplicarV()}
 
