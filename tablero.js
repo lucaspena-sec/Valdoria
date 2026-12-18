@@ -2030,9 +2030,10 @@ vista.addEventListener('pointerdown',e=>{
  P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
  if(P.size>2)return;
  if(P.size===2){
-  cancelarFicha();
+  cancelarFicha();tlFormaLimpiar();
   const [p1,p2]=[...P.values()],cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;
   G={t:'pinch',d0:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1,k0:V.k,wc:aMundo(cx,cy)};return}
+ if(AG_TOOL&&tlFormaDe(AG_TOOL)!=='l'){const w=aMundo(e.clientX,e.clientY);G={t:'tlf',mode:AG_TOOL,f:tlFormaDe(AG_TOOL),w0:w,w1:w};tlFormaDib(G);return}
  if(AG_TOOL&&AG_TOOL.indexOf('mu_')===0){G={t:'muro',mode:AG_TOOL,cells:new Map(),lw:null,vk:null,vp:null};const w=aMundo(e.clientX,e.clientY);if(w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)muPintar(w,G);return}
  if(AG_TOOL){G={t:'pintar',mode:AG_TOOL,cells:new Map(),ult:''};pintarEn(e.clientX,e.clientY,G);return}
  if(REG_ON&&AREA_M!=='medir'){G={t:'area'};areaMover(aMundo(e.clientX,e.clientY),true);return}
@@ -2050,6 +2051,7 @@ vista.addEventListener('pointermove',e=>{
   const [p1,p2]=[...P.values()],cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2,r=rect();
   V.k=clamp(G.k0*Math.hypot(p1.x-p2.x,p1.y-p2.y)/G.d0,MIN_K,MAX_K);
   V.x=cx-r.left-G.wc.x*V.k;V.y=cy-r.top-G.wc.y*V.k;aplicarV();return}
+ if(G.t==='tlf'){G.w1=aMundo(p.x,p.y);tlFormaDib(G);return}
  if(G.t==='pintar'){pintarEn(p.x,p.y,G);return}
  if(G.t==='muro'){const w=aMundo(p.x,p.y);if(w.x>=-S.size&&w.y>=-S.size&&w.x<=S.W+S.size&&w.y<=S.H+S.size)muPintar(w,G);return}
  if(G.t==='area'){areaMover(aMundo(p.x,p.y),false);return}
@@ -2069,6 +2071,7 @@ function fin(e,cancel){
  if(!G)return;
  if(G.t==='pinch'){if(P.size<2)G=null;return}
  const g=G;G=null;
+ if(g.t==='tlf'){tlFormaFin(g,cancel);return}
  if(g.t==='pintar'){flushAg(g);return}
  if(g.t==='muro'){muFin(g);return}
  if(g.t==='area')return;
@@ -3559,7 +3562,7 @@ function tlChip(){const c=$('tlChip');if(!c)return;let h='';
   if(AG_TOOL==='objeto'&&typeof OBJ_I==='number'&&OBJS[OBJ_I])n=OBJS[OBJ_I][0]+' '+OBJS[OBJ_I][1];
   if(AG_TOOL==='trampa'&&$('trapNom').value)n+=': '+$('trapNom').value;
   const eg=TLGOMAS.includes(AG_TOOL),gp=eg&&TLGP&&TLGP!==AG_TOOL&&ALLT.find(x=>x[0]===TLGP);
-  h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+(tlEdita()?(gp?'<button type="button" data-tc="g" title="Volver a '+esc(gp[1])+'">↩ '+esc((AICO[TLGP]||'')+' '+gp[1]).trim()+'</button>':eg?'':'<button type="button" data-tc="g" title="Goma de lo mismo (tecla G)">🧽</button>')+'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
+  h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+tlFormaBtns()+(tlEdita()?(gp?'<button type="button" data-tc="g" title="Volver a '+esc(gp[1])+'">↩ '+esc((AICO[TLGP]||'')+' '+gp[1]).trim()+'</button>':eg?'':'<button type="button" data-tc="g" title="Goma de lo mismo (tecla G)">🧽</button>')+'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
  else if(!TV&&CRSM&&tlEdita()){const c0=CRSELLO&&crDe(CRSELLO);h='<span class="tcn" style="border-left:6px solid #b71c1c">📌 '+esc(c0?'Poner: '+c0.nombre:'Elegí una criatura ⭐')+'</span><button type="button" data-tc="cfg" title="Ver las criaturas">⚙</button><button type="button" data-tc="x" title="Dejar de poner criaturas">✖</button>'}
  if(c._h!==h){c._h=h;c.innerHTML=h;c.hidden=!h}}
 function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
@@ -3582,7 +3585,7 @@ $('tlGoma').onclick=()=>{if(AG_TOOL==='todo_x'){AG_TOOL=null;TLGP=null;pintarAgr
 $('tlNomOk').onclick=()=>{const n=($('tlNom').value||'').trim().slice(0,40);if(!n){$('tlNom').focus();return}tlGuardar(n)};
 $('tlNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tlNomOk').click()}else if(e.key==='Escape'){TLNOM=false;tlPintar(true)}});
 $('tlNomNo').onclick=()=>{TLNOM=false;tlPintar(true)};
-$('tlChip').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');if(!b)return;
+$('tlChip').addEventListener('click',e=>{const bf=e.target.closest('[data-tf]');if(bf){tlFormaPoner(bf.dataset.tf);return}const b=e.target.closest('[data-tc]');if(!b)return;
  if(b.dataset.tc==='x'){if(TLMOV){TLMOV=null;estado(ayuda())}else if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();tlChip();return}
  if(b.dataset.tc==='g'){tlGomaCtx();return}
  if(b.dataset.tc==='cfg')tlAbrir(AG_TOOL?tlTabDe(AG_TOOL):'fic')});
@@ -3722,6 +3725,46 @@ async function tlEdAccion(a,x,c){
   if(tlObjChoca(n,x)){avisoMapa('No entra: se encimaría con otro objeto.');return}
   await tlAgCambiar([x],[n]);estado(tlNomAg(n)+': '+(a==='tam'?tamObjTxt(n.z):'girado')+'.');return}
  if(a==='trp'){tlAbrir('obj');if(AG_TOOL!=='trampa')elegirAg('trampa');const k=x.a+','+x.b;setTimeout(()=>trLstClick({target:{closest:()=>({dataset:{tre:k}})}}),80)}}
+/* ---------- 🛠 Taller: ▭ rectángulo y 🪣 rellenar (para pintar de a bloques) ---------- */
+// TLFORMA: 'l' libre (como siempre) · 'r' rectángulo · 'f' rellenar hasta las paredes. Se elige en el cartel de la herramienta.
+const TLRECT=['cob_media','cob_34','cob_total','dificil','altura','profundidad','oscuro','goma','todo_x','niebla','niebla_x','mem_rev','mem_x','mu_muro','mu_ventana','mu_x'];
+const TLFILL=['cob_media','cob_34','cob_total','dificil','altura','profundidad','oscuro','goma','todo_x','niebla','niebla_x','mem_rev','mem_x'];
+let TLFORMA='l';try{TLFORMA=localStorage.getItem('valdoriaTlForma')||'l'}catch(e){}
+const tlFormaDe=t=>TLFORMA==='r'&&TLRECT.includes(t)?'r':TLFORMA==='f'&&TLFILL.includes(t)?'f':'l';
+function tlFormaPoner(f){TLFORMA=f;try{localStorage.setItem('valdoriaTlForma',f)}catch(e){}tlChip();
+ estado(f==='r'?'▭ Arrastrá de una esquina a la otra.':f==='f'?'🪣 Tocá adentro de una habitación: se pinta hasta las paredes.':'✏ Tocá o arrastrá sobre las celdas.')}
+function tlFormaBtns(){const t=AG_TOOL;if(!TLRECT.includes(t))return '';const f=tlFormaDe(t),b=(k,i,tt)=>'<button type="button" data-tf="'+k+'" class="'+(f===k?'on':'')+'" title="'+tt+'">'+i+'</button>';
+ return '<span class="tlfm">'+b('l','✏','A mano')+b('r','▭',t.indexOf('mu_')===0&&t!=='mu_x'?'Rectángulo: una habitación entera':'Rectángulo')+(TLFILL.includes(t)?b('f','🪣','Rellenar hasta las paredes'):'')+'</span>'}
+// celdas con el centro dentro del rectángulo entre dos puntos del mundo (máx. 5000)
+function tlCeldasRect(p,q){const x0=Math.max(0,Math.min(p.x,q.x)),x1=Math.min(S.W,Math.max(p.x,q.x)),y0=Math.max(0,Math.min(p.y,q.y)),y1=Math.min(S.H,Math.max(p.y,q.y));
+ const K=[celdaEn(x0,y0),celdaEn(x1,y0),celdaEn(x0,y1),celdaEn(x1,y1)],A=K.map(c=>c.a),B=K.map(c=>c.b),out=[];
+ for(let a=Math.min(...A)-2;a<=Math.max(...A)+2;a++)for(let b=Math.min(...B)-2;b<=Math.max(...B)+2;b++){const c=centroCelda(a,b);
+  if(c.x>=x0-.5&&c.x<=x1+.5&&c.y>=y0-.5&&c.y<=y1+.5){out.push({a,b});if(out.length>5000)return out}}
+ if(!out.length){const c=celdaEn(p.x,p.y);out.push({a:c.a,b:c.b})}return out}
+// vecina de una celda por su lado l, y si ese borde tiene pared, puerta o ventana
+function tlVecina(c,l){const q=ladoCanon(c.a,c.b,l),o=otraCelda(q);return{c:(q.a===c.a&&q.b===c.b)?o:{a:q.a,b:q.b},k:q.a+','+q.b+','+q.l,q}}
+// 🪣 todas las celdas alcanzables desde c sin cruzar paredes, puertas ni ventanas, dentro del mapa
+function tlRelleno(c){const vis=new Set([c.a+','+c.b]),out=[c],q=[c],n=nLados();
+ while(q.length){const x=q.shift();for(let l=0;l<n;l++){const v=tlVecina(x,l),k=v.c.a+','+v.c.b;if(vis.has(k)||MUM.has(v.k))continue;
+  const p=centroCelda(v.c.a,v.c.b);if(p.x<0||p.y<0||p.x>S.W||p.y>S.H)continue;vis.add(k);out.push(v.c);q.push(v.c);if(out.length>5000)return null}}
+ return out}
+function tlFormaCeldas(g){if(g.f==='f'){const c=celdaEn(g.w1.x,g.w1.y);return tlRelleno({a:c.a,b:c.b})}return tlCeldasRect(g.w0,g.w1)}
+function tlFormaDib(g){if(g.f==='f')return;const cs=tlCeldasRect(g.w0,g.w1);setHl('hh',cs.length<=5000?cs:null);
+ const n=cs.length;estado('▭ '+n+' celda'+(n==1?'':'s')+(g.mode.indexOf('mu_')===0&&g.mode!=='mu_x'?' (se cierran sus bordes con '+(g.mode==='mu_muro'?'paredes':'ventanas')+')':''))}
+function tlFormaLimpiar(){setHl('hh',null)}
+function tlFormaFin(g,cancel){tlFormaLimpiar();if(cancel)return;
+ const cs=tlFormaCeldas(g);
+ if(!cs){avisoMapa('🪣 No hay paredes que cierren esa zona (más de 5000 casillas): cerrala primero o usá ▭.');return}
+ if(cs.length>5000){avisoMapa('▭ Es demasiado grande (más de 5000 casillas).');return}
+ const m=g.mode;
+ if(m.indexOf('mu_')===0){const h={mode:m,cells:new Map()},set=new Set(cs.map(c=>c.a+','+c.b)),n=nLados();
+  cs.forEach(c=>{for(let l=0;l<n;l++){const v=tlVecina(c,l);
+   if(m==='mu_x'){if(MUM.has(v.k)){MUM.delete(v.k);S.mu=S.mu.filter(z=>!(z.a===v.q.a&&z.b===v.q.b&&z.l===v.q.l));MUV++;h.cells.set(v.k,{a:v.q.a,b:v.q.b,l:v.q.l})}}
+   else if(!set.has(v.c.a+','+v.c.b))muPoner(v.q,m==='mu_muro'?'muro':'ventana',h)}});
+  dibujarMuros();estado(h.cells.size?(m==='mu_x'?'🧽 '+h.cells.size+' bordes borrados.':'▭ '+h.cells.size+' × '+(m==='mu_muro'?'🧱 pared':'🪟 ventana')+'.'):'No había nada para cambiar.');muFin(h);return}
+ const r=rect(),h={mode:m,cells:new Map(),ult:''};
+ cs.forEach(c=>{const p=centroCelda(c.a,c.b);h.ult='';pintarEn(p.x*V.k+V.x+r.left,p.y*V.k+V.y+r.top,h)});
+ flushAg(h);if(g.f==='f')estado('🪣 '+cs.length+' celda'+(cs.length==1?'':'s')+' rellenada'+(cs.length==1?'':'s')+'.')}
 // ⌨ atajos (compu): letra = pestaña del Taller, R regla, G goma, Esc suelta/cierra
 const TLKEY={f:'fic',o:'obj',p:'mur',l:'luz',c:'map',m:'bib',e:'enc',t:'mes'};
 document.addEventListener('keydown',e=>{if(!tlEdita()||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target&&e.target.tagName;
