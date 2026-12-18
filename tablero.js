@@ -701,7 +701,7 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girD
  const m=mvDe(f),VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),wm=R.w,dm=Math.min(600,wm+(R.corre?VE:0));
  if(dm<=0){g.innerHTML='';return}
  const AR=arrDe(f),A=alcance(f,dm,VE,arrMult(f,AR)),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
- S.fichas.forEach(x=>{if(x.id===f.id||AR.includes(x)||(f.talla===1&&x.talla===1))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
+ S.fichas.forEach(x=>{if(x.id===f.id||AR.includes(x)||(f.talla===1&&x.talla===1)||fichaTapada(x))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
  const VS=sombraOn()?visibles():null,X1=modo==='jug'&&!S.deleg&&!S.cmb&&VU_OK&&S.xp!==false&&S.xp1;
  let w='',d='';A.cost.forEach((c,k)=>{if(c===0)return;const p=k.split(','),a=+p[0],b=+p[1];if(off.some(o=>oc.has((a+o[0])+','+(b+o[1]))))return;
   if(modo==='jug'){const n=NBM.get(k);if(n&&n.ok===false)return}
@@ -1849,7 +1849,7 @@ function tallaDe(t){const a=String(t||'').normalize('NFD').replace(/[\u0300-\u03
 function distFicha(f,c){let m=1e9;huella(f).forEach(h=>{const d=distancia(h,c);if(d<m)m=d});return m}
 // ¿alguna celda de la ficha cae dentro del área? (fn recibe el centro de cada celda)
 function tocaArea(f,fn){return huella(f).some(c=>{const p=centroCelda(c.a,c.b);return fn(p.x,p.y)})}
-function choqueTxt(f){const mi=new Set(huella(f).map(c=>c.a+','+c.b)),ot=S.fichas.filter(g=>g.id!==f.id&&!(f.talla===1&&g.talla===1)&&huella(g).some(c=>mi.has(c.a+','+c.b)));
+function choqueTxt(f){const mi=new Set(huella(f).map(c=>c.a+','+c.b)),ot=S.fichas.filter(g=>g.id!==f.id&&!(f.talla===1&&g.talla===1)&&!fichaTapada(g)&&huella(g).some(c=>mi.has(c.a+','+c.b)));
  return ot.length?' ⚠ Comparte espacio con '+ot.map(g=>g.nombre).join(', ')+'.':''}
 function syncTam(){const s=$('tamSel');if(!s)return;const f=ficha(sel),hex=S.forma==='hex';
  s.value=f?String(f.talla):'';
