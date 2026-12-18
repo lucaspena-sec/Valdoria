@@ -72,7 +72,7 @@ const NPCS=[
  ['🧞','Genio','mon',4],['🧜‍♀️','Sirena','mon',3],['🧚','Hada','mon',1],['🐉','Dragón','mon',5],['🐲','Dragoncito','mon',3],['🦄','Unicornio','mon',4],['🎃','Calabaza animada','mon',2],['🦖','Tiranosaurio','mon',5],['🦕','Saurio gigante','mon',6]];
 const NPCCAT=[['','Todos'],['gen','🧑 Gente'],['ofi','🧑‍🔧 Oficios'],['nob','👑 Nobleza y clero'],['gua','💂 Guardias'],['dom','🐄 Domésticos'],['sal','🐺 Salvajes'],['ave','🦅 Aves'],['bic','🕷️ Bichos y agua'],['mon','👻 Monstruos']];
 /* Estado. Las fichas viven en CELDAS (a,b), no en píxeles. */
-const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},activo:false,mover:false,yo:null,agr:[],nb:[],mu:[],som:false,mem:true,mg:true,luz:'dia',lz:[],deleg:false,delegado:null,
+const DEF=()=>({forma:'hex',orient:'punta',size:56,ox:0,oy:0,ver:true,color:'#ffffff',alpha:.45,W:WD,H:HD,cw:null,ch:null,ex:0,ey:0,fit:false,bgW:0,bgH:0,bg:{tipo:'',url:''},bgc:[],activo:false,mover:false,yo:null,agr:[],nb:[],mu:[],som:false,mem:true,mg:true,luz:'dia',lz:[],deleg:false,delegado:null,
  fichas:[{id:'f1',tipo:'pj',nombre:'Aria',em:'🧙',imagen:'',talla:3,a:2,b:2,jugador:null,cid:null,vis:true},{id:'f2',tipo:'criatura',nombre:'Lobo',em:'🐺',imagen:'',talla:3,a:5,b:3,jugador:null,cid:null,vis:true},{id:'f3',tipo:'criatura',nombre:'Troll',em:'👹',imagen:'',talla:4,a:7,b:5,jugador:null,cid:null,vis:true}]});
 // talla: 1 Diminuto · 2 Pequeño · 3 Mediano · 4 Grande · 5 Enorme · 6 Gargantuesco (si viene solo "tam" de antes: 2 = Grande, el resto Mediano)
 const normFicha=f=>{const t=f.talla!=null?clamp(Math.round(+f.talla)||3,1,6):(f.tam==2?4:3);
@@ -110,6 +110,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
   S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.concat(LTOOLS).some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3),h:g.h==null?null:clamp(g.h|0,1,500)}));
   S.vista=j.vista?clamp(+j.vista|0,5,1000):null;S.memf=j.memf!==false;S.vg=!!j.vg;
+  S.bgc=(Array.isArray(j.bgc)?j.bgc:[]).filter(c=>c&&/^https?:/.test(c.u||'')).slice(0,40).map(mosNorm);
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
   setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;S.mem=j.mem!==false;S.mg=j.mg!==false;S.luz=['dia','tenue','oscuro'].includes(j.luz)?j.luz:'dia';S.lz=[];
   const cel=x=>Array.isArray(x)?x.filter(c=>Array.isArray(c)&&Number.isInteger(c[0])&&Number.isInteger(c[1])).map(c=>c[0]+','+c[1]):[];
@@ -1251,7 +1252,7 @@ function pintarMapas(){
   const f=c.querySelector('select[data-a="carp"]');if(f)f.value=x.s==null?'pl':String(x.s)})}
 const nomMapa=id=>(MAPS.find(x=>x.id===+id)||{}).n||'';
 // escritura de mapas: devuelve la respuesta (o null si falló, con el aviso a la vista)
-async function mres(p){pend++;let r=null;try{r=await p;if(r&&r.error){aviso(r.error.message);r=null}}catch(e){aviso(String(e.message||e));r=null}finally{pend--}if(r)rtPing('tablero');return r}
+async function mres(p){pend++;let r=null;try{if(MOSP)await MOSP.catch(()=>{});r=await p;if(r&&r.error){aviso(r.error.message);r=null}}catch(e){aviso(String(e.message||e));r=null}finally{pend--}if(r)rtPing('tablero');return r}
 async function mapaOp(p,msg,recargarTablero){const r=await mres(p);if(recargarTablero)undoLimpiar();await cargarMapas();if(recargarTablero)await ver(true);if(msg&&r)estado(msg);return r}
 // carpeta elegida arriba para lo que se guarda nuevo
 async function aCarpeta(id){if(!MAPV2||!id)return '';
@@ -1299,6 +1300,8 @@ async function miniHacer(sinBg){try{
   if(S.bg.tipo==='video'){const v=$('bgBox').querySelector('video');if(v&&v.readyState>=2)src=v}
   else src=await new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const t=setTimeout(()=>ok(null),6000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);ok(null)};i.src=S.bg.url});
   if(src)x.drawImage(src,0,0,bw*k,bh*k)}
+ if(!sinBg)for(const cp of (S.bgc||[])){const im=await new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';const t=setTimeout(()=>ok(null),6000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);ok(null)};i.src=cp.u});   // 🧩 fotos del mosaico
+  if(!im)continue;const C=mosCen(cp),w2=cp.w*S.size*k,h2=cp.h*S.size*k;x.save();x.translate(C.x*k,C.y*k);x.rotate(cp.g*Math.PI/180);x.drawImage(im,-w2/2,-h2/2,w2,h2);x.restore()}
  const s=Math.max(2,S.size*k*.8);x.fillStyle='rgba(150,120,85,.9)';
  S.agr.forEach(o=>{if(esObj(o))huellaObj(o).forEach(q=>{const p=centroCelda(q.a,q.b);x.fillRect(p.x*k-s/2,p.y*k-s/2,s,s)})});
  S.fichas.forEach(f=>{const p=posFicha(f),r=Math.max(4,anchoFicha(f)*k*.6);x.beginPath();x.arc(p.x*k,p.y*k,r,0,Math.PI*2);
@@ -1889,7 +1892,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,bgc:(S.bgc||[]).filter(c=>/^https?:/.test(c.u||'')),fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -1934,7 +1937,7 @@ function moverRemoto(f,c0,d){
   op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog()});memDesdeDM(f);
   if(HIST_OK){HIST.unshift(h);pintarHist()}}
  else op(sb.rpc('tablero_mover',{p_id:f.id,p_a:f.a,p_b:f.b})).then(()=>{if(HIST_OK)cargarLog();ver(true);trPaso(f)})}
-function todo(g){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';pintarDim();dibujarGrid();pintarFichas();syncUI();if(g!==false)persistirCfg()}
+function todo(g){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';pintarDim();dibujarGrid();pintarCapas();pintarFichas();syncUI();if(g!==false)persistirCfg()}
 // cambia forma u orientación sin que las fichas salten de lugar: pasan de celda vieja a celda nueva según su posición real
 function cambiarGrid(fn){
  if((S.agr.length||S.nb.length||S.mu.length)&&!confirm('Cambiar la forma o la orientación reubica los agregados y la niebla, y las coberturas quedan en todos los lados de su celda.'+(S.mu.length?' Las paredes, puertas y ventanas ('+S.mu.length+') se BORRAN: hay que volver a dibujarlas.':'')+' ¿Seguir?'))return;
@@ -1955,7 +1958,7 @@ function cambiarGrid(fn){
 /* ---------- vista: zoom y arrastre del mapa ---------- */
 const rect=()=>$('vista').getBoundingClientRect();
 const aMundo=(cx,cy)=>{const r=rect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V.y)/V.k}};
-function aplicarV(){$('mundo').style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';dibujarRegla()}
+function aplicarV(){$('mundo').style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';dibujarRegla();if(MOS)mosHandle()}
 function encajar(){const r=rect();if(!r.width)return;V.k=clamp(Math.min(r.width/S.W,r.height/S.H),MIN_K,MAX_K);V.x=(r.width-S.W*V.k)/2;V.y=(r.height-S.H*V.k)/2;aplicarV()}
 function zoomEn(cx,cy,f){const r=rect(),w=aMundo(cx,cy);V.k=clamp(V.k*f,MIN_K,MAX_K);V.x=cx-r.left-w.x*V.k;V.y=cy-r.top-w.y*V.k;aplicarV()}
 
@@ -2020,7 +2023,7 @@ function hover(e){if(e.pointerType!=='mouse')return;const w=aMundo(e.clientX,e.c
  const fs=ficha(sel),cc=celdaEn(w.x,w.y,fs),anc=fs&&puedeMover(fs)?anclaDeCentro(w.x,w.y,fs):null;mostrarHh(anc||cc,anc?fs:null);
  const fe=e.target&&e.target.closest&&e.target.closest('.ficha'),fx=fe&&ficha(fe.dataset.id),tx=fx&&!fichaTapada(fx)?estTxt(fx):'';estado(tx||textoHover(cc))}
 function muFin(g){const arr=[...g.cells.values()];g.cells=new Map();if(!arr.length)return;VISC.k=null;dibujarNiebla();pintarFichas();pintarSom();muFlush(g,arr)}
-function cancelarFicha(){if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='muro')muFin(G);if(G&&G.t==='token'&&G.moved){const el=elF(G.id);if(el)el.classList.remove('drag');mostrarHh(null);pintarFichas()}}
+function cancelarFicha(){if(G&&G.t==='mos'&&G.mv)mosGuardar();if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='muro')muFin(G);if(G&&G.t==='token'&&G.moved){const el=elF(G.id);if(el)el.classList.remove('drag');mostrarHh(null);pintarFichas()}}
 
 const vista=$('vista');
 vista.addEventListener('pointerdown',e=>{
@@ -2033,6 +2036,7 @@ vista.addEventListener('pointerdown',e=>{
   cancelarFicha();tlFormaLimpiar();
   const [p1,p2]=[...P.values()],cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2;
   G={t:'pinch',d0:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1,k0:V.k,wc:aMundo(cx,cy)};return}
+ if(MOS&&mosDown(e))return;   // 🧩 acomodando una foto del mosaico
  if(AG_TOOL&&tlFormaDe(AG_TOOL)!=='l'){const w=aMundo(e.clientX,e.clientY);G={t:'tlf',mode:AG_TOOL,f:tlFormaDe(AG_TOOL),w0:w,w1:w};tlFormaDib(G);return}
  if(AG_TOOL&&AG_TOOL.indexOf('mu_')===0){G={t:'muro',mode:AG_TOOL,cells:new Map(),lw:null,vk:null,vp:null};const w=aMundo(e.clientX,e.clientY);if(w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)muPintar(w,G);return}
  if(AG_TOOL){G={t:'pintar',mode:AG_TOOL,cells:new Map(),ult:''};pintarEn(e.clientX,e.clientY,G);return}
@@ -2051,6 +2055,7 @@ vista.addEventListener('pointermove',e=>{
   const [p1,p2]=[...P.values()],cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2,r=rect();
   V.k=clamp(G.k0*Math.hypot(p1.x-p2.x,p1.y-p2.y)/G.d0,MIN_K,MAX_K);
   V.x=cx-r.left-G.wc.x*V.k;V.y=cy-r.top-G.wc.y*V.k;aplicarV();return}
+ if(G.t==='mos'){mosMove(p);return}
  if(G.t==='tlf'){G.w1=aMundo(p.x,p.y);tlFormaDib(G);return}
  if(G.t==='pintar'){pintarEn(p.x,p.y,G);return}
  if(G.t==='muro'){const w=aMundo(p.x,p.y);if(w.x>=-S.size&&w.y>=-S.size&&w.x<=S.W+S.size&&w.y<=S.H+S.size)muPintar(w,G);return}
@@ -2071,6 +2076,7 @@ function fin(e,cancel){
  if(!G)return;
  if(G.t==='pinch'){if(P.size<2)G=null;return}
  const g=G;G=null;
+ if(g.t==='mos'){mosFin(g,cancel);return}
  if(g.t==='tlf'){tlFormaFin(g,cancel);return}
  if(g.t==='pintar'){flushAg(g);return}
  if(g.t==='muro'){muFin(g);return}
@@ -2144,6 +2150,161 @@ async function desdeArchivo(file){
   const b2=await comprimir(file,2400);ponerBg('image',URL.createObjectURL(b2),{blob:true});aviso('Foto achicada de '+MB(file.size)+' a '+MB(b2.size)+'.'+nota,true)}
  catch(e){aviso('No se pudo usar ese archivo: '+(e.message||e))}}
 const tipoUrl=u=>/\.(mp4|webm|ogv|m4v|mov)(\?|#|$)/i.test(u)?'video':'image';
+/* ---------- 🧩 fondo en mosaico (setup_mosaico.sql): varias fotos por mapa, pegadas a la cuadrícula ----------
+   Cada foto: {i id, u url, n nombre, x,y esquina de arriba a la izquierda y w,h ancho y alto (en tamaños de celda S.size, desde el origen
+   de la cuadrícula: si se agranda la celda, la foto se agranda con ella), g giro en grados, o oculta para los jugadores}.
+   El servidor no le manda a los jugadores las ocultas. Viajan con los mapas guardados (datos.bgc). */
+var BGC_OK=false,MOS=null,MOSP=null,MOS_IM=true,MOSSIG='',MOSUB=false;
+const MOS_EL=new Map();
+try{MOS_IM=localStorage.getItem('valdoriaMosIman')!=='0'}catch(e){}
+const mosR=v=>Math.round(v*1000)/1000;
+const mosNorm=c=>{const o={i:String(c.i||'').slice(0,24)||('c'+Math.random().toString(36).slice(2,10)),u:String(c.u||'').slice(0,500),n:String(c.n||'').slice(0,40),
+ x:mosR(clamp(+c.x||0,-3000,3000)),y:mosR(clamp(+c.y||0,-3000,3000)),w:mosR(clamp(+c.w||4,.2,800)),h:mosR(clamp(+c.h||4,.2,800)),g:((Math.round(+c.g||0)%360)+360)%360};
+ if(c.o)o.o=true;return o};
+const mosSel=()=>MOS?(S.bgc||[]).find(c=>c.i===MOS)||null:null;
+const mosVis=c=>modo==='jug'||!(NB_PREV&&c.o);
+const mosPaso=()=>S.forma==='cuad'?{x:1,y:1}:{x:colW()/2/S.size,y:rowH()/2/S.size};
+const mosCen=c=>({x:OX()+(c.x+c.w/2)*S.size,y:OY()+(c.y+c.h/2)*S.size});
+const mosCel=c=>c.w*S.size/colW();   // ancho en celdas
+function mosRot(c,lx,ly){const C=mosCen(c),a=c.g*Math.PI/180;return{x:C.x+lx*Math.cos(a)-ly*Math.sin(a),y:C.y+lx*Math.sin(a)+ly*Math.cos(a)}}
+const mosEsq=c=>mosRot(c,c.w*S.size/2,c.h*S.size/2);   // esquina de abajo a la derecha (girada): el tirador para agrandar
+function mosDentro(c,w){const C=mosCen(c),a=-c.g*Math.PI/180,px=w.x-C.x,py=w.y-C.y;
+ return Math.abs(px*Math.cos(a)-py*Math.sin(a))<=c.w*S.size/2&&Math.abs(px*Math.sin(a)+py*Math.cos(a))<=c.h*S.size/2}
+function pintarCapas(){const box=$('bgCap');if(!box)return;const L=S.bgc||[],k=S.size,ox=OX(),oy=OY(),vivos=new Set();
+ L.forEach((c,ix)=>{if(!c.u||!mosVis(c))return;vivos.add(c.i);let el=MOS_EL.get(c.i);
+  if(!el||el._u!==c.u){if(el)el.remove();el=document.createElement('img');el.className='bgc';el.draggable=false;el.alt='';el._u=c.u;
+   el.onerror=()=>el.classList.add('roto');el.src=c.u;MOS_EL.set(c.i,el)}
+  const s=el.style;s.left=(ox+c.x*k)+'px';s.top=(oy+c.y*k)+'px';s.width=(c.w*k)+'px';s.height=(c.h*k)+'px';s.transform=c.g?'rotate('+c.g+'deg)':'';s.zIndex=ix+1;
+  el.classList.toggle('oc',!!c.o&&modo!=='jug');
+  if(el.parentNode!==box||box.children[box.children.length-1]!==el)box.appendChild(el)});   // en el orden de la lista: la última tapa a las demás
+ for(const [i,el] of MOS_EL)if(!vivos.has(i)){el.remove();MOS_EL.delete(i)}
+ if(MOS&&!mosSel())MOS=null;
+ mosHandle();
+ const sig=JSON.stringify(L)+'|'+MOS+'|'+BGC_OK+'|'+modo;if(sig!==MOSSIG){MOSSIG=sig;mosLista()}}
+// marco y tirador de la foto que se está acomodando (no reciben toques: el gesto se resuelve por geometría)
+function mosHandle(){const u=$('mosUI');if(!u)return;const c=mosSel();
+ if(!c||!tlEdita()||!mosVis(c)){if(u.innerHTML)u.innerHTML='';return}
+ if(!u.firstChild)u.innerHTML='<div class="mosO"></div><div class="mosH">◢</div>';
+ const o=u.firstChild,h=u.lastChild,k=S.size,bw=Math.max(1,2/V.k),hs=Math.max(14,30/V.k),q=mosEsq(c);
+ Object.assign(o.style,{left:(OX()+c.x*k)+'px',top:(OY()+c.y*k)+'px',width:(c.w*k)+'px',height:(c.h*k)+'px',transform:c.g?'rotate('+c.g+'deg)':'',borderWidth:bw+'px'});
+ Object.assign(h.style,{left:(q.x-hs/2)+'px',top:(q.y-hs/2)+'px',width:hs+'px',height:hs+'px',fontSize:(hs*.55)+'px',lineHeight:hs+'px',borderWidth:bw+'px'})}
+function mosGuardar(){pintarCapas();mosEdPintar();
+ if(modo==='local'){guardarLocal();return}
+ if(modo!=='dm'||!BGC_OK)return;
+ const L=(S.bgc||[]).map(mosNorm);
+ const p=(async()=>{pend++;try{const r=await sb.from('tablero_estado').update({bg_capas:L}).eq('id',1);if(r.error){aviso(r.error.message);setTimeout(()=>ver(true),50)}else rtPing('tablero')}
+  catch(e){aviso(String(e.message||e))}finally{pend--}})();
+ MOSP=p;p.finally(()=>{if(MOSP===p)MOSP=null})}
+function mosElegir(id){MOS=id||null;
+ if(MOS){if(AG_TOOL){AG_TOOL=null;pintarAgr()}if(REG_ON)$('bReg').click();const c=mosSel();if(c)estado('📐 Acomodando «'+(c.n||'Foto')+'»: arrastrala para moverla y el círculo ◢ de la esquina la agranda. Dos dedos: zoom.')}
+ else estado(ayuda());
+ MOSSIG='';pintarCapas();mosEdPintar();try{tlChip()}catch(e){}}
+// gestos sobre el mapa: tocar la foto elegida (o cualquier otra mientras se acomoda) la mueve; el tirador la agranda
+function mosDown(e){if(!MOS||!tlEdita()||AG_TOOL||REG_ON)return false;
+ const w=aMundo(e.clientX,e.clientY);let c=mosSel();if(!c)return false;
+ const q=mosEsq(c);
+ if(Math.hypot(w.x-q.x,w.y-q.y)<=Math.max(14,30/V.k)*.75){const T=mosRot(c,-c.w*S.size/2,-c.h*S.size/2);G={t:'mos',k:'esc',c,w0:c.w,h0:c.h,tx:T.x,ty:T.y,d0:Math.max(1,Math.hypot(q.x-T.x,q.y-T.y)),mv:false}}   // la esquina de arriba a la izquierda queda fija
+ else{if(!mosDentro(c,w)){const L=S.bgc||[];c=null;for(let i=L.length-1;i>=0;i--)if(mosVis(L[i])&&mosDentro(L[i],w)){c=L[i];break}if(!c)return false}
+  G={t:'mos',k:'mov',c,x0:c.x,y0:c.y,w0:w,mv:false};if(c.i!==MOS)mosElegir(c.i)}
+ try{if(TLLP){clearTimeout(TLLP.t);TLLP=null}}catch(x){}
+ return true}
+function mosMove(p){const g=G,c=g.c,w=aMundo(p.x,p.y);
+ if(!g.mv){if(Math.hypot(p.x-p.sx,p.y-p.sy)<4)return;g.mv=true}
+ if(g.k==='mov'){let x=g.x0+(w.x-g.w0.x)/S.size,y=g.y0+(w.y-g.w0.y)/S.size;if(MOS_IM){const s=mosPaso();x=Math.round(x/s.x)*s.x;y=Math.round(y/s.y)*s.y}c.x=mosR(x);c.y=mosR(y)}
+ else{let nw=clamp(g.w0*Math.hypot(w.x-g.tx,w.y-g.ty)/g.d0,.3,800);
+  if(MOS_IM){const s=colW()/S.size/2;nw=Math.max(s,Math.round(nw/s)*s)}
+  const nh=nw*g.h0/g.w0,a=c.g*Math.PI/180,hx=nw*S.size/2,hy=nh*S.size/2,cx=(g.tx+hx*Math.cos(a)-hy*Math.sin(a)-OX())/S.size,cy=(g.ty+hx*Math.sin(a)+hy*Math.cos(a)-OY())/S.size;c.w=mosR(nw);c.h=mosR(nh);c.x=mosR(cx-nw/2);c.y=mosR(cy-nh/2)}
+ pintarCapas();mosEdPintar();
+ estado(g.k==='mov'?'📐 Moviendo «'+(c.n||'Foto')+'»':'📐 «'+(c.n||'Foto')+'»: '+mosCel(c).toFixed(1).replace('.',',')+' celdas de ancho')}
+function mosFin(g,cancel){if(g.mv&&!cancel)mosGuardar();else if(g.mv){pintarCapas()}}
+async function mosDim(blob){try{const b=await createImageBitmap(blob);return{w:b.width,h:b.height}}
+ catch(e){return await new Promise(ok=>{const i=new Image();i.onload=()=>ok({w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>ok({w:4,h:3});i.src=URL.createObjectURL(blob)})}}
+async function mosSubir(files){files=[...files].filter(f=>/^image\//.test(f.type));
+ if(!files.length){aviso('Elegí fotos (jpg, png, webp o GIF).');return}
+ if(modo==='dm'&&!BGC_OK){aviso('Para el mosaico corré setup_mosaico.sql en Supabase.');return}
+ if(modo!=='dm'&&modo!=='local')return;
+ if(MOSUB){aviso('Esperá: todavía se están subiendo las anteriores.');return}
+ if((S.bgc||[]).length+files.length>40){aviso('Máximo 40 fotos por mapa (ya hay '+(S.bgc||[]).length+').');return}
+ const q=+$('mosQ').value||2400,oc=$('mosOc').checked,r=rect(),a=aMundo(r.left+r.width*.15,r.top+r.height*.15),b=aMundo(r.left+r.width*.85,r.top+r.height*.85);
+ const n=files.length,col=Math.min(n,3),anchoV=Math.max(2,(b.x-a.x)/S.size),w=n>1?anchoV/col:anchoV*.75;
+ let x0=(a.x-OX())/S.size,y0=(a.y-OY())/S.size;if(MOS_IM){const s=mosPaso();x0=Math.round(x0/s.x)*s.x;y0=Math.round(y0/s.y)*s.y}
+ const nuevas=[];let fila=0,altoFila=0,y=y0,hechas=0,mal=0;MOSUB=true;
+ try{for(let ix=0;ix<n;ix++){const file=files[ix];
+  try{aviso('Subiendo foto '+(ix+1)+' de '+n+'…',true);
+   const gif=file.type==='image/gif',blob=gif?file:await comprimir(file,q);
+   if(blob.size>30e6){aviso(file.name+' pesa '+MB(blob.size)+' y el máximo es 30 MB.');mal++;continue}
+   const dim=await mosDim(blob);let url;
+   if(modo==='dm'){const nom=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'.'+(gif?'gif':'jpg'),bk=sb.storage.from('tablero');
+    const up=await bk.upload(nom,blob,{contentType:gif?'image/gif':'image/jpeg',cacheControl:'3600'});if(up.error)throw up.error;url=bk.getPublicUrl(nom).data.publicUrl}
+   else url=URL.createObjectURL(blob);
+   const c=hechas%col;if(c===0&&hechas){y+=altoFila;altoFila=0}
+   const h=w*(dim.h||3)/(dim.w||4);altoFila=Math.max(altoFila,h);
+   nuevas.push(mosNorm({u:url,n:file.name.replace(/\.[^.]+$/,''),x:x0+c*w,y,w,h,g:0,o:oc}));hechas++}
+  catch(e){mal++;aviso('No se pudo subir '+file.name+': '+(e.message||e))}}}
+ finally{MOSUB=false}
+ if(!nuevas.length)return;
+ S.bgc=(S.bgc||[]).concat(nuevas);MOS=nuevas[nuevas.length-1].i;mosGuardar();mosElegir(MOS);
+ const fuera=mosFuera();
+ aviso((hechas===1?'Foto agregada':hechas+' fotos agregadas')+' al mosaico'+(oc?' (🙈 ocultas: los jugadores no las ven hasta que las reveles)':'')+'. Acomodala'+(hechas>1?'s':'')+' arrastrando en el mapa.'+(mal?' '+mal+' no se pudo/pudieron subir.':'')+(fuera?' Parte queda afuera del mapa: tocá 📏 Agrandar el mapa.':'')+(modo==='local'?' En modo local no se guardan al recargar la página.':''),true)}
+// esquinas (giradas) de todas las fotos, en píxeles del mapa
+function mosCaja(){const L=S.bgc||[];if(!L.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ L.forEach(c=>{const W=c.w*S.size/2,H=c.h*S.size/2;[[-W,-H],[W,-H],[W,H],[-W,H]].forEach(([lx,ly])=>{const p=mosRot(c,lx,ly);x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)})});
+ return{x0,y0,x1,y1}}
+function mosFuera(){const b=mosCaja();return!!b&&(b.x0<-2||b.y0<-2||b.x1>S.W+2||b.y1>S.H+2)}
+function mosAgrandar(){const b=mosCaja();if(!b){aviso('Todavía no hay fotos en el mosaico.');return}
+ if(!mosFuera()){estado('Todas las fotos ya entran en el mapa.');return}
+ if(dimFija()){aviso('Con una foto de fondo principal el mapa mide lo que mide esa foto. Tildá "Estirar la foto" en 📐 Tamaño, o quitá el fondo principal.');return}
+ let tope=false;
+ cambiarDim(()=>{const cw=colW(),rh=rowH(),bg=conBg();
+  let L=bg?0:Math.max(0,Math.ceil((-b.x0)/cw)),T=bg?0:Math.max(0,Math.ceil((-b.y0)/rh));
+  L=Math.min(L,120-S.cw);T=Math.min(T,120-S.ch);if(L<0)L=0;if(T<0)T=0;
+  S.cw+=L;S.ex+=L;S.ch+=T;S.ey+=T;
+  const nw=Math.ceil((b.x1+L*cw-padW())/cw),nh=Math.ceil((b.y1+T*rh-padH())/rh);
+  if(nw>S.cw)S.cw=nw;if(nh>S.ch)S.ch=nh;if(S.cw>120||S.ch>120||(bg&&(b.x0<0||b.y0<0)))tope=true});
+ encajar();if(tope)aviso('El mapa llegó a su tope de 120 × 120 celdas (o la foto principal no deja agrandar a la izquierda/arriba): alguna foto queda en parte afuera. Achicala o acercala.')}
+function mosLista(){const b=$('mosLst');if(!b)return;const L=S.bgc||[],noc=L.filter(c=>c.o).length;
+ $('mosCnt').textContent=L.length?'('+L.length+(noc?' · 🙈 '+noc:'')+')':'';
+ $('mosInfo').textContent=modo==='dm'&&!BGC_OK?'⚠ Para el mosaico corré setup_mosaico.sql en Supabase.':modo==='local'?'En modo local las fotos no se guardan al recargar la página.':'';
+ let h='';for(let ix=L.length-1;ix>=0;ix--){const c=L[ix];
+  h+='<div class="mosr'+(c.i===MOS?' on':'')+(c.o?' oc':'')+'" data-i="'+esc(c.i)+'"><img src="'+esc(c.u)+'" alt="" loading="lazy"><span>'+esc(c.n||'Foto')+'<small>'+mosCel(c).toFixed(1).replace('.',',')+' celdas'+(c.g?' · ↻'+c.g+'°':'')+(c.o?' · 🙈 oculta':'')+'</small></span>'+
+   '<button type="button" data-m="aco" title="Acomodarla en el mapa">'+(c.i===MOS?'✔':'📐')+'</button><button type="button" data-m="vis" title="'+(c.o?'Oculta: tocá para revelarla a los jugadores':'La ven los jugadores: tocá para ocultarla')+'">'+(c.o?'🙈':'👁')+'</button>'+
+   '<button type="button" data-m="up" title="Ponerla encima de las demás"'+(ix===L.length-1?' disabled':'')+'>⬆</button><button type="button" data-m="dn" title="Ponerla debajo"'+(ix===0?' disabled':'')+'>⬇</button><button type="button" data-m="del" title="Quitarla del mosaico">🗑</button></div>'}
+ b.innerHTML=h||'<small>Todavía no hay fotos en el mosaico.</small>';
+ $('mosRev').hidden=!noc;$('mosFit').hidden=!L.length;mosEdPintar()}
+function mosEdPintar(){const e=$('mosEd');if(!e)return;const c=mosSel();e.hidden=!c;if(!c){e._i=null;return}
+ if(e._i!==c.i){e._i=c.i;e.innerHTML='<div class="trow"><b>📐</b><input id="mosNom" maxlength="40" placeholder="Nombre de la foto" style="flex:1 1 120px;width:auto;margin:0"></div>'+
+  '<div class="trow">Mover <button type="button" data-e="l">←</button><button type="button" data-e="u">↑</button><button type="button" data-e="d">↓</button><button type="button" data-e="r">→</button> <small>(o arrastrala en el mapa)</small></div>'+
+  '<div class="trow">Ancho <button type="button" data-e="w-">−</button><input id="mosW" type="number" step="0.5" min="0.5" max="400" style="width:72px;margin:0"> celdas <button type="button" data-e="w+">＋</button></div>'+
+  '<div class="trow">Giro <button type="button" data-e="g-90">↺ 90°</button><button type="button" data-e="g90">↻ 90°</button><button type="button" data-e="g-1">−1°</button><button type="button" data-e="g1">+1°</button> <b id="mosGr"></b></div>'+
+  '<div class="trow"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="mosIm" style="width:auto;margin:0"> 🧲 Imán: pegada a la cuadrícula</label></div>'+
+  '<div class="trow"><button type="button" data-e="dup">📋 Duplicar</button><button type="button" data-e="ok">✔ Listo</button></div>'+
+  '<small>En el mapa: arrastrá la foto para moverla y el círculo ◢ de su esquina para agrandarla o achicarla (sin deformarla). Dos dedos: zoom. Sin imán, las flechas la corren de a poquito para alinearla con la grilla dibujada en la foto.</small>'}
+ const nm=$('mosNom');if(document.activeElement!==nm)nm.value=c.n||'';
+ const iw=$('mosW');if(document.activeElement!==iw)iw.value=(Math.round(mosCel(c)*10)/10);
+ $('mosGr').textContent=c.g+'°';$('mosIm').checked=MOS_IM}
+function mosAncho(c,cel){cel=clamp(cel,.3,400);const T=mosRot(c,-c.w*S.size/2,-c.h*S.size/2),nw=cel*colW()/S.size,nh=nw*c.h/c.w,a=c.g*Math.PI/180,hx=nw*S.size/2,hy=nh*S.size/2,cx=(T.x+hx*Math.cos(a)-hy*Math.sin(a)-OX())/S.size,cy=(T.y+hx*Math.sin(a)+hy*Math.cos(a)-OY())/S.size;
+ c.w=mosR(nw);c.h=mosR(nh);c.x=mosR(cx-nw/2);c.y=mosR(cy-nh/2)}
+$('mosFile').onchange=e=>{const f=e.target.files;if(f&&f.length)mosSubir([...f]);e.target.value=''};
+$('mosFit').onclick=mosAgrandar;
+$('mosRev').onclick=()=>{const L=(S.bgc||[]).filter(c=>c.o);if(!L.length)return;if(!confirm('¿Revelar las '+L.length+' fotos ocultas a los jugadores?'))return;L.forEach(c=>{delete c.o});mosGuardar();estado('✨ Fotos reveladas: los jugadores ya las ven.')};
+$('mosLst').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const r=b.closest('.mosr'),L=S.bgc||[],ix=L.findIndex(c=>c.i===r.dataset.i);if(ix<0)return;const c=L[ix],m=b.dataset.m;
+ if(m==='aco'){mosElegir(MOS===c.i?null:c.i);if(MOS){const p=mosCen(c),R=rect();if(p.x*V.k+V.x<0||p.y*V.k+V.y<0||p.x*V.k+V.x>R.width||p.y*V.k+V.y>R.height){V.x=R.width/2-p.x*V.k;V.y=R.height/2-p.y*V.k;aplicarV()}}return}
+ if(m==='vis'){if(c.o)delete c.o;else c.o=true;mosGuardar();estado(c.o?'🙈 «'+(c.n||'Foto')+'» oculta: los jugadores no la ven.':'👁 «'+(c.n||'Foto')+'» revelada: los jugadores ya la ven.');return}
+ if(m==='up'&&ix<L.length-1){L.splice(ix,1);L.splice(ix+1,0,c);mosGuardar();return}
+ if(m==='dn'&&ix>0){L.splice(ix,1);L.splice(ix-1,0,c);mosGuardar();return}
+ if(m==='del'){if(!confirm('¿Quitar «'+(c.n||'Foto')+'» del mosaico?'))return;L.splice(ix,1);if(MOS===c.i)MOS=null;mosGuardar();try{tlChip()}catch(x){}
+  if(modo==='dm'&&!L.some(o=>o.u===c.u)&&c.u!==S.bg.url)borrarArchivoBg(c.u);else if(modo==='local'&&/^blob:/.test(c.u)&&!L.some(o=>o.u===c.u))URL.revokeObjectURL(c.u)}});
+$('mosEd').addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(!b)return;const c=mosSel();if(!c)return;const k=b.dataset.e,L=S.bgc||[];
+ if(k==='ok'){mosElegir(null);return}
+ if(k==='dup'){if(L.length>=40){aviso('Máximo 40 fotos por mapa.');return}const d=mosNorm({...c,i:'',x:c.x+c.w,n:(c.n||'Foto').slice(0,33)+' (copia)'});L.push(d);MOS=d.i;mosGuardar();mosElegir(d.i);return}
+ if('lrud'.includes(k)&&k.length===1){const s=MOS_IM?mosPaso():{x:.05,y:.05},sn=(v,p)=>MOS_IM?Math.round(v/p)*p:v;c.x=mosR(sn(c.x,s.x)+(k==='l'?-s.x:k==='r'?s.x:0));c.y=mosR(sn(c.y,s.y)+(k==='u'?-s.y:k==='d'?s.y:0));mosGuardar();return}
+ if(k==='w-'||k==='w+'){const s=MOS_IM?.5:.1;mosAncho(c,Math.round((mosCel(c)+(k==='w+'?s:-s))/s)*s);mosGuardar();return}
+ if(k[0]==='g'){c.g=(((c.g+(+k.slice(1)||0))%360)+360)%360;mosGuardar()}});
+$('mosEd').addEventListener('change',e=>{const c=mosSel();if(!c)return;
+ if(e.target.id==='mosNom'){c.n=e.target.value.trim().slice(0,40);mosGuardar()}
+ else if(e.target.id==='mosW'){const v=parseFloat(String(e.target.value).replace(',','.'));if(v>0){mosAncho(c,v);mosGuardar()}}
+ else if(e.target.id==='mosIm'){MOS_IM=e.target.checked;try{localStorage.setItem('valdoriaMosIman',MOS_IM?'1':'0')}catch(x){}}});
+$('fogPrev').addEventListener('change',()=>{MOSSIG='';pintarCapas()});
 
 /* ---------- ver lo que hay en la base (jugadores y DM) ---------- */
 function aplicar(d){
@@ -2172,6 +2333,7 @@ function aplicar(d){
  if(MU_OK&&d.mu!==MUK){MUK=d.mu;cargarMuros()}
  LUZ_OK=d.luz!==undefined;if(LUZ_OK){const l=['dia','tenue','oscuro'].includes(d.luz)?d.luz:'dia';if(l!==S.luz){S.luz=l;VISC.k=null}S.lz=Array.isArray(d.lz)?d.lz:[]}
  VG_OK=d.vg!==undefined;if(VG_OK&&!!d.vg!==!!S.vg){S.vg=!!d.vg;VISC.k=null}
+ if(d.bgc!==undefined){BGC_OK=true;if(!(G&&G.t==='mos')&&!MOSP)S.bgc=(Array.isArray(d.bgc)?d.bgc:[]).filter(c=>c&&c.u).slice(0,40).map(mosNorm)}   // 🧩 fotos del mosaico (setup_mosaico.sql)
  VST_OK=d.vista!==undefined;if(VST_OK){const v=d.vista==null?null:+d.vista||null,f=d.memf!==false;if(v!==(S.vista||null)||f!==(S.memf!==false)){S.vista=v;S.memf=f;VISC.k=null;LUZC.k=null}}
  MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
@@ -3541,7 +3703,7 @@ function tlCerrar(){tlDevolver();TLNOM=false;if($('tdrw'))$('tdrw').classList.re
 // a qué pestaña lleva cada herramienta (para el ⚙ del cartel)
 function tlTabDe(t){if(!t)return 'fic';if(t.indexOf('mu_')===0)return 'mur';if(t.indexOf('mem_')===0||t.indexOf('niebla')===0||t==='luz'||t==='oscuro')return 'luz';return 'obj'}
 // firma de lo que se guarda con el mapa (para el punto "sin guardar")
-function tlFirma(){const u=snapU();return u.f+u.a+u.m+u.n+JSON.stringify([S.forma,S.orient,S.size,S.ox,S.oy,S.ver,S.color,S.alpha,S.bg,S.cw,S.ch,S.ex,S.ey,S.fit,S.som,S.luz,S.vista,S.memf,S.mem,S.mg,S.vg])}
+function tlFirma(){const u=snapU();return u.f+u.a+u.m+u.n+JSON.stringify([S.forma,S.orient,S.size,S.ox,S.oy,S.ver,S.color,S.alpha,S.bg,S.bgc,S.cw,S.ch,S.ex,S.ey,S.fit,S.som,S.luz,S.vista,S.memf,S.mem,S.mg,S.vg])}
 function tlGuardado(){TLB={m:MAPA,f:tlFirma(),t:0};TLSUC=false;tlPintar(true)}
 function tlSucio(){if(modo!=='dm'||!MAPS_OK||MAPA==null)return false;const ah=Date.now();
  if(TLB.m!==MAPA){if(!TLB.t){TLB.t=ah;return false}if(ah-TLB.t<1500||pend||(typeof ocupado==='function'&&ocupado()))return false;TLB={m:MAPA,f:tlFirma(),t:0};TLSUC=false;return false}
@@ -3564,6 +3726,7 @@ function tlChip(){const c=$('tlChip');if(!c)return;let h='';
   const eg=TLGOMAS.includes(AG_TOOL),gp=eg&&TLGP&&TLGP!==AG_TOOL&&ALLT.find(x=>x[0]===TLGP);
   h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+tlFormaBtns()+(tlEdita()?(gp?'<button type="button" data-tc="g" title="Volver a '+esc(gp[1])+'">↩ '+esc((AICO[TLGP]||'')+' '+gp[1]).trim()+'</button>':eg?'':'<button type="button" data-tc="g" title="Goma de lo mismo (tecla G)">🧽</button>')+'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
  else if(!TV&&CRSM&&tlEdita()){const c0=CRSELLO&&crDe(CRSELLO);h='<span class="tcn" style="border-left:6px solid #b71c1c">📌 '+esc(c0?'Poner: '+c0.nombre:'Elegí una criatura ⭐')+'</span><button type="button" data-tc="cfg" title="Ver las criaturas">⚙</button><button type="button" data-tc="x" title="Dejar de poner criaturas">✖</button>'}
+ else if(!TV&&MOS&&tlEdita()){const c0=mosSel();h='<span class="tcn" style="border-left:6px solid #00acc1">📐 '+esc('Acomodando: '+((c0&&c0.n)||'foto'))+'</span><button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button><button type="button" data-tc="x" title="Terminar de acomodar">✖</button>'}
  if(c._h!==h){c._h=h;c.innerHTML=h;c.hidden=!h}}
 function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
  bt.style.display=ed?'':'none';if(!ed){if(tlAbierto())tlCerrar();tlChip();return}
@@ -3586,9 +3749,9 @@ $('tlNomOk').onclick=()=>{const n=($('tlNom').value||'').trim().slice(0,40);if(!
 $('tlNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tlNomOk').click()}else if(e.key==='Escape'){TLNOM=false;tlPintar(true)}});
 $('tlNomNo').onclick=()=>{TLNOM=false;tlPintar(true)};
 $('tlChip').addEventListener('click',e=>{const bf=e.target.closest('[data-tf]');if(bf){tlFormaPoner(bf.dataset.tf);return}const b=e.target.closest('[data-tc]');if(!b)return;
- if(b.dataset.tc==='x'){if(TLMOV){TLMOV=null;estado(ayuda())}else if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();tlChip();return}
+ if(b.dataset.tc==='x'){if(TLMOV){TLMOV=null;estado(ayuda())}else if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();else if(MOS)mosElegir(null);tlChip();return}
  if(b.dataset.tc==='g'){tlGomaCtx();return}
- if(b.dataset.tc==='cfg')tlAbrir(AG_TOOL?tlTabDe(AG_TOOL):'fic')});
+ if(b.dataset.tc==='cfg'){if(!AG_TOOL&&!CRSM&&MOS){tlAbrir('map');const d=$('gMos');if(d)d.open=true;return}tlAbrir(AG_TOOL?tlTabDe(AG_TOOL):'fic')}});
 ['tdrw','tlChip'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
 // Ctrl+S = 💾 guardar el mapa (en la compu)
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')&&modo==='dm'&&!TV){e.preventDefault();tlGuardar()}});
@@ -3776,6 +3939,7 @@ document.addEventListener('keydown',e=>{if(!tlEdita()||e.ctrlKey||e.metaKey||e.a
   if(TLMOV){TLMOV=null;tlChip();e.stopPropagation();e.preventDefault();return}
   if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda());e.stopPropagation();e.preventDefault();return}
   if(CRSM){$('crSello').click();e.stopPropagation();e.preventDefault();return}
+  if(MOS){mosElegir(null);e.stopPropagation();e.preventDefault();return}
   if(tlAbierto()){tlCerrar();e.stopPropagation();e.preventDefault()}return}
  const k=(e.key||'').toLowerCase();
  if(TLKEY[k]){if(!tlPuede(TLKEY[k]))return;e.preventDefault();if(tlAbierto()&&TLK===TLKEY[k])tlCerrar();else tlAbrir(TLKEY[k]);return}
