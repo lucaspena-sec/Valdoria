@@ -226,9 +226,18 @@ function gridMira(){const p=$('gridP');if(!p||!GRIDR)return;const v=gridVista(0)
  const fuera=v.x0<R.x0-1||v.y0<R.y0-1||v.x1>R.x1+1||v.y1>R.y1+1;
  if(!fuera&&!(R.nada&&V.k>R.k*1.25)&&!(!R.nada&&V.k<R.k/1.6&&S.forma!=='cuad'))return;
  GRIDR=gridRegion();p.setAttribute('d',GRIDR.nada?'':gridD(GRIDR))}
-var GRIDRAF=0;function gridLuego(){if(GRIDRAF)return;GRIDRAF=requestAnimationFrame(()=>{GRIDRAF=0;gridMira()})}
+var GRIDRAF=0;function gridLuego(){if(GRIDRAF)return;GRIDRAF=requestAnimationFrame(()=>{GRIDRAF=0;gridMira();culMira()})}
+// mapas gigantes: paredes, agregados y la niebla del DM se dibujan solo cerca de lo que se ve (como la cuadrícula); se rehace al salir de la zona
+var CULR=null;
+function culR(){if(celdasTot()<=GRANDE_N){CULR=null;return null}if(!CULR)CULR=gridVista(1);return CULR}
+function culCel(R,a,b){if(!R)return true;const c=centroCelda(a,b),m=S.size*3;return c.x>=R.x0-m&&c.x<=R.x1+m&&c.y>=R.y0-m&&c.y<=R.y1+m}
+function culMira(){if(celdasTot()<=GRANDE_N){if(CULR){CULR=null;culRedib()}return}
+ const v=gridVista(0),R=CULR;
+ if(R){const fuera=v.x0<R.x0-1||v.y0<R.y0-1||v.x1>R.x1+1||v.y1>R.y1+1,sobra=(R.x1-R.x0)*(R.y1-R.y0)>9*Math.max(1,(v.x1-v.x0)*(v.y1-v.y0));if(!fuera&&!sobra)return}
+ CULR=gridVista(1);culRedib()}
+function culRedib(){dibujarAgr();dibujarMuros();if(!sombraOn())dibujarNiebla()}
 function dibujarGrid(){
- const W=S.W,H=S.H,ox=OX(),oy=OY();GRIDR=gridRegion();const d=GRIDR.nada?'':gridD(GRIDR);
+ const W=S.W,H=S.H,ox=OX(),oy=OY();GRIDR=gridRegion();CULR=null;const d=GRIDR.nada?'':gridD(GRIDR);
  const svg=$('svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
  svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><path id="gridP" d="'+d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5" vector-effect="non-scaling-stroke" style="display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g><g id="muros"></g><g id="alc"></g><g id="hue"></g><g id="nieb"></g>'+
   '<path id="hsf" d="" fill="rgba(255,213,74,.22)" stroke="none"/><path id="hsc" d="" fill="none" stroke="#ffd54a" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
@@ -255,8 +264,8 @@ const objEn=c=>mapaObj(false).get(c.a+','+c.b)||null;
 // ¿la ficha f, parada en la celda c, pisaría un objeto que bloquea? devuelve el objeto o null
 function objBloquea(f,c){const m=mapaObj(true);if(!m.size)return null;for(const o of offsets(f.talla,f.rot)){const x=m.get((c.a+o[0])+','+(c.b+o[1]));if(x&&!(f.al>0&&x.h!=null&&x.h<=f.al))return x}return null}
 const objTxt=x=>(x.vis===false?'🙈 ':'')+x.i+' '+nomObj(x)+' · '+tamObjTxt(x.z||3)+' · '+COBN[x.c|0].toLowerCase()+(x.k?' · 🚫 bloquea el paso':' · se puede pasar')+(x.h?' · '+x.h+' pies de alto':'');
-function dibujarObjs(){let h='';
- S.agr.forEach(x=>{if(!esObj(x))return;const cs=huellaObj(x),op=x.vis===false?' opacity=".5"':'';let cx=0,cy=0;
+function dibujarObjs(L){let h='';
+ (L||S.agr).forEach(x=>{if(!esObj(x))return;const cs=huellaObj(x),op=x.vis===false?' opacity=".5"':'';let cx=0,cy=0;
   cs.forEach(c=>{const p=centroLocal(c.a,c.b);cx+=p.x;cy+=p.y});cx/=cs.length;cy/=cs.length;
   const z=x.z||3,fs=S.size*(z===3?.95:z===4?1.45:2.1),s=S.size,def=objDef(x),lab=x.n&&!(def&&def[1]===x.n);
   h+='<g'+op+'><path d="'+pathCeldas(cs)+'" fill="'+(x.k?'#4e342e':'#7cb342')+'" fill-opacity="'+(x.k?.42:.2)+'" stroke="none"/>'+
@@ -266,7 +275,7 @@ function dibujarObjs(){let h='';
    (lab?'<text x="'+cx.toFixed(1)+'" y="'+(cy+fs*.35+s*.32).toFixed(1)+'" text-anchor="middle" font-size="'+(s*.19).toFixed(1)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(s*.05).toFixed(1)+'" paint-order="stroke" stroke-linejoin="round">'+esc(x.n)+'</text>':'')+'</g>'});
  return h}
 function dibujarAgr(){const g=$('agr');if(!g)return;
- const A=S.agr,col=t=>(ATOOLS.find(x=>x[0]===t)||[])[2],w=Math.max(3,S.size*.1);let h='';
+ const RC=culR(),A=RC?S.agr.filter(x=>x.t==='luz'||x.t==='trampa'||culCel(RC,x.a,x.b)):S.agr,col=t=>(ATOOLS.find(x=>x[0]===t)||[])[2],w=Math.max(3,S.size*.1);let h='';
  A.forEach(x=>{if(x.t==='dificil'||x.t==='altura'||x.t==='profundidad'){
   h+='<polygon points="'+poligono(x.a,x.b)+'" fill="'+(x.t==='dificil'?'url(#pDif)':col(x.t))+'" fill-opacity="'+(x.t==='dificil'?'.75':'.4')+'" stroke="none"'+(x.vis===false?' opacity=".5"':'')+'/>'}});
  A.forEach(x=>{if(!esCob(x.t))return;const c=centroLocal(x.a,x.b),e=esquinas(c.x,c.y,S.size),n=e.length;
@@ -291,7 +300,7 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
     if(x.l)h+='<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+r2.toFixed(1)+'" fill="none" stroke="#ffca28" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"'+op+'/>';
     if(x.v)h+='<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+r1.toFixed(1)+'" fill="none" stroke="#ffca28" stroke-opacity=".8" stroke-width="1.5" vector-effect="non-scaling-stroke"'+op+'/>'}
    h+='<text x="'+c.x.toFixed(1)+'" y="'+(c.y+S.size*.14).toFixed(1)+'" text-anchor="middle" font-size="'+(S.size*.42)+'"'+op+'>'+esc(x.i||'🔥')+'</text>'})}
- g.innerHTML=h+dibujarObjs();
+ g.innerHTML=h+dibujarObjs(A);
  const sig=S.agr.filter(x=>(esObj(x)&&x.vis!==false&&(x.c|0)===3)||x.t==='luz'||x.t==='oscuro'||x.t==='altura'||x.t==='profundidad').map(x=>x.t.slice(0,2)+x.a+','+x.b+','+(x.z||3)+','+(x.r|0)+','+(x.v|0)+','+(x.l|0)+','+(x.h||'')+(x.vis===false?'o':'')).join(';');   // objetos que tapan la vista (para la sombra)
  if(sig!==AGSIG){AGSIG=sig;if(S.som)dibujarNiebla()}}
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
@@ -319,6 +328,7 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
   const mf=S.memf!==false,jg=modo==='jug',ck=[VISC.k,M?M.size:0,MEMK,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
   if(NIEBC.k===ck){g.innerHTML=NIEBC.h;return}
   if(VS_ON&&vsUsar(VISC.X)){try{h=vsDibujar(VISC.X,V,M,mf,jg?1:.8,jg?.62:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('visión suave:',e);h=''}}
+  else if(VS_ON&&CANV_OK){try{h=vsCeldasDib(VISC.X,V,M,mf,jg?1:.8,jg?.62:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('sombra en imagen:',e);h=''}}
   const hue=[],gris=[],key=k=>{const q=k.split(',');return{a:+q[0],b:+q[1]}};
   V.forEach(k=>hue.push(cel(key(k))));
   if(M)M.forEach(k=>{if(!V.has(k)){const p=cel(key(k));gris.push(p);if(mf)hue.push(p)}});
@@ -341,9 +351,10 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
  NIEBC.k=null;
  const lzH=luzDM();
  if(!S.nb.length){g.innerHTML=lzH;return}
- if(!verComoJug()){const gr={};S.nb.forEach(c=>{(gr[c.v]=gr[c.v]||[]).push(cel(c))});
+ const RC=culR(),NB=RC?S.nb.filter(c=>culCel(RC,c.a,c.b)):S.nb;
+ if(!verComoJug()){const gr={};NB.forEach(c=>{(gr[c.v]=gr[c.v]||[]).push(cel(c))});
   Object.keys(gr).forEach(v=>{h+='<path d="'+gr[v].join('')+'" fill="#90a4ae" fill-opacity="'+(.6-.35*Math.min(+v,60)/60).toFixed(2)+'" stroke="none"/>'})}
- else{const tap=[],ver=[];S.nb.forEach(c=>(celdaTapada(c)?tap:ver).push(cel(c)));
+ else{const tap=[],ver=[];NB.forEach(c=>(celdaTapada(c)?tap:ver).push(cel(c)));
   if(ver.length)h+='<path d="'+ver.join('')+'" fill="#cfd8dc" fill-opacity=".38" stroke="none"/>';
   if(tap.length)h+='<path d="'+tap.join('')+'" fill="#8d98a5" fill-opacity="1" stroke="none"/>'}
  g.innerHTML=lzH+h}
@@ -367,11 +378,11 @@ function luzDM(){if(modo==='jug'||!S.som)return '';
  LUZC={k,h};return h}
 async function cargarNiebla(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
  setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
-// Mapas gigantes: con más de GRANDE_N celdas la vista se calcula solo cerca de cada PJ (80 celdas en hex, 70 en cuadrado) y la
+// Mapas gigantes: con más de GRANDE_N celdas la vista se calcula solo cerca de cada PJ (60 celdas en hex, 50 en cuadrado) y la
 // sombra se dibuja solo en esa zona (y en lo explorado). Una ficha más lejos igual se mira de a una (como el servidor).
 const GRANDE_N=25000;
 const celdasTot=()=>S.W*S.H/(colW()*rowH());
-const vistaCalc=()=>celdasTot()>GRANDE_N?(S.forma==='hex'?80:70)*FT:0;
+const vistaCalc=()=>celdasTot()>GRANDE_N?(S.forma==='hex'?60:50)*FT:0;
 function enMapa(a,b){const s=S.size,c=centroCelda(a,b);return c.x>=-s/2&&c.x<=S.W+s/2&&c.y>=-s/2&&c.y<=S.H+s/2}
 // celdas a rc celdas o menos de alguno de los puntos (p.r = su propio radio), dentro del mapa
 function celdasCerca(P,rc){const out=[],vis=new Set();
@@ -405,7 +416,9 @@ function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(mod
 function elevDe(a,b){let v=null,p=null;for(const g of S.agr){if(g.a!==a||g.b!==b||g.vis===false)continue;if(g.t==='altura')v=g.v|0;else if(g.t==='profundidad')p=g.v|0}return v!=null?v:p!=null?-p:0}
 const ojoDe=f=>elevDe(f.a,f.b)+(f.al|0)+OJO[f.talla|0||3];
 // niebla: en la pantalla del DM se usa el espesor real; el jugador usa lo que le mandó el servidor (ok)
-function nbBloq(X,oa,ob,ca,cb){if(X.nl||!NBM.size)return false;const n=NBM.get(ca+','+cb);if(!n)return false;
+// celda como número (los rayos preguntan millones de veces: armar el texto "a,b" en cada paso era lo que más tardaba)
+const cN=(a,b)=>(a+4096)*8192+(b+4096);
+function nbBloq(X,oa,ob,ca,cb){if(X.nl||!NBM.size)return false;const n=X.NBN?X.NBN.get(cN(ca,cb)):NBM.get(ca+','+cb);if(!n)return false;
  if(!X.ex)return n.ok===false;
  return distancia({a:oa,b:ob},{a:ca,b:cb})*FT>n.v}
 function losCtx(obs){const W=new Set(),WN=new Set(),O=new Map(),E=new Map();
@@ -420,22 +433,24 @@ function losCtx(obs){const W=new Set(),WN=new Set(),O=new Map(),E=new Map();
  if(modo==='jug')(S.lz||[]).forEach(z=>{if(Array.isArray(z)){const a=z[0]|0,b=z[1]|0,f=S.fichas.find(x=>x.a===a&&x.b===b&&x.lb+x.lt>0);Z.push([a,b,z[2]|0,z[3]|0,f?ojoDe(f):elevDe(a,b)+5])}});
  else S.fichas.forEach(f=>{if(f.vis!==false&&f.sg==null&&f.lb+f.lt>0)Z.push([f.a,f.b,f.lb,f.lt,ojoDe(f)])});
  const R=S.vista?+S.vista:0;   // alcance máximo de la vista (pies; 0 = sin límite), igual que 'R' en tablero_ve
- return{hex:S.forma==='hex',W,WN,O,E,hz,obs,ex:modo!=='jug',K,Z,L,R,luz:!!S.som&&(L<2||K.size>0||R>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
+ const ON=new Map(),EN=new Map(),KN=new Set(),NBN=new Map(),num=k=>{const i=k.indexOf(',');return cN(+k.slice(0,i),+k.slice(i+1))};
+ O.forEach((v,k)=>ON.set(num(k),v));E.forEach((v,k)=>EN.set(num(k),v));K.forEach(k=>KN.add(num(k)));NBM.forEach((v,k)=>NBN.set(num(k),v));
+ return{hex:S.forma==='hex',W,WN,O,E,ON,EN,KN,NBN,hz,obs,ex:modo!=='jug',K,Z,L,R,luz:!!S.som&&(L<2||K.size>0||R>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
 // ¿la vista pasa de la celda p a la vecina c? (en diagonal, alcanza con uno de los dos caminos en L)
 // ¿la celda tapa la vista a la altura hh? (sin alturas: solo los objetos que tapan del todo) — igual que tablero_tapa
-function tapa(X,a,b,hh){if(hh==null)return X.O.size>0&&X.O.has(a+','+b);const k=a+','+b;const e=X.E.get(k)||0;return e>hh||(X.O.has(k)&&e+X.O.get(k)>hh)}
+function tapa(X,a,b,hh){if(hh==null)return X.ON.size>0&&X.ON.has(cN(a,b));const k=cN(a,b),e=X.EN.get(k)||0;return e>hh||(X.ON.has(k)&&e+X.ON.get(k)>hh)}
 // lo mismo que ladoK pero con un nÃºmero (sin armar textos: el rayo lo pregunta miles de veces)
 const wNum=(a,b,l)=>((a+4096)*8192+(b+4096))*8+l;
 function wHay(X,a,b,l){if(!X.WN.size)return false;if(X.hex){if(l>=3){a+=HED[l][0];b+=HED[l][1];l-=3}}else if(l===0){b-=1;l=2}else if(l===3){a-=1;l=1}return X.WN.has(wNum(a,b,l))}
 function pasoV(X,pa,pb,ca,cb,oa,ob,nl,hh){const da=ca-pa,db=cb-pb,w=(a,b,l)=>wHay(X,a,b,l);
  if(X.hex){const l=HED.findIndex(d=>d[0]===da&&d[1]===db);return l<0||!w(pa,pb,l)}
  if(!da||!db)return !w(pa,pb,db===-1?0:da===1?1:db===1?2:3);
- const hx=da===1?1:3,vy=db===1?2:0,op=(a,b)=>tapa(X,a,b,hh)||(X.kb&&X.K.has(a+','+b))||(!nl&&nbBloq(X,oa,ob,a,b));
+ const hx=da===1?1:3,vy=db===1?2:0,op=(a,b)=>tapa(X,a,b,hh)||(X.kb&&X.KN.has(cN(a,b)))||(!nl&&nbBloq(X,oa,ob,a,b));
  return(!w(pa,pb,hx)&&!w(pa+da,pb,vy)&&!op(pa+da,pb))||(!w(pa,pb,vy)&&!w(pa,pb+db,hx)&&!op(pa,pb+db))}
 // un rayo del centro de la celda o al centro de la celda t (sg = 1 o -1: apenas corrido a un lado o al otro)
 function rayo(X,oa,ob,ta,tb,sg,nl,h0){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Math.abs(ta-oa+tb-ob)+Math.abs(tb-ob))/2:Math.max(Math.abs(ta-oa),Math.abs(tb-ob));
  if(n===0)return true;const e1=sg*1e-6,e2=sg*2e-6,e3=sg*3e-6;let pa=oa,pb=ob;
- const hz=X.hz,H0=hz?(h0!=null?h0:(X.E.get(oa+','+ob)||0)+5):0,H1=hz?(X.E.get(ta+','+tb)||0)+5:0;
+ const hz=X.hz,H0=hz?(h0!=null?h0:(X.EN.get(cN(oa,ob))||0)+5):0,H1=hz?(X.EN.get(cN(ta,tb))||0)+5:0;
  for(let i=1;i<=n;i++){const k=i/n;let ca,cb;
   if(hex){const fx=oa+(ta-oa)*k+e1,fz=ob+(tb-ob)*k+e2,fy=(-oa-ob)+((-ta-tb)-(-oa-ob))*k-e3;
    let rx=Math.floor(fx+.5),ry=Math.floor(fy+.5),rz=Math.floor(fz+.5);const dx=Math.abs(rx-fx),dy=Math.abs(ry-fy),dz=Math.abs(rz-fz);
@@ -444,7 +459,7 @@ function rayo(X,oa,ob,ta,tb,sg,nl,h0){const hex=X.hex,n=hex?(Math.abs(ta-oa)+Mat
   if(ca===pa&&cb===pb)continue;const hh=hz?H0+(H1-H0)*k:null;
   if(!pasoV(X,pa,pb,ca,cb,oa,ob,nl,hh))return false;
   if(ca===ta&&cb===tb)return !!nl||!nbBloq(X,oa,ob,ta,tb);
-  if(tapa(X,ca,cb,hh)||(X.kb&&X.K.has(ca+','+cb))||(!nl&&nbBloq(X,oa,ob,ca,cb)))return false;
+  if(tapa(X,ca,cb,hh)||(X.kb&&X.KN.has(cN(ca,cb)))||(!nl&&nbBloq(X,oa,ob,ca,cb)))return false;
   pa=ca;pb=cb}
  return true}
 // luz de una celda: 2 brillante · 1 tenue · 0 oscuro · -1 oscuridad mágica (igual que tablero_luz_en)
@@ -465,21 +480,34 @@ function veNivel(X,a,b){let los=false,best=0;
 function veCelda(X,a,b){return veNivel(X,a,b).n>0}
 const luzSig=()=>S.luz+'|'+(S.vista||0)+'|'+(modo==='jug'?JSON.stringify(S.lz||[]):S.fichas.filter(f=>f.lb+f.lt>0&&f.vis!==false&&f.sg==null).map(f=>f.a+','+f.b+','+f.lb+','+f.lt).join(';'));
 // celdas del mapa a la vista (Set de "a,b"); se recalcula solo si cambió algo
-function visibles(){const obs=obsVista(),k=[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,PREV_J,S.som,luzSig(),obs.map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'),S.fichas.filter(f=>f.al>0&&f.vis!==false).map(f=>f.id+f.al).join()].join('|');
+// Lo que ve cada observador se guarda aparte (VOBS): si se mueve un PJ, solo se recalcula el suyo y se junta con lo de los demás.
+var VOBS={k:null,X:null,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()};
+function visCtxK(){return[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,S.som,luzSig(),S.fichas.filter(f=>f.al>0&&f.vis!==false).map(f=>f.id+f.al).join()].join('|')}
+function visibles(){const obs=obsVista(),ck=visCtxK(),k=ck+'|'+obs.map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';');
  if(VISC.k===k)return VISC.v;
- const X=losCtx(obs),v=new Set(),los=new Set(),nv=new Map();
- if(obs.length){const RV=vistaCalc();X.RV=RV;const cs=RV?celdasCerca(X.obs,RV/FT):celdasMundo(),A=vsAlcanzables(X,cs);   // solo se mira lo que se puede alcanzar sin cruzar paredes (lo demás no se ve nunca)
-  // y, a oscuras o con alcance máximo, solo lo que está cerca de algún PJ (su visión en la oscuridad) o de alguna luz
-  const lejos=c=>{if(X.R&&!X.obs.some(o=>distancia(o,c)*FT<=X.R))return true;
-   if(X.luz&&X.L===0)return !X.obs.some(o=>(o.a===c.a&&o.b===c.b)||distancia(o,c)*FT<=(o.vo|0))&&!X.Z.some(z=>distancia({a:z[0],b:z[1]},c)*FT<=z[2]+z[3]);
-   return false};
-  cs.forEach(c=>{const kk=c.a+','+c.b;if(!A.has(kk)||lejos(c))return;const r=veNivel(X,c.a,c.b);if(r.los)los.add(kk);if(r.n>0)v.add(kk);if(r.n===1||r.n===2)nv.set(kk,r.n)});
-  if(RV)S.fichas.forEach(f=>{if(f.vis===false)return;const hs=huella(f);if(hs.some(h=>X.obs.some(o=>distancia(o,h)*FT<=RV)))return;   // más lejos de lo calculado: se mira de a una
-   hs.forEach(h=>{const kk=h.a+','+h.b,r=veNivel(X,h.a,h.b);if(r.los)los.add(kk);if(r.n>0)v.add(kk)})})}
+ if(VOBS.k!==ck){const X0=losCtx([]);X0.LC=new Map();VOBS={k:ck,X:X0,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()}}
+ const RV=vistaCalc(),X=Object.assign({},VOBS.X,{obs,RV}),B=new Map(),los=new Set(),usa=new Set();
+ obs.forEach(o=>{const ko=o.a+','+o.b+','+o.vo+','+o.h+','+RV;usa.add(ko);let r=VOBS.m.get(ko);
+  if(!r){r=visObs(o,RV);VOBS.m.set(ko,r)}else{VOBS.m.delete(ko);VOBS.m.set(ko,r)}   // al final: es el más reciente
+  r.n.forEach((n,kk)=>{if(n>(B.get(kk)||0))B.set(kk,n)});r.los.forEach(kk=>los.add(kk))});
+ if(VOBS.m.size>24)for(const kk of [...VOBS.m.keys()]){if(VOBS.m.size<=24)break;if(!usa.has(kk))VOBS.m.delete(kk)}   // se olvidan los más viejos
+ const v=new Set(),nv=new Map();B.forEach((n,kk)=>{v.add(kk);if(n===1||n===2)nv.set(kk,n)});
+ if(RV&&obs.length)S.fichas.forEach(f=>{if(f.vis===false)return;const hs=huella(f);if(hs.some(h=>obs.some(o=>distancia(o,h)*FT<=RV)))return;   // más lejos de lo calculado: se mira de a una
+  hs.forEach(h=>{const kk=h.a+','+h.b,r=veNivel(X,h.a,h.b);if(r.los)los.add(kk);if(r.n>0)v.add(kk)})});
  VISC={k,v,los,nv,X};return v}
+// lo que ve un solo observador: {n: Map celda→nivel (3 bien, 2 penumbra, 1 visión en la oscuridad), los: Set con línea de vista}
+function visObs(o,RV){const X=Object.assign({},VOBS.X,{obs:[o]}),n=new Map(),los=new Set();
+ let cs,din;if(RV)cs=celdasCerca([o],RV/FT);else{if(!VOBS.cm){VOBS.cm=celdasMundo();VOBS.dm=new Set(VOBS.cm.map(c=>c.a+','+c.b))}cs=VOBS.cm;din=VOBS.dm}
+ const A=vsAlcanzables(X,cs,din);   // solo se mira lo que se puede alcanzar sin cruzar paredes (lo demás no se ve nunca)
+ // y, a oscuras o con alcance máximo, solo lo que está cerca (su visión en la oscuridad o alguna luz)
+ const lejos=c=>{if(X.R&&distancia(o,c)*FT>X.R)return true;
+  if(X.luz&&X.L===0)return !((o.a===c.a&&o.b===c.b)||distancia(o,c)*FT<=(o.vo|0))&&!X.Z.some(z=>distancia({a:z[0],b:z[1]},c)*FT<=z[2]+z[3]);
+  return false};
+ cs.forEach(c=>{const kk=c.a+','+c.b;if(!A.has(kk)||lejos(c))return;const r=veNivel(X,c.a,c.b);if(r.los)los.add(kk);if(r.n>0)n.set(kk,r.n)});
+ return{n,los}}
 // celdas a las que se llega desde algún observador sin cruzar paredes ni puertas cerradas: un rayo de vista solo puede
 // pasar por ellas, así que el resto ni se calcula (en una mazmorra es la gran mayoría del mapa)
-function vsAlcanzables(X,cells){const dentro=new Set(cells.map(c=>c.a+','+c.b)),out=new Set(),q=[];
+function vsAlcanzables(X,cells,din){const dentro=din||new Set(cells.map(c=>c.a+','+c.b)),out=new Set(),q=[];
  X.obs.forEach(o=>{const k=o.a+','+o.b;if(!out.has(k)){out.add(k);q.push([o.a,o.b])}});
  const N=X.hex?HED:[[0,-1],[1,0],[0,1],[-1,0]];
  while(q.length){const p=q.pop(),a=p[0],b=p[1];
@@ -489,7 +517,8 @@ function vsAlcanzables(X,cells){const dentro=new Set(cells.map(c=>c.a+','+c.b)),
    dibujado en un lienzo chico que el navegador agranda (bordes suaves). Las fichas y la memoria siguen saliendo de las celdas
    (visibles), que es lo mismo que calcula el servidor. Con alturas o niebla se usa el dibujo por celdas de siempre. ---------- */
 const VSN=[[0,-1],[1,0],[0,1],[-1,0]];
-function vsUsar(X){return !!X&&!X.hz&&!S.nb.length&&typeof document.createElement('canvas').getContext==='function'}
+const CANV_OK=typeof document.createElement('canvas').getContext==='function';
+function vsUsar(X){return !!X&&!X.hz&&!S.nb.length&&CANV_OK}
 // segmentos que cortan la vista: paredes y puertas cerradas, el borde de los objetos que tapan del todo y de la oscuridad mágica, y el borde del mapa
 function vsSegs(X){const s=S.size,seg=[],r=v=>Math.round(v*64)/64,add=(p,q)=>seg.push([r(p[0]),r(p[1]),r(q[0]),r(q[1])]);   // extremos redondeados: dos tramos que se tocan comparten el punto exacto (si no, la vista se cuela por la unión)
  X.W.forEach(k=>{const q=k.split(',').map(Number),c=centroLocal(q[0],q[1]),e=esquinas(c.x,c.y,s);add(e[q[2]],e[(q[2]+1)%e.length])});
@@ -513,6 +542,8 @@ function vsPoly(px,py,seg,rad){
    const ax=g[0]-px,ay=g[1]-py,t=(ax*sy-ay*sx)/den;if(t<=0||t>=best)continue;const u=(ax*dy-ay*dx)/den;if(u>=-1e-6&&u<=1+1e-6)best=t}
   if(best<Infinity)pts.push(px+dx*best,py+dy*best)}
  return pts}
+// el mismo polígono no se vuelve a calcular mientras no cambien las paredes (VOBS.pm se vacía con ellas)
+function vsPolyC(x,y,seg,rad){const k=x.toFixed(1)+','+y.toFixed(1)+','+rad.toFixed(1);let p=VOBS.pm.get(k);if(p)return p;if(VOBS.pm.size>60)VOBS.pm.clear();p=vsPoly(x,y,seg,rad);VOBS.pm.set(k,p);return p}
 function vsPath(g,pts){g.beginPath();if(pts.length<6)return;g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.closePath()}
 function vsCelda(g,k){const i=k.indexOf(','),c=centroLocal(+k.slice(0,i),+k.slice(i+1)),e=esquinas(c.x,c.y,S.size);g.moveTo(e[0][0],e[0][1]);for(let j=1;j<e.length;j++)g.lineTo(e[j][0],e[j][1]);g.closePath()}
 // muchas celdas juntas: armar el camino de una vez (Path2D) es decenas de veces más rápido que celda por celda
@@ -533,9 +564,9 @@ function vsDibujar(X,V,M,mf,neg,grisA,jg){
  const c0=centroLocal(0,0),HV=HED.map(d=>{const p=centroLocal(d[0],d[1]);return[p.x-c0.x,p.y-c0.y]});
  const forma=(g,cx,cy,ft)=>{const n=ft/FT+.5;if(S.forma==='cuad'){const h=n*s;g.rect(cx-h,cy-h,2*h,2*h)}else{HV.forEach((v,i)=>g[i?'lineTo':'moveTo'](cx+v[0]*n,cy+v[1]*n));g.closePath()}};
  const todo=g=>g.fillRect(-ox-s,-oy-s,W+2*s,H+2*s);
- const seg=vsSegs(X),hayLuz=X.luz&&X.L<2;
- const O=X.obs.map(o=>{const c=centroLocal(o.a,o.b);return{x:c.x,y:c.y,vo:o.vo|0,p:vsPoly(c.x,c.y,seg,RL?(RL/FT+2)*st:0)}});
- const Z=hayLuz?X.Z.filter(z=>z[2]+z[3]>0).map(z=>{const c=centroLocal(z[0],z[1]),t=z[2]+z[3];return{x:c.x,y:c.y,b:z[2],t,p:vsPoly(c.x,c.y,seg,(t/FT+2)*st)}}):[];
+ const seg=VOBS.seg||(VOBS.seg=vsSegs(X)),hayLuz=X.luz&&X.L<2;
+ const O=X.obs.map(o=>{const c=centroLocal(o.a,o.b);return{x:c.x,y:c.y,vo:o.vo|0,p:vsPolyC(c.x,c.y,seg,RL?(RL/FT+2)*st:0)}});
+ const Z=hayLuz?X.Z.filter(z=>z[2]+z[3]>0).map(z=>{const c=centroLocal(z[0],z[1]),t=z[2]+z[3];return{x:c.x,y:c.y,b:z[2],t,p:vsPolyC(c.x,c.y,seg,(t/FT+2)*st)}}):[];
  // recorta a lo que ve el observador o (y a su alcance máximo)
  const enO=(g,o)=>{vsPath(g,o.p);g.clip();if(RL){g.beginPath();forma(g,o.x,o.y,RL);g.clip()}};
  const luces=(g,campo)=>Z.forEach(z=>{if(!z[campo])return;g.save();vsPath(g,z.p);g.clip();g.beginPath();forma(g,z.x,z.y,z[campo]);g.fill();g.restore()});
@@ -566,13 +597,43 @@ function vsDibujar(X,V,M,mf,neg,grisA,jg){
  const BW=W+4000,BH=H+4000,bx=-ox-2000,by=-oy-2000;
  return '<path fill-rule="evenodd" d="M'+bx+' '+by+'h'+BW+'v'+BH+'h'+(-BW)+'ZM'+(bx0-ox+1)+' '+(by0-oy+1)+'h'+(BWc-2)+'v'+(BHc-2)+'h'+(2-BWc)+'Z" fill="#06080b" fill-opacity="'+neg+'"/>'+
   '<image href="'+A.c.toDataURL()+'" x="'+(bx0-ox)+'" y="'+(by0-oy)+'" width="'+(cw/k).toFixed(1)+'" height="'+(ch/k).toFixed(1)+'" preserveAspectRatio="none"/>'}
+// lo mismo, pero por casillas (con alturas o niebla, donde el polígono no sirve): UNA imagen en vez de un SVG con miles de celdas
+function vsCeldasDib(X,V,M,mf,neg,grisA,jg){
+ const W=S.W,H=S.H,ox=OX(),oy=OY(),s=S.size,RL=X.R&&X.RV?Math.min(X.R,X.RV):(X.R||X.RV||0);
+ const st=Math.hypot(centroLocal(1,0).x-centroLocal(0,0).x,centroLocal(1,0).y-centroLocal(0,0).y)||s;
+ let bx0=0,by0=0,bx1=W,by1=H;
+ if(X.RV){bx0=by0=1e9;bx1=by1=-1e9;const add=(x,y,r)=>{bx0=Math.min(bx0,x-r);by0=Math.min(by0,y-r);bx1=Math.max(bx1,x+r);by1=Math.max(by1,y+r)},en=kk=>{const i=kk.indexOf(','),c=centroCelda(+kk.slice(0,i),+kk.slice(i+1));add(c.x,c.y,s)};
+  const rr=(RL/FT+2)*st;X.obs.forEach(o=>{const c=centroCelda(o.a,o.b);add(c.x,c.y,rr)});if(M)M.forEach(en);V.forEach(en);
+  bx0=Math.max(0,Math.floor(bx0));by0=Math.max(0,Math.floor(by0));bx1=Math.min(W,Math.ceil(bx1));by1=Math.min(H,Math.ceil(by1));if(bx1<=bx0+2||by1<=by0+2){bx0=by0=0;bx1=by1=3}}
+ const BWc=bx1-bx0,BHc=by1-by0,k=Math.max(.06,Math.min(1,12/s,(X.RV?2400:1600)/Math.max(BWc,BHc))),cw=Math.max(1,Math.ceil(BWc*k)),ch=Math.max(1,Math.ceil(BHc*k));
+ const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');g.setTransform(k,0,0,k,(ox-bx0)*k,(oy-by0)*k);
+ g.fillStyle='rgba(6,8,11,'+neg+')';g.fillRect(-ox-s,-oy-s,W+2*s,H+2*s);
+ // lo explorado que no se ve ahora: con la foto en gris, o un plano oscuro con las paredes que recuerdan
+ if(M&&M.size){const MM=[];M.forEach(kk=>{if(!V.has(kk))MM.push(kk)});
+  if(MM.length){const PM=vsCeldas(MM);
+   if(mf){g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,'+Math.max(0,1-grisA/neg).toFixed(3)+')';g.fill(PM);g.globalCompositeOperation='source-over'}
+   else{g.fillStyle='rgba(24,32,42,'+neg+')';g.fill(PM);let d=false;g.beginPath();
+    S.mu.forEach(m=>{if(m.t==='puerta'&&m.s&&!m.h&&jg)return;const o=otraCelda(m);if(!M.has(m.a+','+m.b)&&!M.has(o.a+','+o.b))return;
+     const c=centroLocal(m.a,m.b),e=esquinas(c.x,c.y,s),p=e[m.l],q=e[(m.l+1)%e.length];g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);d=true});
+    if(d){g.strokeStyle='#7d8794';g.lineWidth=Math.max(3,s*.1);g.lineCap='round';g.stroke()}}}}
+ // lo que se ve: hueco
+ if(V.size){g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill(vsCeldas(V));g.globalCompositeOperation='source-over'}
+ // niebla a la vista, penumbra y lo que se ve solo con visión en la oscuridad
+ {const nb=[];S.nb.forEach(c=>{const kk=c.a+','+c.b;if(V.has(kk))nb.push(kk)});if(nb.length){g.fillStyle='rgba(207,216,220,.38)';g.fill(vsCeldas(nb))}}
+ {const pe=[],ov=[];(VISC.nv||new Map()).forEach((n,kk)=>(n===2?pe:ov).push(kk));
+  if(pe.length){g.fillStyle='rgba(5,7,10,'+(jg?.34:.25)+')';g.fill(vsCeldas(pe))}
+  if(ov.length){g.fillStyle='rgba(11,26,44,'+(jg?.55:.4)+')';g.fill(vsCeldas(ov))}}
+ const BW=W+4000,BH=H+4000,bx=-ox-2000,by=-oy-2000;
+ return '<path fill-rule="evenodd" d="M'+bx+' '+by+'h'+BW+'v'+BH+'h'+(-BW)+'ZM'+(bx0-ox+1)+' '+(by0-oy+1)+'h'+(BWc-2)+'v'+(BHc-2)+'h'+(2-BWc)+'Z" fill="#06080b" fill-opacity="'+neg+'"/>'+
+  '<image href="'+cv.toDataURL()+'" x="'+(bx0-ox)+'" y="'+(by0-oy)+'" width="'+(cw/k).toFixed(1)+'" height="'+(ch/k).toFixed(1)+'" preserveAspectRatio="none"/>'}
 const fichaALaVista=f=>{const V=visibles();return huella(f).some(h=>V.has(h.a+','+h.b))};
 // dibujo de paredes, ventanas y puertas (debajo de la sombra: lo que está a oscuras no se ve)
 function dibujarMuros(){const g=$('muros');if(!g)return;if(!S.mu.length){g.innerHTML='';return}
  const s=S.size,w=Math.max(4,s*.14),dm=modo!=='jug';let mu='',ve='',pc='',pa='',ps='',ic='';
  const seg=(p,q)=>'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'L'+q[0].toFixed(1)+' '+q[1].toFixed(1),
   ln=(d,c,ww,ex)=>d?'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+ww.toFixed(1)+'" stroke-linecap="round"'+(ex||'')+'/>':'';
- S.mu.forEach(m=>{const c=centroLocal(m.a,m.b),e=esquinas(c.x,c.y,s),p=e[m.l],q=e[(m.l+1)%e.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
+ const RC=culR();
+ S.mu.forEach(m=>{if(RC&&!culCel(RC,m.a,m.b))return;const c=centroLocal(m.a,m.b),e=esquinas(c.x,c.y,s),p=e[m.l],q=e[(m.l+1)%e.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
   if(m.t==='muro')mu+=seg(p,q);
   else if(m.t==='ventana')ve+=seg(p,q);
   else if(dm&&m.s&&!m.h)ps+=seg(p,q);
