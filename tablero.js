@@ -1929,7 +1929,7 @@ function pintarFichas(){
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia();pintarMenu()}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia();pintarMenu();if(typeof segMira==='function'){segMira();miniLuego()}}
 // si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
 let NBVK='';function nieblaAlDia(){if(!S.som)return;const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'):'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
@@ -2013,7 +2013,7 @@ const aMundo=(cx,cy)=>{const r=rect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V
 // a su tamaño real (si queda siempre, en el celular un mapa grande con fotos agota la memoria gráfica y la página se rompe)
 var MUNT=null;
 function aplicarV(){const m=$('mundo');m.style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';
- if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400);dibujarRegla();if(MOS)mosHandle();gridLuego()}
+ if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400);if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(MOS)mosHandle();gridLuego()}
 function encajar(){const r=rect();if(!r.width)return;V.k=clamp(Math.min(r.width/S.W,r.height/S.H),MIN_K,MAX_K);V.x=(r.width-S.W*V.k)/2;V.y=(r.height-S.H*V.k)/2;aplicarV()}
 function zoomEn(cx,cy,f){const r=rect(),w=aMundo(cx,cy);V.k=clamp(V.k*f,MIN_K,MAX_K);V.x=cx-r.left-w.x*V.k;V.y=cy-r.top-w.y*V.k;aplicarV()}
 
@@ -2082,7 +2082,7 @@ function cancelarFicha(){if(G&&G.t==='mos'&&G.mv)mosGuardar();if(G&&G.t==='pinta
 
 const vista=$('vista');
 vista.addEventListener('pointerdown',e=>{
- if(e.target.closest('#zctl,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv,#fichaOv'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
+ if(e.target.closest('#zctl,#mini,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv,#fichaOv'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
  if(e.pointerType==='mouse'&&e.button!==0)return;
  try{vista.setPointerCapture(e.pointerId)}catch(_){}
  P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
@@ -2119,7 +2119,7 @@ vista.addEventListener('pointermove',e=>{
   c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);RG.a1=c.a;RG.b1=c.b;dibujarRegla();
   const d=distancia({a:RG.a0,b:RG.b0},c);estado('📏 '+d+' celda'+(d==1?'':'s')+' = '+fmt(d)+' (cada celda son '+FT+' pies)');return}
  const mv=Math.hypot(p.x-p.sx,p.y-p.sy);
- if(G.t==='pan'){if(mv>6)G.moved=true;if(G.moved){V.x=G.vx+p.x-p.sx;V.y=G.vy+p.y-p.sy;aplicarV()}return}
+ if(G.t==='pan'){if(mv>6)G.moved=true;if(G.moved){if(SEG)segOff();V.x=G.vx+p.x-p.sx;V.y=G.vy+p.y-p.sy;aplicarV()}return}
  if(G.t==='token'){
   if(!G.moved&&mv>6){G.moved=true;const el=elF(G.id);if(el)el.classList.add('drag');pintarMenu()}
   if(G.moved){const w=aMundo(p.x,p.y),f=ficha(G.id),el=elF(G.id);if(!f||!el)return;
@@ -3869,7 +3869,7 @@ $('tlMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 vista.addEventListener('pointerdown',e=>{
  if(TLM&&!e.target.closest('#tlMenu')){tlMenuCerrar();e.stopPropagation();return}
  clearTimeout(TLLP&&TLLP.t);TLLP=null;
- if(!tlEdita()||AG_TOOL||REG_ON||CRSM||(e.pointerType==='mouse')||P.size>0||e.target.closest('.ficha,#zctl,#sbar,#sdrw,#tdrw,#tlChip,#cmbTurno,#iniTira,#ficMenu'))return;
+ if(!tlEdita()||AG_TOOL||REG_ON||CRSM||(e.pointerType==='mouse')||P.size>0||e.target.closest('.ficha,#zctl,#mini,#sbar,#sdrw,#tdrw,#tlChip,#cmbTurno,#iniTira,#ficMenu'))return;
  const x=e.clientX,y=e.clientY,id=e.pointerId;
  TLLP={id,x,y,t:setTimeout(()=>{TLLP=null;if(P.size!==1||!G||G.t!=='pan'||G.moved)return;G=null;tlMenuAbrir(x,y)},550)}},true);
 vista.addEventListener('pointermove',e=>{if(TLLP&&e.pointerId===TLLP.id&&Math.hypot(e.clientX-TLLP.x,e.clientY-TLLP.y)>8){clearTimeout(TLLP.t);TLLP=null}},true);
@@ -4084,6 +4084,60 @@ function hpbPintar(){S.fichas.forEach(f=>{const el=elF(f.id);if(el)hpbEl(el,f)})
 /* ☰ menú al tocar una ficha: una tira pegada abajo del mapa (no tapa las casillas de alrededor). Abre los cuadros de siempre */
 var MEF=null,AT=null,MESIG='';   // MEF = ficha tocada (la elegida o, para un jugador, una ajena) · AT = ataque en curso
 const miPJ=()=>S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo)||null:null;
+/* ---------- 🗺 minimapa y 🎯 seguir: solo cuando el mapa no entra cómodo en la pantalla (casillas de menos de 22 px al verlo entero) ---------- */
+var MINI_ON=true,SEG=false,SEGK='',MINIB={k:'',c:null},MINIRAF=0,MINIV='';
+try{MINI_ON=localStorage.getItem('valdoriaMini')!=='0'}catch(e){}
+function mapaGrande(){if(TV)return false;const r=rect();if(!r.width||!S.W||!S.H)return false;return S.size*Math.min(r.width/S.W,r.height/S.H)<22}
+function segFicha(){if(modo==='jug')return miPJ();return S.fichas.find(esTurno)||null}   // jugador: su PJ · DM: quien tiene el turno
+function miniLuego(){if(!MINIRAF)MINIRAF=requestAnimationFrame(()=>{MINIRAF=0;miniPintar()})}
+function miniTam(){const m=window.innerWidth<=600?110:150,e=Math.max(S.W,S.H),k=m/e;return{w:Math.max(24,Math.round(S.W*k)),h:Math.max(24,Math.round(S.H*k)),k}}
+// botones y cuadro: se muestran o esconden según el tamaño del mapa
+function miniBtns(){const g=mapaGrande(),sf=g&&!!segFicha(),v=g+'|'+MINI_ON+'|'+sf+'|'+SEG+'|'+modo;if(v===MINIV)return g;MINIV=v;
+ $('bMini').style.display=g?'':'none';$('bMini').classList.toggle('on',g&&MINI_ON);
+ $('bSeg').style.display=sf?'':'none';$('bSeg').classList.toggle('on',sf&&SEG);
+ $('bSeg').title=modo==='jug'?'Seguir a mi personaje':'Seguir a quien tiene el turno';
+ $('mini').hidden=!(g&&MINI_ON);return g}
+// fondo del minimapa (fotos, o lo explorado si hay sombras): se rehace solo si cambió algo
+function miniBase(T){const sb=sombraOn(),M=sb?memSet():null,V0=sb?(VISC.v||new Set()):null;let car=0;MOS_EL.forEach(el=>{if(el.complete&&el.naturalWidth)car++});
+ const bgEl=$('bgBox').querySelector('img,video');
+ const k=[T.w,T.h,S.W,S.H,S.size,OX(),OY(),S.forma,S.orient,(S.bg||{}).url,JSON.stringify(S.bgc||[]),car,bgEl&&bgEl.complete,sb,sb?VISC.k:'',M?M.size:0,NBSIG,modo,NB_PREV].join('|');
+ if(MINIB.k===k&&MINIB.c)return MINIB.c;
+ const c=document.createElement('canvas'),dp=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(T.w*dp);c.height=Math.round(T.h*dp);
+ const g=c.getContext('2d');g.scale(T.k*dp,T.k*dp);g.fillStyle='#2a2418';g.fillRect(0,0,S.W,S.H);
+ const cel=(L,col)=>{g.fillStyle=col;const z=S.size*1.8;L.forEach(kk=>{const i=kk.indexOf(','),p=centroCelda(+kk.slice(0,i),+kk.slice(i+1));g.fillRect(p.x-z/2,p.y-z/2,z,z)})};
+ if(!sb){
+  try{if(bgEl&&(bgEl.tagName==='VIDEO'?bgEl.readyState>=2:bgEl.complete&&bgEl.naturalWidth))g.drawImage(bgEl,0,0,S.W,S.H)}catch(e){}
+  (S.bgc||[]).forEach(m=>{if(!mosVis(m)||(modo==='jug'&&m.o))return;const el=MOS_EL.get(m.i);if(!el||!el.complete||!el.naturalWidth)return;
+   const C=mosCen(m),w=m.w*S.size,h=m.h*S.size;try{g.save();g.translate(C.x,C.y);if(m.g)g.rotate(m.g*Math.PI/180);g.drawImage(el,-w/2,-h/2,w,h);g.restore()}catch(e){g.restore()}});
+  if(verComoJug()&&S.nb.length){g.fillStyle='#8d98a5';const z=S.size*1.8;S.nb.forEach(n=>{if(celdaTapada(n)){const p=centroCelda(n.a,n.b);g.fillRect(p.x-z/2,p.y-z/2,z,z)}})}}
+ else{if(M)cel(M,'#5b5647');cel(V0,'#b3a77f')}   // con sombras: solo lo explorado (gris) y lo que se ve ahora (claro)
+ MINIB={k,c};return c}
+function miniPintar(){if(!miniBtns()||!MINI_ON)return;const T=miniTam(),cv=$('miniC'),dp=Math.min(2,window.devicePixelRatio||1);
+ if(cv.width!==Math.round(T.w*dp)||cv.height!==Math.round(T.h*dp)){cv.width=Math.round(T.w*dp);cv.height=Math.round(T.h*dp);cv.style.width=T.w+'px';cv.style.height=T.h+'px'}
+ const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.drawImage(miniBase(T),0,0);
+ g.setTransform(T.k*dp,0,0,T.k*dp,0,0);const u=1/T.k,yo=modo==='jug'?S.yo:null;
+ S.fichas.forEach(f=>{if(modo==='jug'&&f.vis===false)return;if(fichaTapada(f))return;const p=centroFicha(f),r=Math.max(2.6*u,anchoFicha(f)/2);
+  g.globalAlpha=f.vis===false?.45:1;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fillStyle=COL[f.tipo]||'#888';g.fill();
+  const mio=yo&&f.jugador===yo,tu=esTurno(f);if(mio||tu){g.lineWidth=1.6*u;g.strokeStyle=tu?'#ffd54a':'#fff';g.stroke()}});
+ g.globalAlpha=1;const r=rect(),mn=8*u;let x=-V.x/V.k,y=-V.y/V.k,w=r.width/V.k,h=r.height/V.k;   // la parte que se está mirando (nunca más chica que 8 px, para que se vea)
+ if(w<mn){x-=(mn-w)/2;w=mn}if(h<mn){y-=(mn-h)/2;h=mn}g.lineWidth=1.5*u;g.strokeStyle='#ffd54a';g.strokeRect(x,y,w,h)}
+// tocar o arrastrar en el minimapa lleva la vista ahí
+function miniIr(e){const cv=$('miniC'),b=cv.getBoundingClientRect(),T=miniTam(),r=rect();
+ const x=clamp((e.clientX-b.left)/T.k,0,S.W),y=clamp((e.clientY-b.top)/T.k,0,S.H);if(SEG)segOff();
+ V.x=r.width/2-x*V.k;V.y=r.height/2-y*V.k;aplicarV()}
+$('miniC').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();try{$('miniC').setPointerCapture(e.pointerId)}catch(_){}$('miniC')._ar=true;miniIr(e)});
+$('miniC').addEventListener('pointermove',e=>{if(!$('miniC')._ar)return;e.stopPropagation();miniIr(e)});
+['pointerup','pointercancel'].forEach(t=>$('miniC').addEventListener(t,()=>{$('miniC')._ar=false}));
+$('mini').addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
+$('miniX').onclick=e=>{e.stopPropagation();MINI_ON=false;try{localStorage.setItem('valdoriaMini','0')}catch(_){}miniPintar();estado('🗺 Minimapa escondido: lo volvés a abrir con el botón 🗺.')};
+$('bMini').onclick=()=>{MINI_ON=!MINI_ON;try{localStorage.setItem('valdoriaMini',MINI_ON?'1':'0')}catch(_){}miniPintar()};
+// seguir: la vista se queda centrada en la ficha cuando se mueve (si arrastrás el mapa, deja de seguirla)
+function segOff(){SEG=false;SEGK='';miniBtns();estado('🎯 Dejaste de seguir.')}
+function segMira(){if(!SEG||G)return;const f=segFicha();if(!f||!mapaGrande())return;const k=f.id+'|'+f.a+','+f.b;if(k===SEGK)return;SEGK=k;
+ const r=rect(),p=centroFicha(f);V.x=r.width/2-p.x*V.k;V.y=r.height/2-p.y*V.k;aplicarV()}
+$('bSeg').onclick=()=>{const f=segFicha();if(!f)return;if(SEG){segOff();return}SEG=true;SEGK=f.id+'|'+f.a+','+f.b;centrarEn(f);miniBtns();
+ estado('🎯 Siguiendo a '+(f.nombre||'la ficha')+'. Si arrastrás el mapa deja de seguirla.')};
+window.addEventListener('resize',()=>{MINIV='';miniLuego()});
 function menuDe(f){if(!f||TV||fichaTapada(f))return [];const L=[],dm=modo==='dm',c=!!S.cmb,mio=f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo;
  if(modo==='jug'){if(!c||!miPJ())return L;
   L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}

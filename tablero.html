@@ -39,6 +39,12 @@
 #zctl{position:absolute;right:6px;top:6px;z-index:10;display:flex;flex-direction:column;gap:4px}
 #zctl button{margin:0;width:38px;height:38px;padding:0;font-size:18px}
 #zctl button.on{background:#ffd54a;border-style:inset}
+#mini{position:absolute;right:50px;bottom:46px;z-index:12;border:2px solid #c9a227;background:#14110b;box-shadow:0 2px 8px #000a;touch-action:none;line-height:0}
+#mini[hidden]{display:none}
+#mini canvas{display:block;cursor:crosshair;touch-action:none}
+#mini #miniX{position:absolute;top:-11px;right:-11px;width:22px;height:22px;min-height:0;padding:0;margin:0;font-size:11px;line-height:18px;border-radius:50%}
+#vista.tlab #mini{right:auto;left:8px}
+body.tv #mini{display:none!important}
 #vista.reg{cursor:crosshair}
 .hl{padding:3px 0;border-bottom:1px dotted #9a8f6a;font-size:12px}
 #histTodo{max-height:260px;overflow:auto}
@@ -604,7 +610,8 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 </details>
 <div id="vista">
  <div id="mundo"><div id="bgBox"></div><div id="bgCap"></div><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="fichasEl"></div><div id="mosUI"></div></div>
- <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bTal" title="Taller: armar el mapa" style="display:none">🛠</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button><button id="bDad" title="Mis dados y mi ficha">🎲</button></div>
+ <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bTal" title="Taller: armar el mapa" style="display:none">🛠</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button><button id="bDad" title="Mis dados y mi ficha">🎲</button><button id="bSeg" title="Seguir a mi personaje" style="display:none">🎯</button><button id="bMini" title="Minimapa" style="display:none">🗺</button></div>
+ <div id="mini" hidden><canvas id="miniC"></canvas><button type="button" id="miniX" title="Esconder el minimapa">✖</button></div>
  <div id="sbar" class="pleg"><button type="button" id="sbTog" title="Mostrar u ocultar las herramientas" aria-label="Mostrar u ocultar las herramientas">❯</button><div id="sbBtns"></div></div>
  <div id="sdrw"><div id="sdrwH"><b id="sdrwT"></b><button type="button" id="sdrwX" title="Cerrar">✖</button></div><div id="sdrwIn"><div id="sdrwNo"></div><div id="sdrwBox"></div><div id="sdrwMp"></div></div></div>
  <div id="tdrw"><div id="tdrwH"><b id="tdrwT">🛠 Taller</b><small id="tlDot"></small><button type="button" id="tlGoma" title="Goma: borra todo lo de la casilla que toques (tecla G)">🧽</button><button type="button" id="tlSave" title="Guardar el mapa (Ctrl+S)">💾 Guardar</button><button type="button" id="tdrwX" title="Cerrar">✖</button></div><div id="tlTabs"></div><div id="tlRec" hidden></div><div id="tlNomR" class="trow" hidden><input id="tlNom" maxlength="40" placeholder="Nombre del mapa nuevo" style="flex:1 1 140px;width:auto;margin:0"><button type="button" id="tlNomOk">💾 Guardar</button><button type="button" id="tlNomNo">✖</button></div><div id="tdrwIn"><div id="tlBox"></div><small id="tlKeys" hidden>⌨ Teclas: F fichas · O objetos · P paredes · L luz · C cuadrícula · M mapas · E encuentros · T mesa · R regla · G goma (de lo mismo que usás) · Esc suelta · Ctrl+S guarda · clic derecho en el mapa: 📍 Poner acá o editar lo que hay; con el Taller abierto, tocá un objeto, luz o trampa para editarlo · en el cartel de la herramienta: ✏ a mano, ▭ rectángulo, 🪣 rellenar</small></div></div>
@@ -679,4 +686,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=29"></script><script src="dados.js?v=4"></script><script src="mipj.js?v=10"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=80"></script></body></html>
+<script src="comun.js?v=29"></script><script src="dados.js?v=4"></script><script src="mipj.js?v=10"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=81"></script></body></html>
