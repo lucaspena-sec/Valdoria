@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=28"></script><script src="parsers.js?v=7"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.seslbl{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#000b;color:#fff;font-size:10px;padding:0 3px}.sesbox textarea{width:100%}.sesbox .escrow label{display:flex;gap:4px;align-items:center}.lugc.on{outline:3px solid #ffd54a}.kit h4{margin:8px 0 3px}.kit .kmini{width:96px;height:62px;object-fit:cover;vertical-align:middle;border:1px solid #555;background:#37474f}.kit .kav{color:#a15c00}.kit .kok{color:#2e7d32}.kit select,.kit input{max-width:100%}.kcam{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0;padding:3px;border:1px dashed #999}.kcam input{flex:1 1 140px;width:auto}.kdesde button{font-size:12px;padding:1px 6px}.pefila{overflow:hidden}.pefila .pemini{float:right;width:76px;height:50px;object-fit:cover;margin-left:6px;background:#37474f;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}.pefila select{max-width:100%;width:auto;margin-top:3px}.pesin{border-style:dashed;background:#f2f2f2}.pefin{background:#e8f5e9;border:1px solid #2e7d32;padding:4px;margin:4px 0}.peav{color:#b00}.pebq{border-top:1px dotted #bbb;padding:2px 0}
+<!doctype html><html lang="es"><head><title>Valdoria - Escenarios DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=28"></script><script src="parsers.js?v=8"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.seslbl{position:absolute;left:0;bottom:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#000b;color:#fff;font-size:10px;padding:0 3px}.sesbox textarea{width:100%}.sesbox .escrow label{display:flex;gap:4px;align-items:center}.lugc.on{outline:3px solid #ffd54a}.kit h4{margin:8px 0 3px}.kit .kmini{width:96px;height:62px;object-fit:cover;vertical-align:middle;border:1px solid #555;background:#37474f}.kit .kav{color:#a15c00}.kit .kok{color:#2e7d32}.kit select,.kit input{max-width:100%}.kcam{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0;padding:3px;border:1px dashed #999}.kcam input{flex:1 1 140px;width:auto}.kdesde button{font-size:12px;padding:1px 6px}.sinfoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,#2b3540 0 8px,#34404c 8px 16px);color:#e0e0e0;font-size:18px;height:56px;text-align:center}.escpick .sinfoto{height:44px}.dcur .sinfoto{width:150px;max-width:45%;height:96px;border:3px solid #555}.escprev .sinfoto{height:200px;font-size:15px;padding:8px}.escprev .sinfoto small{font-size:12px;opacity:.85}.imbox h3{margin:2px 0 6px}.imf{overflow:hidden}.imf.imoff{opacity:.55}.imf .immini{float:right;width:76px;height:50px;object-fit:cover;margin-left:6px}.imf select{max-width:100%;width:auto;margin-top:3px}.imtit{display:inline}.imres{background:#e8f5e9;border:1px solid #2e7d32;padding:4px;margin:6px 0}.peav{color:#b00}.pebq{border-top:1px dotted #bbb;padding:2px 0}
 .dir h3{margin:6px 0}.dcur{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}.dcur img{width:150px;max-width:45%;height:96px;object-fit:cover;border:3px solid #555}.dcur.live img{border-color:#d22}
 .dopt{display:block;width:100%;text-align:left;margin:4px 0;padding:8px;font-size:15px}.dopt small{display:block;color:#555}
 .dlist{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}.dlist button{font-size:13px;padding:3px 7px}.dlist button.jug{opacity:.6}.dlist button.cur{outline:3px solid #ffd54a}.dlist button.live{outline:3px solid #d22}
@@ -89,24 +89,24 @@ function pintar(){
  estado.innerHTML=(en?'📺 <b>En pantalla:</b> '+esc(nomEsc(p.escenario_id))+' · '+esc(p.titulo||'(sin título)')+' <button onclick="alMapa(0)">🗺 Al mapa</button> <button onclick="ocultar()">⬛ Ocultar</button>':'⬛ Los jugadores no están viendo ninguna escena.')+
   '<br><small>🎭 Los jugadores que están en el 🗺 Tablero ven la escena como un telón sobre el mapa; «🗺 Al mapa» lo levanta.</small><br><a href="escenario.html" target="_blank">👁 Ver como jugador</a> · <a href="escenario.html?tv=1" target="_blank">🖥 Modo TV (para la mesa)</a>';
  const L=ES.filter(e=>e.id==sel||(pasaF(e)&&pasaSes(e))).sort(ordSes),ocultas=ES.filter(e=>pasaF(e)&&!pasaSes(e)&&e.id!=sel).length;
- lista.innerHTML='<div class="escrow">'+L.map(e=>'<button class="chipE'+(e.id==sel?' on':'')+'" onclick="abrir('+e.id+')">'+(SES_OK?(SESICO[e.estado]||'✏️')+' ':'')+esc(e.nombre)+(e.fecha?' <small>📅 '+fCorta(e.fecha)+'</small>':'')+' <small>('+ALL.filter(s=>s.escenario_id==e.id).length+')</small></button>').join('')+'<button onclick="nuevoEsc()">＋ Nueva sesión</button> '+selFiltroDM()+
+ lista.innerHTML='<div class="escrow">'+L.map(e=>'<button class="chipE'+(e.id==sel?' on':'')+'" onclick="abrir('+e.id+')">'+(SES_OK?(SESICO[e.estado]||'✏️')+' ':'')+esc(e.nombre)+(e.fecha?' <small>📅 '+fCorta(e.fecha)+'</small>':'')+' <small>('+ALL.filter(s=>s.escenario_id==e.id).length+')</small></button>').join('')+'<button onclick="nuevoEsc()">＋ Nueva sesión</button><button onclick="imAbrir(true)">📥 Sesión desde archivo</button> '+selFiltroDM()+
   (SES_OK?' <select onchange="setFses(this.value)" style="width:auto">'+[['act','✏️✅ Por jugar'],['jug','🎲 Jugadas'],['arch','📦 Archivadas'],['todas','📂 Todas']].map(([k,t])=>'<option value="'+k+'"'+(FSES==k?' selected':'')+'>'+t+'</option>').join('')+'</select>':'')+
   (ocultas?' <small>('+ocultas+' más en otros filtros)</small>':'')+'</div>'+(SES_OK?'':'<small><i>Para fecha, estado, notas y lugares de las sesiones corré setup_sesiones.sql en Supabase.</i></small>');
- panel.innerHTML=sel?(DIR==sel&&SES_OK?dirHtml():panelHtml()):'<p><i>'+(ES.length?'Elegí una sesión o creá una nueva.':'Todavía no tenés sesiones. Creá la primera con “＋ Nueva sesión”.')+'</i></p>';
+ panel.innerHTML=IM?imHtml():FA&&sel?faHtml():sel?(DIR==sel&&SES_OK?dirHtml():panelHtml()):'<p><i>'+(ES.length?'Elegí una sesión o creá una nueva.':'Todavía no tenés sesiones. Creá la primera con “＋ Nueva sesión”.')+'</i></p>';
  afterPaint()}
 
 function panelHtml(){
  const s=scn(),proy=EST.mostrando&&s&&EST.escena_id==s.id;
  const E_=ES.find(x=>x.id==sel),ro=!puedeEd(E_);let h=ro?'<div class="box"><b>'+esc(nomEsc(sel))+'</b>'+chipDM('escenarios',E_)+'<small>Solo lectura: lo creó otro DM. Si dirigís la mesa, podés proyectarlo.</small></div>':'<div class="box"><b>'+esc(nomEsc(sel))+'</b>'+chipDM('escenarios',E_)+' <button onclick="renombrarEsc()" title="Renombrar">✏</button> <button onclick="borrarEsc()" title="Borrar el escenario">🗑</button><br>'+
-  '<button onclick="fi.click()">📷 Agregar fotos</button><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="subirFotos(this)"> <span id="sub"></span> <a href="tablero.html" target="_blank">🗺 Abrir el tablero</a></div>';
+  '<button onclick="imAbrir(false)"><b>📥 Importar escenas</b></button><button onclick="fi.click()">📷 Agregar fotos</button><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="subirFotos(this)"> <span id="sub"></span> <a href="tablero.html" target="_blank">🗺 Abrir el tablero</a></div>';
  if(SES_OK)h+='<div class="escrow"><button onclick="dirSet(true)"><b>🎲 Dirigir esta sesión</b></button><small>Pantalla de juego: opciones, buscador, banco ⚡ de improvisación y diario.</small></div>';
  h+=sesBoxHtml(E_,ro)+ganBoxHtml()+lugHtml();
- if(!SC.length)return h+'<p><i>Esta sesión todavía no tiene escenas. Tocá “📷 Agregar fotos” y elegí varias de una vez (cada foto es una escena).</i></p>';
+ if(!SC.length)return h+'<p><i>Esta sesión todavía no tiene escenas. Tocá “📥 Importar escenas” para cargar el archivo con los textos (las fotos se ponen después), o “📷 Agregar fotos” y elegí varias de una vez (cada foto es una escena).</i></p>';
  h+='<div class="escctl"><button class="flecha" onclick="ir(-1)">◀</button><b>'+(vista+1)+' / '+SC.length+'</b><button class="flecha" onclick="ir(1)">▶</button></div>';
  h+='<label><input type="checkbox" style="width:auto" '+(vivo?'checked':'')+' onchange="vivoSet(this.checked)"> 🔴 En vivo: al pasar con las flechas, los jugadores lo ven al instante</label>';
- h+='<div class="escprev" id="prev"><img src="'+esc(s.imagen)+'" alt="">'+(proy?'<span class="escbadge">📺 EN PANTALLA</span>':'')+'</div>';
+ h+='<div class="escprev" id="prev">'+(s.imagen?'<img src="'+esc(s.imagen)+'" alt="">':'<div class="sinfoto">📷 Esta escena todavía no tiene foto'+(pendDe(s,'foto')?'<small>Va: '+esc(pendDe(s,'foto'))+'</small>':'')+(ro?'':'<button onclick="g(\'fc\').click()">📷 Poner foto</button>')+'</div>')+(proy?'<span class="escbadge">📺 EN PANTALLA</span>':'')+'</div>';
  h+='<div class="escrow"><button onclick="mostrar()">📺 Mostrar esta escena</button><button onclick="alMapa(0)">🗺 Al mapa</button><button onclick="ocultar()">⬛ Ocultar</button></div>';
- h+='<div class="escstrip">'+SC.map((x,i)=>'<div class="escth'+(i==vista?' on':'')+((EST.mostrando&&EST.escena_id==x.id)?' live':'')+'" onclick="irA('+i+')"><img src="'+esc(x.imagen)+'" loading="lazy" alt=""><b>'+(i+1)+'</b>'+(marcas(x)?'<span class="ltmark">'+marcas(x)+'</span>':'')+(SES_OK&&x.lugar&&LUG==null?'<span class="seslbl">📍 '+esc(x.lugar)+'</span>':'')+'</div>').join('')+'</div>';
+ h+='<div class="escstrip">'+SC.map((x,i)=>'<div class="escth'+(i==vista?' on':'')+((EST.mostrando&&EST.escena_id==x.id)?' live':'')+'" onclick="irA('+i+')">'+fotoH(x)+'<b>'+(i+1)+'</b>'+(marcas(x)?'<span class="ltmark">'+marcas(x)+'</span>':'')+(SES_OK&&x.lugar&&LUG==null?'<span class="seslbl">📍 '+esc(x.lugar)+'</span>':'')+'</div>').join('')+'</div>';
  return h+(ro?'':editorHtml(s))}
 
 function editorHtml(s){
@@ -129,7 +129,7 @@ function bloqueHtml(b){
   (COMP===b.id?compHtml(b.id):'')+'</details>'}
 
 function picker(prefix,marcadas,fijas){
- return '<div class="escpick">'+SC.map((x,i)=>'<label><img src="'+esc(x.imagen)+'" loading="lazy" alt=""><b>'+(i+1)+'</b><input type="checkbox" class="'+prefix+'" data-id="'+x.id+'" '+(marcadas.has(x.id)?'checked':'')+(fijas&&fijas.has(x.id)?' disabled':'')+'></label>').join('')+'</div>'}
+ return '<div class="escpick">'+SC.map((x,i)=>'<label>'+fotoH(x)+'<b>'+(i+1)+'</b><input type="checkbox" class="'+prefix+'" data-id="'+x.id+'" '+(marcadas.has(x.id)?'checked':'')+(fijas&&fijas.has(x.id)?' disabled':'')+'></label>').join('')+'</div>'}
 function compHtml(id){
  const en=new Set(misma(id).map(s=>s.id));
  return '<div class="box"><b>Mostrar este bloque también en:</b>'+picker('cpk',en,new Set([scn().id]))+
@@ -183,18 +183,19 @@ async function limpiarVacios(){
  af.forEach(s=>{s.bloques=s.bloques.filter(b=>(b.x||'').trim());pend.add(s.id)});await flushYa();pintar()}
 
 /* ---- pegar escena: detecta etapa, título de la escena, títulos de cada parte y sus párrafos ---- */
-/* ---- 📋 Pegar escena(s): una sola, o una sesión entera (cuadros ``` de Markdown) asignando cada escena a una foto.
+/* ---- 📋 Pegar escena (una sola, en las fotos elegidas). Si el texto trae varias escenas, pasa a 📥 Importar.
    Bloques "DM"/"Nota" → 🔒 nota del DM; "Susurro para X" → 🤫 solo ese personaje (si no lo encuentra, queda como nota) ---- */
-function peAbrir(){PE={texto:'',res:null,sel:0,on:[],nom:[],tit:true,rem:false,lug:true,dest:new Set([scn().id]),A:null,fn:{},fin:''};pintarPE()}
+let FN={};
+function peAbrir(){PE={texto:'',res:null,sel:0,on:[],nom:[],tit:true,rem:false,dest:new Set([scn().id])};pintarPE()}
 function peCerrar(){PE=null;pintarPE()}
 function pintarPE(){const el=g('pe');if(el)el.innerHTML=peHtml()}
 // nombres de los personajes tal como están en su ficha (para los susurros); si no se pueden leer, alcanza con el perfil
 async function peNombres(){const fn={};
  try{const r=await sb.from('fichas').select('user_id,nom:datos->>nombre');(r.data||[]).forEach(f=>{if(f.nom)fn[f.user_id]=[f.nom]})}catch(e){}
- return fn}
-const peNorm=s=>cjNorm(String(s||'').replace(/[_\-]+/g,' ')).replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+ FN=fn}
+const peNorm=s=>cjNorm(String(s||'').replace(/\.(jpe?g|png|webp|gif)$/i,'').replace(/[_\-]+/g,' ')).replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
 function peQuien(n){const q=peNorm(n);if(!q)return[];
- return JUG.filter(u=>[u.nombre,u.username].concat(PE.fn[u.id]||[]).filter(Boolean).some(x=>{const a=peNorm(x);return a===q||(' '+a+' ').includes(' '+q+' ')}))}
+ return JUG.filter(u=>[u.nombre,u.username].concat(FN[u.id]||[]).filter(Boolean).some(x=>{const a=peNorm(x);return a===q||(' '+a+' ').includes(' '+q+' ')}))}
 function peSus(E){E.forEach(e=>e.bloques.forEach(b=>{if(!b.sus)return;delete b.p;delete b.av;const q=peQuien(b.sus);
  if(q.length===1){b.p=q[0].id;delete b.k}
  else{b.k='nota';b.av=q.length?'hay '+q.length+' personajes que coinciden con “'+b.sus+'”':'no encontré ningún personaje llamado “'+b.sus+'”'}}))}
@@ -205,54 +206,13 @@ async function peLeer(){
  const t=((g('pe_t')||{}).value||'').trim();if(!t){msg.textContent='Pegá primero el texto de la escena.';return}
  PE.texto=t;const r=leerEscena(t);r.escenas=r.escenas.filter(e=>e.bloques.length);
  if(!r.escenas.length){msg.textContent='No encontré texto para armar bloques. Revisá que hayas pegado la escena.';return}
- msg.textContent='Leyendo…';const fn=await peNombres();msg.textContent='';if(!PE)return;
- PE.fn=fn;PE.res=r;PE.fin='';peSus(r.escenas);
- if(r.escenas.length>1){PE.A=r.escenas.map(()=>({f:''}));peSugerir(0);pintarPE()}else{PE.A=null;peElegir(0)}}
+ if(r.escenas.length>1){PE=null;imAbrir(false,t);return}
+ msg.textContent='Leyendo…';await peNombres();msg.textContent='';if(!PE)return;
+ PE.res=r;peSus(r.escenas);peElegir(0)}
 function peElegir(i){PE.sel=i;const E=PE.res.escenas[i];PE.on=E.bloques.map(()=>true);PE.nom=E.bloques.map(b=>b.t);pintarPE()}
-// foto sugerida: 1) el "foto: …" del archivo igual o parecido al título de una foto, 2) "la del pub" = la misma foto que una escena anterior,
-// 3) el título de la escena igual o parecido al de una foto ("parecido" = uno contiene al otro; si el título de la foto es más corto, tiene que tener 3 palabras o más). orden=1: la 1.ª escena a la 1.ª foto, y así.
-function peSugerir(orden){
- const F=delSel(),E=PE.res.escenas,ft=s=>peNorm(s.titulo),pista=E.some(e=>e.foto!=null);let n=0;
- const parecida=h=>h&&h.length>=4?F.find(s=>ft(s)===h)||F.find(s=>{const a=ft(s);return a.length>=5&&(a.includes(h)||(h.includes(a)&&a.split(" ").length>=3))}):null;
- E.forEach((e,i)=>{let f=null;
-  if(orden)f=F[i]||null;
-  else{
-   const h=peNorm(e.foto);
-   if(h){f=parecida(h);
-    if(!f){const h2=h.replace(/^(?:(?:la|el|lo)\s+)?(?:misma\s+)?(?:foto\s+)?(?:que\s+)?(?:(?:la|el)\s+)?(?:de|del)\s+(?:(?:la|el|los|las)\s+)?/,'').trim();
-     if(h2.length>=3)for(let j=i-1;j>=0&&!f;j--){if(PE.A[j].f&&peNorm(E[j].titulo+' '+(E[j].hdr||'')).includes(h2))f=F.find(s=>s.id==PE.A[j].f)||null}
-     if(!f&&h2!==h)f=parecida(h2)}}
-   if(!f)f=parecida(peNorm(e.titulo))||parecida(peNorm(e.hdr))}
-  PE.A[i].f=f?f.id:'';if(f)n++});
- if(!orden&&!n&&!pista&&F.length)return peSugerir(1)}
-function peFotoOpts(sel){return '<option value="">⏭ Sin foto (queda para después)</option>'+delSel().map((s,i)=>'<option value="'+s.id+'"'+(sel==s.id?' selected':'')+'>'+(i+1)+' · '+esc(escTit(s).slice(0,40))+((s.bloques||[]).length?' ('+s.bloques.length+' bloques)':'')+'</option>').join('')}
-function peFila(e,i){
- const a=PE.A[i],s=delSel().find(x=>x.id==a.f),comp=a.f&&PE.A.findIndex(o=>o.f==a.f)!==i,ya=s?(s.bloques||[]).length:0;
- const nN=e.bloques.filter(b=>b.k==='nota').length,nS=e.bloques.filter(b=>b.p).length,av=e.bloques.some(b=>b.av);
- return '<div class="escblq pefila'+(a.f?'':' pesin')+'">'+(s?'<img src="'+esc(s.imagen)+'" alt="" class="pemini">':'<span class="pemini">📷 ?</span>')+
-  '<b>'+(e.n||i+1)+'. '+esc(peTit(e)||'(sin título)')+'</b>'+(e.lugar&&SES_OK?' <small>📍 '+esc(e.lugar)+'</small>':'')+(e.foto!=null?' <small>· foto: '+esc(e.foto||'falta')+'</small>':'')+
-  '<br><select onchange="PE.A['+i+'].f=this.value?+this.value:\'\';pintarPE()">'+peFotoOpts(a.f)+'</select>'+
-  (comp?'<br><small>🔗 Misma foto que una escena anterior: estos bloques van a continuación de aquellos.</small>':'')+
-  (ya&&!comp?(PE.rem?'<br><small class="peav">⚠ Se borran los '+ya+' bloques que ya tiene esa foto.</small>':'<br><small>Esa foto ya tiene '+ya+' bloque'+(ya==1?'':'s')+': los nuevos van al final.</small>'):'')+
-  (av?'<br><small class="peav">⚠ Tiene un susurro sin destinatario: queda como nota privada.</small>':'')+
-  '<details><summary>'+e.bloques.length+' bloque'+(e.bloques.length==1?'':'s')+(nN?' · 🔒 '+nN:'')+(nS?' · 🤫 '+nS:'')+' (ver)</summary>'+
-  e.bloques.map(b=>'<div class="pebq"><b>'+esc(b.t)+'</b>'+peTag(b)+'<br><small>'+esc(b.x.slice(0,140).replace(/\n+/g,' '))+(b.x.length>140?'…':'')+'</small></div>').join('')+'</details></div>'}
-function peHtmlVarias(){
- const E=PE.res.escenas,F=delSel(),n=PE.A.filter(a=>a.f).length,lug=SES_OK&&E.some(e=>e.lugar);
- return '<div class="box"><b>📋 '+E.length+' escenas leídas'+(PE.res.cuadros?' (de '+PE.res.cuadros+' cuadros)':'')+'</b>'+(PE.fin?'<div class="pefin">'+PE.fin+'</div>':'')+
-  (F.length?'':'<div class="peav">Esta sesión todavía no tiene fotos: subilas (📷) y después tocá ✨ Por nombre.</div>')+
-  '<div class="escrow"><button onclick="peSugerir(0);pintarPE()">✨ Por nombre</button><button onclick="peSugerir(1);pintarPE()">🔢 Por orden</button><button onclick="PE.A.forEach(a=>a.f=\'\');pintarPE()">⏭ Ninguna</button></div>'+
-  '<small>Elegí la foto de cada escena. ✨ la busca por el “foto: …” del archivo o por el título; 🔢 pone la 1.ª escena en la 1.ª foto y así. Si dos escenas van a la misma foto, quedan juntas en esa foto, una detrás de la otra.</small>'+
-  E.map(peFila).join('')+
-  '<label style="display:block;margin-top:6px"><input type="checkbox" style="width:auto" '+(PE.tit?'checked':'')+' onchange="PE.tit=this.checked"> Poner el título de cada escena en su foto</label>'+
-  (lug?'<label style="display:block"><input type="checkbox" style="width:auto" '+(PE.lug?'checked':'')+' onchange="PE.lug=this.checked"> Poner el lugar 📍 a las fotos que todavía no tienen</label>':'')+
-  '<label style="display:block"><input type="checkbox" style="width:auto" '+(PE.rem?'checked':'')+' onchange="PE.rem=this.checked;pintarPE()"> Reemplazar los bloques que ya tienen esas fotos (si no, se agregan al final)</label>'+
-  '<small>🔒 Los bloques “DM” o “Nota” quedan como Nota del DM: los jugadores nunca los ven. 🤫 Los susurros quedan ocultos hasta que los reveles con el ojo, y solo para ese personaje. Lo que ya está igual en una foto no se repite.</small>'+
-  '<div class="escrow"><button onclick="peAplicarTodo()"'+(n?'':' disabled')+'><b>✔ Guardar '+n+' escena'+(n==1?'':'s')+' en sus fotos</b></button><button onclick="PE.res=null;PE.fin=\'\';pintarPE()">⬅ Volver al texto</button><button onclick="peCerrar()">Cerrar</button></div></div>'}
 function peHtml(){
  if(!PE)return '';
- if(!PE.res)return '<div class="box"><b>📋 Pegar escena</b><br><textarea id="pe_t" rows="8" placeholder="Pegá acá el texto de una escena, o un archivo entero con varias (cada una entre ```)…" oninput="PE.texto=this.value">'+esc(PE.texto)+'</textarea><div class="escrow"><button onclick="peLeer()">Leer escena</button><button onclick="peCerrar()">Cancelar</button></div><small>Detecta “Etapa…”, “Escena: …”, el título de cada parte y sus párrafos, y une los renglones cortados por el copiado. Si pegás un archivo con varias escenas en cuadros (```), las asignás a sus fotos y las guardás todas juntas. Un bloque “DM” queda como 🔒 nota y “Susurro para Nombre” como 🤫 susurro.</small></div>';
- if(PE.A)return peHtmlVarias();
+ if(!PE.res)return '<div class="box"><b>📋 Pegar escena</b><br><textarea id="pe_t" rows="8" placeholder="Pegá acá el texto de una escena (con sus títulos y párrafos)…" oninput="PE.texto=this.value">'+esc(PE.texto)+'</textarea><div class="escrow"><button onclick="peLeer()">Leer escena</button><button onclick="peCerrar()">Cancelar</button></div><small>Detecta “Escena: …”, el título de cada parte y sus párrafos. Un bloque “DM” queda como 🔒 nota y “Susurro para Nombre” como 🤫 susurro. Si pegás varias escenas juntas, pasa a 📥 Importar escenas, que arma toda la sesión.</small></div>';
  const E=PE.res.escenas[PE.sel];
  return '<div class="box"><b>📋 Escena leída</b>'+
   (E.titulo||E.etapa?'<label style="display:block;margin-top:6px"><input type="checkbox" style="width:auto" '+(PE.tit?'checked':'')+' onchange="PE.tit=this.checked"> Poner “'+esc(peTit(E))+'” como título de esta foto</label>':'')+
@@ -276,30 +236,225 @@ async function peAplicar(){
  if(titulo){const s=scn();s.titulo=titulo;pend.add(s.id)}
  if(await flushYa()===false){await cargar();return}
  PE=null;msg.textContent='Listo: '+nuevos.length+' bloque'+(nuevos.length==1?'':'s')+' en '+dest.length+' foto'+(dest.length==1?'':'s')+(dest.length>1?' (vinculados 🔗)':'')+'.';pintar()}
-async function peAplicarTodo(){
- const E=PE.res.escenas,F=delSel(),plan=new Map();
- E.forEach((e,i)=>{const s=F.find(x=>x.id==PE.A[i].f);if(!s)return;
-  if(!plan.has(s.id))plan.set(s.id,{s,b:[],tit:'',lug:''});const p=plan.get(s.id);
-  if(!p.tit)p.tit=peTit(e);if(!p.lug&&e.lugar)p.lug=e.lugar;
-  e.bloques.forEach(b=>p.b.push(peBloque(b)))});
- if(!plan.size){msg.textContent='Elegí la foto de al menos una escena.';return}
- const P=[...plan.values()],con=P.filter(p=>(p.s.bloques||[]).length);
- if(PE.rem&&con.length&&!confirm('Se van a BORRAR los bloques que ya tiene'+(con.length==1?'':'n')+' '+con.length+' foto'+(con.length==1?'':'s')+' ('+con.map(p=>escTit(p.s)).join(', ')+') y se reemplazan por los nuevos. Esto no se deshace. ¿Seguro?'))return;
- let rep=0,nb=0;
- P.forEach(p=>{const s=p.s,ant=PE.rem?[]:(s.bloques||[]);
-  const nuevos=p.b.filter(b=>{const ya=ant.some(y=>(y.t||'')===b.t&&(y.x||'').trim()===b.x.trim());if(ya)rep++;return !ya});
-  nb+=nuevos.length;s.bloques=ant.concat(nuevos);
-  if(PE.tit&&p.tit)s.titulo=p.tit;
-  if(PE.lug&&SES_OK&&p.lug&&!(s.lugar||'').trim())s.lugar=p.lug.slice(0,40);
-  pend.add(s.id)});
- msg.textContent='Guardando…';
- if(await flushYa()===false){const e=msg.textContent;await cargar();msg.textContent='⚠ No se pudo guardar todo ('+e+'). Revisá y volvé a tocar ✔: lo que ya quedó guardado no se repite.';return}
- const quedan=E.filter((e,i)=>!F.some(x=>x.id==PE.A[i].f)),ok=E.length-quedan.length;
- const txt='✅ Guardé '+ok+' escena'+(ok==1?'':'s')+' en '+P.length+' foto'+(P.length==1?'':'s')+' ('+nb+' bloque'+(nb==1?'':'s')+(rep?'; '+rep+' ya estaban iguales y no se repitieron':'')+').';
- if(quedan.length){PE.res.escenas=quedan;PE.A=quedan.map(()=>({f:''}));PE.rem=false;
-  PE.fin=txt+'<br>⚠ Quedan <b>'+quedan.length+'</b> sin cargar: '+esc(quedan.map(e=>(e.n?e.n+'. ':'')+(e.titulo||'(sin título)')).join(', '))+'. Siguen acá: subí sus fotos y asignalas, o tocá Cerrar para dejarlas.';msg.textContent=''}
- else{PE=null;msg.textContent=txt}
- pintar()}
+
+/* ---- 📷 Escenas sin foto: se ven con un cartel y la foto se pone después (de a una o de a muchas) ---- */
+// Si la escena se importó sin foto, una nota "📌 Pendiente" (f:1) recuerda qué foto y qué mapa van ahí
+const fotoH=(s,cls)=>s&&s.imagen?'<img src="'+esc(s.imagen)+'" loading="lazy" alt=""'+(cls?' class="'+cls+'"':'')+'>':'<div class="sinfoto'+(cls?' '+cls:'')+'" title="Sin foto todavía">📷</div>';
+const pendB=s=>(s.bloques||[]).find(b=>b.f===1);
+function pendDe(s,k){const b=pendB(s);if(!b)return null;const m=new RegExp('^'+(k==='foto'?'📷 Foto':'🗺 Mapa')+':\\s*(.+)$','m').exec(b.x||'');return m?m[1].replace(/\s*\(no está en el tablero\)\s*$/,'').trim():null}
+function pendArmar(foto,mapa){const L=[];if(foto)L.push('📷 Foto: '+foto);if(mapa)L.push('🗺 Mapa: '+mapa+' (no está en el tablero)');
+ return L.length?{id:nuevoId(),t:'📌 Pendiente',x:L.join('\n'),k:'nota',v:false,f:1}:null}
+// saca la línea de la foto (o del mapa) del recordatorio; si no queda nada, lo borra. Devuelve los bloques nuevos.
+function pendSacar(bq,k){return (bq||[]).map(b=>{if(b.f!==1)return b;const x=(b.x||'').split('\n').filter(l=>!l.startsWith(k==='foto'?'📷 Foto:':'🗺 Mapa:')).join('\n').trim();return x?Object.assign({},b,{x}):null}).filter(Boolean)}
+// ¿alguna otra escena usa ese archivo? (dos escenas pueden compartir la misma foto)
+const fotoUsada=(arch,menos)=>!!arch&&ALL.some(x=>x.id!=menos&&archivo(x.imagen)===arch);
+function borrarArch(arch,menos){if(arch&&!fotoEnMapa(arch)&&!fotoUsada(arch,menos))sb.storage.from('escenarios').remove([arch])}
+// "foto: la del pub" → "pub"
+const delDe=h=>h.replace(/^(?:(?:la|el|lo)\s+)?(?:misma\s+)?(?:foto\s+)?(?:que\s+)?(?:(?:la|el)\s+)?(?:de|del)\s+(?:(?:la|el|los|las)\s+)?/,'').trim();
+const tNorm=s=>peNorm(s&&s.titulo);
+function parecida(h,L,tf){tf=tf||tNorm;if(!h||h.length<3)return null;
+ return L.find(s=>tf(s)===h)||L.find(s=>{const a=tf(s);return a.length>=5&&(a.includes(h)||(h.includes(a)&&a.split(' ').length>=3))})||null}
+
+/* ---- 📥 Importar escenas: pegar o subir el archivo de una sesión (.md, .txt o Word .docx) y armar todo de una ----
+   Cada escena del archivo es una escena de la sesión, con o sin foto. Volver a importar el mismo archivo ACTUALIZA
+   (reconoce las escenas por el título y los bloques por su nombre) en vez de duplicar. */
+let IM=null;
+function imAbrir(nueva,txt){IM={nueva:!!nueva,txt:txt||'',arch:'',r:null,inc:[],ses:'',ord:true,lug:true,ab:new Set()};if(txt)imLeer();else pintar();window.scrollTo(0,0)}
+function imCerrar(){IM=null;pintar()}
+async function imArchivo(inp){const f=inp.files[0];inp.value='';if(!f)return;
+ msg.textContent='Abriendo «'+f.name+'»…';
+ try{let t;
+  if(/\.docx$/i.test(f.name))t=await docxTexto(f);
+  else if(/\.doc$/i.test(f.name))throw new Error('es un Word viejo (.doc): en Word tocá Archivo › Guardar como › Documento de Word (.docx), o copiá el texto y pegalo acá');
+  else if(/\.(pdf|odt|pages|rtf)$/i.test(f.name))throw new Error('ese formato no lo puedo leer: guardalo como .docx o .txt, o copiá y pegá el texto');
+  else t=await f.text();
+  IM.txt=t;IM.arch=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim();msg.textContent='';await imLeer()}
+ catch(e){msg.textContent='No pude leer el archivo: '+(e.message||e)}}
+async function imLeer(){
+ const t=(IM.txt||'').trim();if(!t){msg.textContent='Pegá el texto o elegí un archivo.';return}
+ const r=leerEscena(t);r.escenas=r.escenas.filter(e=>e.bloques.length||e.titulo);
+ if(!r.escenas.length){msg.textContent='No encontré escenas en ese texto. Cada escena empieza con una línea “Escena: Título” (bajá la plantilla para ver el formato).';IM.r=null;pintar();return}
+ msg.textContent='Leyendo…';await peNombres();msg.textContent='';if(!IM)return;
+ peSus(r.escenas);IM.r=r;IM.inc=r.escenas.map(()=>true);if(!IM.ses)IM.ses=r.sesion||IM.arch||'';pintar()}
+// el plan: qué pasa con cada escena del archivo (sin tocar la base)
+function imPlan(){
+ const E=IM.r.escenas,F=IM.nueva?[]:delSel(),usado=new Set(),P=[];
+ E.forEach((e,i)=>{const o={e,i,on:IM.inc[i]};P.push(o);if(!o.on)return;
+  const libres=F.filter(s=>!usado.has(s.id)),sueltas=libres.filter(x=>x.imagen&&!(x.bloques||[]).length);
+  const ts=[peNorm(peTit(e)),peNorm(e.titulo),peNorm(e.hdr)].filter(Boolean);
+  let s=libres.find(x=>ts.includes(tNorm(x)));
+  if(s)o.modo='act';
+  else{const h=peNorm(e.foto);
+   if(h){s=parecida(h,sueltas);
+    if(!s){const h2=delDe(h);
+     if(h2.length>=3)for(let j=P.length-2;j>=0&&!o.img;j--){const q=P[j];if(q.on&&q.img&&peNorm(peTit(q.e)+' '+(q.e.hdr||'')).includes(h2)){o.img=q.img;o.de=peTit(q.e)}}
+     if(!o.img&&h2!==h)s=parecida(h2,sueltas)}}
+   if(!s&&!o.img)s=ts.map(t=>parecida(t,sueltas)).find(Boolean)||null;
+   o.modo=s?'foto':'nueva'}
+  if(s){usado.add(s.id);o.s=s;if(s.imagen)o.img=s.imagen}
+  // mapa del tablero por su nombre
+  if(e.tablero){const n=peNorm(e.tablero);o.mapas=MAPV?MAPL.filter(m=>peNorm(m.n)===n):[];o.mapaYa=!!(s&&B_OK&&mapaDe(s))}
+  imBloques(o)});
+ return P}
+// bloques finales de una escena: los nuevos del archivo y, si ya existía, los mismos de antes con el texto al día
+function imBloques(o){
+ const e=o.e,nuevos=e.bloques.map(b=>peBloque(b));o.cambia=0;o.prop=[];
+ let B;
+ if(o.s&&(o.s.bloques||[]).some(b=>b.f!==1)){
+  const ant=(o.s.bloques||[]).filter(b=>b.f!==1),usados=new Set();
+  B=nuevos.map(n=>{const a=ant.find(y=>!usados.has(y.id)&&peNorm(y.t)===peNorm(n.t));if(!a)return n;usados.add(a.id);
+   const y=Object.assign({},a);
+   if(n.k==='nota'){y.k='nota';y.v=false}
+   if(n.p&&!y.p)y.p=n.p;
+   if((a.x||'').trim()!==(n.x||'').trim()){y.x=n.x;o.cambia++;if(ALL.some(r=>r.id!=o.s.id&&(r.bloques||[]).some(z=>z.id==a.id)))o.prop.push({id:a.id,x:n.x})}
+   return y}).concat(ant.filter(y=>!usados.has(y.id)))}
+ else B=nuevos;
+ const falta=!o.img&&e.foto?e.foto:'',fm=e.tablero&&!o.mapaYa&&!(o.mapas||[]).length?e.tablero:'';
+ const p=pendArmar(falta,fm);o.B=p?[p].concat(B):B;o.pend=!!p}
+function imFila(o){
+ const e=o.e,nN=e.bloques.filter(b=>b.k==='nota').length,sus=e.bloques.filter(b=>b.p),av=e.bloques.some(b=>b.av),ab=IM.ab.has(o.i);
+ const est=!o.on?'⏭ No se importa':o.modo==='act'?'🔄 Actualiza la escena que ya está'+(o.cambia?' · <b>cambia el texto de '+o.cambia+' bloque'+(o.cambia==1?'':'s')+'</b>':''):o.modo==='foto'?'🖼 Va en la foto «'+esc(escTit(o.s))+'»':'🆕 Escena nueva';
+ const foto=!o.on?'':o.img?(o.de?'🖼 Misma foto que «'+esc(o.de)+'»':o.modo==='act'?'':'🖼 Con foto'):'📷 Sin foto'+(e.foto?' (va: '+esc(e.foto)+')':'')+' — la ponés después';
+ const mapa=!o.on||!e.tablero?'':o.mapaYa?'🗺 Ya tiene mapa':(o.mapas||[]).length?'🗺 Se ata el mapa «'+esc(o.mapas[0].n)+'»':'<span class="peav">🗺 «'+esc(e.tablero)+'» no está en el tablero (queda anotado)</span>';
+ return '<div class="escblq imf'+(o.on?'':' imoff')+'"><label class="imtit"><input type="checkbox" style="width:auto" '+(o.on?'checked':'')+' onchange="IM.inc['+o.i+']=this.checked;pintar()"> <b>'+(e.n||o.i+1)+'. '+esc(peTit(e)||'(sin título)')+'</b></label>'+(o.img&&o.on?'<img src="'+esc(o.img)+'" class="immini" alt="">':'')+
+  '<div><small>'+est+'</small></div>'+(foto?'<div><small>'+foto+'</small></div>':'')+(mapa?'<div><small>'+mapa+'</small></div>':'')+
+  (o.on&&e.lugar&&SES_OK?'<div><small>📍 '+esc(e.lugar)+'</small></div>':'')+
+  (av?'<div><small class="peav">⚠ Un susurro no tiene a quién ir: queda como nota privada.</small></div>':'')+
+  '<details'+(ab?' open':'')+' ontoggle="this.open?IM.ab.add('+o.i+'):IM.ab.delete('+o.i+')"><summary>'+e.bloques.length+' bloque'+(e.bloques.length==1?'':'s')+(nN?' · 🔒 '+nN:'')+(sus.length?' · 🤫 '+esc(sus.map(b=>nomJ(b.p)).join(', ')):'')+' (ver)</summary>'+
+  e.bloques.map(b=>'<div class="pebq"><b>'+esc(b.t)+'</b>'+peTag(b)+'<br><small>'+esc(b.x.slice(0,160).replace(/\n+/g,' '))+(b.x.length>160?'…':'')+'</small></div>').join('')+'</details></div>'}
+function imHtml(){
+ if(!IM.r)return '<div class="box imbox"><h3>📥 Importar escenas'+(IM.nueva?' en una sesión nueva':' en «'+esc(nomEsc(sel))+'»')+'</h3>'+
+  '<div class="escrow"><button onclick="g(\'imf\').click()"><b>📂 Elegir archivo</b></button><input type="file" id="imf" accept=".md,.markdown,.txt,.docx,.doc,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="imArchivo(this)"><small>.md, .txt o Word (.docx)</small></div>'+
+  '<div>…o pegá el texto:</div><textarea id="im_t" rows="7" placeholder="Pegá acá el archivo entero con todas las escenas…" oninput="IM.txt=this.value">'+esc(IM.txt)+'</textarea>'+
+  '<div class="escrow"><button onclick="imLeer()"><b>Leer</b></button><button onclick="imCerrar()">Cancelar</button></div>'+
+  '<details><summary>❔ ¿Cómo tiene que estar escrito? (también en Word)</summary><small>Cada escena empieza con una línea <b>Escena: Título</b>. Debajo, si querés: <b>Foto: nombre del archivo</b>, <b>Lugar: …</b> y <b>Tablero: nombre del mapa</b>. Después, cada parte con su título en una línea sola (en Word, con estilo Título o en negrita; en texto, con ##). Una parte llamada <b>DM</b> o <b>Nota</b> queda privada; <b>Susurro para Nombre</b> la ve solo ese personaje. Las viñetas se respetan. Lo que esté antes de la primera escena no se carga.</small>'+
+  '<div class="escrow"><button onclick="imPlantilla()">📄 Bajar plantilla de ejemplo</button></div></details></div>';
+ const P=imPlan(),on=P.filter(o=>o.on),n=on.length,cambia=on.reduce((k,o)=>k+o.cambia,0),sin=on.filter(o=>!o.img).length,nue=on.filter(o=>o.modo!=='act').length;
+ return '<div class="box imbox"><h3>📥 '+IM.r.escenas.length+' escenas leídas'+(IM.arch?' de «'+esc(IM.arch)+'»':'')+'</h3>'+
+  (IM.nueva?'<label style="display:block"><b>Nombre de la sesión nueva</b><input id="im_s" value="'+esc(IM.ses)+'" oninput="IM.ses=this.value" placeholder="Ej.: Sesión 3: La cripta"></label>':'<div>Van a la sesión <b>'+esc(nomEsc(sel))+'</b>.</div>')+
+  (IM.r.avisos||[]).filter(a=>!/un solo bloque/.test(a)).map(a=>'<div><small class="peav">⚠ '+esc(a)+'</small></div>').join('')+
+  '<div class="imres">'+(nue?'🆕 '+nue+' nueva'+(nue==1?'':'s')+' · ':'')+(n-nue?'🔄 '+(n-nue)+' se actualiza'+(n-nue==1?'':'n')+' · ':'')+(sin?'📷 '+sin+' sin foto · ':'')+'🔒 las notas DM quedan privadas</div>'+
+  P.map(imFila).join('')+
+  '<label style="display:block;margin-top:6px"><input type="checkbox" style="width:auto" '+(IM.ord?'checked':'')+' onchange="IM.ord=this.checked"> Ordenar las escenas como en el archivo</label>'+
+  (SES_OK&&IM.r.escenas.some(e=>e.lugar)?'<label style="display:block"><input type="checkbox" style="width:auto" '+(IM.lug?'checked':'')+' onchange="IM.lug=this.checked"> Poner el lugar 📍 (solo donde no hay uno)</label>':'')+
+  (cambia?'<div class="peav"><small>⚠ Hay '+cambia+' bloque'+(cambia==1?'':'s')+' que ya estaba'+(cambia==1?'':'n')+' con otro texto: se reemplaza por el del archivo (lo revelado sigue revelado). Los bloques que agregaste a mano no se tocan.</small></div>':'')+
+  '<small>Las escenas sin foto aparecen igual en la sesión con un 📷. Después tocás “📷 Agregar fotos”, elegís todas juntas y cada una va sola a su escena por el nombre del archivo.</small>'+
+  '<div class="escrow"><button onclick="imAplicar()"'+(n?'':' disabled')+'><b>✔ Armar '+n+' escena'+(n==1?'':'s')+'</b></button><button onclick="IM.r=null;pintar()">⬅ Volver</button><button onclick="imCerrar()">Cancelar</button></div></div>'}
+async function imAplicar(){
+ if(IM.busy)return;const P=imPlan().filter(o=>o.on);if(!P.length)return;
+ const cambia=P.reduce((k,o)=>k+o.cambia,0);
+ if(cambia&&!confirm('Vas a reemplazar el texto de '+cambia+' bloque'+(cambia==1?'':'s')+' que ya estaba'+(cambia==1?'':'n')+' cargado'+(cambia==1?'':'s')+' por el del archivo. ¿Seguir?'))return;
+ IM.busy=true;msg.textContent='Armando la sesión…';const errs=[];let sid=sel;
+ try{
+  await flushYa();
+  if(IM.nueva){const n=(IM.ses||'').trim().slice(0,80)||'Sesión nueva';
+   const{error}=await sb.from('escenarios').insert({nombre:n});if(error)throw error;
+   await cargar();const e=ES.filter(x=>x.nombre==n).sort((a,b)=>b.id-a.id)[0];if(!e)throw new Error('no encontré la sesión recién creada');sid=e.id}
+  const T=ALL.filter(s=>s.escenario_id==sid).sort((a,b)=>a.orden-b.orden),otros=new Map();
+  if(IM.ord){let k=0;P.forEach(o=>o.ord=k++);T.filter(s=>!P.some(o=>o.s&&o.s.id==s.id)).forEach(s=>otros.set(s.id,k++))}
+  else{let k=T.length?Math.max(...T.map(s=>s.orden))+1:0;P.forEach(o=>o.ord=o.s?o.s.orden:k++)}
+  const lug=o=>SES_OK&&IM.lug&&o.e.lugar?o.e.lugar.slice(0,40):'';
+  // 1) escenas que ya estaban (por título o por su foto suelta)
+  for(const o of P.filter(o=>o.s)){const s=o.s,up={bloques:o.B,orden:o.ord};
+   if(o.e.titulo)up.titulo=peTit(o.e);if(lug(o)&&!(s.lugar||'').trim())up.lugar=lug(o);
+   const{error}=await sb.from('escenas').update(up).eq('id',s.id);if(error)throw error;
+   for(const c of o.prop)for(const r of ALL.filter(r=>r.id!=s.id&&(r.bloques||[]).some(z=>z.id==c.id))){const bq=r.bloques.map(z=>z.id==c.id?Object.assign({},z,{x:c.x}):z);r.bloques=bq;const u=await sb.from('escenas').update({bloques:bq}).eq('id',r.id);if(u.error)throw u.error}}
+  // 2) escenas nuevas (todas con las mismas claves)
+  const filas=P.filter(o=>!o.s).map(o=>Object.assign({escenario_id:sid,orden:o.ord,titulo:peTit(o.e)||'Escena',imagen:o.img||'',mostrar_titulo:false,bloques:o.B},SES_OK?{lugar:lug(o)}:{}));
+  if(filas.length){const{error}=await sb.from('escenas').insert(filas);if(error)throw error}
+  // 3) el resto de la sesión, detrás
+  for(const[id,k]of otros){const s=T.find(x=>x.id==id);if(s&&s.orden!==k){const{error}=await sb.from('escenas').update({orden:k}).eq('id',id);if(error)throw error}}
+  sel=sid;await cargar();
+  // 4) mapas del tablero: uno suelto de esta sesión se ata; si no, se usa una copia (una plantilla, o uno ya usado)
+  let nm=0;
+  for(const o of P.filter(o=>o.e.tablero&&!o.mapaYa&&(o.mapas||[]).length)){
+   const row=o.s?ALL.find(x=>x.id==o.s.id):ALL.find(x=>x.escenario_id==sid&&x.orden===o.ord);if(!row||mapaDe(row))continue;
+   const libre=o.mapas.find(m=>m.s==sid&&m.e==null&&m.ed!==false),src=o.mapas.find(m=>m.s==null)||o.mapas[0];
+   const r=libre?await sb.rpc('tablero_mapa_escena',{p_id:libre.id,p_escena:row.id}):await sb.rpc('tablero_mapa_crear',{p_nombre:String(src.n).slice(0,40),p_escena:row.id,p_plantilla:src.id,p_foto:false,p_mini:null});
+   if(r.error)errs.push('mapa «'+o.e.tablero+'»: '+r.error.message);else{nm++;if(libre)libre.e=row.id}}
+  if(nm)await cargarKit();
+  const sinF=P.filter(o=>!o.img).length,nue=filas.length;
+  IM=null;LUG=null;recalc();vista=0;
+  msg.textContent='✅ Listo: '+P.length+' escena'+(P.length==1?'':'s')+' ('+nue+' nueva'+(nue==1?'':'s')+', '+(P.length-nue)+' actualizada'+(P.length-nue==1?'':'s')+')'+(nm?', '+nm+' mapa'+(nm==1?'':'s')+' atado'+(nm==1?'':'s'):'')+'.'+(sinF?' 📷 Faltan '+sinF+' fotos: tocá “📷 Agregar fotos” y elegilas todas juntas.':'')+(errs.length?' ⚠ '+errs.join(' · '):'');
+  if(EST.mostrando&&EST.escenario_id==sid)rtPing('escenario');
+  pintar()}
+ catch(e){if(IM)IM.busy=false;const m=e.message||e;await cargar();msg.textContent='⚠ Se cortó a mitad de camino ('+m+'). Volvé a tocar ✔ Armar: lo que ya quedó se actualiza sin duplicarse.';if(IM&&IM.nueva&&sid!==sel){IM.nueva=false;sel=sid;recalc()}pintar()}}
+function imPlantilla(){
+ const t='# Sesión de ejemplo\n\nTodo lo que esté antes de la primera "Escena:" no se carga: sirve para tus notas.\n\nEscena: La llegada al puerto\nFoto: puerto_de_dia\nLugar: Puerto\nTablero: Muelle\n\n## El muelle\nLas gaviotas gritan sobre los barcos. El agua huele a sal y a brea.\n\nUn marinero los mira de reojo y se va.\n\n## DM\n- Esta parte la ves solo vos.\n- El marinero avisa a su jefe.\n\n## Susurro para Lira\nVos ya estuviste acá. Reconocés esa taberna.\n\nEscena: La taberna\nFoto: taberna\nLugar: Puerto\n\n## Adentro\nHumo, música y una mesa libre al fondo.\n\n## DM\n- Si preguntan por el barco, el dueño miente.\n';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown'}));a.download='plantilla_escenas.md';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ---- Word (.docx): es un zip con el texto en word/document.xml; se abre en el navegador sin librerías ---- */
+async function zipLeer(buf,quiero){
+ const u=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder();let e=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('no parece un archivo de Word (.docx)');
+ const n=dv.getUint16(e+10,true),out={};let p=dv.getUint32(e+16,true);
+ for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+  const met=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),ln=dv.getUint16(p+28,true),lx=dv.getUint16(p+30,true),lc=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  const nom=td.decode(u.subarray(p+46,p+46+ln)).replace(/\\/g,'/');p+=46+ln+lx+lc;if(!quiero.includes(nom))continue;
+  const lo=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true),dat=u.subarray(lo,lo+cs);
+  let b;if(met===0)b=dat;else if(met===8)b=new Uint8Array(await new Response(new Blob([dat]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else continue;
+  out[nom]=td.decode(b)}
+ return out}
+async function docxTexto(file){
+ if(typeof DecompressionStream==='undefined')throw new Error('este navegador no abre archivos de Word: actualizalo, o copiá el texto y pegalo');
+ const Z=await zipLeer(await file.arrayBuffer(),['word/document.xml','word/styles.xml']);
+ if(!Z['word/document.xml'])throw new Error('no encontré el texto adentro del archivo');
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',DP=new DOMParser(),niv={};
+ const val=(el,tag)=>{const x=el&&el.getElementsByTagNameNS(W,tag)[0];return x?x.getAttributeNS(W,'val')||x.getAttribute('w:val'):null};
+ if(Z['word/styles.xml']){const S=DP.parseFromString(Z['word/styles.xml'],'application/xml');
+  [...S.getElementsByTagNameNS(W,'style')].forEach(st=>{const id=st.getAttributeNS(W,'styleId')||st.getAttribute('w:styleId'),v=(val(st,'name')||'').toLowerCase();let m;
+   if(v==='title')niv[id]=1;else if(m=/^heading (\d)$/.exec(v))niv[id]=Math.min(6,+m[1]+1)})}
+ const D=DP.parseFromString(Z['word/document.xml'],'application/xml'),L=[];let prevLi=false;
+ [...D.getElementsByTagNameNS(W,'p')].forEach(p=>{
+  let t='',runs=0,neg=0;
+  [...p.getElementsByTagNameNS(W,'*')].forEach(x=>{const k=x.localName;
+   if(k==='t')t+=x.textContent;else if(k==='tab')t+=' ';else if(k==='br'||k==='cr')t+='\n';
+   else if(k==='r'&&x.getElementsByTagNameNS(W,'t').length){runs++;const rp=x.getElementsByTagNameNS(W,'rPr')[0],b=rp&&rp.getElementsByTagNameNS(W,'b')[0];if(b&&!/^(0|false)$/.test(b.getAttributeNS(W,'val')||b.getAttribute('w:val')||''))neg++}});
+  t=t.replace(/[ \t]+/g,' ').trim();if(!t)return;
+  const pp=p.getElementsByTagNameNS(W,'pPr')[0],st=pp?val(pp,'pStyle'):null,ol=pp?val(pp,'outlineLvl'):null;
+  const lv=niv[st]||(ol!=null&&+ol<6?+ol+2:0),li=!!(pp&&pp.getElementsByTagNameNS(W,'numPr').length)||/list/i.test(st||'');
+  let l;
+  if(lv&&t.length<=200)l='#'.repeat(lv)+' '+t.replace(/\n/g,' ');
+  else if(li)l='- '+t.replace(/^[•◦▪●\-–]\s*/,'');
+  else if(runs&&neg===runs&&t.length<=80&&!/[.!?]$/.test(t))l='**'+t+'**';
+  else l=t;
+  L.push((L.length?(li&&prevLi?'\n':'\n\n'):'')+l);prevLi=li});
+ return L.join('')}
+
+/* ---- 📷 Fotos de a muchas: cada archivo va a la escena sin foto que lo espera (por el nombre), o a una escena nueva ---- */
+let FA=null;
+function faAbrir(fs){
+ const sin=delSel().filter(s=>!s.imagen),usado=new Set();
+ FA={fs,dest:fs.map(f=>{const h=peNorm(f.name);
+  const L=sin.filter(s=>!usado.has(s.id)),s=parecida(h,L,x=>{const p=peNorm(pendDe(x,'foto'));return p&&delDe(p)===p?p:''})||parecida(h,L)||null;if(s)usado.add(s.id);return s?s.id:''})};
+ // las que no coinciden, en orden a las escenas sin foto que quedan
+ const libres=sin.filter(s=>!usado.has(s.id)&&!/^la |^el |misma/i.test(pendDe(s,'foto')||''));
+ FA.dest.forEach((d,i)=>{if(!d&&libres.length)FA.dest[i]=libres.shift().id});
+ pintar();window.scrollTo(0,0)}
+function faHtml(){
+ const sin=delSel().filter(s=>!s.imagen);
+ return '<div class="box imbox"><h3>📷 '+FA.fs.length+' foto'+(FA.fs.length==1?'':'s')+' para subir</h3><small>Cada foto va a la escena que dice. Cambialo si hace falta; “➕ Escena nueva” la agrega como escena aparte.</small>'+
+  FA.fs.map((f,i)=>'<div class="escblq imf"><b>'+esc(f.name)+'</b><br><select onchange="FA.dest['+i+']=this.value?+this.value:\'\'"><option value="">➕ Escena nueva</option>'+sin.map(s=>'<option value="'+s.id+'"'+(FA.dest[i]==s.id?' selected':'')+'>📷 '+esc(escTit(s).slice(0,50))+(pendDe(s,'foto')?' (va: '+esc(pendDe(s,'foto').slice(0,30))+')':'')+'</option>').join('')+'</select></div>').join('')+
+  '<div class="escrow"><button onclick="faSubir()"><b>⬆ Subir</b></button><button onclick="FA=null;pintar()">Cancelar</button></div><span id="sub"></span></div>'}
+async function faSubir(){
+ const d=FA.dest.filter(Boolean);if(new Set(d).size<d.length){msg.textContent='Hay dos fotos para la misma escena: elegí otra para una de ellas.';return}
+ const{fs,dest}=FA;FA=null;pintar();const errs=[],nuevas=[];let ok=0;
+ const T=delSel();let n=T.length?Math.max(...T.map(s=>s.orden))+1:0;
+ for(let i=0;i<fs.length;i++){
+  if(g('sub'))g('sub').textContent='Subiendo '+(i+1)+' de '+fs.length+'…';msg.textContent='Subiendo '+(i+1)+' de '+fs.length+'…';
+  try{const u=await subirUna(fs[i]);
+   if(dest[i]){const s=ALL.find(x=>x.id==dest[i]);const bq=pendSacar(s.bloques,'foto');const{error}=await sb.from('escenas').update({imagen:u,bloques:bq}).eq('id',s.id);if(error)throw error;s.imagen=u;s.bloques=bq;ok++}
+   else nuevas.push({escenario_id:sel,orden:n++,titulo:fs[i].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim(),imagen:u,mostrar_titulo:false,bloques:[],...(SES_OK&&LUG?{lugar:LUG}:{})})}
+  catch(e){errs.push('“'+fs[i].name+'”: '+(e.message||e))}}
+ if(nuevas.length){const{error}=await sb.from('escenas').insert(nuevas);if(error)errs.push(error.message)}
+ // "foto: la del pub": la escena sin foto que pide la misma que otra, la toma de esa
+ let mis=0;
+ for(const s of delSel().filter(s=>!s.imagen)){const h=pendDe(s,'foto');if(!h)continue;const h2=delDe(peNorm(h));if(h2.length<3||h2===peNorm(h))continue;
+  const o=delSel().find(x=>x.imagen&&x.id!=s.id&&tNorm(x).includes(h2));if(!o)continue;
+  const bq=pendSacar(s.bloques,'foto');const{error}=await sb.from('escenas').update({imagen:o.imagen,bloques:bq}).eq('id',s.id);if(error)errs.push(error.message);else{s.imagen=o.imagen;mis++}}
+ msg.textContent=(ok||nuevas.length||mis?'✅ '+(ok?ok+' foto'+(ok==1?'':'s')+' en sus escenas':'')+(nuevas.length?(ok?', ':'')+nuevas.length+' escena'+(nuevas.length==1?'':'s')+' nueva'+(nuevas.length==1?'':'s'):'')+(mis?(ok||nuevas.length?', ':'')+mis+' con la misma foto que otra':'')+'.':'')+(errs.length?' No se pudo subir: '+errs.join(' · '):'');
+ await cargar();if(EST.mostrando&&EST.escenario_id==sel)rtPing('escenario')}
 
 /* ---- susurros y loot vinculado a la escena ---- */
 const lblJ=u=>u.username+(u.nombre&&u.nombre!==u.username?' · '+u.nombre:'');
@@ -404,7 +559,7 @@ function kitHtml(s){
   else{const ses=MAPL.filter(x=>x.s==sel&&x.e==null&&x.ed!==false),pl=MAPL.filter(x=>x.s==null),otr=MAPL.filter(x=>x.s!=null&&x.s!=sel);
    const o=(l,k)=>l.map(x=>'<option value="'+k+x.id+'">'+esc(x.n)+'</option>').join('');
    h+='<div class="escrow"><select onchange="kitElegirMapa(this.value)"><option value="">Elegir un mapa…</option>'+(ses.length?'<optgroup label="Sueltos de esta sesión">'+o(ses,'v')+'</optgroup>':'')+(pl.length?'<optgroup label="🧩 Plantillas (se usa una copia)">'+o(pl,'c')+'</optgroup>':'')+(otr.length?'<optgroup label="De otras sesiones (se usa una copia)">'+o(otr,'c')+'</optgroup>':'')+'</select></div>'+
-    '<div class="escrow"><button onclick="kitCrear(true)">＋ Mapa con la foto de fondo</button><button onclick="kitCrear(false)">＋ Mapa vacío</button></div><small>El mapa se crea guardado (no cambia lo que ven los jugadores). Lo armás en el tablero con “Abrir en el tablero”.</small>'}}
+    '<div class="escrow">'+(s.imagen?'<button onclick="kitCrear(true)">＋ Mapa con la foto de fondo</button>':'')+'<button onclick="kitCrear(false)">＋ Mapa vacío</button></div><small>El mapa se crea guardado (no cambia lo que ven los jugadores). Lo armás en el tablero con “Abrir en el tablero”.</small>'}}
  if(!B_OK)return h+'<br><small><i>Para encuentro, caminos y ✅ corré setup_sesiones2.sql en Supabase.</i></small></div>';
  // encuentro
  const e=encDe(s);
@@ -485,7 +640,7 @@ function dirHtml(){
   h+='<div class="dfuera">📺 <b>En pantalla:</b> '+esc(escTit(en))+' <small>('+esc(nomEsc(en.escenario_id))+')</small><div class="escrow">'+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir su mapa</button>':'')+(B_OK&&e?encBot(e):'')+'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button></div></div>'}
  if(!T.length)h+='<div class="box"><i>Esta sesión no tiene escenas. Usá el banco ⚡ o una escena rápida.</i></div>';
  else if(s){const m=mapaDe(s),e=encDe(s),bq=s.bloques||[];
-  h+='<div class="box"><h3>🎬 Escena actual</h3><div class="dcur'+(live(s)?' live':'')+'"><img src="'+esc(s.imagen)+'" alt=""><div><b>'+esc(escTit(s))+'</b>'+(s.lugar?'<br><small>📍 '+esc(s.lugar)+'</small>':'')+'<br><small>'+(live(s)?'📺 <b>Los jugadores la están viendo</b>':'No se está mostrando')+(J.has(s.id)?' · ✔ ya jugada':'')+'</small></div></div>'+
+  h+='<div class="box"><h3>🎬 Escena actual</h3><div class="dcur'+(live(s)?' live':'')+'">'+fotoH(s)+'<div><b>'+esc(escTit(s))+'</b>'+(s.lugar?'<br><small>📍 '+esc(s.lugar)+'</small>':'')+'<br><small>'+(live(s)?'📺 <b>Los jugadores la están viendo</b>':'No se está mostrando')+(J.has(s.id)?' · ✔ ya jugada':'')+'</small></div></div>'+
    '<div class="escrow">'+(live(s)?'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+(bq.length?'<button onclick="narrAbrir('+s.id+')"><b>📖 Narrar</b></button>':'')+'</div>';
   if(bq.length)h+='<details open><summary><b>📝 Textos</b> <small>(el ojo revela o esconde al instante)</small></summary>'+bq.map(b=>'<details class="dblq"><summary>'+(b.k==='nota'?'<span class="ojo" title="Nota del DM">🔒</span>':'<button class="ojo'+(b.v?' on':'')+'" onclick="event.preventDefault();visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button>')+' '+(b.k==='leer'?'📖 ':'')+esc(b.t)+(b.p?' 🤫 '+esc(nomJ(b.p)):'')+'</summary><div class="tx">'+esc(b.x||'')+'</div></details>').join('')+'</details>';
   if(s.loot_id)h+='<details><summary><b>🎁 Loot de la escena</b></summary>'+lootBoxHtml(s)+'</details>';
@@ -595,7 +750,7 @@ async function renombrarEsc(){const n=(prompt('Nuevo nombre',nomEsc(sel))||'').t
  const{error}=await sb.from('escenarios').update({nombre:n}).eq('id',sel);if(error){msg.textContent=error.message;return}await cargar()}
 async function borrarEsc(){
  const T=delSel();if(!confirm('¿Borrar la sesión “'+nomEsc(sel)+'” con sus '+T.length+' escenas y fotos? No se puede deshacer.'+(SES_OK?'\n\nSus mapas del tablero no se borran: pasan a 🧩 Plantillas.':'')))return;
- const arch=T.map(s=>archivo(s.imagen)).filter(Boolean);
+ const arch=T.map(s=>archivo(s.imagen)).filter(a=>a&&!ALL.some(x=>x.escenario_id!=sel&&archivo(x.imagen)===a));
  const{error}=await sb.from('escenarios').delete().eq('id',sel);if(error){msg.textContent=error.message;return}
  const archL=arch.filter(a=>!fotoEnMapa(a));if(archL.length)sb.storage.from('escenarios').remove(archL);
  sel=null;await cargar();rtPing('escenario')}
@@ -608,7 +763,7 @@ async function mover(d){const s=scn(),j=vista+d;if(!s||j<0||j>=SC.length)return;
  vista=j;await cargar()}
 async function borrarEscena(){const s=scn();if(!s||!confirm('¿Borrar esta escena y su foto? No se puede deshacer.'))return;
  const{error}=await sb.from('escenas').delete().eq('id',s.id);if(error){msg.textContent=error.message;return}
- if(!fotoEnMapa(archivo(s.imagen)))sb.storage.from('escenarios').remove([archivo(s.imagen)]);await cargar();rtPing('escenario')}
+ borrarArch(archivo(s.imagen),s.id);await cargar();rtPing('escenario')}
 
 /* ---- proyección ---- */
 async function setEstado(o){if(!DIRIGE){msg.textContent='Solo el DM que dirige la mesa puede mostrar escenas a los jugadores.';return false}const{error}=await sb.from('escenario_estado').update({...o,actualizado:new Date().toISOString()}).eq('id',1);
@@ -640,6 +795,7 @@ async function subirUna(file){
  return sb.storage.from('escenarios').getPublicUrl(nom).data.publicUrl}
 async function subirFotos(inp){
  const fs=[...inp.files];inp.value='';if(!fs.length)return;
+ if(delSel().some(s=>!s.imagen)){faAbrir(fs);return}
  const T=delSel();let n=T.length?Math.max(...T.map(s=>s.orden))+1:0;const filas=[],errs=[];
  for(let i=0;i<fs.length;i++){
   if(g('sub'))g('sub').textContent='Subiendo '+(i+1)+' de '+fs.length+'…';
@@ -651,8 +807,8 @@ async function subirFotos(inp){
 async function subirCambio(inp){
  const f=inp.files[0];inp.value='';const s=scn();if(!f||!s)return;
  try{const u=await subirUna(f),vieja=archivo(s.imagen);
-  const{error}=await sb.from('escenas').update({imagen:u}).eq('id',s.id);if(error)throw error;
-  if(!fotoEnMapa(vieja))sb.storage.from('escenarios').remove([vieja]);msg.textContent='';await cargar();rtPing('escenario')}
+  const bq=pendSacar(s.bloques,'foto'),{error}=await sb.from('escenas').update({imagen:u,bloques:bq}).eq('id',s.id);if(error)throw error;
+  borrarArch(vieja,s.id);msg.textContent='';await cargar();rtPing('escenario')}
  catch(e){msg.textContent='No se pudo cambiar la foto: '+(e.message||e)}}
 
 /* ---- 📖 Modo narrador: leer en la mesa con letra grande, bloque por bloque, y revelar al momento ---- */

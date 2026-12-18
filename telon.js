@@ -61,8 +61,8 @@ var TELON = (function () {
     const d = T.d, abierto = !!(d && d.mostrando) && (T.prev || (T.modo !== 'dm' && !T.min));
     ov.classList.toggle('ab', abierto);
     if (!abierto) { ov.classList.remove('x2'); return }
-    meter(); ponerImg(d.imagen || '');
-    ov.classList.toggle('solo', T.solo);
+    meter(); ponerImg(d.imagen || ''); ov.querySelector('img').style.display = d.imagen ? '' : 'none';
+    ov.classList.toggle('solo', T.solo && !!d.imagen);
     ov.querySelector('.tlPrev').style.display = T.prev ? '' : 'none';
     const tx = ov.querySelector('.tlTx'), hay = d.titulo || (d.bloques || []).length;
     tx.style.display = hay ? '' : 'none';
@@ -70,7 +70,7 @@ var TELON = (function () {
     if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60) }
     ov.querySelector('.tlBar').innerHTML = T.prev
       ? '<button type="button" data-tl="cprev">✖ Cerrar la vista previa</button>'
-      : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (hay ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
+      : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
   }
   function pintarPill() {
     let h = '';

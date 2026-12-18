@@ -22,6 +22,7 @@ function pintar(d){
  vacio.style.display='none';escenaEl.style.display='block';
  et.textContent=d.titulo||'';et.style.display=d.titulo?'block':'none';
  eb.innerHTML=(d.bloques||[]).map(b=>'<div class="escpl'+(b.s?' susurro':'')+'"><b>'+(b.s?'🤫 ':'')+esc(b.t)+(b.s?' <small>(solo para vos)</small>':'')+'</b>'+esc(b.x)+'</div>').join('');
+ marco.style.display=d.imagen?'':'none';if(!d.imagen)IMG='';
  if(d.imagen&&d.imagen!==IMG)cambiarImagen(d.imagen)}
 function cambiarImagen(u){
  const primera=!IMG;IMG=u;const pre=new Image();

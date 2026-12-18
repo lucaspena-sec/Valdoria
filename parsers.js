@@ -566,16 +566,26 @@ function leerEscena(txt){
   if(m=/^###\s+(.+?)\s*#*$/.exec(l)){hdr=m[1];continue}
   if(m=/^##\s+(.+?)\s*#*$/.exec(l)){lug=m[1].replace(/\*+/g,'').trim();hdr=null}}
  if(ab&&ab.l.some(x=>x.trim()))cuadros.push(ab);
- if(!cuadros.length){const nh=L.filter(l=>/^\s*#{1,6}\s+\S/.test(l)).length;return _escCore(txt,nh>=2)}
+ const sesion=_escSes(L);
+ if(!cuadros.length){const nh=L.filter(l=>/^\s*#{1,6}\s+\S/.test(l)).length,r=_escCore(txt,nh>=2);
+  // lo que está antes de la primera "Escena:" (título del archivo, explicaciones) no es una escena
+  if(r.escenas.length>1&&!r.escenas[0].titulo&&r.escenas[0].foto==null&&r.escenas.slice(1).every(e=>e.titulo)){r.escenas.shift();r.avisos.push('no usé el texto que está antes de la primera escena')}
+  r.sesion=sesion;return r}
  const escenas=[],avisos=[];
  cuadros.forEach((c,k)=>{
   const H=_escHdr(c.h),r=_escCore(c.l.join('\n'),c.l.some(l=>/^\s*#{1,6}\s+\S/.test(l)));
   if(!r.escenas.length){avisos.push('el cuadro '+(H.n||k+1)+' está vacío');return}
   r.escenas.forEach((e,j)=>{if(!e.titulo)e.titulo=H.titulo;
-   if(!j){e.n=H.n;e.hdr=H.titulo;if(H.foto!=null)e.foto=H.foto;if(H.tablero)e.tablero=H.tablero}
-   if(c.lug)e.lugar=c.lug.slice(0,40);escenas.push(e)})});
+   if(!j){if(H.n!=null)e.n=H.n;if(H.titulo)e.hdr=H.titulo;if(H.foto!=null)e.foto=H.foto;if(H.tablero)e.tablero=H.tablero}
+   if(c.lug&&!e.lugar)e.lugar=c.lug.slice(0,40);escenas.push(e)})});
  if(!escenas.length)avisos.push('no encontré texto para armar la escena');
- return {escenas,avisos,cuadros:cuadros.length}}
+ return {escenas,avisos,cuadros:cuadros.length,sesion}}
+// nombre de la sesión: el primer "# Título" antes de la primera escena
+function _escSes(L){
+ for(const x of L){const l=x.trim();if(/^(```|~~~)/.test(l)||_ESC_ESCENA.test(l.replace(/^#+\s*/,'')))break;
+  const m=/^#\s+(.+?)\s*#*$/.exec(l);if(m&&!_ESC_ETAPA.test(m[1]))return m[1].replace(/\*+/g,'').replace(/^textos?\s+para\s+la\s+app\s*[:—–\-]\s*/i,'').trim().slice(0,80)}
+ return ''}
+const _ESC_META=/^(foto|imagen|lugar|tablero|mapa)\s*:\s*(.+)$/i,_ESC_FALTA=/^(falta|faltan|no hay|ninguna|sin foto|-+|—|\?)$/i;
 function _escCore(txt,soloH){
  const raw=String(txt||'').normalize('NFC').replace(/\r\n?/g,'\n')
   .replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g,' ').replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g,'')
@@ -591,14 +601,20 @@ function _escCore(txt,soloH){
   if(!s){if(B)B.l.push('');continue}
   let m;
   if(s.length<=80&&(m=_ESC_ETAPA.exec(s))&&(h||_eMay(s)||/[—–:\-]/.test(s))){cerrarEsc();etapa=_eEtapa(s);continue}
-  if(s.length<=120&&(m=_ESC_ESCENA.exec(s))){cerrarEsc();S={etapa,titulo:_eCap(m[2]),bloques:[]};B=null;continue}
+  if(s.length<=120&&(m=_ESC_ESCENA.exec(s))){if(S&&S.nuevo&&!S.bloques.length&&!B){S.titulo=_eCap(m[2]);continue}cerrarEsc();S={etapa,titulo:_eCap(m[2]),bloques:[]};B=null;continue}
+  // "### 3. Título · foto: X" (sin cuadros, p. ej. desde Word) también empieza una escena
+  if(h&&s.length<=200&&/[·|]\s*(?:foto|tablero)\s*:/i.test(s)){const H=_escHdr(s);cerrarEsc();S={etapa,titulo:H.titulo,bloques:[],nuevo:1,n:H.n,hdr:H.titulo};if(H.foto!=null)S.foto=H.foto;if(H.tablero)S.tablero=H.tablero;B=null;continue}
+  // "Foto: X", "Lugar: X", "Tablero: X" justo debajo del título de la escena
+  if(S&&!B&&!S.bloques.length&&s.length<=150&&(m=_ESC_META.exec(s))){const k=m[1].toLowerCase(),v=m[2].trim();
+   if(k==='lugar')S.lugar=v.slice(0,40);else if(k==='tablero'||k==='mapa')S.tablero=v;else S.foto=_ESC_FALTA.test(v)?'':v;continue}
   if(!S)S={etapa,titulo:'',bloques:[]};
   const tit=h?s:soloH?null:_esTitulo(R,i);
   if(tit){cerrarBloque();B={t:_eCap(tit.replace(/[:：]\s*$/,'')),l:[],lista:/[:：]\s*$/.test(tit)};continue}
   if(!B)B={t:'',l:[],lista:false};
   B.l.push(s)}
  cerrarEsc();
- const res=escenas.map(e=>({etapa:e.etapa,titulo:e.titulo,bloques:e.bloques.map(b=>{const t=b.t||e.titulo||'Narración';return Object.assign({t,x:_armarTexto(b.l,b.lista)},_escKind(b.t))}).filter(b=>b.x||b.t)}));
+ const res=escenas.map(e=>Object.assign({etapa:e.etapa,titulo:e.titulo,bloques:e.bloques.map(b=>{const t=b.t||e.titulo||'Narración';return Object.assign({t,x:_armarTexto(b.l,b.lista)},_escKind(b.t))}).filter(b=>b.x||b.t)},
+  e.foto!=null?{foto:e.foto}:{},e.lugar?{lugar:e.lugar}:{},e.tablero?{tablero:e.tablero}:{},e.n!=null?{n:e.n}:{},e.hdr?{hdr:e.hdr}:{}));
  const avisos=[];
  if(!res.length)avisos.push('no encontré texto para armar la escena');
  res.forEach(e=>{if(e.bloques.length===1&&!e.titulo)avisos.push('no detecté títulos: quedó todo en un solo bloque (podés dividirlo a mano)')});
