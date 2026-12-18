@@ -73,10 +73,15 @@ function cinHtml(){if(!CIN_OK)return '';let h='';
  for(let p=0;p<6;p++){const c=CIN.find(x=>x.p==p);
   if(!c){h+='<div class="cin1" onclick="clic(\'cin\','+p+')"></div>';continue}
   const n=cinCant(c.n),it=items.find(x=>x.nombre.toLowerCase()==c.n.toLowerCase()),img=it&&it.imagen;
-  h+='<div class="cin1'+(n?'':' cero')+'" title="'+esc(c.n)+'" onclick="clic(\'cin\','+p+')"'+(img?' style="background-image:url(\''+esc(img.replace(/'/g,'%27'))+'\')"':'')+'><button class="cinx" title="Sacar del cinturón" onclick="event.stopPropagation();cinQuitar('+p+')">✖</button><span>'+esc(c.n.length>14?c.n.slice(0,13)+'…':c.n)+'</span><b>×'+n+'</b></div>'}
+  h+='<div class="cin1'+(n?'':' cero')+'" title="'+esc(c.n)+'" onclick="clic(\'cin\','+p+')"'+(img?' style="background-image:url(\''+esc(img.replace(/'/g,'%27'))+'\')"':'')+'><button class="cinx" title="Sacar del cinturón" onclick="event.stopPropagation();cinQuitar('+p+')">✖</button><span>'+(c.on?'🔥':'')+esc(c.n.length>14?c.n.slice(0,13)+'…':c.n)+'</span><b>×'+n+'</b></div>'}
  return '<div class="cint">'+h+'</div>'}
 async function cargarCin(){if(!CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(!error)CIN=data||[]}
 function cinCurar(p){const c=CIN.find(z=>z.p==p);if(c)curaAbrir({...c,c:cinCant(c.n)},()=>{desc.innerHTML='';cargar()})}   // poción que cura (setup_pociones.sql)
+// 🔥 luces del cinturón (setup_luces.sql): prenden/apagan la luz de tu ficha en el tablero; "se gastó" descarta 1 (primero la equipada)
+async function luzPrender(p,on){const c=CIN.find(z=>z.p==p);if(!c)return;const{data,error}=await sb.rpc('luz_prender',{p_pos:p,p_on:on});
+ aviso(error,error?'':on?'🔥 '+c.n+' prendida: '+data.b+' pies de luz y '+data.t+' más de penumbra.':'🌑 Apagaste '+c.n+'.');if(!error&&typeof rtPing=='function')rtPing('tablero');desc.innerHTML='';await cargar()}
+async function luzGastar(p){const c=CIN.find(z=>z.p==p);if(!c||!confirm('¿Se te gastó, perdió o rompió 1 '+c.n+'? Se descarta'+(c.eq?' (primero la que tenés equipada)':'')+'.'))return;
+ const{data,error}=await sb.rpc('luz_gastar',{p_pos:p});aviso(error,error?'':'🗑 Se fue 1 '+c.n+'. Te quedan '+data.q+'.'+(c.on&&!data.on?' La luz se apagó.':''));if(!error&&typeof rtPing=='function')rtPing('tablero');desc.innerHTML='';await cargar()}
 async function cinQuitar(p){const{error}=await sb.rpc('cinturon_quitar',{p_pos:p});aviso(error,'Lo sacaste del cinturón (el objeto sigue en tu inventario).');desc.innerHTML='';await cargar()}
 const capDe=l=>l=='cofre'||!ESP_OK?30:MO_BASE+invCapDe((en('equipo',9)||{}).datos);
 const cubre=(l,p)=>en(l,p)||items.find(x=>x.lugar==l&&x.pos<p&&p<x.pos+tamDe(x));
@@ -117,7 +122,7 @@ function tomarNuevos(){let a=[];try{a=JSON.parse(localStorage.getItem('avNuevos'
 function alAviso(){tomarNuevos();cargar()}
 async function clic(l,p){
  if(l=='cin'){const c=CIN.find(z=>z.p==p);
-  if(sel==null){if(!c)return;desc.innerHTML='<b>🎒 Cinturón: '+esc(c.n)+'</b><div class="qsel">Llevás encima <b>'+cinCant(c.n)+'</b> (mochila, equipo y bolsas; lo del cofre no cuenta). Es un atajo: el objeto sigue ocupando su lugar. En Combate lo usás desde "Mi personaje".</div>'+(c.cu&&cinCant(c.n)?'<button onclick="cinCurar('+p+')">🧪 Usarla ('+esc(c.cu)+')</button> ':'')+'<button onclick="cinQuitar('+p+')">Sacar del cinturón</button>';return}
+  if(sel==null){if(!c)return;desc.innerHTML='<b>🎒 Cinturón: '+esc(c.n)+'</b><div class="qsel">Llevás encima <b>'+cinCant(c.n)+'</b> (mochila, equipo y bolsas; lo del cofre no cuenta). Es un atajo: el objeto sigue ocupando su lugar. En Combate lo usás desde "Mi personaje".</div>'+(c.cu&&cinCant(c.n)?'<button onclick="cinCurar('+p+')">🧪 Usarla ('+esc(c.cu)+')</button> ':'')+(c.lz&&cinCant(c.n)?'<div class="qsel">'+(c.on?'🔥 Está prendida en el tablero.':c.eq?'Da luz: '+c.lz.b+' pies y '+c.lz.t+' más de penumbra.':'Para prenderla tiene que estar equipada (en una mano o un casillero del equipo).')+'</div><button onclick="luzPrender('+p+','+(c.on?'false':'true')+')">'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button> <button onclick="luzGastar('+p+')">🗑 Se gastó / se perdió</button> ':'')+'<button onclick="cinQuitar('+p+')">Sacar del cinturón</button>';return}
   const id=sel;sel=null;const{error}=await sb.rpc('cinturon_poner',{p_id:id,p_pos:p});aviso(error,'Listo: quedó en tu cinturón (sigue ocupando su lugar).');await cargar();return}
  const x=l=='equipo'?en(l,p):l=='bolsa'?enB(p):cubre(l,p);if(x&&NUEVOS.delete(String(x.id)))render();
  if(sel==null){if(!x)return;sel=x.id;selQ=cant(x);if(esBolsa(x))BOL_ID=x.id;desc.innerHTML='<b>'+esc(x.nombre)+'</b>'+tarjetaItem(x)+selHtml(x);render();return}

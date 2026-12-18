@@ -22,7 +22,7 @@ function modoAuto(){const ks=misEst().map(x=>typeof x==='string'?x:x&&x.k),v=ks.
 const modoEf=()=>M.man?M.modo:modoAuto();
 const enCmb=()=>{try{return !!(typeof TU!=='undefined'&&TU.d&&TU.d.a)}catch(x){return false}};
 const firma=a=>(a||[]).slice().sort((x,y)=>x.pos-y.pos||x.id-y.id).map(x=>x.pos+':'+x.id+':'+x.nombre+':'+JSON.stringify(x.datos||{}).length).join('|');   // igual que eqFirma de la ficha
-const cinIc=c=>/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
+const cinIc=c=>c.lz?(c.on?'🔥':'🕯'):/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
 function expr(s){const d={};let m=0,hay=false;   // igual que tzExpr de la ficha
  String(s||'').replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{const neg=sg=='-';
   if(c){c=+c;if(!neg&&[4,6,8,10,12,20,100].includes(c)){d[c]=(d[c]||0)+(+a||1);hay=true}}else if(f)m+=neg?-f:+f;return ''});
@@ -105,6 +105,18 @@ async function cinUsar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)retu
  M.roll=true;const{data,error}=await sb.rpc('cinturon_usar',{p_pos:p});M.roll=false;
  if(error){msg(error.message);await cargarCin();pintar();return}
  msg('Usaste '+c.n+'. Te quedan '+data.q+'.',true);c.c=data.q;pintar();if(data.cmb)ping('combate')}
+// 🔥 luces del cinturón (setup_luces.sql): prender/apagar en la ficha del tablero y "se gastó" (descarta 1, primero la equipada)
+async function luzPrender(p,on){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
+ M.roll=true;const{data,error}=await sb.rpc('luz_prender',{p_pos:p,p_on:on});M.roll=false;
+ if(error){msg(error.message);return}
+ await cargarCin();pintar();ping('tablero');try{document.dispatchEvent(new Event('valdoria-luz'))}catch(x){}
+ msg(on?'🔥 '+c.n+' prendida: '+data.b+' pies de luz y '+data.t+' más de penumbra.':'🌑 Apagaste '+c.n+'.',true)}
+async function luzGastar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
+ if(!confFs('g'+p,'¿Se te gastó, perdió o rompió 1 '+c.n+'? Se descarta'+(c.eq?' (primero la que tenés equipada)':'')+'.'))return;
+ M.roll=true;const{data,error}=await sb.rpc('luz_gastar',{p_pos:p});M.roll=false;
+ if(error){msg(error.message);return}
+ await cargarCin();pintar();ping('tablero');try{document.dispatchEvent(new Event('valdoria-luz'))}catch(x){}
+ msg('🗑 Se fue 1 '+c.n+'. Te quedan '+data.q+'.'+(c.on&&!data.on?' La luz se apagó.':''),true)}
 function usoCambiar(i,s){const c=M.F&&M.F.datos&&(M.F.datos.cmb||[])[i];if(!c)return;c.act=cl((c.act|0)+s,0,c.max|0);pintar();
  M.pend=true;clearTimeout(M.tm);M.tm=setTimeout(async()=>{   // como guardarParcial de Combate: lee la ficha y cambia solo los usos
   const{data}=await sb.from('fichas').select('datos').eq('user_id',M.yo).single();
@@ -160,7 +172,7 @@ function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés fi
   '<p style="margin:4px 0"><b>Salvaciones:</b> '+AB.map(([k,t])=>t+' '+sgn(md(car[k]??10)+(salv[k]?pb:0))+(salv[k]?'●':'')).join(' · ')+'</p>'+
   '<p style="margin:4px 0"><small>'+AB.map(([k,t])=>t+' '+(car[k]??10)+' ('+sgn(md(car[k]??10))+')').join(' · ')+'</small></p>';
  if(M.CIN&&M.CIN.length)h+='<details id="mpCin" class="mdet"><summary><b>🎒 Cinturón</b> <small>'+M.CIN.map(c=>cinIc(c)+'×'+c.c).join(' · ')+'</small></summary>'+
-  M.CIN.map(c=>'<div class="mprow"><b>'+cinIc(c)+' '+e_(c.n)+' <span'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</span></b><span>'+(c.c?'<button data-a="cin" data-p="'+c.p+'">Usar</button>':'')+'</span></div>').join('')+'</details>';
+  M.CIN.map(c=>'<div class="mprow"><b>'+cinIc(c)+' '+e_(c.n)+' <span'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</span></b><span>'+(c.lz&&c.c?'<button data-a="luz" data-p="'+c.p+'" data-on="'+(c.on?0:1)+'"'+(c.eq||c.on?'':' title="Tiene que estar equipada"')+'>'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button> <button data-a="luzg" data-p="'+c.p+'" title="Se gastó, se perdió o se rompió">🗑</button>':c.c?'<button data-a="cin" data-p="'+c.p+'">Usar</button>':'')+'</span></div>').join('')+'</details>';
  const us=(d.cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());
  if(us.length)h+='<details id="mpUs" class="mdet"><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
   us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span><button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+'</details>';
@@ -198,6 +210,8 @@ function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.cont
  else if(A==='d20')d20();
  else if(A==='priv'){M.priv=b.dataset.p==='1';pintar()}
  else if(A==='cin')cinUsar(+b.dataset.p);
+ else if(A==='luz')luzPrender(+b.dataset.p,b.dataset.on==='1');
+ else if(A==='luzg')luzGastar(+b.dataset.p);
  else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)
  else if(A==='dcn'){const q=dgQ((M.F&&M.F.datos)||{})[0];M.dcn=cl((M.dcn??Math.min(1,q))+(+b.dataset.s),0,q);pintar()}
  else if(A==='dc')descansar(false);

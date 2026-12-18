@@ -41,7 +41,7 @@ const LTOOLS=[['luz','💡 Fuente de luz','#ffca28','ilumina alrededor (brillant
 const LUZPRE=[['🔥','Antorcha',20,20],['🏮','Farol',30,30],['🪔','Lámpara',15,30],['🕯️','Vela',5,5],['✨','Luz (truco)',20,20],['☀️','Luz del día (conjuro)',60,60],['🔥','Fogata',20,20],['💎','Cristal que brilla',10,10]];
 let LUZ_OK=false,LUZ_I=0,LUZ_B=20,LUZ_T=20,LUZC={k:null,h:''},LUZFSIG='';
 // alcance máximo de la vista y lo explorado con o sin foto (setup_tablero24.sql); ambientes rápidos [icono, nombre, luz, alcance]
-var VST_OK=false,NIEBC={k:null,h:''},VS_ON=true;
+var VST_OK=false,NIEBC={k:null,h:''},VS_ON=true,VG_OK=false;   // VG_OK: setup_luces.sql (visión del grupo)
 const AMBS=[['☀','Día','dia',null],['🌆','Atardecer','tenue',120],['🌫','Neblina','tenue',30],['🌲','Bosque cerrado','dia',60],['🌙','Noche','oscuro',null],['🕳','Subterráneo','oscuro',null]];
 const MEMTOOLS=[['mem_rev','🗺 Revelar zona','#90a4ae','pinta como “ya explorado” para todos (se ve el mapa en gris, no lo que hay ahí)'],['mem_x','🕳 Olvidar zona','#37474f','vuelve a negro lo explorado o revelado']];
 const ALLT=ATOOLS.concat(FTOOLS,MTOOLS,MEMTOOLS,LTOOLS);
@@ -109,7 +109,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   S.size=clamp(+S.size||56,24,140);S.ox=clamp(+S.ox||0,-140,140);S.oy=clamp(+S.oy||0,-140,140);S.alpha=clamp(+S.alpha||.45,.05,1);
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
   S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.concat(LTOOLS).some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3),h:g.h==null?null:clamp(g.h|0,1,500)}));
-  S.vista=j.vista?clamp(+j.vista|0,5,1000):null;S.memf=j.memf!==false;
+  S.vista=j.vista?clamp(+j.vista|0,5,1000):null;S.memf=j.memf!==false;S.vg=!!j.vg;
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
   setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;S.mem=j.mem!==false;S.mg=j.mg!==false;S.luz=['dia','tenue','oscuro'].includes(j.luz)?j.luz:'dia';S.lz=[];
   const cel=x=>Array.isArray(x)?x.filter(c=>Array.isArray(c)&&Number.isInteger(c[0])&&Number.isInteger(c[1])).map(c=>c[0]+','+c[1]):[];
@@ -358,7 +358,7 @@ const ladoK=(a,b,l)=>{const c=ladoCanon(a,b,l);return c.a+','+c.b+','+c.l};
 const otraCelda=m=>S.forma==='hex'?{a:m.a+HED[m.l][0],b:m.b+HED[m.l][1]}:{a:m.a+(m.l===1?1:0),b:m.b+(m.l===2?1:0)};
 const sombraOn=()=>!!S.som&&(modo==='jug'||NB_PREV);   // el DM ve todo, salvo con "Ver como un jugador"
 // quiénes miran: el jugador, sus PJ; la TV, todos los PJ; el DM con la vista previa, el elegido o todos
-function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f),h:ojoDe(f)}))}
+function obsVista(){return S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV||S.vg?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||S.vg||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f),h:ojoDe(f)}))}
 // altura del suelo de una celda (altura +, profundidad −; solo lo visible) y de los ojos de una ficha (igual que tablero_elev / tablero_ojo)
 function elevDe(a,b){let v=null,p=null;for(const g of S.agr){if(g.a!==a||g.b!==b||g.vis===false)continue;if(g.t==='altura')v=g.v|0;else if(g.t==='profundidad')p=g.v|0}return v!=null?v:p!=null?-p:0}
 const ojoDe=f=>elevDe(f.a,f.b)+(f.al|0)+OJO[f.talla|0||3];
@@ -640,7 +640,7 @@ function pintarSom(){const c=$('somOn');if(!c)return;c.checked=!!S.som;
   (S.mem!==false?(S.memf!==false?'🧠 Lo que ya vieron queda en <b>gris</b>: se ve el lugar, no lo que se mueve ahí.':'🧠 Lo que ya vieron queda como un <b>plano oscuro con las paredes</b>, sin la foto.'):'🧠 Memoria apagada: lo que no tienen a la vista queda en negro.')+
   ' <small>('+memCuenta()+' celdas exploradas · '+MEMR.size+' reveladas)</small>'+(S.som?'':'<br><i>Funciona con las 🌑 Sombras activadas.</i>');
  $('memF').checked=S.memf!==false;$('memFL').style.display=S.mem!==false?'':'none';
- $('vistaMapa').value=S.vista?String(S.vista):'';
+ $('vistaMapa').value=S.vista?String(S.vista):'';$('visGr').checked=!!S.vg;
  if(![...$('vistaMapa').options].some(o=>o.value===$('vistaMapa').value)){const o=document.createElement('option');o.value=String(S.vista);o.textContent=S.vista+' pies';$('vistaMapa').appendChild(o);$('vistaMapa').value=o.value}
  $('ambBox').innerHTML='<small style="flex-basis:100%">Ambiente rápido:</small>'+AMBS.map((x,i)=>'<button data-amb="'+i+'" class="'+(S.luz===x[2]&&(S.vista||null)===x[3]?'on':'')+'" title="Luz: '+x[2]+(x[3]?' · se ve hasta '+x[3]+' pies':'')+'">'+x[0]+' '+x[1]+'</button>').join('');
  $('luzMapa').value=S.luz||'dia';$('luzOpts').style.display=AG_TOOL==='luz'?'':'none';
@@ -1889,7 +1889,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -2159,6 +2159,7 @@ function aplicar(d){
  MU_OK=d.mu!==undefined;{const s=!!d.som;if(s!==S.som){S.som=s;VISC.k=null}}
  if(MU_OK&&d.mu!==MUK){MUK=d.mu;cargarMuros()}
  LUZ_OK=d.luz!==undefined;if(LUZ_OK){const l=['dia','tenue','oscuro'].includes(d.luz)?d.luz:'dia';if(l!==S.luz){S.luz=l;VISC.k=null}S.lz=Array.isArray(d.lz)?d.lz:[]}
+ VG_OK=d.vg!==undefined;if(VG_OK&&!!d.vg!==!!S.vg){S.vg=!!d.vg;VISC.k=null}
  VST_OK=d.vista!==undefined;if(VST_OK){const v=d.vista==null?null:+d.vista||null,f=d.memf!==false;if(v!==(S.vista||null)||f!==(S.memf!==false)){S.vista=v;S.memf=f;VISC.k=null;LUZC.k=null}}
  MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
@@ -2667,6 +2668,7 @@ async function revelarEsc(){const L=escondidas();if(!L.length)return;
  pintarRevB();try{rtPing('combate');rtPing('tablero')}catch(e){}
  estado('👁 Reveladas: '+L.map(c=>c.alias||c.nombre).join(', ')+'.')}
 document.addEventListener('valdoria-turno',()=>ver(true));
+document.addEventListener('valdoria-luz',()=>ver(true));   // 🔥 prendió o apagó una luz desde el cinturón (mipj.js)
 // botones de ✊ Moverse y agarrar (lo del turno)
 $('agTu').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);let b;
  if(b=q('[data-aggir]'))girAbrir(b.dataset.aggir);
@@ -3050,10 +3052,12 @@ function vistaCfg(cambios,msg){
  if('luz' in cambios){if(modo==='dm'&&!LUZ_OK){aviso('Para la luz corré setup_tablero17.sql en Supabase.');pintarSom();return}S.luz=cambios.luz;up.luz=S.luz}
  if('vista' in cambios){S.vista=cambios.vista;up.vista=S.vista}
  if('memf' in cambios){S.memf=cambios.memf;up.mem_foto=S.memf}
+ if('vg' in cambios){if(modo==='dm'&&!VG_OK){aviso('Para la visión del grupo corré setup_luces.sql en Supabase.');pintarSom();return}S.vg=cambios.vg;up.vis_grupo=S.vg}
  VISC.k=null;LUZC.k=null;NIEBC.k=null;dibujarNiebla();pintarFichas();pintarSom();
  if(modo==='local')guardarLocal();else if(modo==='dm')op(sb.from('tablero_estado').update(up).eq('id',1));
  estado(msg+(S.som?'':' (Activá las 🌑 Sombras para que cuente.)'))}
 $('vistaMapa').onchange=e=>{const v=e.target.value?+e.target.value:null;vistaCfg({vista:v},v?'🌫 Los jugadores ven hasta '+v+' pies (más lejos, negro). Pueden seguir caminando.':'🌫 Vista sin límite (la cortan las paredes y la luz).')};
+$('visGr').onchange=e=>vistaCfg({vg:e.target.checked},e.target.checked?'👥 Visión del grupo: cada jugador ve lo que ve cualquier PJ.':'👤 Cada jugador ve solo lo que ve su personaje.');
 $('memF').onchange=e=>vistaCfg({memf:e.target.checked},e.target.checked?'📷 Lo explorado se ve en gris con la foto del mapa.':'📷 Lo explorado queda como un plano oscuro con las paredes, sin la foto.');
 $('ambBox').onclick=e=>{const b=e.target.closest('[data-amb]');if(!b)return;const x=AMBS[+b.dataset.amb];
  vistaCfg({luz:x[2],vista:x[3]},x[0]+' '+x[1]+': '+(x[2]==='dia'?'de día':x[2]==='tenue'?'luz tenue':'a oscuras (solo luces y visión en la oscuridad)')+(x[3]?', se ve hasta '+x[3]+' pies.':'.'))};

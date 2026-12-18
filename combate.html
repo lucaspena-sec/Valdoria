@@ -553,11 +553,12 @@ miBody.addEventListener('toggle',e=>{const t=e.target;if(!t||t.tagName!='DETAILS
 /* cinturón (setup_cinturon.sql): atajos de Equipamiento; "Usar" gasta 1 de lo que llevás encima */
 let CIN=null,CIN_OK=true,CIN_USANDO=false;
 async function cargarCin(){if(!CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(error){CIN_OK=false;CIN=null;return}CIN=data||[]}
-const cinIc=c=>/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
+const cinIc=c=>c.lz?(c.on?'🔥':'🕯'):/flecha|virote|bala|aguja|dardo|arrow|bolt|bullet/i.test(c.n)?'🏹':c.cat=='consumibles'?'🧪':c.cat=='pergaminos'?'📜':'🎒';
 function cinHtml(){if(!CIN||!CIN.length)return '';
  return '<details id="mdCin" class="mdet"><summary><b>🎒 Cinturón</b> <small>'+CIN.map(c=>cinIc(c)+'×'+c.c).join(' · ')+'</small></summary>'+
   CIN.map(c=>'<div class="cmbrow"><b style="flex:1 1 120px">'+cinIc(c)+' '+esc(c.n)+'</b><span><b'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</b></span><span>'+
-   (c.c?'<button onclick="cinUsar('+c.p+')">Usar</button>':'<button onclick="cinQuitarC('+c.p+')" title="Sacarlo del cinturón">Quitar</button>')+'</span></div>').join('')+'</details>'}
+   (c.lz&&c.c?'<button onclick="luzPrender('+c.p+','+(c.on?'false':'true')+')">'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button> <button onclick="luzGastar('+c.p+')" title="Se gastó, se perdió o se rompió">🗑</button>':
+    c.c?'<button onclick="cinUsar('+c.p+')">Usar</button>':'<button onclick="cinQuitarC('+c.p+')" title="Sacarlo del cinturón">Quitar</button>')+'</span></div>').join('')+'</details>'}
 async function cinUsar(p){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO)return;
  if(c.cu&&curaAbrir(c,async d=>{await cargar();if(d.cmb){await cargarTir();pintarGrid()}if(typeof DMESA!='undefined')DMESA.cargar()}))return;   // poción que cura (setup_pociones.sql)
  if(!confirm('¿Usar 1 '+c.n+'? (te quedan '+c.c+')'))return;
@@ -565,6 +566,15 @@ async function cinUsar(p){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO)re
  if(error){aviso(error);await cargarCin();pintarMio();return}
  msg.textContent='Usaste '+c.n+'. Te quedan '+data.q+'.';c.c=data.q;pintarMio();
  if(data.cmb){await cargarTir();pintarGrid();rtPing('combate')}}
+// 🔥 luces del cinturón (setup_luces.sql): prenden/apagan la luz de tu ficha en el tablero; "se gastó" descarta 1 (primero la equipada)
+async function luzPrender(p,on){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO)return;
+ CIN_USANDO=true;const{data,error}=await sb.rpc('luz_prender',{p_pos:p,p_on:on});CIN_USANDO=false;
+ if(error){aviso(error);return}msg.textContent=on?'🔥 '+c.n+' prendida: '+data.b+' pies de luz y '+data.t+' más de penumbra.':'🌑 Apagaste '+c.n+'.';
+ rtPing('tablero');await cargarCin();pintarMio()}
+async function luzGastar(p){const c=(CIN||[]).find(x=>x.p==p);if(!c||CIN_USANDO||!confirm('¿Se te gastó, perdió o rompió 1 '+c.n+'? Se descarta'+(c.eq?' (primero la que tenés equipada)':'')+'.'))return;
+ CIN_USANDO=true;const{data,error}=await sb.rpc('luz_gastar',{p_pos:p});CIN_USANDO=false;
+ if(error){aviso(error);return}msg.textContent='🗑 Se fue 1 '+c.n+'. Te quedan '+data.q+'.'+(c.on&&!data.on?' La luz se apagó.':'');
+ rtPing('tablero');await cargarCin();pintarMio()}
 async function cinQuitarC(p){const{error}=await sb.rpc('cinturon_quitar',{p_pos:p});aviso(error);await cargarCin();pintarMio()}
 
 /* equipo: la ficha guarda en datos.cmbEq los mismos números que calcula (ataque con bonos, daño, CA) */
