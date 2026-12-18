@@ -58,6 +58,7 @@ body.m-dm .sdm{display:flex!important}
 #panel{display:none}
 .sdmi{display:none!important}body.m-dm .sdmi{display:inline-block!important}
 #panel details.box>summary,.fdet>summary,#dmgDet>summary,#histBox>summary{cursor:pointer}
+.hl.hd{color:#4a3a6a}.hl.hd .n20{color:#1e7b34}.hl.hd .n1{color:#b00020}
 #panel details.box details.box{margin:4px 0;background:rgba(255,255,255,.35)}
 .sdmb{display:none!important}
 body.m-dm .sdmb:not([hidden]){display:block!important}
@@ -635,12 +636,13 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <div id="efBox" class="box" style="display:none"></div>
 <details id="dmgDet" class="box sdmb rec" hidden><summary><b>⚔ Daño a los alcanzados</b> <small id="dmgRes"></small></summary><div id="dmgIn"></div></details>
 <div id="estado" class="box"></div>
-<details id="histBox" class="box rec"><summary><b>📜 Historial de movimientos</b> <small id="histUlt1"></small></summary>
+<details id="histBox" class="box rec"><summary><b>📜 Historial de movimientos y tiradas</b> <small id="histUlt1"></small></summary>
+ <label id="histDadL" style="display:block"><input type="checkbox" id="histDad" checked style="width:auto;margin:0"> 🎲 Mostrar también las tiradas de dados</label>
  <div id="histUlt"></div>
- <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button></details>
+ <details id="histDet"><summary>Ver todo (<span id="histN">0</span>)</summary><div id="histTodo"></div><button id="bHistBorrar">🗑 Borrar historial</button> <small>(borra los movimientos; las tiradas no)</small></details>
 </details>
 </div></div>
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=29"></script><script src="dados.js?v=3"></script><script src="mipj.js?v=10"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=74"></script></body></html>
+<script src="comun.js?v=29"></script><script src="dados.js?v=4"></script><script src="mipj.js?v=10"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=75"></script></body></html>

@@ -1894,11 +1894,20 @@ const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
  return d.toDateString()===new Date().toDateString()?hh:d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hh}
+// 🎲 las tiradas de la mesa (dados.js) se mezclan con los movimientos, por hora; casilla #histDad (localStorage valdoriaHistDad)
+let HISTDAD=true;try{HISTDAD=localStorage.getItem('valdoriaHistDad')!=='0'}catch(e){}
+const histMesa=()=>typeof DMESA!=='undefined'&&DMESA.ok===true;
 function pintarHist(){
  const fila=h=>h.ty==='hab'?'<div class="hl">📣 <b>'+esc(h.p)+'</b> lanzó <b>'+esc(h.n)+'</b> ('+valTxt(h.c)+') <small>'+fechaHora(h.t)+'</small></div>':'<div class="hl">'+(ICO[h.ty]||'⚪')+' <b>'+esc(h.n)+'</b> ('+h.a0+','+h.b0+') → ('+h.a1+','+h.b1+') · '+h.c+' celda'+(h.c==1?'':'s')+' · '+fmt(h.c)+(h.p?' · '+esc(h.p):'')+' <small>'+fechaHora(h.t)+'</small></div>';
- $('histUlt').innerHTML=(modo==='dm'&&!HIST_OK)?'<i>Para guardar el historial corré setup_tablero3.sql en Supabase.</i>':!HIST.length?'<i>Todavía no hubo movimientos.</i>':HIST.slice(0,5).map(fila).join('');
+ const filaD=x=>'<div class="hl hd">🎲 '+DMESA.texto(x)+' <small>'+fechaHora(+x.ts)+'</small></div>';
+ const md=histMesa(),D=md&&HISTDAD?(DMESA.l||[]).map(x=>({d:x,ms:+x.ts||0})):[];
+ const L=HIST.map(h=>({h,ms:Date.parse(h.t)||0})).concat(D).sort((a,b)=>b.ms-a.ms),f=o=>o.d?filaD(o.d):fila(o.h);
+ const sinSql=modo==='dm'&&!HIST_OK?'<i>Para guardar el historial corré setup_tablero3.sql en Supabase.</i>':'';
+ $('histDadL').hidden=!md;$('histDad').checked=HISTDAD;
+ $('histUlt').innerHTML=sinSql+(L.length?L.slice(0,5).map(f).join(''):sinSql?'':'<i>Todavía no hubo movimientos'+(D.length||!md||!HISTDAD?'':' ni tiradas')+'.</i>');
  {const u=$('histUlt').querySelector('.hl');$('histUlt1').textContent=u?'· '+u.textContent.slice(0,70):''}
- $('histN').textContent=HIST.length;$('histTodo').innerHTML=HIST.map(fila).join('')}
+ $('histN').textContent=L.length;$('histTodo').innerHTML=L.map(f).join('')}
+$('histDad').onchange=e=>{HISTDAD=e.target.checked;try{localStorage.setItem('valdoriaHistDad',HISTDAD?'1':'0')}catch(x){}pintarHist()};
 function guardarLog(){try{localStorage.setItem(KEYLOG,JSON.stringify(HIST.slice(0,100)))}catch(e){}}
 async function cargarLog(){if(TV)return;const r=await sb.rpc('tablero_log');if(r.error||!Array.isArray(r.data))return;HIST=r.data;pintarHist()}
 $('bHistBorrar').onclick=()=>{
@@ -4062,7 +4071,7 @@ function csIniciar(){if(TV||modo==='local')return;csCargar();rtIniciar('conjuro'
 /* ---------- arranque ---------- */
 
 (async()=>{
- const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;YO=p;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);DMESA.iniciar()}
+ const p=await cabecera('Tablero');if(!p)return;if(window.MPJ)MPJ.yo=p.id;YO=p;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);if(DMESA.oyentes)DMESA.oyentes.push(()=>pintarHist());DMESA.iniciar()}
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
  if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){

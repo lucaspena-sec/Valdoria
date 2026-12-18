@@ -65,5 +65,5 @@ async function tirar(pedido,et,priv,modo){if(D.ok===false)return {falta:true};
  if(r.error){if(falta(r.error)){D.ok=false;avisar();return {falta:true}}return {error:r.error}}
  D.ok=true;ping('dados');if(r.data&&r.data.cmb)ping('combate');setTimeout(cargar,250);return {data:r.data}}
 
-return {get ok(){return D.ok},iniciar,cargar,tirar,lista,texto,detalle,oyentes:D.oyentes,alNuevo:D.alNuevo};
+return {get ok(){return D.ok},get l(){return D.l},iniciar,cargar,tirar,lista,texto,detalle,oyentes:D.oyentes,alNuevo:D.alNuevo};
 })();
