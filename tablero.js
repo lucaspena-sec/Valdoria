@@ -2079,14 +2079,14 @@ function fin(e,cancel){
   else if(!cancel){sel=sel===f.id&&MEF===f.id?null:f.id;MEF=sel;pintarFichas();pintarHl();estado(sel?(estTxt(f)||f.nombre+' elegido. Tocá una celda para moverlo.'):ayuda())}}
  else if(g.t==='pan'&&!g.moved&&!cancel){
   const w=aMundo(e.clientX,e.clientY),f=ficha(sel),pu=!TV&&S.mu.length?puertaEn(w):null;
-  if(girTap(w)||atTap(g.fid)||crSello(w));
+  if(girTap(w)||atTap(g.fid)||crSello(w)||tlMovTap(w));
   else if(modo==='jug'&&g.fid&&g.fid!==sel&&menuDe(ficha(g.fid)).length){const ft=ficha(g.fid);menuPoner(g.fid);estado(estTxt(ft)||ft.nombre)}   // una ficha ajena en combate: su menú (no se mueve encima)
   else if(pu&&puertaPuede(pu))tocarPuerta(pu);
   else if(f&&puedeMover(f)&&w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)mover(f,anclaDeCentro(w.x,w.y,f));
   else{const ft=g.fid&&ficha(g.fid),tx=ft&&!fichaTapada(ft)?estTxt(ft):'';if(MEF!=null){MEF=null;pintarMenu()}   // tocar una ficha ajena: el resumen de sus 🩹 estados
    if(sel){sel=null;pintarFichas();pintarHl();estado(tx||ayuda())}
    else if(tx)estado(tx);
-   else{const o=objEn(celdaEn(w.x,w.y));if(o)estado(objTxt(o))}}}}
+   else if(!(tlAbierto()&&tlMenuAbrir(e.clientX,e.clientY,true))){const o=objEn(celdaEn(w.x,w.y));if(o)estado(objTxt(o))}}}}
 vista.addEventListener('pointerup',e=>fin(e,false));
 vista.addEventListener('pointercancel',e=>fin(e,true));
 vista.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!P.size)mostrarHh(null)});
@@ -2920,6 +2920,7 @@ function pintarEn(cx,cy,g){
  const w=aMundo(cx,cy);if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
  if(g.mode==='objeto'){ponerObj(w,g);return}
  const c=celdaEn(w.x,w.y);c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);const k=c.a+','+c.b;if(g.ult===k)return;g.ult=k;
+ if(g.mode==='todo_x'){tlBorrarCelda(c,g);return}
  if(g.mode.indexOf('mem_')===0){memPintar(c,g);return}
  if(g.mode==='niebla'){
   if(S.nb.length>=3000&&!NBM.has(k)){aviso('Máximo 3000 celdas de niebla.');return}
@@ -2939,6 +2940,7 @@ function pintarEn(cx,cy,g){
   const o={a:it.a,b:it.b,t:it.t,l:it.l,v:it.v,vis:it.vis,i:it.i||'',n:it.n||''};if(i>=0)S.agr[i]=o;else S.agr.push(o);g.cells.set(k,it)}
  aviso('',true);dibujarAgr();estado(g.cells.size+' celda'+(g.cells.size==1?'':'s')+(g.mode==='goma'?' borrada'+(g.cells.size==1?'':'s'):' con '+(ALLT.find(x=>x[0]===g.mode)||[])[1].toLowerCase())+'.')}
 function flushAg(g){
+ if(g.mode==='todo_x'){tlBorrarFlush(g);return}
  const arr=[...g.cells.values()];g.cells=new Map();if(!arr.length)return;
  if(g.mode.indexOf('mem_')===0){memFlush(g,arr);pintarSom();return}
  if(g.mode==='niebla'||g.mode==='niebla_x'){
@@ -3552,10 +3554,12 @@ async function tlGuardar(nom){
  const donde=nom?await aCarpeta(r.data):'';TLNOM=false;await cargarMapas();tlGuardado();miniSubir();const t='💾 Mapa guardado'+donde+'.';estado(t);sbAviso(t,true)}
 // cartel de la herramienta que está prendida (arriba del mapa): para saber qué toca el dedo y soltarla sin abrir nada
 function tlChip(){const c=$('tlChip');if(!c)return;let h='';
- if(!TV&&AG_TOOL){const T=ALLT.find(x=>x[0]===AG_TOOL);if(T){let n=(AICO[AG_TOOL]?AICO[AG_TOOL]+' ':'')+T[1];
+ if(!TV&&TLMOV&&tlEdita())h='<span class="tcn" style="border-left:6px solid #1e66c8">✋ '+esc('Moviendo '+tlNomAg(TLMOV.it)+': tocá dónde va')+'</span><button type="button" data-tc="x" title="Cancelar">✖</button>';
+ else if(!TV&&AG_TOOL){const T=ALLT.find(x=>x[0]===AG_TOOL);if(T){let n=(AICO[AG_TOOL]?AICO[AG_TOOL]+' ':'')+T[1];
   if(AG_TOOL==='objeto'&&typeof OBJ_I==='number'&&OBJS[OBJ_I])n=OBJS[OBJ_I][0]+' '+OBJS[OBJ_I][1];
   if(AG_TOOL==='trampa'&&$('trapNom').value)n+=': '+$('trapNom').value;
-  h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+(tlEdita()?'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
+  const eg=TLGOMAS.includes(AG_TOOL),gp=eg&&TLGP&&TLGP!==AG_TOOL&&ALLT.find(x=>x[0]===TLGP);
+  h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+(tlEdita()?(gp?'<button type="button" data-tc="g" title="Volver a '+esc(gp[1])+'">↩ '+esc((AICO[TLGP]||'')+' '+gp[1]).trim()+'</button>':eg?'':'<button type="button" data-tc="g" title="Goma de lo mismo (tecla G)">🧽</button>')+'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
  else if(!TV&&CRSM&&tlEdita()){const c0=CRSELLO&&crDe(CRSELLO);h='<span class="tcn" style="border-left:6px solid #b71c1c">📌 '+esc(c0?'Poner: '+c0.nombre:'Elegí una criatura ⭐')+'</span><button type="button" data-tc="cfg" title="Ver las criaturas">⚙</button><button type="button" data-tc="x" title="Dejar de poner criaturas">✖</button>'}
  if(c._h!==h){c._h=h;c.innerHTML=h;c.hidden=!h}}
 function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
@@ -3569,16 +3573,18 @@ function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
  const sv=$('tlSave'),dt=$('tlDot'),loc=modo==='local';sv.style.display=loc?'none':'';
  dt.textContent=loc?'💾 se guarda solo':(MAPS_OK&&MAPA!=null?(su?'● sin guardar':'✔ guardado'):(MAPS_OK?'● sin nombre':''));
  dt.className=su||(MAPS_OK&&MAPA==null&&!loc)?'sucio':'';
- const nr=$('tlNomR');if(nr)nr.hidden=!TLNOM}
+ const nr=$('tlNomR');if(nr)nr.hidden=!TLNOM;$('tlGoma').classList.toggle('on',AG_TOOL==='todo_x')}
 $('bTal').onclick=()=>{if(tlAbierto())tlCerrar();else tlAbrir(TLK)};
 $('tdrwX').onclick=tlCerrar;
 $('tlTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tl]');if(!b)return;if(b.dataset.tl===TLK&&tlAbierto()){tlCerrar();return}tlAbrir(b.dataset.tl)});
 $('tlSave').onclick=()=>tlGuardar();
+$('tlGoma').onclick=()=>{if(AG_TOOL==='todo_x'){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}else{TLGP=null;if(TLMOV)TLMOV=null;if(CRSM)$('crSello').click();elegirAg('todo_x')}tlChip()};
 $('tlNomOk').onclick=()=>{const n=($('tlNom').value||'').trim().slice(0,40);if(!n){$('tlNom').focus();return}tlGuardar(n)};
 $('tlNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tlNomOk').click()}else if(e.key==='Escape'){TLNOM=false;tlPintar(true)}});
 $('tlNomNo').onclick=()=>{TLNOM=false;tlPintar(true)};
 $('tlChip').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');if(!b)return;
- if(b.dataset.tc==='x'){if(AG_TOOL){AG_TOOL=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();tlChip();return}
+ if(b.dataset.tc==='x'){if(TLMOV){TLMOV=null;estado(ayuda())}else if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();tlChip();return}
+ if(b.dataset.tc==='g'){tlGomaCtx();return}
  if(b.dataset.tc==='cfg')tlAbrir(AG_TOOL?tlTabDe(AG_TOOL):'fic')});
 ['tdrw','tlChip'].forEach(id=>['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
 // Ctrl+S = 💾 guardar el mapa (en la compu)
@@ -3616,17 +3622,19 @@ function tlRecUsar(x,w){const d=tlRecDe(x);if(!d){avisoMapa('Ese reciente ya no 
 $('tlRec').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(b)tlRecUsar(TLREC[+b.dataset.tr])});
 // 📍 menú "Poner acá"
 function tlMenuCerrar(){TLM=null;const m=$('tlMenu');if(m){m.hidden=true;m.innerHTML=''}}
-function tlMenuAbrir(cx,cy){if(!tlEdita()||Date.now()-TLMT<700)return;const w=aMundo(cx,cy);
- if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;TLMT=Date.now();TLM={w};
+function tlMenuAbrir(cx,cy,soloEd){if(!tlEdita()||Date.now()-TLMT<700)return false;const w=aMundo(cx,cy);
+ if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return false;const c=celdaEn(w.x,w.y),its=tlAqui(c);if(soloEd&&!its.length)return false;
+ TLMT=Date.now();TLM={w,c,its};if(TLMOV){TLMOV=null;tlChip()}
  const m=$('tlMenu'),r=rect(),R=TLREC.map((x,j)=>tlRecBtn(x,j,'mr')).join(''),dm=modo==='dm';
- m.innerHTML='<div class="tlmh"><b>📍 Poner acá</b><button type="button" data-mx="1" title="Cerrar">✖</button></div>'+
+ m.innerHTML='<div class="tlmh"><b>'+(its.length?'🛠 Esta casilla':'📍 Poner acá')+'</b><button type="button" data-mx="1" title="Cerrar">✖</button></div>'+tlEdHtml(its)+(its.length?'<small><b>📍 Poner acá:</b></small>':'')+
   (R?'<div class="tlmr">'+R+'</div>':'<small>Lo que pongas va quedando acá para repetirlo con un toque.</small>')+
   '<div class="tlmb">'+(dm?'<button type="button" data-mo="cr">👹 Criatura…</button>':'')+'<button type="button" data-mo="npc">🧑 NPC…</button><button type="button" data-mo="obj">🏛 Objeto…</button><button type="button" data-mo="luz">💡 '+esc((LUZPRE[LUZ_I]||LUZPRE[0])[1])+'</button><button type="button" data-mo="tr">🪤 Trampa…</button><button type="button" data-mo="mu">🧱 Paredes…</button></div>';
  m.hidden=false;const mw=m.offsetWidth,mh=m.offsetHeight;
  m.style.left=clamp(cx-r.left+8,4,Math.max(4,r.width-mw-4))+'px';m.style.top=clamp(cy-r.top+8,4,Math.max(4,r.height-mh-4))+'px';
- try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+ try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}return true}
 $('tlMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!TLM)return;const w=TLM.w;
  if(b.dataset.mx){tlMenuCerrar();return}
+ if(b.dataset.ea){const M=TLM;tlMenuCerrar();tlEdAccion(b.dataset.ea,M.its[+b.dataset.ej],M.c);return}
  if(b.dataset.mr!=null){tlMenuCerrar();tlRecUsar(TLREC[+b.dataset.mr],w);return}
  const o=b.dataset.mo;tlMenuCerrar();
  if(o==='luz'){tlPonerAg('luz',w);return}
@@ -3647,6 +3655,73 @@ vista.addEventListener('pointermove',e=>{if(TLLP&&e.pointerId===TLLP.id&&Math.hy
 ['pointerup','pointercancel'].forEach(ev=>vista.addEventListener(ev,()=>{if(TLLP){clearTimeout(TLLP.t);TLLP=null}},true));
 vista.addEventListener('contextmenu',e=>{if(!tlEdita()||e.target.closest('#tdrw,#sdrw,#tlMenu,#ficMenu'))return;e.preventDefault();
  if(TLLP){clearTimeout(TLLP.t);TLLP=null}if(e.target.closest('.ficha'))return;if(G&&G.t==='pan')G=null;tlMenuAbrir(e.clientX,e.clientY)});
+/* ---------- 🛠 Taller, mejoras: 🧽 goma a mano y ✋ tocar lo puesto para editarlo ---------- */
+// 🧽 la goma de lo mismo que se está usando (paredes → borrar paredes, niebla → quitar niebla, agregados → goma); "todo_x" borra todo lo de la casilla
+ALLT.push(['todo_x','🧽 Borrar todo','#444','borra lo que haya en la casilla: objetos, terreno, luces, trampas, niebla y las paredes de sus bordes']);
+const TLGOMAS=['goma','mu_x','niebla_x','mem_x','todo_x'];
+let TLGP=null,TLMOV=null;
+function tlGomaDe(t){if(!t)return 'todo_x';if(t.indexOf('mu_')===0)return 'mu_x';if(t==='niebla')return 'niebla_x';if(t==='mem_rev')return 'mem_x';return 'goma'}
+function tlGomaCtx(){if(TLMOV){TLMOV=null;tlChip()}
+ if(AG_TOOL&&TLGOMAS.includes(AG_TOOL)){if(TLGP&&TLGP!==AG_TOOL){const p=TLGP;TLGP=null;elegirAg(p)}else{AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}return}
+ const g=tlGomaDe(AG_TOOL);TLGP=AG_TOOL;if(CRSM)$('crSello').click();elegirAg(g)}
+const tlCubre=(x,c)=>esObj(x)?huellaObj(x).some(h=>h.a===c.a&&h.b===c.b):(x.a===c.a&&x.b===c.b);
+// borrar todo en una celda (lo llama pintarEn con la herramienta todo_x); g.cells = agregados, g.nb = niebla, g.mu = bordes
+function tlBorrarCelda(c,g){const k=c.a+','+c.b;g.nb=g.nb||new Map();g.mu=g.mu||new Map();let n=0;
+ if(S.agr.some(x=>tlCubre(x,c))){S.agr=S.agr.filter(x=>!tlCubre(x,c));g.cells.set(k,{a:c.a,b:c.b});n++}
+ if(NBM.has(k)){S.nb=S.nb.filter(x=>!(x.a===c.a&&x.b===c.b));NBM.delete(k);g.nb.set(k,{a:c.a,b:c.b});n++}
+ for(let l=0;l<nLados();l++){const q=ladoCanon(c.a,c.b,l),mk=q.a+','+q.b+','+q.l;if(!MUM.has(mk))continue;
+  MUM.delete(mk);S.mu=S.mu.filter(z=>!(z.a===q.a&&z.b===q.b&&z.l===q.l));MUV++;g.mu.set(mk,q);n++}
+ if(!n)return;VISC.k=null;dibujarAgr();dibujarAlcance();dibujarMuros();dibujarNiebla();pintarFichas();
+ const t=g.cells.size+g.nb.size+g.mu.size;estado('🧽 '+t+' cosa'+(t==1?'':'s')+' borrada'+(t==1?'':'s')+'.')}
+function tlBorrarFlush(g){const A=[...g.cells.values()],N=[...(g.nb||new Map()).values()],M=[...(g.mu||new Map()).values()];g.cells=new Map();g.nb=new Map();g.mu=new Map();
+ if(!A.length&&!N.length&&!M.length)return;pintarSom();if(modo==='dm')pintarTrLst();
+ if(modo==='local'){guardarLocal();return}if(modo!=='dm')return;
+ for(let i=0;i<A.length;i+=200)op(sb.rpc('tablero_agr_borrar',{p_cells:A.slice(i,i+200)}));
+ if(N.length&&NB_OK)for(let i=0;i<N.length;i+=500)op(sb.rpc('tablero_niebla_borrar',{p_cells:N.slice(i,i+500)}));
+ if(M.length&&MU_OK)for(let i=0;i<M.length;i+=500)op(sb.rpc('tablero_muros_borrar',{p_items:M.slice(i,i+500).map(x=>({a:x.a,b:x.b,l:x.l}))}))}
+// ✋ lo que hay en una casilla y cómo cambiarlo
+function tlAqui(c){return S.agr.filter(x=>tlCubre(x,c)&&(modo!=='jug'||x.vis!==false))}
+function tlNomAg(x){if(esObj(x))return x.i+' '+nomObj(x);if(x.t==='trampa')return (x.i||'🪤')+' '+(x.n||'Trampa');if(x.t==='luz')return (x.i||'💡')+' '+(x.n||'Luz');
+ const T=ALLT.find(y=>y[0]===x.t);return (AICO[x.t]?AICO[x.t]+' ':'')+(T?T[1]:x.t)+((x.t==='altura'||x.t==='profundidad')&&x.v?' '+x.v+' pies':'')}
+// cambia agregados: saca "quitar", agrega "poner". En la base: borra las celdas de lo que se saca y vuelve a poner lo que quedaba ahí (el borrado de la base es por celda)
+async function tlAgCambiar(quitar,poner){
+ const mismo=(x,p)=>!esObj(p)&&!esObj(x)&&x.a===p.a&&x.b===p.b&&x.t===p.t;
+ S.agr=S.agr.filter(x=>!quitar.includes(x)&&!poner.some(p=>mismo(x,p)));S.agr.push(...poner);
+ dibujarAgr();dibujarAlcance();VISC.k=null;dibujarNiebla();pintarFichas();if(modo==='dm')pintarTrLst();
+ if(modo==='local'){guardarLocal();return}if(modo!=='dm')return;
+ const cs=[];quitar.forEach(x=>{if(!cs.some(c=>c.a===x.a&&c.b===x.b))cs.push({a:x.a,b:x.b})});
+ const vuelven=S.agr.filter(x=>!poner.includes(x)&&cs.some(c=>tlCubre(x,c)));
+ if(cs.length)await op(sb.rpc('tablero_agr_borrar',{p_cells:cs}));
+ const L=vuelven.concat(poner);if(L.length)await op(sb.rpc('tablero_agr_poner',{p_items:L.map(agFila)}))}
+function tlObjChoca(n,yo){const m=mapaObj(false);return huellaObj(n).some(h=>{const o=m.get(h.a+','+h.b);return o&&o!==yo})}
+// tocar un lugar con ✋ "Mover" activo: lo lleva ahí
+function tlMovTap(w){if(!TLMOV)return false;const it=TLMOV.it;
+ if(!S.agr.includes(it)){TLMOV=null;tlChip();return true}
+ if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return true;
+ const c=esObj(it)?anclaDeCentro(w.x,w.y,{talla:it.z||3,rot:it.r|0}):celdaEn(w.x,w.y),n={...it,a:clamp(c.a,-500,500),b:clamp(c.b,-500,500)};
+ if(n.a===it.a&&n.b===it.b){TLMOV=null;tlChip();return true}
+ if(esObj(n)&&tlObjChoca(n,it)){avisoMapa('Ahí ya hay otro objeto: elegí otro lugar.');return true}
+ const ko=it.a+','+it.b,tr=it.t==='trampa'?TRC.get(ko):null;
+ TLMOV=null;tlChip();tlAgCambiar([it],[n]).then(()=>{if(tr){trCfgMandar([{a:it.a,b:it.b}],null);trCfgMandar([n],tr)}});
+ estado('✋ '+tlNomAg(n)+' movido.');return true}
+function tlEdHtml(its){if(!its.length)return '';const dm=modo==='dm',hex=S.forma==='hex';
+ return '<div class="tlme"><small>En esta casilla:</small>'+its.map((x,j)=>'<div class="tlmi"><span>'+(x.vis===false?'🙈 ':'')+esc(tlNomAg(x))+'</span>'+
+  '<button type="button" data-ea="mov" data-ej="'+j+'" title="Mover: después tocá dónde va">✋</button>'+
+  (esObj(x)?'<button type="button" data-ea="tam" data-ej="'+j+'" title="Cambiar el tamaño ('+tamObjTxt(x.z||3)+')">📐</button>'+(hex&&(x.z||3)===4?'<button type="button" data-ea="rot" data-ej="'+j+'" title="Girar">↻</button>':''):'')+
+  (dm||modo==='local'?'<button type="button" data-ea="vis" data-ej="'+j+'" title="'+(x.vis===false?'Mostrar a los jugadores':'Ocultar a los jugadores')+'">'+(x.vis===false?'👁':'🙈')+'</button>':'')+
+  (x.t==='trampa'&&dm?'<button type="button" data-ea="trp" data-ej="'+j+'" title="Qué hace la trampa">⚙</button>':'')+
+  '<button type="button" data-ea="del" data-ej="'+j+'" title="Borrar">🗑</button></div>').join('')+
+  '<button type="button" data-ea="todo" class="tlmt">🧽 Borrar todo lo de acá (también paredes y niebla)</button></div>'}
+async function tlEdAccion(a,x,c){
+ if(a==='todo'){const g={mode:'todo_x',cells:new Map()};tlBorrarCelda(c,g);tlBorrarFlush(g);return}
+ if(!x||!S.agr.includes(x))return;
+ if(a==='del'){await tlAgCambiar([x],[]);estado('🗑 '+tlNomAg(x)+' borrado.');return}
+ if(a==='mov'){TLMOV={it:x};tlChip();estado('✋ Tocá el mapa donde va '+tlNomAg(x)+'.');return}
+ if(a==='vis'){const n={...x,vis:x.vis===false};await tlAgCambiar([x],[n]);estado(tlNomAg(n)+(n.vis?': ahora la ven los jugadores.':': quedó oculto.'));return}
+ if(a==='tam'||a==='rot'){const n={...x};if(a==='tam'){n.z=(x.z||3)>=5?3:(x.z||3)+1;n.r=0}else n.r=((x.r|0)+1)%6;
+  if(tlObjChoca(n,x)){avisoMapa('No entra: se encimaría con otro objeto.');return}
+  await tlAgCambiar([x],[n]);estado(tlNomAg(n)+': '+(a==='tam'?tamObjTxt(n.z):'girado')+'.');return}
+ if(a==='trp'){tlAbrir('obj');if(AG_TOOL!=='trampa')elegirAg('trampa');const k=x.a+','+x.b;setTimeout(()=>trLstClick({target:{closest:()=>({dataset:{tre:k}})}}),80)}}
 // ⌨ atajos (compu): letra = pestaña del Taller, R regla, G goma, Esc suelta/cierra
 const TLKEY={f:'fic',o:'obj',p:'mur',l:'luz',c:'map',m:'bib',e:'enc',t:'mes'};
 document.addEventListener('keydown',e=>{if(!tlEdita()||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target&&e.target.tagName;
@@ -3655,13 +3730,14 @@ document.addEventListener('keydown',e=>{if(!tlEdita()||e.ctrlKey||e.metaKey||e.a
  if(document.querySelector('#finOv:not([hidden]),#cmbOv:not([hidden])'))return;
  if(e.key==='Escape'){
   if(TLM){tlMenuCerrar();e.stopPropagation();e.preventDefault();return}
-  if(AG_TOOL){AG_TOOL=null;pintarAgr();estado(ayuda());e.stopPropagation();e.preventDefault();return}
+  if(TLMOV){TLMOV=null;tlChip();e.stopPropagation();e.preventDefault();return}
+  if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda());e.stopPropagation();e.preventDefault();return}
   if(CRSM){$('crSello').click();e.stopPropagation();e.preventDefault();return}
   if(tlAbierto()){tlCerrar();e.stopPropagation();e.preventDefault()}return}
  const k=(e.key||'').toLowerCase();
  if(TLKEY[k]){if(!tlPuede(TLKEY[k]))return;e.preventDefault();if(tlAbierto()&&TLK===TLKEY[k])tlCerrar();else tlAbrir(TLKEY[k]);return}
  if(k==='r'){e.preventDefault();$('bReg').click();return}
- if(k==='g'){e.preventDefault();if(tlAgOk('goma'))elegirAg('goma')}},true);
+ if(k==='g'){e.preventDefault();tlGomaCtx()}},true);
 $('tlKeys').hidden=!window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 tlRecPintar();
 // pantalla completa: la de verdad si el navegador la tiene; si no (iPhone), la "simulada"
