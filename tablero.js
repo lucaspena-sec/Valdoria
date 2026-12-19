@@ -196,36 +196,25 @@ function poligono(a,b){const s=S.size,c=centroLocal(a,b),p=[];
  else{const h=s/2;p.push((c.x-h)+','+(c.y-h),(c.x+h)+','+(c.y-h),(c.x+h)+','+(c.y+h),(c.x-h)+','+(c.y+h))}
  return p.join(' ')}
 
-/* ---------- dibujo ---------- */
-// Mapas gigantes: la cuadrícula se dibuja solo en lo que se ve (más un margen) y se rehace al moverse fuera de ese margen.
-// En hexágonos cada celda dibuja 3 lados (los otros 3 los dibujan sus vecinas). Con las celdas muy chiquitas en pantalla no se dibuja.
-var GRIDR=null;const GRID_TOPE=40000;
+// La cuadrícula es un PATRÓN: un azulejo chico (una o dos filas de celdas) que el navegador repite en un solo rectángulo.
+// Antes era un trazo con todas las celdas a la vista (en un mapa colosal, 1,6 MB que se repintaba al mover el mapa).
+// El grosor de la línea se ajusta al zoom (gridMira); con las celdas de menos de 6 px en pantalla no se dibuja.
+var GRIDR=null;
 function gridVista(m){const r=rect(),s=S.size;if(!r.width)return{x0:-s,y0:-s,x1:S.W+s,y1:S.H+s};
  const w=r.width/V.k,h=r.height/V.k,x0=-V.x/V.k,y0=-V.y/V.k;
  return{x0:Math.max(-s,x0-w*m),y0:Math.max(-s,y0-h*m),x1:Math.min(S.W+s,x0+w*(1+m)),y1:Math.min(S.H+s,y0+h*(1+m))}}
-const gridN=R=>Math.max(0,R.x1-R.x0)*Math.max(0,R.y1-R.y0)/(colW()*rowH());
-function gridD(R){const s=S.size,ox=OX(),oy=OY(),x0=R.x0-ox,x1=R.x1-ox,y0=R.y0-oy,y1=R.y1-oy;let d='';
- if(S.forma==='cuad'){
-  for(let k=Math.floor(x0/s);k<=Math.ceil(x1/s);k++)d+='M'+(k*s)+' '+y0.toFixed(1)+'V'+y1.toFixed(1);
-  for(let k=Math.floor(y0/s);k<=Math.ceil(y1/s);k++)d+='M'+x0.toFixed(1)+' '+(k*s)+'H'+x1.toFixed(1);
-  return d}
- const off=S.orient==='punta'?30:0,O=[3,4,5,0].map(i=>{const t=(60*i-off)*Math.PI/180;return[s*Math.cos(t),s*Math.sin(t)]}),out=[];
- const cel=(a,b)=>{const c=centroLocal(a,b);out.push('M'+(c.x+O[0][0]).toFixed(1)+' '+(c.y+O[0][1]).toFixed(1)+'l'+(O[1][0]-O[0][0]).toFixed(1)+' '+(O[1][1]-O[0][1]).toFixed(1)+'l'+(O[2][0]-O[1][0]).toFixed(1)+' '+(O[2][1]-O[1][1]).toFixed(1)+'l'+(O[3][0]-O[2][0]).toFixed(1)+' '+(O[3][1]-O[2][1]).toFixed(1))};
- if(S.orient==='punta'){
-  for(let r=Math.floor(y0/(1.5*s))-1;r<=Math.ceil(y1/(1.5*s))+1;r++){
-   const q0=Math.floor(x0/(s*R3)-r/2)-1,q1=Math.ceil(x1/(s*R3)-r/2)+1;
-   for(let q=q0;q<=q1;q++)cel(q,r)}
- }else{
-  for(let q=Math.floor(x0/(1.5*s))-1;q<=Math.ceil(x1/(1.5*s))+1;q++){
-   const r0=Math.floor(y0/(s*R3)-q/2)-1,r1=Math.ceil(y1/(s*R3)-q/2)+1;
-   for(let r=r0;r<=r1;r++)cel(q,r)}}
- return out.join('')}
-// región a dibujar: con margen si entra en el tope; si no, solo la pantalla; si tampoco, nada (celdas de pocos píxeles)
-function gridRegion(){let R=gridVista(.5);if(S.forma!=='cuad'&&gridN(R)>GRID_TOPE){R=gridVista(.05);if(gridN(R)>GRID_TOPE)R.nada=true}R.k=V.k;return R}
-function gridMira(){const p=$('gridP');if(!p||!GRIDR)return;const v=gridVista(0),R=GRIDR;
- const fuera=v.x0<R.x0-1||v.y0<R.y0-1||v.x1>R.x1+1||v.y1>R.y1+1;
- if(!fuera&&!(R.nada&&V.k>R.k*1.25)&&!(!R.nada&&V.k<R.k/1.6&&S.forma!=='cuad'))return;
- GRIDR=gridRegion();p.setAttribute('d',GRIDR.nada?'':gridD(GRIDR))}
+function gridTile(){const s=S.size;
+ if(S.forma==='cuad')return{w:s,h:s,d:'M0 0V'+s+'M'+s+' 0V'+s+'M0 0H'+s+'M0 '+s+'H'+s};
+ const off=S.orient==='punta'?30:0,K=[];for(let i=0;i<6;i++){const t=(60*i-off)*Math.PI/180;K.push([s*Math.cos(t),s*Math.sin(t)])}
+ const out=[],hexa=(a,b)=>{const c=centroLocal(a,b);out.push('M'+K.map(p=>(c.x+p[0]).toFixed(2)+' '+(c.y+p[1]).toFixed(2)).join('L')+'Z')};
+ let w,h;
+ if(S.orient==='punta'){w=s*R3;h=3*s;for(let r=-1;r<=3;r++)for(let q=Math.floor(-1-r/2)-1;q<=Math.ceil(2-r/2)+1;q++)hexa(q,r)}
+ else{w=3*s;h=s*R3;for(let q=-1;q<=3;q++)for(let r=Math.floor(-1-q/2)-1;r<=Math.ceil(2-q/2)+1;r++)hexa(q,r)}
+ return{w,h,d:out.join('')}}
+function gridMira(){const p=$('gridT'),g=$('gridP');if(!p||!g)return;
+ const chico=S.size*V.k<6;g.setAttribute('fill',chico?'none':'url(#pGrid)');if(chico)return;
+ if(GRIDR&&Math.abs(Math.log(V.k/GRIDR.k))<.08)return;
+ GRIDR={k:V.k};p.setAttribute('stroke-width',(1.5/V.k).toFixed(3))}
 var GRIDRAF=0;function gridLuego(){if(GRIDRAF)return;GRIDRAF=requestAnimationFrame(()=>{GRIDRAF=0;gridMira();culMira()})}
 // mapas gigantes: paredes, agregados y la niebla del DM se dibujan solo cerca de lo que se ve (como la cuadrícula); se rehace al salir de la zona
 var CULR=null;
@@ -237,12 +226,12 @@ function culMira(){if(celdasTot()<=GRANDE_N){if(CULR){CULR=null;culRedib()}retur
  CULR=gridVista(1);culRedib()}
 function culRedib(){dibujarAgr();dibujarMuros();if(!sombraOn())dibujarNiebla()}
 function dibujarGrid(){
- const W=S.W,H=S.H,ox=OX(),oy=OY();GRIDR=gridRegion();CULR=null;const d=GRIDR.nada?'':gridD(GRIDR);
+ const W=S.W,H=S.H,ox=OX(),oy=OY();GRIDR=null;CULR=null;const T=gridTile(),sz=S.size;
  const svg=$('svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
- svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><path id="gridP" d="'+d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5" vector-effect="non-scaling-stroke" style="display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g><g id="muros"></g><g id="alc"></g><g id="hue"></g><g id="nieb"></g>'+
+ svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern><pattern id="pGrid" width="'+T.w+'" height="'+T.h+'" patternUnits="userSpaceOnUse"><path id="gridT" d="'+T.d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><rect id="gridP" x="'+(-ox-sz)+'" y="'+(-oy-sz)+'" width="'+(W+2*sz)+'" height="'+(H+2*sz)+'" fill="none" style="pointer-events:none;display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g><g id="muros"></g><g id="alc"></g><g id="hue"></g><g id="nieb"></g>'+
   '<path id="hsf" d="" fill="rgba(255,213,74,.22)" stroke="none"/><path id="hsc" d="" fill="none" stroke="#ffd54a" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
   '<path id="hhf" d="" fill="rgba(255,255,255,.2)" stroke="none"/><path id="hhc" d="" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g id="efc"></g><g id="reg"></g><g id="area"></g>';
- pintarHl();dibujarHuellas();dibujarAgr();dibujarMuros();dibujarNiebla();dibujarRegla();recalcArea();recalcEf()}
+ gridMira();pintarHl();dibujarHuellas();dibujarAgr();dibujarMuros();dibujarNiebla();dibujarRegla();recalcArea();recalcEf()}
 /* ---------- agregados: coberturas, terreno difícil, altura y profundidad ---------- */
 const nLados=()=>S.forma==='hex'?6:4;
 const todosLados=()=>(1<<nLados())-1;
@@ -2078,7 +2067,8 @@ const aMundo=(cx,cy)=>{const r=rect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V
 // a su tamaño real (si queda siempre, en el celular un mapa grande con fotos agota la memoria gráfica y la página se rompe)
 var MUNT=null;
 function aplicarV(){const m=$('mundo');m.style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';
- if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400);if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(MOS)mosHandle();gridLuego()}
+ // en mapas gigantes NO: armar la capa de un mapa colosal tarda medio segundo cada vez (el zoom se trababa); como ahí se dibuja solo lo cercano a la pantalla, repintar es barato
+ if(celdasTot()>GRANDE_N)m.classList.remove('mov');else{if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400)}if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(MOS)mosHandle();gridLuego()}
 function encajar(){const r=rect();if(!r.width)return;V.k=clamp(Math.min(r.width/S.W,r.height/S.H),MIN_K,MAX_K);V.x=(r.width-S.W*V.k)/2;V.y=(r.height-S.H*V.k)/2;aplicarV()}
 function zoomEn(cx,cy,f){const r=rect(),w=aMundo(cx,cy);V.k=clamp(V.k*f,MIN_K,MAX_K);V.x=cx-r.left-w.x*V.k;V.y=cy-r.top-w.y*V.k;aplicarV()}
 
