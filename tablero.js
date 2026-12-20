@@ -314,7 +314,7 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
  const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
  if(sombraOn()){const V=visibles(),ver=[],M=memSet();memAnotar(V);
   // una sola capa negra que tapa TODO (también los bordes del mapa) con huecos donde se ve: no asoma la foto por ningún lado
-  const mf=S.memf!==false,jg=modo==='jug',ck=[VISC.k,M?M.size:0,MEMK,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
+  const mf=S.memf!==false,jg=modo==='jug'||NB_PREV,ck=[VISC.k,M?M.size:0,MEMK,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
   if(NIEBC.k===ck){g.innerHTML=NIEBC.h;return}
   if(VS_ON&&vsUsar(VISC.X)){try{h=vsDibujar(VISC.X,V,M,mf,jg?1:.8,jg?.62:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('visión suave:',e);h=''}}
   else if(VS_ON&&CANV_OK){try{h=vsCeldasDib(VISC.X,V,M,mf,jg?1:.8,jg?.62:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('sombra en imagen:',e);h=''}}
