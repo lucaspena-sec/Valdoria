@@ -43,7 +43,8 @@ const LTOOLS=[['luz','💡 Fuente de luz','#ffca28','ilumina alrededor (brillant
 const LUZPRE=[['🔥','Antorcha',20,20],['🏮','Farol',30,30],['🪔','Lámpara',15,30],['🕯️','Vela',5,5],['✨','Luz (truco)',20,20],['☀️','Luz del día (conjuro)',60,60],['🔥','Fogata',20,20],['💎','Cristal que brilla',10,10]];
 let LUZ_OK=false,LUZ_I=0,LUZ_B=20,LUZ_T=20,LUZC={k:null,h:''},LUZFSIG='';
 // alcance máximo de la vista y lo explorado con o sin foto (setup_tablero24.sql); ambientes rápidos [icono, nombre, luz, alcance]
-var VST_OK=false,NIEBC={k:null,h:''},VS_ON=true,VG_OK=false;   // VG_OK: setup_luces.sql (visión del grupo)
+var VST_OK=false,NIEBC={k:null,h:''},VS_ON=true,VG_OK=false,SOP_OK=false;   // SOP_OK: setup_sombra_op.sql (qué tanto tapa la sombra)
+const sopN=()=>Math.min(100,Math.max(60,+S.sop||100))/100;   // VG_OK: setup_luces.sql (visión del grupo)
 const AMBS=[['☀','Día','dia',null],['🌆','Atardecer','tenue',120],['🌫','Neblina','tenue',30],['🌲','Bosque cerrado','dia',60],['🌙','Noche','oscuro',null],['🕳','Subterráneo','oscuro',null]];
 const MEMTOOLS=[['mem_rev','🗺 Revelar zona','#90a4ae','pinta como “ya explorado” para todos (se ve el mapa en gris, no lo que hay ahí)'],['mem_x','🕳 Olvidar zona','#37474f','vuelve a negro lo explorado o revelado']];
 const ALLT=ATOOLS.concat(FTOOLS,MTOOLS,MEMTOOLS,LTOOLS);
@@ -111,7 +112,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   S.size=clamp(+S.size||56,24,140);S.ox=clamp(+S.ox||0,-140,140);S.oy=clamp(+S.oy||0,-140,140);S.alpha=clamp(+S.alpha||.45,.05,1);
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
   S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.concat(LTOOLS).some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3),h:g.h==null?null:clamp(g.h|0,1,500)}));
-  S.vista=j.vista?clamp(+j.vista|0,5,1000):null;S.memf=j.memf!==false;S.vg=!!j.vg;
+  S.vista=j.vista?clamp(+j.vista|0,5,1000):null;S.memf=j.memf!==false;S.vg=!!j.vg;S.sop=Math.min(100,Math.max(60,+j.sop||100));
   S.bgc=(Array.isArray(j.bgc)?j.bgc:[]).filter(c=>c&&/^https?:/.test(c.u||'')).slice(0,40).map(mosNorm);
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
   setMu((Array.isArray(j.mu)?j.mu:[]).filter(m=>m&&Number.isInteger(m.a)&&Number.isInteger(m.b)&&Number.isInteger(m.l)&&MUT[m.t]).map(normMu));S.som=!!j.som;S.mem=j.mem!==false;S.mg=j.mg!==false;S.luz=['dia','tenue','oscuro'].includes(j.luz)?j.luz:'dia';S.lz=[];
@@ -314,16 +315,16 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
  const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
  if(sombraOn()){const V=visibles(),ver=[],M=memSet();memAnotar(V);
   // una sola capa negra que tapa TODO (también los bordes del mapa) con huecos donde se ve: no asoma la foto por ningún lado
-  const mf=S.memf!==false,jg=modo==='jug'||NB_PREV,ck=[VISC.k,M?M.size:0,MEMK,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
+  const mf=S.memf!==false,jg=modo==='jug'||NB_PREV,sop=sopN(),ck=[sop,VISC.k,M?M.size:0,MEMK,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
   if(NIEBC.k===ck){g.innerHTML=NIEBC.h;return}
-  if(VS_ON&&vsUsar(VISC.X)){try{h=vsDibujar(VISC.X,V,M,mf,jg?1:.8,jg?.62:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('visión suave:',e);h=''}}
-  else if(VS_ON&&CANV_OK){try{h=vsCeldasDib(VISC.X,V,M,mf,jg?1:.8,jg?.62:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('sombra en imagen:',e);h=''}}
+  if(VS_ON&&vsUsar(VISC.X)){try{h=vsDibujar(VISC.X,V,M,mf,jg?sop:.8,jg?.62*sop:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('visión suave:',e);h=''}}
+  else if(VS_ON&&CANV_OK){try{h=vsCeldasDib(VISC.X,V,M,mf,jg?sop:.8,jg?.62*sop:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('sombra en imagen:',e);h=''}}
   const hue=[],gris=[],key=k=>{const q=k.split(',');return{a:+q[0],b:+q[1]}};
   V.forEach(k=>hue.push(cel(key(k))));
   if(M)M.forEach(k=>{if(!V.has(k)){const p=cel(key(k));gris.push(p);if(mf)hue.push(p)}});
-  const BW=S.W+4000,BH=S.H+4000,bx=-OX()-2000,by=-OY()-2000,neg=jg?1:.8;
+  const BW=S.W+4000,BH=S.H+4000,bx=-OX()-2000,by=-OY()-2000,neg=jg?sop:.8;
   h+='<path fill-rule="evenodd" d="M'+bx+' '+by+'h'+BW+'v'+BH+'h'+(-BW)+'Z'+hue.join('')+'" fill="#06080b" fill-opacity="'+neg+'" stroke="none"/>';
-  if(gris.length&&mf)h+='<path d="'+gris.join('')+'" fill="#0b0f14" fill-opacity="'+(jg?.62:.45)+'" stroke="#0b0f14" stroke-opacity="'+(jg?.62:.45)+'" stroke-width="1"/>';
+  if(gris.length&&mf)h+='<path d="'+gris.join('')+'" fill="#0b0f14" fill-opacity="'+(jg?.62*sop:.45)+'" stroke="#0b0f14" stroke-opacity="'+(jg?.62*sop:.45)+'" stroke-width="1"/>';
   if(gris.length&&!mf){   // lo explorado sin la foto: un plano oscuro con las paredes que recuerdan
    h+='<path d="'+gris.join('')+'" fill="#18202a" fill-opacity="'+neg+'" stroke="#18202a" stroke-opacity="'+neg+'" stroke-width="1"/>';
    const s=S.size,w=Math.max(3,s*.1);let d='';
@@ -745,7 +746,7 @@ function pintarSom(){const c=$('somOn');if(!c)return;c.checked=!!S.som;
  $('memInfo').innerHTML=modo==='dm'&&!MEM_OK?'<i>Para la memoria de lo explorado corré setup_tablero16.sql en Supabase.</i>':
   (S.mem!==false?(S.memf!==false?'🧠 Lo que ya vieron queda en <b>gris</b>: se ve el lugar, no lo que se mueve ahí.':'🧠 Lo que ya vieron queda como un <b>plano oscuro con las paredes</b>, sin la foto.'):'🧠 Memoria apagada: lo que no tienen a la vista queda en negro.')+
   ' <small>('+memCuenta()+' celdas exploradas · '+MEMR.size+' reveladas)</small>'+(S.som?'':'<br><i>Funciona con las 🌑 Sombras activadas.</i>');
- $('memF').checked=S.memf!==false;$('memFL').style.display=S.mem!==false?'':'none';
+ $('memF').checked=S.memf!==false;$('somOp').value=String(Math.round(sopN()*100));$('somOp').disabled=modo==='dm'&&!SOP_OK;$('memFL').style.display=S.mem!==false?'':'none';
  $('vistaMapa').value=S.vista?String(S.vista):'';$('visGr').checked=!!S.vg;
  if(![...$('vistaMapa').options].some(o=>o.value===$('vistaMapa').value)){const o=document.createElement('option');o.value=String(S.vista);o.textContent=S.vista+' pies';$('vistaMapa').appendChild(o);$('vistaMapa').value=o.value}
  $('ambBox').innerHTML='<small style="flex-basis:100%">Ambiente rápido:</small>'+AMBS.map((x,i)=>'<button data-amb="'+i+'" class="'+(S.luz===x[2]&&(S.vista||null)===x[3]?'on':'')+'" title="Luz: '+x[2]+(x[3]?' · se ve hasta '+x[3]+' pies':'')+'">'+x[0]+' '+x[1]+'</button>').join('');
@@ -1997,7 +1998,7 @@ function syncUI(){
  $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
-let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,bgc:(S.bgc||[]).filter(c=>/^https?:/.test(c.u||'')),fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
+let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,bgc:(S.bgc||[]).filter(c=>/^https?:/.test(c.u||'')),fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,sop:S.sop||100,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
 function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
@@ -2444,6 +2445,7 @@ function aplicar(d){
  LUZ_OK=d.luz!==undefined;if(LUZ_OK){const l=['dia','tenue','oscuro'].includes(d.luz)?d.luz:'dia';if(l!==S.luz){S.luz=l;VISC.k=null}S.lz=Array.isArray(d.lz)?d.lz:[]}
  VG_OK=d.vg!==undefined;if(VG_OK&&!!d.vg!==!!S.vg){S.vg=!!d.vg;VISC.k=null}
  if(d.bgc!==undefined){BGC_OK=true;if(!(G&&G.t==='mos')&&!MOSP)S.bgc=(Array.isArray(d.bgc)?d.bgc:[]).filter(c=>c&&c.u).slice(0,40).map(mosNorm)}   // 🧩 fotos del mosaico (setup_mosaico.sql)
+ SOP_OK=d.sop!==undefined;if(SOP_OK){const o=Math.min(100,Math.max(60,+d.sop||100));if(o!==(S.sop||100)){S.sop=o;NIEBC.k=null}}
  VST_OK=d.vista!==undefined;if(VST_OK){const v=d.vista==null?null:+d.vista||null,f=d.memf!==false;if(v!==(S.vista||null)||f!==(S.memf!==false)){S.vista=v;S.memf=f;VISC.k=null;LUZC.k=null}}
  MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
@@ -3338,10 +3340,12 @@ function vistaCfg(cambios,msg){
  if('luz' in cambios){if(modo==='dm'&&!LUZ_OK){aviso('Para la luz corré setup_tablero17.sql en Supabase.');pintarSom();return}S.luz=cambios.luz;up.luz=S.luz}
  if('vista' in cambios){S.vista=cambios.vista;up.vista=S.vista}
  if('memf' in cambios){S.memf=cambios.memf;up.mem_foto=S.memf}
+ if('sop' in cambios){if(modo==='dm'&&!SOP_OK){aviso('Para elegir qué tanto tapa la sombra corré setup_sombra_op.sql en Supabase.');pintarSom();return}S.sop=cambios.sop;up.sombra_op=S.sop}
  if('vg' in cambios){if(modo==='dm'&&!VG_OK){aviso('Para la visión del grupo corré setup_luces.sql en Supabase.');pintarSom();return}S.vg=cambios.vg;up.vis_grupo=S.vg}
  VISC.k=null;LUZC.k=null;NIEBC.k=null;dibujarNiebla();pintarFichas();pintarSom();
  if(modo==='local')guardarLocal();else if(modo==='dm')op(sb.from('tablero_estado').update(up).eq('id',1));
  estado(msg+(S.som?'':' (Activá las 🌑 Sombras para que cuente.)'))}
+$('somOp').onchange=e=>{const v=+e.target.value||100;vistaCfg({sop:v},v>=100?'🌑 La sombra tapa del todo: negro.':'🌑 La sombra tapa al '+v+' %: en la oscuridad se adivina el mapa (nunca las fichas).')};
 $('vistaMapa').onchange=e=>{const v=e.target.value?+e.target.value:null;vistaCfg({vista:v},v?'🌫 Los jugadores ven hasta '+v+' pies (más lejos, negro). Pueden seguir caminando.':'🌫 Vista sin límite (la cortan las paredes y la luz).')};
 $('visGr').onchange=e=>vistaCfg({vg:e.target.checked},e.target.checked?'👥 Visión del grupo: cada jugador ve lo que ve cualquier PJ.':'👤 Cada jugador ve solo lo que ve su personaje.');
 $('memF').onchange=e=>vistaCfg({memf:e.target.checked},e.target.checked?'📷 Lo explorado se ve en gris con la foto del mapa.':'📷 Lo explorado queda como un plano oscuro con las paredes, sin la foto.');
