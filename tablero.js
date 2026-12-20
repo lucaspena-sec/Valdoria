@@ -458,10 +458,17 @@ function luzEn(X,a,b){const k=a+','+b;if(X.K.has(k))return -1;if(X.L>=2)return 2
  for(const z of X.Z){const d=distancia({a:z[0],b:z[1]},{a,b})*FT;if(d>z[2]+z[3]||(d>z[2]&&l>=1))continue;
   if(d===0||rayo(X,z[0],z[1],a,b,1,true,z[4])||rayo(X,z[0],z[1],a,b,-1,true,z[4])){l=Math.max(l,d<=z[2]?2:1);if(l>=2)break}}
  X.LC.set(k,l);return l}
+// la luz que dan SOLO las fuentes (sin la luz del mapa): sirve para ver más allá del alcance de la vista (igual que tablero_luz_fuente)
+function luzFuente(X,a,b){const k=a+','+b;if(X.K.has(k))return -1;
+ if(!X.LF)X.LF=new Map();const c=X.LF.get(k);if(c!=null)return c;let l=0;
+ for(const z of X.Z){const d=distancia({a:z[0],b:z[1]},{a,b})*FT;if(d>z[2]+z[3]||(d>z[2]&&l>=1))continue;
+  if(d===0||rayo(X,z[0],z[1],a,b,1,true,z[4])||rayo(X,z[0],z[1],a,b,-1,true,z[4])){l=Math.max(l,d<=z[2]?2:1);if(l>=2)break}}
+ X.LF.set(k,l);return l}
 // cómo se ve una celda: los = la tiene a la vista (paredes); n = 3 bien · 2 en penumbra · 1 solo con visión en la oscuridad · 0 no se ve
 function veNivel(X,a,b){let los=false,best=0;
  for(const o of X.obs){const yo=o.a===a&&o.b===b;if(!yo&&!rayo(X,o.a,o.b,a,b,1,false,o.h)&&!rayo(X,o.a,o.b,a,b,-1,false,o.h))continue;los=true;
-  if(X.R&&!yo&&distancia(o,{a,b})*FT>X.R)continue;   // más lejos que el alcance de la vista: no se ve (pero se puede caminar)
+  if(X.R&&!yo&&distancia(o,{a,b})*FT>X.R){   // más lejos que el alcance de la vista: solo lo que ilumina una fuente de luz (se puede caminar igual)
+   const lf=luzFuente(X,a,b),n=lf===2?3:lf===1?2:0;if(n>best)best=n;if(best===3)break;continue}
   if(!X.luz||yo)return{los,n:3};
   const l=luzEn(X,a,b),d=distancia(o,{a,b})*FT,vo=o.vo|0,n=l===2?3:l===1?(d<=vo?3:2):l===0?(d<=vo?1:0):0;
   if(n>best)best=n;if(best===3)break}
@@ -475,7 +482,7 @@ var VOBS={k:null,X:null,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()};
 function visCtxK(){return[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,S.som,luzSig(),S.fichas.filter(f=>f.al>0&&f.vis!==false).map(f=>f.id+f.al).join()].join('|')}
 function visibles(){const obs=obsVista(),ck=visCtxK(),k=ck+'|'+obs.map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';');
  if(VISC.k===k)return VISC.v;
- if(VOBS.k!==ck){const X0=losCtx([]);X0.LC=new Map();VOBS={k:ck,X:X0,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()}}
+ if(VOBS.k!==ck){const X0=losCtx([]);X0.LC=new Map();X0.LF=new Map();VOBS={k:ck,X:X0,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()}}
  const RV=vistaCalc(),X=Object.assign({},VOBS.X,{obs,RV}),B=new Map(),los=new Set(),usa=new Set();
  obs.forEach(o=>{const ko=o.a+','+o.b+','+o.vo+','+o.h+','+RV;usa.add(ko);let r=VOBS.m.get(ko);
   if(!r){r=visObs(o,RV);VOBS.m.set(ko,r)}else{VOBS.m.delete(ko);VOBS.m.set(ko,r)}   // al final: es el más reciente
@@ -490,7 +497,7 @@ function visObs(o,RV){const X=Object.assign({},VOBS.X,{obs:[o]}),n=new Map(),los
  let cs,din;if(RV)cs=celdasCerca([o],RV/FT);else{if(!VOBS.cm){VOBS.cm=celdasMundo();VOBS.dm=new Set(VOBS.cm.map(c=>c.a+','+c.b))}cs=VOBS.cm;din=VOBS.dm}
  const A=vsAlcanzables(X,cs,din);   // solo se mira lo que se puede alcanzar sin cruzar paredes (lo demás no se ve nunca)
  // y, a oscuras o con alcance máximo, solo lo que está cerca (su visión en la oscuridad o alguna luz)
- const lejos=c=>{if(X.R&&distancia(o,c)*FT>X.R)return true;
+ const lejos=c=>{if(X.R&&distancia(o,c)*FT>X.R)return !X.Z.some(z=>distancia({a:z[0],b:z[1]},c)*FT<=z[2]+z[3]);   // más allá del alcance: solo cerca de una luz
   if(X.luz&&X.L===0)return !((o.a===c.a&&o.b===c.b)||distancia(o,c)*FT<=(o.vo|0))&&!X.Z.some(z=>distancia({a:z[0],b:z[1]},c)*FT<=z[2]+z[3]);
   return false};
  cs.forEach(c=>{const kk=c.a+','+c.b;if(!A.has(kk)||lejos(c))return;const r=veNivel(X,c.a,c.b);if(r.los)los.add(kk);if(r.n>0)n.set(kk,r.n)});
@@ -555,11 +562,15 @@ function vsDibujar(X,V,M,mf,neg,grisA,jg){
  const forma=(g,cx,cy,ft)=>{const n=ft/FT+.5;if(S.forma==='cuad'){const h=n*s;g.rect(cx-h,cy-h,2*h,2*h)}else{HV.forEach((v,i)=>g[i?'lineTo':'moveTo'](cx+v[0]*n,cy+v[1]*n));g.closePath()}};
  const todo=g=>g.fillRect(-ox-s,-oy-s,W+2*s,H+2*s);
  const seg=VOBS.seg||(VOBS.seg=vsSegs(X)),hayLuz=X.luz&&X.L<2;
- const O=X.obs.map(o=>{const c=centroLocal(o.a,o.b);return{x:c.x,y:c.y,vo:o.vo|0,p:vsPolyC(c.x,c.y,seg,RL?(RL/FT+2)*st:0)}});
- const Z=hayLuz?X.Z.filter(z=>z[2]+z[3]>0).map(z=>{const c=centroLocal(z[0],z[1]),t=z[2]+z[3];return{x:c.x,y:c.y,b:z[2],t,p:vsPolyC(c.x,c.y,seg,(t/FT+2)*st)}}):[];
+ const mkZ=z=>{const c=centroLocal(z[0],z[1]),t=z[2]+z[3];return{x:c.x,y:c.y,b:z[2],t,p:vsPolyC(c.x,c.y,seg,(t/FT+2)*st)}};
+ const Z=hayLuz?X.Z.filter(z=>z[2]+z[3]>0).map(mkZ):[];
+ // con alcance de la vista: lo que ilumina una fuente se ve también más lejos (el polígono del PJ no se corta en el alcance)
+ const ZF=X.R&&X.luz?(hayLuz?Z:X.Z.filter(z=>z[2]+z[3]>0).map(mkZ)):[];
+ const rO=ZF.length?(X.RV?(X.RV/FT+2)*st:0):(RL?(RL/FT+2)*st:0);
+ const O=X.obs.map(o=>{const c=centroLocal(o.a,o.b);return{x:c.x,y:c.y,vo:o.vo|0,p:vsPolyC(c.x,c.y,seg,rO)}});
  // recorta a lo que ve el observador o (y a su alcance máximo)
  const enO=(g,o)=>{vsPath(g,o.p);g.clip();if(RL){g.beginPath();forma(g,o.x,o.y,RL);g.clip()}};
- const luces=(g,campo)=>Z.forEach(z=>{if(!z[campo])return;g.save();vsPath(g,z.p);g.clip();g.beginPath();forma(g,z.x,z.y,z[campo]);g.fill();g.restore()});
+ const luces=(g,campo,LL)=>(LL||Z).forEach(z=>{if(!z[campo])return;g.save();vsPath(g,z.p);g.clip();g.beginPath();forma(g,z.x,z.y,z[campo]);g.fill();g.restore()});
  const A=lienzo(),g=A.g;
  g.fillStyle='rgba(6,8,11,'+neg+')';todo(g);
  if(M&&M.size){const PM=vsCeldas(M);
@@ -571,6 +582,7 @@ function vsDibujar(X,V,M,mf,neg,grisA,jg){
  // lo que se ve: dentro del polígono de algún PJ, de su alcance, y con luz o dentro de su visión en la oscuridad
  g.globalCompositeOperation='destination-out';g.fillStyle='#000';
  O.forEach(o=>{g.save();enO(g,o);if(!hayLuz||X.L>=1)todo(g);else{luces(g,'t');if(o.vo){g.beginPath();forma(g,o.x,o.y,o.vo);g.fill()}}g.restore()});
+ if(ZF.length)O.forEach(o=>{g.save();vsPath(g,o.p);g.clip();luces(g,'t',ZF);g.restore()});   // más allá del alcance: lo iluminado
  // donde hay una ficha que se ve (cuenta por celdas, igual que el servidor), su lugar queda abierto: nunca una ficha visible en la sombra
  if(V&&V.size){const F=new Set();S.fichas.forEach(f=>huella(f).forEach(c=>{const kk=c.a+','+c.b;if(V.has(kk))F.add(kk)}));
   if(F.size)g.fill(vsCeldas(F))}
