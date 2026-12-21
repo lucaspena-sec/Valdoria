@@ -74,6 +74,12 @@
 3|Palabras cortantes|Reacción, cuando una criatura a 60 pies acierta un ataque, pasa una prueba o tira daño: gastás una Inspiración y le restás el resultado.
 6|Descubrimientos mágicos|Aprendés dos conjuros de las listas de clérigo, druida o mago; siempre los tenés preparados.
 14|Habilidad incomparable|Si fallás una prueba o un ataque, gastás una Inspiración y sumás el resultado. Si igual fallás, no se gasta.
+## Colegio de las Espadas
+3|Competencias adicionales|Competencia con armadura media y cimitarras. Podés usar como foco de tus conjuros un arma cuerpo a cuerpo con la que seas competente.
+3|Estilo de combate|Elegís Duelo (+2 al daño con un arma en una mano y ninguna otra) o Combate con dos armas (sumás la característica al daño del segundo ataque).
+3|Floritura de la hoja|Al usar la acción de Atacar ganás +10 pies de velocidad ese turno. Una vez por turno, al pegar con un arma, gastás una Inspiración bárdica y sumás el dado al daño, con un efecto. Defensiva: sumás lo mismo a tu CA hasta tu próximo turno. Cortante: otra criatura a 5 pies recibe lo mismo. Móvil: empujás 5 pies + el resultado, y con la reacción te movés junto al objetivo.
+6|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+14|Floritura magistral|Al usar una floritura podés tirar un d6 en lugar de gastar una Inspiración bárdica.
 ## Colegio del Valor
 3|Inspiración de combate|Quien tiene tu dado de Inspiración puede sumarlo a su CA contra un ataque que le pegó (reacción) o al daño de un ataque que acertó.
 3|Entrenamiento marcial|Competencia con armas marciales, armadura media y escudos. Podés usar un arma como foco de tus conjuros.
@@ -186,11 +192,11 @@
 1|Estilo de combate|Ganás una dote de estilo de combate. Podés cambiarla cada vez que subís de nivel de guerrero.
 1|Segundo aliento|Acción adicional: recuperás 1d10 + tu nivel de guerrero PG. Recuperás 1 uso con descanso corto y todos con largo.
 1|Maestría con armas|Usás la propiedad de maestría de una cantidad de tipos de armas que crece con el nivel. Podés cambiar una después de un descanso largo.
-2|Oleada de acción|En tu turno hacés una acción más, que no puede ser Magia. Vuelve con descanso corto o largo.
+2|Oleada de acción|En tu turno hacés una acción más, que no puede ser Magia. Vuelve con descanso corto o largo. Desde nivel 17 tenés dos usos, uno por turno.
 2|Mente táctica|Si fallás una prueba de característica, gastás un Segundo aliento y sumás 1d10. Si igual fallás, no se gasta.
 5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
 5|Cambio táctico|Al usar Segundo aliento te movés la mitad de tu velocidad sin provocar ataques de oportunidad.
-9|Indomable|Si fallás una salvación, la repetís sumando tu nivel de guerrero. Vuelve con descanso largo.
+9|Indomable|Si fallás una salvación, la repetís sumando tu nivel de guerrero. Un uso por descanso largo; dos desde nivel 13 y tres desde nivel 17.
 9|Maestro táctico|Al atacar con un arma cuya maestría usás, podés cambiarla por Empujar, Debilitar o Ralentizar.
 11|Dos ataques adicionales|Atacás tres veces cuando usás la acción de Atacar.
 13|Ataques estudiados|Si fallás un ataque contra una criatura, tenés ventaja en tu próximo ataque contra ella antes del final de tu próximo turno.
@@ -266,7 +272,7 @@
 3|Mano de la sanación|Acción Magia y 1 punto: tocás a alguien y recupera tu dado de artes marciales + Sabiduría. En Ráfaga de golpes podés cambiar un golpe por esto sin gastar el punto.
 3|Mano del daño|Una vez por turno, al pegar desarmado gastás 1 punto: +tu dado de artes marciales + Sabiduría, necrótico.
 3|Instrumentos de la misericordia|Competencia en Perspicacia, Medicina y el kit de herborista.
-6|Toque del médico|Mano del daño también Envenena hasta tu próximo turno. Mano de la sanación también quita una enfermedad, Aturdido, Cegado, Ensordecido, Envenenado o Paralizado.
+6|Toque del médico|Mano del daño también Envenena al objetivo hasta el final de tu próximo turno. Mano de la sanación también quita uno de estos estados: Aturdido, Cegado, Ensordecido, Envenenado o Paralizado.
 11|Ráfaga de sanación y daño|En Ráfaga de golpes podés cambiar cada golpe por Mano de la sanación sin gastar puntos, y usar Mano del daño gratis una vez por turno. Tantos usos como tu Sabiduría por descanso largo.
 17|Mano de la misericordia definitiva|Acción Magia y 5 puntos: revivís a quien murió en las últimas 24 horas, con 4d10 + Sabiduría PG y sin varios estados. Una vez por descanso largo.
 ## Guerrero de la Sombra
@@ -455,11 +461,12 @@
 13|Aura de malevolencia|Al usar Sed de sangre, los enemigos a 10 pies de donde saliste o llegaste reciben daño del tipo de tu resistencia.
 17|Encarnación pavorosa|En tu Ataque furtivo, los 1 y 2 cuentan como 3. Recuperás Sed de sangre también con descanso corto.
 ##? Fantasma
-3|Susurros de los muertos|Con cada descanso corto o largo elegís una competencia de habilidad o herramienta.
-3|Lamentos de la tumba|Al hacer Ataque furtivo, otra criatura cercana recibe daño necrótico.
-9|Recuerdos de los difuntos|Cuando alguien muere cerca guardás un amuleto de su alma (máximo dos, más con el nivel). Con uno encima tenés ventaja en salvaciones de Constitución y contra muerte; podés gastarlo para daño extra o para hacerle una pregunta.
-13|Forma espectral|Volás, atravesás criaturas y objetos, y sos más difícil de golpear.
-17|Amigo de la muerte|Lamentos de la tumba también daña al primer objetivo, y si entrás en combate sin amuletos ganás uno.
+3|Susurros de los muertos|Con cada descanso corto o largo ganás una competencia de habilidad o herramienta que no tengas. Dura hasta que elijas otra.
+3|Lamentos de la tumba|Después de hacer daño de Ataque furtivo, elegís otra criatura a 30 pies de la primera: recibe daño necrótico con la mitad de tus dados de Ataque furtivo, redondeando para arriba. Tantas veces como tu Destreza por descanso largo.
+9|Recuerdos de los difuntos|Conseguís amuletos de alma con cada descanso largo y cuando una criatura muere cerca (reacción); el máximo crece con el nivel. Con uno encima tenés ventaja en salvaciones de Constitución y contra muerte. Podés gastar uno para usar Lamentos de la tumba, o para lanzar Augurio o hacerle una pregunta al espíritu.
+9|Voz de la muerte|Lanzás Hablar con los muertos sin espacio ni componentes, y podés usarlo sobre uno de tus amuletos de alma en lugar de un cadáver. Vuelve al descansar.
+13|Forma espectral|Acción adicional, 10 minutos: volás despacio flotando, los ataques contra vos tienen desventaja y pasás por espacios ocupados. Podés gastar un amuleto de alma para usarla de nuevo.
+17|Amigo de la muerte|Lamentos de la tumba daña también al primer objetivo. Si tirás iniciativa sin amuletos de alma, recuperás uno.
 ##? Espadachín
 3|Juego de pies elegante|Si atacás cuerpo a cuerpo a una criatura, no puede hacerte ataques de oportunidad ese turno.
 3|Audacia desenfadada|Sumás Carisma a la iniciativa, y podés hacer Ataque furtivo sin ventaja si nadie más está a 5 pies de vos.
@@ -531,7 +538,7 @@
 14|Venganza abrasadora|Cuando vos o un aliado a 60 pies va a tirar salvación contra muerte: recupera la mitad de sus PG, se levanta, y los enemigos a 30 pies reciben 2d8 + Carisma radiante y quedan Cegados ese turno. Una vez por descanso largo.
 ## Patrón Infernal
 3|Conjuros de subclase|Siempre preparados. Nivel 3: Manos ardientes, Orden imperiosa, Rayo abrasador, Sugestión. 5: Bola de fuego, Nube apestosa. 7: Escudo de fuego, Muro de fuego. 9: Geas, Plaga de insectos.
-3|Bendición del Oscuro|Cuando vos, o alguien a 10 pies de vos, deja a un enemigo en 0 PG, ganás Carisma + tu nivel en PG temporales.
+3|Bendición del Oscuro|Cuando dejás a un enemigo en 0 PG, o cuando otro deja en 0 a un enemigo que está a 10 pies de vos, ganás Carisma + tu nivel en PG temporales.
 6|Suerte del Oscuro|Sumás 1d10 a una prueba de característica o salvación, después de ver la tirada. Tantas veces como tu Carisma por descanso largo.
 10|Resistencia infernal|Con cada descanso corto o largo elegís un tipo de daño (menos fuerza) y lo resistís.
 14|Arrojar al infierno|Una vez por turno, al pegar: salvación de Carisma o desaparece hasta el final de tu próximo turno, recibe 8d10 psíquico si no es infernal y queda Incapacitado. Una vez por descanso largo, o con un espacio de pacto.
@@ -663,3 +670,13 @@
 5|Modificaciones extrañas|Elegís mejoras para tu compañero: más ferocidad o canalizar tu magia. Confirmá el nivel con el libro.
 9|Reanimación mejorada|La explosión de tu compañero es más fuerte y elegís modificaciones macabras (más tamaño, trepar, asustar, nadar). Confirmá el nivel con el libro.
 15|Resurrección facilitada|Lanzás Revivir a los muertos una vez gratis, tu compañero tiene tres modificaciones y podés absorber sus PG cuando estás en peligro.
+// Textos viejos corregidos ("~nombre|clase|texto viejo"): si en el catálogo sigue igual, el botón lo actualiza. No borrar.
+~Bendición del Oscuro|Patrón Infernal|Cuando vos, o alguien a 10 pies de vos, deja a un enemigo en 0 PG, ganás Carisma + tu nivel en PG temporales.
+~Toque del médico|Guerrero de la Misericordia|Mano del daño también Envenena hasta tu próximo turno. Mano de la sanación también quita una enfermedad, Aturdido, Cegado, Ensordecido, Envenenado o Paralizado.
+~Oleada de acción|Guerrero|En tu turno hacés una acción más, que no puede ser Magia. Vuelve con descanso corto o largo.
+~Indomable|Guerrero|Si fallás una salvación, la repetís sumando tu nivel de guerrero. Vuelve con descanso largo.
+~Susurros de los muertos|Fantasma|Con cada descanso corto o largo elegís una competencia de habilidad o herramienta.
+~Lamentos de la tumba|Fantasma|Al hacer Ataque furtivo, otra criatura cercana recibe daño necrótico.
+~Recuerdos de los difuntos|Fantasma|Cuando alguien muere cerca guardás un amuleto de su alma (máximo dos, más con el nivel). Con uno encima tenés ventaja en salvaciones de Constitución y contra muerte; podés gastarlo para daño extra o para hacerle una pregunta.
+~Forma espectral|Fantasma|Volás, atravesás criaturas y objetos, y sos más difícil de golpear.
+~Amigo de la muerte|Fantasma|Lamentos de la tumba también daña al primer objetivo, y si entrás en combate sin amuletos ganás uno.

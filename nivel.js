@@ -84,9 +84,9 @@ const NIV = (() => {
 
   // ---- rasgos ----
   function rasgos() {
-    const c = C(), d = basica(), ya = new Set(dtTodos().map(e => dtNorm(e.n))), cat = con(d, rcSugs), o = [], v = new Set();
-    cat.forEach(x => { const nu = (+x.ef.nv || 1) == G.a; v.add(dtNorm(x.nombre)); o.push({ k: 'c' + x.id, n: x.nombre, c: x, on: nu, viejo: !nu, L: x.tipo === 'subclase' ? 'rasgosSub' : 'rasgosClase' }); });
-    ((c && c.f[G.a]) || []).forEach(n => { if (!ya.has(dtNorm(n)) && !v.has(dtNorm(n))) o.push({ k: 'n' + n, n, on: true, L: 'rasgosClase' }); });
+    const c = C(), d = basica(), ya = new Set(dtTodos().map(e => CLASES.alt(e.n))), cat = con(d, rcSugs), o = [], v = new Set();
+    cat.forEach(x => { const nu = (+x.ef.nv || 1) == G.a; v.add(CLASES.alt(x.nombre)); o.push({ k: 'c' + x.id, n: x.nombre, c: x, on: nu, viejo: !nu, L: x.tipo === 'subclase' ? 'rasgosSub' : 'rasgosClase' }); });
+    ((c && c.f[G.a]) || []).forEach(n => { if (!ya.has(CLASES.alt(n)) && !v.has(CLASES.alt(n))) o.push({ k: 'n' + n, n, on: true, L: 'rasgosClase' }); });
     return o;
   }
   const rasOn = r => G.ra[r.k] ?? r.on;

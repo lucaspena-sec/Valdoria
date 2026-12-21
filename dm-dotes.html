@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Dotes y rasgos DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="clases.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Dotes y rasgos DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="clases.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .dtop input,.dtop select{width:auto;flex:1 1 140px;min-width:0;margin:0}
 #lista h4{margin:12px 0 4px;border-bottom:2px solid #9a8f6a;color:#7a1f1f}
@@ -76,18 +76,22 @@ async function guardar(){const n=e_n.value.trim().slice(0,60);if(!n)return aviso
 const REVISAR='Resumen de reseñas: revisar con el libro',EFR={'critico mejorado|campeon':'crit19','critico superior|campeon':'crit18'};
 const claseDe=cl=>{const x=norm(cl),c=CLASES.L.find(c=>norm(c.n)==x||c.subs.some(s=>norm(s[0])==x))||CLASES.L.find(c=>CLASES.subDe(c,x));return c?c.n:''};
 fcl.innerHTML+=CLASES.L.map(c=>'<option>'+c.n+'</option>').join('');
-let RAS=null;const rk=d=>norm(d.nombre)+'|'+norm((d.ef||{}).cl);
+let RAS=null,VIEJOS={};const rk=d=>norm(d.nombre)+'|'+norm((d.ef||{}).cl);
 function leerRasgos(t){let cl='',su='',rv=0;const o=[];t.split(/\r?\n/).forEach(l=>{let m;
  if(m=l.match(/^##(\?)? (.+)/)){su=m[2].trim();rv=m[1]}else if(m=l.match(/^# (.+)/)){cl=m[1].trim();su='';rv=0}
+ else if(m=l.match(/^~([^|]+)\|([^|]+)\|(.+)/)){const k=norm(m[1])+'|'+norm(m[2]);(VIEJOS[k]=VIEJOS[k]||[]).push(m[3].trim())}
  else if(m=l.match(/^(\d+)\|([^|]+)\|(.+)/)){const d={nombre:m[2].trim(),tipo:su?'subclase':'clase',req:rv?REVISAR:'',texto:m[3].trim(),ef:{cl:su||cl,nv:+m[1]}},k=EFR[rk(d)];if(k)d.ef.k=k;o.push(d)}});return o}
 const faltanR=()=>{const ya=new Set(DOT.map(rk));return(RAS||[]).filter(d=>!ya.has(rk(d)))};
+// textos míos corregidos después: solo si en el catálogo siguen tal cual (si el DM los editó, no se tocan)
+const corrR=()=>DOT.map(d=>[d,(VIEJOS[rk(d)]||[]).includes(d.texto)&&(RAS||[]).find(x=>rk(x)==rk(d))]).filter(x=>x[1]);
 async function pintarCarga(){if(!RAS)try{const r=await fetch('rasgos2024.txt',{cache:'no-cache'});if(!r.ok)throw 0;RAS=leerRasgos(await r.text())}catch(e){return}
- const n=faltanR().length;carga.innerHTML=n?'<div class="box"><b>📥 Rasgos de clases y subclases 2024</b><br><small>Hay '+n+' resúmenes propios para sumar al catálogo. No cambia nada de lo que ya cargaste. Los de los libros más nuevos quedan marcados “⚠ Para revisar”: cuando los corrijas, borrales el Requisito.</small><br><button id="bCar" onclick="cargarR()">📥 Cargar los que faltan ('+n+')</button></div>':''}
-async function cargarR(){const l=faltanR(),v={};if(!l.length||!confirm('¿Sumar '+l.length+' rasgos al catálogo? Los van a ver todos los jugadores.'))return;bCar.disabled=true;
+ const n=faltanR().length,k=corrR().length;carga.innerHTML=n||k?'<div class="box"><b>📥 Rasgos de clases y subclases 2024</b><br><small>Hay '+n+' resúmenes propios para sumar al catálogo'+(k?' y '+k+' textos corregidos':'')+'. No cambia nada de lo que escribiste o editaste. Los de los libros más nuevos quedan marcados “⚠ Para revisar”: cuando los corrijas, borrales el Requisito.</small><br><button id="bCar" onclick="cargarR()">📥 '+(n?'Cargar los que faltan ('+n+')':'')+(n&&k?' y ':'')+(k?(n?'c':'C')+'orregir '+k:'')+'</button></div>':''}
+async function cargarR(){const l=faltanR(),co=corrR(),v={};if(!(l.length+co.length)||!confirm('¿Sumar '+l.length+' rasgos al catálogo'+(co.length?' y corregir '+co.length:'')+'? Los van a ver todos los jugadores.'))return;bCar.disabled=true;
  l.forEach(d=>v[norm(d.nombre)]=(v[norm(d.nombre)]||0)+1);l.sort((a,b)=>(v[norm(b.nombre)]>1)-(v[norm(a.nombre)]>1));   // los de nombre repetido primero: si falta el SQL, no se carga nada
  for(let i=0;i<l.length;i+=200){bCar.textContent='Cargando '+i+' de '+l.length+'…';const r=await sb.from('dotes').insert(l.slice(i,i+200));
   if(r.error){await cargar();return aviso(/duplicate|dotes_nombre_uq/.test(r.error.message)?'Falta correr setup_rasgos3.sql en Supabase. Corrélo y volvé a tocar el botón.':r.error.message)}}
- await cargar();aviso('✔ Se cargaron '+l.length+' rasgos. A cada jugador le aparecen los de su clase en Ficha PJ › Rasgos.',true)}
+ for(const[d,x]of co){const r=await sb.from('dotes').update({texto:x.texto}).eq('id',d.id);if(r.error){await cargar();return aviso(r.error.message)}}
+ await cargar();aviso('✔ Se cargaron '+l.length+' rasgos'+(co.length?' y se corrigieron '+co.length:'')+'. A cada jugador le aparecen los de su clase en Ficha PJ › Rasgos.',true)}
 async function borrar(id){const d=DOT.find(x=>x.id==id);if(!d||!confirm('¿Eliminar «'+d.nombre+'» del catálogo?\n\nLas copias que ya están en las fichas no se borran.'))return;
  const r=await sb.from('dotes').delete().eq('id',id);if(r.error)return aviso(r.error.message);aviso('Eliminada.',true);cargar()}
 (async()=>{const p=await cabecera('Dotes DM');if(!p)return;if(!p.master){location.href='main.html';return}cargar()})();
