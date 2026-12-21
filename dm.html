@@ -46,6 +46,7 @@
 <div class="dsec"><b>3. Oro</b> <input type="number" id="dOro" min="1" placeholder="Monto" style="width:100px"> <button onclick="darOro(1)">💰 Dar a cada uno</button> <button onclick="darOro(-1)">Quitar a cada uno</button></div>
 <div id="dOut"></div></details>
 <details class="box" id="nvBox"><summary><b>⬆ Subir de nivel</b> <small id="nvCnt"></small></summary><div id="nvIn"></div></details>
+<details class="box" id="crBox"><summary><b>✨ Personajes nuevos</b></summary><div id="crIn"></div></details>
 <div id="lista"></div></div>
 </div></div>
 <script>
@@ -301,6 +302,18 @@ async function nvDar(id,on,m){const{error}=await sb.rpc('dm_nivel',{p_user:id,p_
 async function nvDarSel(){const L=nvPjs().filter(o=>NVSEL.has(o.x.id));if(!L.length||NVG)return;NVG=true;pintarNv();const mal=[];
  for(const o of L){const e=await nvDar(o.x.id,true,nvOp(o.x.id,nvN(o.f)+1));if(e)mal.push((o.f.nom||o.x.username)+': '+e.message);else{NVSEL.delete(o.x.id);delete NVM[o.x.id]}}
  NVG=false;msg.className=mal.length?'err':'ok';await cargar();msg.textContent=mal.length?mal.join(' · '):'⬆ Listo: ya pueden subir de nivel desde su Ficha PJ.'}
+/* ---- ✨ creador de personaje (setup_crear.sql): opciones para los que se arman desde la Ficha PJ ---- */
+let CRC=null;const CRM={fijos:['Valores fijos','15, 14, 13, 12, 10 y 8'],puntos:['Compra por puntos','27 puntos'],tirar:['Tirar 4d6','se descarta el menor; una sola vez y lo ve la mesa']},CRD={no:'Nadie (la das vos cuando quieras)',humano:'Solo los humanos (rasgo Versátil)',todos:'Todos, por su trasfondo (como el manual)'};
+async function crCargar(){const{data,error}=await sb.from('nivel_config').select('crea').eq('id',1).maybeSingle();CRC=error||!data?null:data.crea||{};pintarCr()}
+const crMet=()=>{const l=Object.keys(CRM).filter(k=>(CRC.met||[]).includes(k));return l.length?l:['fijos','puntos']};
+function pintarCr(){if(!CRC){crIn.innerHTML='<small>Para usarlo hace falta correr setup_crear.sql en Supabase y dirigir la mesa.</small>';return}
+ const m=crMet(),d=CRD[CRC.dote]?CRC.dote:'no';
+ crIn.innerHTML='<p><small>Un personaje recién creado ve en su Ficha PJ el botón “✨ Armar mi personaje”. Queda en nivel 1: subilo al nivel del grupo con ⬆ Subir de nivel.</small></p><b>Cómo reparten las características</b>'+
+  Object.entries(CRM).map(([k,[n,t]])=>'<div class="dsec"><label><input type="checkbox" style="width:auto" '+(m.includes(k)?'checked':'')+' onchange="crTog(\''+k+'\',this.checked)"> <b>'+n+'</b> <small>'+t+'</small></label></div>').join('')+
+  '<p><b>Empiezan con dote de origen</b><br><select style="width:auto" onchange="crCfg({dote:this.value})">'+Object.entries(CRD).map(([k,t])=>'<option value="'+k+'"'+(k==d?' selected':'')+'>'+t+'</option>').join('')+'</select></p>'}
+function crTog(k,on){const m=crMet().filter(x=>x!=k);if(on)m.push(k);if(!m.length){msg.className='err';msg.textContent='Tiene que quedar al menos una forma de repartir las características.';pintarCr();return}crCfg({met:m})}
+async function crCfg(o){const a=CRC;CRC={...CRC,...o};pintarCr();const{data,error}=await sb.from('nivel_config').update({crea:CRC}).eq('id',1).select();
+ if(error||!data||!data.length){CRC=a;pintarCr();msg.className='err';msg.textContent=error?error.message:'No se guardó: solo puede cambiarlo quien dirige la mesa.'}else msg.textContent=''}
 async function cargarMesa(){const[a,b]=await Promise.all([sb.rpc('mi_rol'),sb.rpc('subdms_lista')]);if(a.error)return;ROL=a.data;SUBS=b.data||[];pintarMesa()}
 function pintarMesa(){if(!ROL||!ROL.master)return;mesaBox.style.display='block';
  const cu={};US.filter(u=>!u.borrado_en&&!u.is_dm).forEach(u=>{if(!cu[u.cuenta_id])cu[u.cuenta_id]=u.username});
@@ -367,6 +380,6 @@ async function fsBorrar(){const el=FS.filter(x=>x.on);if(!el.length)return;
  await fsBuscar();fsIn.insertAdjacentHTML('afterbegin','<p class="'+(mal?'err':'')+'">'+(mal?'⚠ '+esc(mal)+' · ':'')+'🗑 Se borraron '+ok+' archivo'+(ok==1?'':'s')+'.</p>')}
 (async()=>{const p=await cabecera('Panel DM');if(!p)return;if(!p.master){location.href='main.html';return}
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
- if(p.dirige){await cargar();nvCargar()}else{jug.style.display='none';noDir.style.display='block'}
+ if(p.dirige){await cargar();nvCargar();crCargar()}else{jug.style.display='none';noDir.style.display='block'}
  cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=''}})();
 </script></body></html>

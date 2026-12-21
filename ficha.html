@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=29"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=3"></script><script src="nivel.js?v=3"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=29"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=3"></script><script src="nivel.js?v=4"></script><script src="crear.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -82,7 +82,7 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
 <div id="fmQ"><input id="fmT" placeholder="Buscar: sigilo, bola de fuego, dotes…" oninput="fmPintarQ()"><div id="fmR"></div></div>
 <div class="ftabs" id="ftabs"><button data-t="c"><span>⚔</span>Combate</button><button data-t="p"><span>🎲</span>Pruebas</button><button data-t="j"><span>✨</span>Conjuros</button><button data-t="r"><span>📘</span>Rasgos</button><button data-t="d"><span>👤</span>Datos</button></div>
 </div>
-<div id="nvB"></div>
+<div id="crB"></div><div id="nvB"></div>
 <div class="box tp" data-p="c"><h3>⚔ Combate</h3><label id="ocvL"><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
 <div class="box tp" data-p="c"><h3>🎲 Dados de golpe y descansos</h3><div id="dg"></div>
  <div><button onclick="dcAbrir()">🌙 Descanso corto</button> <button onclick="dLargo()">☀ Descanso largo</button></div><div id="dcBox" class="box" style="display:none"></div><div id="dRes"></div>
@@ -292,7 +292,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
   if(!RO&&UID&&(!!d.concV!==cv||!!d.grap!==gp)){if(cv)d.concV=true;else delete d.concV;if(gp)d.grap=true;else delete d.grap;guardarD()}}
  if(dtSuerte()){pintarCmb();guardarD()}
  pintarDg();
- set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq();fmCab()}
+ set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq();fmCab();CREA.boton()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
 const hs=i=>{if(RO)return;S.datos.hab[i]=((S.datos.hab[i]||0)+1)%3;calc();guardarD()};
@@ -925,6 +925,6 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
   S.insp=p?p.inspiracion:0;S.her=!!(p&&p.heroica);banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else{S.insp=me.inspiracion||0;S.her=!!me.heroica;NIV.poner(me)}
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
- armar();NIV.boton();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
+ armar();NIV.boton();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();CREA.iniciar();setInterval(refrescar,15000);
 })();
 </script></body></html>

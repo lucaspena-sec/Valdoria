@@ -7,17 +7,17 @@ const NIV = (() => {
   const niv = d => Math.max(1, Math.min(20, parseInt(d.nivel) || 1));
   const CN = k => (AB.find(a => a[0] == k) || [0, k])[1];
   const st = document.createElement('style');
-  st.textContent = `#nvB .nvgo{display:block;width:100%;font-size:17px;font-weight:bold;background:linear-gradient(#ffe9a0,#d9a520);border-color:#fff3c4;margin:6px 0}
-#nvOv{position:fixed;inset:0;z-index:80;background:#000a;overflow:auto;padding:8px;overscroll-behavior:contain}
-#nvOv .nvw{max-width:620px;margin:0 auto;background:#ece5cf;border:2px outset #fff}
-#nvOv .nvh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(#3a6fd8,#12327f);color:#fff;font-weight:bold;padding:6px 8px}
-#nvOv .nvh button{padding:2px 9px;margin:0}#nvOv .nvc{padding:10px}
-#nvOv .nvp{display:flex;gap:4px;margin-bottom:8px}#nvOv .nvp i{flex:1;height:6px;background:#b9ae8a}#nvOv .nvp i.on{background:#c9a227}
-#nvOv .nvo{display:block;border:2px outset #fff;background:#fffdf4;padding:8px;margin:5px 0;cursor:pointer}#nvOv .nvo.on{background:#fff0b8;outline:2px solid #c9a227}
-#nvOv input[type=radio],#nvOv input[type=checkbox]{width:auto;margin:0 4px 0 0}
-#nvOv .nvf{position:sticky;bottom:-8px;display:flex;justify-content:space-between;gap:8px;background:#ece5cf;border-top:1px solid #9a8f6a;padding:6px 10px}
-#nvOv .nvl{max-height:42vh;overflow:auto}#nvOv .nvm{color:#b00020;font-weight:bold}#nvOv .nvd{font-size:26px}
-#nvOv table{width:100%;border-collapse:collapse}#nvOv td{border-bottom:1px dotted #9a8f6a;padding:4px}#nvOv td:last-child{text-align:right;font-weight:bold}`;
+  st.textContent = `.nvgo{display:block;width:100%;font-size:17px;font-weight:bold;background:linear-gradient(#ffe9a0,#d9a520);border-color:#fff3c4;margin:6px 0}
+.nvov{position:fixed;inset:0;z-index:80;background:#000a;overflow:auto;padding:8px;overscroll-behavior:contain}
+.nvov .nvw{max-width:620px;margin:0 auto;background:#ece5cf;border:2px outset #fff}
+.nvov .nvh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:linear-gradient(#3a6fd8,#12327f);color:#fff;font-weight:bold;padding:6px 8px}
+.nvov .nvh button{padding:2px 9px;margin:0}.nvov .nvc{padding:10px}
+.nvov .nvp{display:flex;gap:4px;margin-bottom:8px}.nvov .nvp i{flex:1;height:6px;background:#b9ae8a}.nvov .nvp i.on{background:#c9a227}
+.nvov .nvo{display:block;border:2px outset #fff;background:#fffdf4;padding:8px;margin:5px 0;cursor:pointer}.nvov .nvo.on{background:#fff0b8;outline:2px solid #c9a227}
+.nvov input[type=radio],.nvov input[type=checkbox]{width:auto;margin:0 4px 0 0}
+.nvov .nvf{position:sticky;bottom:-8px;display:flex;justify-content:space-between;gap:8px;background:#ece5cf;border-top:1px solid #9a8f6a;padding:6px 10px}
+.nvov .nvl{max-height:42vh;overflow:auto}.nvov .nvm{color:#b00020;font-weight:bold}.nvov .nvd{font-size:26px}
+.nvov table{width:100%;border-collapse:collapse}.nvov td{border-bottom:1px dotted #9a8f6a;padding:4px}.nvov td:last-child{text-align:right;font-weight:bold}`;
   document.head.appendChild(st);
 
   // corre una cuenta de la ficha como si los datos fueran d (sin tocar nada)
@@ -212,7 +212,7 @@ const NIV = (() => {
     if (RO || !SUBE) return; const a = niv(S.datos) + 1; if (a > 20) return;
     if (!G || G.a != a || G.m != SUBE.m) G = { a, m: SUBE.m, p: '', ra: {}, us: {}, cj: new Set(), pv: '', op: SUBE.m == 'mejora' ? 'mejora' : '' };
     if (SUBE.t) G.pv = 'tirar'; avi = '';
-    let o = $('nvOv'); if (!o) { o = document.createElement('div'); o.id = 'nvOv'; document.body.appendChild(o); o.addEventListener('click', clic); o.addEventListener('change', cambio); o.addEventListener('input', tecla); }
+    let o = $('nvOv'); if (!o) { o = document.createElement('div'); o.id = 'nvOv'; o.className = 'nvov'; document.body.appendChild(o); o.addEventListener('click', clic); o.addEventListener('change', cambio); o.addEventListener('input', tecla); }
     o.style.display = ''; document.body.style.overflow = 'hidden'; pinta(1);
   }
   function cerrar() { const o = $('nvOv'); if (o) o.style.display = 'none'; document.body.style.overflow = ''; }
@@ -283,5 +283,5 @@ const NIV = (() => {
     if (OCUP) return; const s = p && p.sube && typeof p.sube == 'object' ? p.sube : null;
     if (!s && G) { cerrar(); G = null; } SUBE = s; if (s && s.t && G) G.pv = 'tirar'; boton();
   }
-  return { abrir, deshacer, poner, boton };
+  return { abrir, deshacer, poner, boton, con, aplicar, mostrar };   // las tres últimas las usa crear.js
 })();
