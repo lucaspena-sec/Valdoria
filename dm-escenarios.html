@@ -29,7 +29,7 @@ body.narrando{overflow:hidden}
 #narr .nvac{text-align:center;color:#b9a888}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>🎬 Sesiones y escenas</h2>
-<a href="dm.html">← Volver al panel</a>
+<a href="dm.html">← Volver al panel</a> · <a href="diario.html?fin=1"><b>🌙 Terminamos por hoy</b></a>
 <div id="msg" class="err"></div>
 <div id="estado" class="box"></div>
 <div id="lista"></div>
@@ -676,49 +676,24 @@ function diarioHtml(E){
  const D=(E.diario||[]).map((x,i)=>({x,i})).reverse();
  let h='<div class="box"><h3>📓 Diario de la sesión</h3><div class="escrow"><input id="dnota" maxlength="300" placeholder="Anotá algo (una decisión, un nombre que inventaste…)" onkeydown="if(event.key===\'Enter\')dirNota()" style="flex:1"><button onclick="dirNota()">＋ Nota</button></div>';
  h+=D.length?'<div class="ddia">'+D.map(({x,i})=>'<div><button onclick="dirBorrarLog('+i+')" title="Quitar">✖</button><small>'+hhmm(x.ts)+'</small> '+(DICO[x.k]||'·')+' '+esc(x.x)+'</div>').join('')+'</div>':'<small><i>Todavía nada.</i></small>';
- h+=DFIN?finHtml(E):'<div class="escrow"><button onclick="finAbrir()">🏁 Terminar sesión…</button></div>';
+ h+=DFIN?finHtml(E):'<div class="escrow"><a href="diario.html?fin=1"><button><b>🌙 Terminamos por hoy</b></button></a><button onclick="DFIN={};pintar()">🏁 Ya jugamos todo este plan…</button></div><small>🌙 deja de jugar por hoy y abre el diario de los jugadores; este plan queda como está. 🏁 es solo para cuando ya no te queda nada por usar de este plan.</small>';
  return h+'</div>'}
-/* ---- 📖 entrada de diario al terminar (setup_diario.sql): nombre, quiénes jugaron y cronista sorteado. CR_OK = está el SQL ---- */
+/* fotos que usan las crónicas del grupo (setup_diario.sql): no se borran del bucket. CR_OK = está el SQL. La entrada se abre en diario.html?fin=1 */
 let CR_OK=false,CRFO=new Set();
-async function finAbrir(){DFIN={t:nomEsc(sel).slice(0,80),on:true,l:null,pj:new Set(),c:null,no:[]};pintar();if(!CR_OK||!DIRIGE)return;
- const F=DFIN,{data,error}=await sb.rpc('cronista_sortear',{p_pjs:null,p_no:null});if(DFIN!==F)return;
- if(error){msg.textContent=error.message;return}F.l=data.l;F.pj=new Set(data.l.map(x=>x.id));F.c=data.c;finPinta()}
-async function finSortear(otro){const F=DFIN;if(!F||!F.l)return;if(otro&&F.c){F.no.push(F.c);if([...F.pj].every(i=>F.no.includes(i)))F.no=[F.c]}
- if(!F.pj.size){F.c=null;finPinta();return}
- const{data,error}=await sb.rpc('cronista_sortear',{p_pjs:[...F.pj],p_no:F.no});if(DFIN!==F)return;if(error){msg.textContent=error.message;return}F.c=data.c;finPinta()}
-function finPj(id,on){const F=DFIN;on?F.pj.add(id):F.pj.delete(id);if(!on&&F.c===id||on&&!F.c)finSortear();else finPinta()}
-function finPinta(){const b=g('dfdia');if(b)b.innerHTML=finDiaHtml()}
-function finDiaHtml(){const F=DFIN;if(!CR_OK)return '<small><i>📖 Para el diario de los jugadores corré setup_diario.sql.</i></small>';if(!DIRIGE)return '';
- let h=(F.err?'<div class="err">'+esc(F.err)+'</div>':'')+'<label><input type="checkbox" style="width:auto" '+(F.on?'checked':'')+' onchange="DFIN.on=this.checked;finPinta()"> <b>📖 Abrir una entrada de diario para los jugadores</b></label>';if(!F.on)return h;
- h+='<label style="display:block">Nombre de la sesión <small>(lo ven los jugadores)</small><input maxlength="80" value="'+esc(F.t)+'" oninput="DFIN.t=this.value"></label>';
- if(!F.l)return h+'<small>Sorteando al cronista…</small>';if(!F.l.length)return h+'<small>No hay personajes de jugadores.</small>';
- const c=F.l.find(x=>x.id===F.c);
- return h+'<b>¿Quiénes jugaron?</b>'+F.l.map(x=>'<label style="display:block"><input type="checkbox" style="width:auto" '+(F.pj.has(x.id)?'checked':'')+' onchange="finPj(\''+x.id+'\',this.checked)"> '+esc(x.n)+(x.ya?' <small>· ya fue cronista en esta vuelta</small>':'')+'</label>').join('')+
-  '<div style="margin:6px 0;padding:8px;background:#2a2110;color:#f6e3a1;border:2px solid #c9a227">🪶 Cronista: <b>'+(c?esc(c.n):'—')+'</b> <button onclick="finSortear(true)">🎲 Elegir a otro</button></div>'}
-function finMal(t){DFIN.err=t;finPinta();const b=g('dfdia');if(b)b.scrollIntoView({block:'center'});return false}
-const finUsa=F=>CR_OK&&DIRIGE&&F.on&&!F.hecha&&!(F.l&&!F.l.length);
-function finValida(){const F=DFIN;F.err='';if(!finUsa(F))return true;
- if(!F.l)return finMal('Todavía se está sorteando el cronista. Probá de nuevo en un segundo (o destildá la entrada de diario).');
- if(!F.t.trim())return finMal('Ponele un nombre a la sesión.');
- if(!F.pj.size||!F.c)return finMal('Marcá quiénes jugaron (o destildá la entrada de diario).');return true}
-async function finEntrada(){const F=DFIN;if(!finUsa(F))return true;
- const{data,error}=await sb.rpc('cronica_abrir',{p_titulo:F.t,p_escenario:sel,p_pjs:[...F.pj],p_cronista:F.c});if(error)return finMal(error.message);
- F.hecha=data.id;rtPing('diario');return true}
 
 function finHtml(E){const J=jugadas(E),N=delSel().filter(x=>!J.has(x.id)),dest=ES.filter(e=>e.id!=sel&&!e.banco&&sesRango(e)===0).sort(ordSes);
- return '<div class="box"><b>🏁 Terminar la sesión</b><br><small>La sesión queda como 🎲 Jugada. Las escenas que no se usaron pueden pasar a otra sesión (con su mapa).</small>'+
+ return '<div class="box"><b>🏁 Cerrar este plan</b><br><small>El plan queda como 🎲 Jugada. Las escenas que no se usaron pueden pasar a otra sesión (con su mapa).</small>'+
   (N.length?'<div>'+N.map(x=>'<label style="display:block"><input type="checkbox" class="dfn" data-id="'+x.id+'" style="width:auto" checked> '+esc(escTit(x))+(x.lugar?' <small>📍 '+esc(x.lugar)+'</small>':'')+'</label>').join('')+'</div><label>Pasarlas a <select id="dfdest" style="width:auto"><option value="nueva">＋ Una sesión nueva</option>'+dest.map(e=>'<option value="'+e.id+'">'+esc((SESICO[e.estado]||'')+' '+e.nombre)+'</option>').join('')+'<option value="">(dejarlas acá)</option></select></label>':'<br><small>Se usaron todas las escenas. 🎉</small>')+
-  '<div id="dfdia" class="box">'+finDiaHtml()+'</div>'+ganFinHtml(E)+
-  '<div class="escrow"><button onclick="dirTerminar()"><b>✔ Terminar</b></button><button onclick="DFIN=null;pintar()">Cancelar</button></div></div>'}
+  ganFinHtml(E)+
+  '<div class="escrow"><button onclick="dirTerminar()"><b>✔ Cerrar el plan</b></button><button onclick="DFIN=null;pintar()">Cancelar</button></div></div>'}
 let DFEN=false;
 async function dirTerminar(){if(DFEN)return;DFEN=true;try{await dirTerminar_()}finally{DFEN=false}}
-async function dirTerminar_(){if(!finValida())return;const F=DFIN,ids=[...document.querySelectorAll('.dfn:checked')].map(c=>+c.dataset.id),dv=(g('dfdest')||{}).value;let dest=null;
+async function dirTerminar_(){const ids=[...document.querySelectorAll('.dfn:checked')].map(c=>+c.dataset.id),dv=(g('dfdest')||{}).value;let dest=null;
  const gc=[...document.querySelectorAll('.dgan')].map(s=>[+s.dataset.id,s.value]).filter(([id,v])=>{const x=GAN.find(z=>z.id==id);return x&&x.estado!==v});
  if(ids.length&&dv==='nueva'){const n=(prompt('Nombre de la sesión nueva',nomEsc(sel).replace(/\d+/,m=>+m+1))||'').trim();if(!n)return;
   const{error}=await sb.from('escenarios').insert({nombre:n});if(error){msg.textContent=error.message;return}
   const r=await sb.from('escenarios').select('*').order('nombre');const nu=(r.data||[]).filter(x=>x.nombre==n).sort((a,b)=>b.id-a.id)[0];if(!nu){msg.textContent='No encontré la sesión nueva.';return}dest=nu.id}
  else if(ids.length&&dv)dest=+dv;
- if(!await finEntrada())return;
  if(dest){const D=ALL.filter(x=>x.escenario_id==dest);let o=D.length?Math.max(...D.map(x=>x.orden))+1:0;
   for(const id of ids){const{error}=await sb.from('escenas').update({escenario_id:dest,orden:o++}).eq('id',id);if(error){msg.textContent=error.message;return}
    const m=MAPL.find(x=>x.e==id);if(m&&m.ed!==false)await sb.rpc('tablero_mapa_carpeta',{p_id:m.id,p_sesion:dest})}}
@@ -726,7 +701,7 @@ async function dirTerminar_(){if(!finValida())return;const F=DFIN,ids=[...docume
  await dirLog('fin','Terminó la sesión'+(gcerr?' · '+gcerr+' gancho'+(gcerr>1?'s cerrados':' cerrado'):'')+(dest&&ids.length?' · '+ids.length+' escena'+(ids.length>1?'s pasaron':' pasó')+' a «'+nomEsc(dest)+'»':''),null,true);
  await sb.from('escenarios').update({estado:'jugada'}).eq('id',sel);
  DFIN=null;DIR=null;try{sessionStorage.removeItem('escDir')}catch(e){}
- await cargar();msg.textContent='🏁 Sesión terminada.'+(F&&F.hecha?' 📖 Ya tienen la entrada de diario «'+F.t.trim()+'»; cronista: '+(F.l.find(x=>x.id===F.c)||{}).n+'.':'')+(dest&&ids.length?' Las escenas sin usar están en «'+nomEsc(dest)+'».':'');pintar();window.scrollTo(0,0)}
+ await cargar();msg.textContent='🏁 Plan cerrado.'+(dest&&ids.length?' Las escenas sin usar están en «'+nomEsc(dest)+'».':'');pintar();window.scrollTo(0,0)}
 
 /* ---- ganchos de la campaña ---- */
 const GEST={abierto:'🪝 Abierto',curso:'🔥 En curso',cerrado:'✔ Cerrado'},GICO={abierto:'🪝',curso:'🔥',cerrado:'✔'};

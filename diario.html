@@ -43,16 +43,17 @@ async function traer(){
  if(error){if(!D)el('dcont').innerHTML='';aviso(/diario_ver|schema cache/i.test(error.message)?'El Diario todavía no está listo: falta correr setup_diario.sql en Supabase.':error.message);return false}
  D=data;return true}
 async function refrescar(){
- if(ED||document.hidden||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
- if(!await traer()||ED)return;const f=JSON.stringify(D);if(f===FIRMA)return;pintar()}
+ if(ED||FI||document.hidden||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
+ if(!await traer()||ED||FI)return;const f=JSON.stringify(D);if(f===FIRMA)return;pintar()}
 function pintar(){
  FIRMA=JSON.stringify(D);
+ if(FI){el('dcont').innerHTML=formFin();return}
  if(ED){el('dcont').innerHTML=ED.t=='d'?formDiario():formCronica();return}
  const mias=D.l.filter(x=>x.mio);if(!TAB)TAB=mias.length?'d':'c';
  const falta=mias.filter(x=>!x.mio.h).length,fc=D.l.filter(x=>x.soy&&!x.p).length;
- el('dcont').innerHTML=(D.dir&&!mias.length?'<h2>📜 Crónicas del grupo</h2>':'<div class="dtabs"><button class="'+(TAB=='d'?'on':'')+'" onclick="irTab(\'d\')">📖 Mi diario'+(falta?' <b style="color:#b00020">●</b>':'')+'</button><button class="'+(TAB=='c'?'on':'')+'" onclick="irTab(\'c\')">📜 Crónicas'+(fc?' <b style="color:#b00020">●</b>':'')+'</button></div>')+
+ el('dcont').innerHTML=(D.dir?'<button style="width:100%;min-height:50px;font-size:16px;font-weight:bold" onclick="finAbrir()">🌙 Terminamos por hoy</button>':'')+(D.dir&&!mias.length?'<h2>📜 Crónicas del grupo</h2>':'<div class="dtabs"><button class="'+(TAB=='d'?'on':'')+'" onclick="irTab(\'d\')">📖 Mi diario'+(falta?' <b style="color:#b00020">●</b>':'')+'</button><button class="'+(TAB=='c'?'on':'')+'" onclick="irTab(\'c\')">📜 Crónicas'+(fc?' <b style="color:#b00020">●</b>':'')+'</button></div>')+
   (TAB=='d'?(mias.map(cartaD).join('')||'<div class="hoja"><p><i>Tu diario está en blanco. Después de cada sesión que juegues va a aparecer acá una entrada nueva.</i></p></div>')
-   :(D.l.map(cartaC).join('')||'<div class="hoja"><p><i>Todavía no hay crónicas. La primera aparece al terminar la próxima sesión.</i></p></div>'))}
+   :(D.l.map(cartaC).join('')||'<div class="hoja"><p><i>Todavía no hay crónicas. La primera aparece cuando terminen de jugar la próxima vez.</i></p></div>'))}
 function irTab(t){TAB=t;aviso('');pintar()}
 
 /* ---- leer ---- */
@@ -87,6 +88,36 @@ function cartaC(c){const d=c.d||{};
  return h+'</div>'}
 function abre(d){d.open?ABD.add(d.dataset.k):ABD.delete(d.dataset.k)}
 function verFoto(u){const z=el('zoom');z.innerHTML='<img alt="">';z.firstChild.src=u;z.style.display='flex'}
+
+/* ---- 🌙 Terminamos por hoy (solo quien dirige; setup_diario2.sql): nombre, quiénes jugaron, cronista y fotos. No toca los planes de las sesiones ---- */
+let FI=null;
+function proxNom(){const m=((D.l[0]||{}).t||'').match(/^(\D*?)(\d+)/);return m?m[1]+(+m[2]+1)+': ':''}
+async function finAbrir(){aviso('');const F=FI={t:proxNom(),l:null,pj:new Set(),c:null,no:[],fo:[],sf:new Set(),err:''};pintar();scrollTo(0,0);
+ const[a,b]=await Promise.all([sb.rpc('cronista_sortear',{p_pjs:null,p_no:null}),sb.rpc('cronica_fotos_hoy')]);if(FI!==F)return;
+ const e=a.error||b.error;if(e){FI=null;pintar();aviso(/cronica_fotos_hoy|schema cache/i.test(e.message)?'Falta correr setup_diario2.sql en Supabase.':e.message);return}
+ F.l=a.data.l;F.pj=new Set(F.l.map(x=>x.id));F.c=a.data.c;F.fo=(b.data||[]).filter(f=>URLOK(f.u));pintar()}
+function finPinta(){const y=scrollY;pintar();scrollTo(0,y)}
+async function finSortear(otro){const F=FI;if(!F||!F.l)return;if(otro&&F.c){F.no.push(F.c);if([...F.pj].every(i=>F.no.includes(i)))F.no=[F.c]}
+ if(!F.pj.size){F.c=null;finPinta();return}
+ const{data,error}=await sb.rpc('cronista_sortear',{p_pjs:[...F.pj],p_no:F.no});if(FI!==F)return;if(error)F.err=error.message;else F.c=data.c;finPinta()}
+function finPj(id,on){const F=FI;on?F.pj.add(id):F.pj.delete(id);if(!on&&F.c===id||on&&!F.c)finSortear();else finPinta()}
+function finFoto(i){const u=FI.fo[i].u;FI.sf.has(u)?FI.sf.delete(u):FI.sf.add(u);finPinta()}
+function formFin(){const F=FI,u=D.l[0],hoy=u&&Date.now()-new Date(u.f)<43200000;
+ let h='<div class="hoja"><h3>🌙 Terminamos por hoy</h3><small>Les abre a los jugadores la entrada de diario de esta noche. Lo que tenés preparado no se toca: la próxima seguís desde donde quedaron.</small></div>';
+ if(hoy)h+='<div class="err">⚠ Hace poco ya abriste «'+esc(u.t)+'». Seguí solo si querés otra entrada más.</div>';
+ if(!F.l)return h+'<p><i>Sorteando al cronista…</i></p>';
+ if(!F.l.length)return h+'<p>No hay personajes de jugadores.</p><button onclick="FI=null;pintar()">← Volver</button>';
+ const c=F.l.find(x=>x.id===F.c);
+ return h+'<div class="preg"><b>Nombre de la sesión</b><small>Lo ven los jugadores: ojo con los spoilers.</small><input id="finT" maxlength="80" placeholder="Ej.: Sesión 6: Fuego en el muelle" value="'+esc(F.t)+'" oninput="FI.t=this.value"></div>'+
+  '<div class="preg"><b>¿Quiénes jugaron?</b>'+F.l.map(x=>'<label class="fila"><input type="checkbox" '+(F.pj.has(x.id)?'checked':'')+' onchange="finPj(\''+esc(x.id)+'\',this.checked)"><span>'+esc(x.n)+(x.ya?' <small>· ya fue cronista en esta vuelta</small>':'')+'</span></label>').join('')+'</div>'+
+  '<div class="dorado">🪶 Cronista: <b>'+(c?esc(c.n):'—')+'</b><br><button onclick="finSortear(true)">🎲 Elegir a otro</button></div>'+
+  (F.fo.length?'<div class="preg"><b>📷 Fotos de la noche</b><small>Son las escenas que mostraste hoy. Tocá las que NO querés que aparezcan.</small><div class="ops">'+F.fo.map((f,i)=>'<button class="im'+(F.sf.has(f.u)?'':' on')+'" aria-pressed="'+!F.sf.has(f.u)+'" style="'+(F.sf.has(f.u)?'opacity:.4':'')+'" onclick="finFoto('+i+')"><img src="'+esc(f.u)+'" alt="">'+(F.sf.has(f.u)?'✖ No va':'✔ '+esc(f.t))+'</button>').join('')+'</div></div>':'')+
+  (F.err?'<div class="err">'+esc(F.err)+'</div>':'')+
+  '<div class="pie"><button onclick="FI=null;pintar()">Cancelar</button><button id="fin" class="pri" onclick="finListo()">🌙 Abrir la entrada</button></div>'}
+async function finListo(){const F=FI;if(!F||F.yendo)return;F.err=!F.t.trim()?'Ponele un nombre a la sesión.':!F.pj.size||!F.c?'Marcá quiénes jugaron.':'';if(F.err){finPinta();return}
+ F.yendo=true;el('fin').disabled=true;const{error}=await sb.rpc('cronica_abrir',{p_titulo:F.t,p_escenario:null,p_pjs:[...F.pj],p_cronista:F.c,p_fotos:F.fo.map(f=>f.u).filter(u=>!F.sf.has(u))});
+ F.yendo=false;if(error){F.err=error.message;finPinta();return}
+ FI=null;TAB='c';diPing();await traer();pintar();scrollTo(0,0);aviso('🌙 ¡Listo! A los jugadores ya les aparece la entrada. Cronista: '+(F.l.find(x=>x.id===F.c)||{}).n+'.',true)}
 
 /* ---- escribir ---- */
 function editar(t,id){const c=ent(id);if(!c)return;aviso('');const j=x=>JSON.parse(JSON.stringify(x||{}));
@@ -143,6 +174,7 @@ addEventListener('beforeunload',e=>{if(ED&&SUCIO){mandar(false);e.preventDefault
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ED&&SUCIO)mandar(false)}else refrescar()});
 (async()=>{const p=await cabecera('Diario');if(!p)return;if(!await traer())return;
  const q=new URLSearchParams(location.search),t=q.get('e');if(p.is_dm)TAB='c';
- if(t&&ent(q.get('id'))&&(t=='d'?ent(q.get('id')).mio:ent(q.get('id')).soy)){history.replaceState(null,'','diario.html');editar(t,q.get('id'))}else pintar();
+ if(q.get('fin')&&D.dir){history.replaceState(null,'','diario.html');finAbrir()}
+ else if(t&&ent(q.get('id'))&&(t=='d'?ent(q.get('id')).mio:ent(q.get('id')).soy)){history.replaceState(null,'','diario.html');editar(t,q.get('id'))}else pintar();
  rtIniciar('diario',refrescar);setInterval(()=>{if(rtTocaPoll(4))refrescar()},20000)})();
 </script></body></html>
