@@ -31,7 +31,7 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
 @media (prefers-reduced-motion:reduce){.tzres{transition:none}}
 /* Celular (hasta 760 px): vida y pestañas siempre a la vista; cada .tp se ve solo en su pestaña (data-tab en <body>). En la compu la ficha queda toda seguida */
 .fmn,.fms,.ftabs,#fmQ{display:none}
-.insb{margin:0;background:linear-gradient(#fff4c2,#e6c555);border:1px solid #c9a227;border-radius:12px;color:#6b4a00;font-weight:bold;padding:4px 12px;min-height:34px}
+.insb{margin:0;background:linear-gradient(#fff4c2,#e6c555);border:1px solid #c9a227;border-radius:12px;color:#6b4a00;font-weight:bold;padding:4px 12px;min-height:34px}.insb.her{background:linear-gradient(#e3edff,#9dbcf0);border-color:#2f5fb3;color:#12327f}
 @media(max-width:760px){
 #fcab{position:sticky;z-index:20;display:grid;grid-template-columns:64px 1fr;grid-template-areas:"fo no" "fo tm" "st st" "mu mu" "bu bu" "hp hp" "ta ta";gap:0 8px;background:#ece5cf;margin:0 -10px 6px;padding:4px 10px 0;border-bottom:2px solid #c9a227;box-shadow:0 3px 5px #0003}
 #fcab .hprow,#fcab .muerte,.fms,#fmQ,.ftabs{margin-top:6px!important}#fcab .pj1,#fcab .pbars{display:contents}#fcab .pbars>small{display:none}
@@ -258,14 +258,17 @@ async function dLargo(){if(RO||DCROLL||!UID)return;
  DCROLL=false;if(error){aviso(error);dRes.innerHTML='<small style="color:#b00020">⚠ '+esc(error.message)+'</small>';return}
  dAplicar(data);dcBox.style.display='none';if(local){vida({d:9999,t:-9999});guardarD()}else{dBase(data);try{rtPing('dados')}catch(x){}}
  dMensaje('☀ <b>Descanso largo</b>: vida llena ('+S.hpmax+'), recuperaste todos los dados de golpe'+(data.rec&&data.rec.length?' y: '+esc(data.rec.join(', ')):'')+'.'+(data.ag!=null?'<br>Agotado: '+(data.ag?'queda en '+data.ag:'se te fue')+'.':''),local)}
-function pintarIns(){const n=S.insp||0,b=n>0&&!RO?'<button class="insb" onclick="usarIns()" title="Usar 1 inspiración sagrada">✦ ':'';
- fmI.innerHTML=b?b+n+'</button>':n?'✦ '+n:'';
- ins.innerHTML=(n>0?'<span class="stars">'+'✦'.repeat(Math.min(n,12))+'</span> <b>'+n+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>')+(b?'<br>'+b+'Usar</button>':'')}
+function pintarIns(){const n=S.insp||0,h=!!S.her,b=n>0&&!RO?'<button class="insb" onclick="usarIns()" title="Usar 1 inspiración sagrada">✦ ':'',
+ bh=h&&!RO?'<button class="insb her" onclick="usarIns(1)" title="Usar mi inspiración heroica: volvés a tirar un dado y vale lo nuevo">🦸':'';
+ fmI.innerHTML=(bh?bh+'</button> ':h?'🦸 ':'')+(b?b+n+'</button>':n?'✦ '+n:'');
+ ins.innerHTML=(n>0?'<span class="stars">'+'✦'.repeat(Math.min(n,12))+'</span> <b>'+n+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>')+(b?'<br>'+b+'Usar</button>':'')+
+  (h?'<br><b>🦸 Inspiración heroica</b> '+(bh?bh+' Usar</button>':''):'')}
 let INSU=false;
-async function usarIns(){if(RO||INSU||!confirm('¿Usar 1 inspiración sagrada? (tenés '+S.insp+')'))return;INSU=true;
- const{data,error}=await sb.rpc('inspiracion_usar');INSU=false;
- if(error){msg.textContent=/inspiracion_usar|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_inspiracion.sql en Supabase.':error.message;refrescar();return}
- S.insp=data;pintarIns();msg.textContent='✦ Usaste tu inspiración sagrada.'+(data?' Te quedan '+data+'.':'')}
+async function usarIns(her){if(RO||INSU||!confirm(her?'¿Usar tu inspiración heroica?\n\nVolvés a tirar un dado que acabás de tirar y vale el resultado nuevo.':'¿Usar 1 inspiración sagrada? (tenés '+S.insp+')'))return;INSU=true;
+ const{data,error}=await sb.rpc(her?'heroica_usar':'inspiracion_usar');INSU=false;
+ if(error){msg.textContent=/_usar|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_'+(her?'heroica':'inspiracion')+'.sql en Supabase.':error.message;refrescar();return}
+ if(her){S.her=false;msg.textContent='🦸 Usaste tu inspiración heroica: volvé a tirar el dado.'}
+ else{S.insp=data;msg.textContent='✦ Usaste tu inspiración sagrada.'+(data?' Te quedan '+data+'.':'')}pintarIns()}
 
 function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ = lo cambia un objeto equipado
  AB.forEach(([k])=>{const e=carE(k);set('m_'+k,sgn(md(e))+(e!==carB(k)?' ('+e+')✨':''));set('sv_'+k,sgn(vSal(k))+ob(t.st||t.sv[k]||(t.svc[k]&&!d.salv[k])||e!==carB(k)))});
@@ -578,8 +581,8 @@ async function refrescar(){if(!UID)return;cargarEq();const h0=HPS,g0=GS;
  const{data:f}=await sb.from('fichas').select('hp,hp_max,hp_temp,cmb:datos->cmb,muerte:datos->muerte,dg:datos->dg').eq('user_id',UID).maybeSingle();
  if(f&&h0==HPS&&!HPN)ponerVida(f);
  if(f&&g0==GS&&!GN)adoptar(f);
- const{data:p}=await sb.from('profiles').select('inspiracion').eq('id',UID).maybeSingle();
- if(p&&p.inspiracion!=S.insp){S.insp=p.inspiracion;pintarIns()}}
+ const{data:p}=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();
+ if(p&&!INSU&&(p.inspiracion!=S.insp||!!p.heroica!=!!S.her)){S.insp=p.inspiracion;S.her=!!p.heroica;pintarIns()}}
 
 // ---- Equipo en combate: manos, armadura, cabeza, pies y extras (se lee de Equipamiento) ----
 let EQ,EQSIG='';   // EQ: undefined = cargando · null = no se pudo leer · [] = nada equipado
@@ -909,9 +912,9 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
   const r=await sb.from('fichas').insert({user_id:UID,datos:DEF()}).select().single();
   if(r.error){aviso(r.error);return}f=r.data}
  BASE=GF.clon(f.datos||{});cargarFila(f);
- if(RO){const{data:p}=await sb.from('profiles').select('username,inspiracion').eq('id',UID).single();
-  S.insp=p?p.inspiracion:0;banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
- else S.insp=me.inspiracion||0;
+ if(RO){const{data:p}=await sb.from('profiles').select('*').eq('id',UID).single();
+  S.insp=p?p.inspiracion:0;S.her=!!(p&&p.heroica);banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
+ else{S.insp=me.inspiracion||0;S.her=!!me.heroica}
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
  armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
 })();

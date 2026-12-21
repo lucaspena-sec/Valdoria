@@ -4531,17 +4531,19 @@ async function csClick(ev){const b=ev.target.closest('button');if(!b||b.disabled
 function csIniciar(){if(TV||modo==='local')return;csCargar();rtIniciar('conjuro',csCargar);
  let n=0;setInterval(()=>{if(CS_OK===false||document.hidden)return;n++;const hay=modo==='dm'?CSL.length:CSL.some(e=>e.t==='sv'?!e.ap&&!e.no:!e.l.every(o=>o.r));if(hay||n%(S.cmb?2:5)===0)csCargar()},4000);document.addEventListener("fullscreenchange",()=>pintarCs())}
 
-/* ---------- ✦ inspiración sagrada (solo un contador; setup_inspiracion.sql): botón dorado si al jugador le queda alguna ---------- */
-var INSN=0,INSA=0,INSU=false;
-function insPintar(){const b=$('bIns');b.style.display=INSN>0?'':'none';b.textContent='✦'+(INSN>1?INSN:'');b.classList.toggle('ok',Date.now()-INSA<5000)}
-async function insCargar(){if(INSU||document.hidden||!YO)return;const{data}=await sb.from('profiles').select('inspiracion').eq('id',YO.id).maybeSingle();if(data&&!INSU&&data.inspiracion!==INSN){INSN=data.inspiracion||0;insPintar()}}
-async function insUsar(){if(INSU)return;
- if(Date.now()-INSA>=5000){INSA=Date.now();insPintar();avisoMapa('✦ ¿Usar 1 inspiración sagrada? Tocá ✦ de nuevo para confirmar.');setTimeout(insPintar,5050);return}
- INSA=0;INSU=true;const{data,error}=await sb.rpc('inspiracion_usar');INSU=false;
- if(error)avisoMapa(/inspiracion_usar|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_inspiracion.sql en Supabase.':error.message);
+/* ---------- ✦ inspiración sagrada (contador; setup_inspiracion.sql) y 🦸 heroica (una sola; setup_heroica.sql): botones si al jugador le queda ---------- */
+var INSN=0,INSH=false,INSA={},INSU=false;
+function insArm(k){return Date.now()-(INSA[k]||0)<5000}
+function insPintar(){const b=$('bIns'),h=$('bHer');b.style.display=INSN>0?'':'none';b.textContent='✦'+(INSN>1?INSN:'');b.classList.toggle('ok',insArm('s'));h.style.display=INSH?'':'none';h.classList.toggle('ok',insArm('h'))}
+async function insCargar(){if(INSU||document.hidden||!YO)return;const{data}=await sb.from('profiles').select('*').eq('id',YO.id).maybeSingle();if(!data||INSU)return;const n=data.inspiracion||0,h=!!data.heroica;if(n!==INSN||h!==INSH){INSN=n;INSH=h;insPintar()}}
+async function insUsar(k){if(INSU)return;const her=k==='h';
+ if(!insArm(k)){INSA={[k]:Date.now()};insPintar();avisoMapa(her?'🦸 ¿Usar tu inspiración heroica? Tocá 🦸 de nuevo para confirmar.':'✦ ¿Usar 1 inspiración sagrada? Tocá ✦ de nuevo para confirmar.');setTimeout(insPintar,5050);return}
+ INSA={};INSU=true;const{data,error}=await sb.rpc(her?'heroica_usar':'inspiracion_usar');INSU=false;
+ if(error)avisoMapa(/_usar|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_'+(her?'heroica':'inspiracion')+'.sql en Supabase.':error.message);
+ else if(her){INSH=false;avisoMapa('🦸 Usaste tu inspiración heroica: volvé a tirar el dado.')}
  else{INSN=data;avisoMapa('✦ Usaste tu inspiración sagrada.'+(data?' Te quedan '+data+'.':''))}
  insPintar();if(error)insCargar()}
-function insIniciar(){if(TV||modo!=='jug')return;$('bIns').onclick=insUsar;insCargar();setInterval(insCargar,15000);document.addEventListener('visibilitychange',insCargar)}
+function insIniciar(){if(TV||modo!=='jug')return;$('bIns').onclick=()=>insUsar('s');$('bHer').onclick=()=>insUsar('h');insCargar();setInterval(insCargar,15000);document.addEventListener('visibilitychange',insCargar)}
 
 /* ---------- arranque ---------- */
 

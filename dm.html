@@ -182,7 +182,7 @@ async function darOro(s){const L=pedir();if(!L)return;const v=parseInt(dOro.valu
  if(!confirm('¿'+(s>0?'Dar':'Quitar')+' '+v+' po '+(s>0?'a':'de')+' '+listaN(L)+'?'+(L.length>1?'\n\nEs a cada uno ('+v*L.length+' po en total).':'')))return;
  if(await aCada(L,x=>sb.rpc('dm_oro',{p_user:x.id,p_delta:s*v})))dOro.value=''}
 function fichaHtml(x){const f=FI.find(z=>z.user_id==x.id);
- return '<div>'+(f?'❤ HP '+f.hp+'/'+f.hp_max+(f.hp_temp?' (+'+f.hp_temp+' temp)':''):'<i>Sin ficha todavía</i>')+' · ✦ Inspiración: <b>'+(x.inspiracion||0)+'</b> <button onclick="insp(\''+x.id+'\',-1)">−</button><button onclick="insp(\''+x.id+'\',1)">+</button><br>'+
+ return '<div>'+(f?'❤ HP '+f.hp+'/'+f.hp_max+(f.hp_temp?' (+'+f.hp_temp+' temp)':''):'<i>Sin ficha todavía</i>')+' · ✦ Insp. sagrada: <b>'+(x.inspiracion||0)+'</b> <button onclick="insp(\''+x.id+'\',-1)">−</button><button onclick="insp(\''+x.id+'\',1)">+</button> · 🦸 Heroica: <b>'+(x.heroica?'sí':'no')+'</b> <button onclick="heroica(\''+x.id+'\','+!x.heroica+')">'+(x.heroica?'Quitar':'Dar')+'</button><br>'+
   '<input type="number" id="h'+x.id+'" min="1" placeholder="Puntos de vida"><button onclick="hp(\''+x.id+'\',-1)">Daño</button> <button onclick="hp(\''+x.id+'\',1)">Curar</button> <a href="ficha.html?u='+x.id+'">Ver ficha</a></div>'}
 function tarjeta(x,m){const id=x.id,col=color(x.username),ocu=OC.has(id);
  const cab='<div class="pcab"><span class="pname" style="background:'+col+'">'+esc(x.username)+(x.nombre&&x.nombre!==x.username&&!x.is_dm?' · 🧙 '+esc(x.nombre):'')+(x.is_dm?' (DM)':'')+'</span>'+(m?(x.es_actual?' <span class="pto">✅ activo</span>':' <span class="pto">💤 inactivo</span>'):'')+'<button class="eye" title="'+(ocu?'Mostrar datos':'Ocultar datos')+'" onclick="ojo(\''+id+'\')">'+(ocu?OJOC:OJOA)+'</button><b>💰 '+x.gold+' po</b></div>';
@@ -271,6 +271,8 @@ async function hp(id,s){const v=parseInt(g('h'+id));if(!(v>0)){msg.textContent='
 async function restaurar(id){fin((await sb.rpc('restaurar_personaje',{p_id:id})).error)}
 async function eliminar(id){const x=US.find(u=>u.id==id);if(!x||!confirm('¿Eliminar DEFINITIVAMENTE a “'+(x.nombre||x.username)+'” con su ficha, ítems y oro? No se puede deshacer.'))return;fin((await sb.rpc('eliminar_personaje',{p_id:id})).error)}
 async function insp(id,d){fin((await sb.rpc('dm_inspiracion',{p_user:id,p_delta:d})).error)}
+async function heroica(id,on){const{data,error}=await sb.rpc('dm_heroica',{p_user:id,p_on:on});if(error){msg.textContent=/dm_heroica|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_heroica.sql en Supabase.':error.message;return}
+ await cargar();msg.textContent=data===false?(on?'Ya tenía inspiración heroica (se tiene una sola): se la puede pasar a un compañero que no tenga.':'Ya no la tenía.'):''}
 let ROL=null,SUBS=[];
 async function cargarMesa(){const[a,b]=await Promise.all([sb.rpc('mi_rol'),sb.rpc('subdms_lista')]);if(a.error)return;ROL=a.data;SUBS=b.data||[];pintarMesa()}
 function pintarMesa(){if(!ROL||!ROL.master)return;mesaBox.style.display='block';
