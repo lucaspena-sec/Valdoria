@@ -19,6 +19,12 @@ textarea{width:100%;font:15px/1.4 Georgia,serif;padding:8px;border:2px inset #ff
 .nota1{border-top:1px dotted #8a7d55;padding:4px 0}.nota1 button{float:right;min-height:0;padding:2px 8px;margin:0 0 0 6px}
 .hoja details{margin-top:8px;border-top:1px solid #b3a778;padding-top:6px}.hoja summary{cursor:pointer;font-weight:bold;padding:4px 0}
 .pie{position:sticky;bottom:var(--bn,0px);background:#ece5cf;border-top:2px solid #9a8f6a;padding:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;z-index:5}.pie button{margin:0;min-height:46px}.pie .pri{flex:1;font-weight:bold;background:#c9a227}
+.dtabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.dtabs.t3 button{font-size:13px;padding:6px 2px}
+@media(min-width:761px){.dtabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.hoja button.irc{min-height:0;margin:0;padding:3px 8px;font-size:13px;max-width:100%;text-align:left;overflow-wrap:anywhere}
+.obj1{border-top:1px dotted #8a7d55;padding:7px 0}.obj1 p{margin-bottom:4px}
+.sug:empty{display:none}.sug{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.sug button{margin:0;min-height:38px;padding:4px 10px;overflow-wrap:anywhere}
+.hoja.brilla{outline:3px solid #c9a227}
 #zoom{position:fixed;inset:0;background:#000e;z-index:80;display:none;align-items:center;justify-content:center;cursor:zoom-out}#zoom img{max-width:100%;max-height:100%}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
@@ -51,10 +57,60 @@ function pintar(){
  if(ED){el('dcont').innerHTML=ED.t=='d'?formDiario():formCronica();return}
  const mias=D.l.filter(x=>x.mio);if(!TAB)TAB=mias.length?'d':'c';
  const falta=mias.filter(x=>!x.mio.h).length,fc=D.l.filter(x=>x.soy&&!x.p).length;
- el('dcont').innerHTML=(D.dir?'<button style="width:100%;min-height:50px;font-size:16px;font-weight:bold" onclick="finAbrir()">🌙 Terminamos por hoy</button>':'')+(D.dir&&!mias.length?'<h2>📜 Crónicas del grupo</h2>':'<div class="dtabs"><button class="'+(TAB=='d'?'on':'')+'" onclick="irTab(\'d\')">📖 Mi diario'+(falta?' <b style="color:#b00020">●</b>':'')+'</button><button class="'+(TAB=='c'?'on':'')+'" onclick="irTab(\'c\')">📜 Crónicas'+(fc?' <b style="color:#b00020">●</b>':'')+'</button></div>')+
-  (TAB=='d'?(mias.map(cartaD).join('')||'<div class="hoja"><p><i>Tu diario está en blanco. Después de cada sesión que juegues va a aparecer acá una entrada nueva.</i></p></div>')
+ el('dcont').innerHTML=(D.dir?'<button style="width:100%;min-height:50px;font-size:16px;font-weight:bold" onclick="finAbrir()">🌙 Terminamos por hoy</button>':'')+tabsH(D.dir&&!mias.length,falta,fc)+
+  (TAB=='g'?conH():TAB=='o'?objH():TAB=='d'?(mias.map(cartaD).join('')||'<div class="hoja"><p><i>Tu diario está en blanco. Después de cada sesión que juegues va a aparecer acá una entrada nueva.</i></p></div>')
    :(D.l.map(cartaC).join('')||'<div class="hoja"><p><i>Todavía no hay crónicas. La primera aparece cuando terminen de jugar la próxima vez.</i></p></div>'))}
 function irTab(t){TAB=t;aviso('');pintar()}
+function tabsH(sinD,falta,fc){const o=objetivos().filter(x=>!x.ok&&!x.fue).length,g=conocidos().length,r=' <b style="color:#b00020">●</b>',b=(k,t)=>'<button class="'+(TAB==k?'on':'')+'" aria-pressed="'+(TAB==k)+'" onclick="irTab(\''+k+'\')">'+t+'</button>';
+ return '<div class="dtabs'+(sinD?' t3':'')+'">'+(sinD?'':b('d','📖 Mi diario'+(falta?r:'')))+b('c','📜 Crónicas'+(fc?r:''))+b('g','👥 Conocidos'+(g?' ('+g+')':''))+b('o','🎯 Objetivos'+(o?' ('+o+')':''))+'</div>'}
+
+/* ---- 👥 Conocidos y 🎯 Objetivos: se arman solos con las crónicas publicadas (no se guarda nada aparte) ---- */
+let GQ='',GORD='r';
+const nrm=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const publicadas=()=>D.l.filter(c=>c.p&&c.d).sort((a,b)=>a.id-b.id);
+const irC=c=>'<button class="irc" onclick="irCronica('+c.id+')">📜 '+esc(c.t)+'</button>';
+function irCronica(id){irTab('c');const x=el('cr'+id);if(!x)return;x.scrollIntoView({block:'start'});x.classList.add('brilla');setTimeout(()=>x.classList.remove('brilla'),2500)}
+// [{k, n nombre más reciente, l:[{c crónica, t}]}]. sin = id de una crónica que no se cuenta
+function conocidos(sin){const M=new Map();
+ for(const c of publicadas())if(c.id!==sin)for(const g of c.d.ge||[]){const k=nrm(g.n)||g.n;if(!k)continue;let x=M.get(k);if(!x)M.set(k,x={k,l:[]});x.n=g.n;x.l.push({c,t:g.t})}
+ return[...M.values()]}
+function conH(){if(!conocidos().length)return '<div class="hoja"><p><i>Todavía no conocieron a nadie. Las personas que anote el cronista en cada crónica se juntan solas acá.</i></p></div>';
+ return '<div class="fila"><input type="search" aria-label="Buscar" placeholder="🔎 Buscar a alguien…" value="'+esc(GQ)+'" oninput="GQ=this.value;conPinta()"><select aria-label="Orden" style="width:auto;margin:0" onchange="GORD=this.value;conPinta()"><option value="r">Recientes</option><option value="n"'+(GORD=='n'?' selected':'')+'>Por nombre</option></select></div><div id="gl">'+conL()+'</div>'}
+function conPinta(){el('gl').innerHTML=conL()}
+function conL(){const q=nrm(GQ),u=x=>x.l[x.l.length-1].c.id;
+ const L=conocidos().filter(x=>!q||nrm(x.l.map(e=>e.t).join(' ')+' '+x.n+' '+x.k).includes(q)).sort((a,b)=>GORD=='n'?a.n.localeCompare(b.n,'es'):u(b)-u(a)||a.n.localeCompare(b.n,'es'));
+ return L.map(x=>{const cs=[...new Set(x.l.map(e=>e.c))],a=cs[0],z=cs[cs.length-1];
+  return '<div class="hoja"><h3>'+esc(x.n)+'</h3><small>'+(cs.length>1?'Desde el '+fecha(a.f)+' · última vez el '+fecha(z.f):'Lo anotaron el '+fecha(a.f))+'</small>'+
+   cs.slice().reverse().map(c=>'<div class="obj1">'+x.l.filter(e=>e.c===c&&e.t).map(e=>'<p>'+esc(e.t)+'</p>').join('')+irC(c)+'</div>').join('')+'</div>'}).join('')||'<div class="hoja"><p><i>No hay nadie con ese nombre.</i></p></div>'}
+
+// ¿es el mismo objetivo con otras palabras? (comparten la mayoría de las palabras largas)
+function parecido(a,b){const w=t=>new Set(t.split(' ').filter(p=>p.length>3)),A=w(a),B=w(b),n=[...A].filter(p=>B.has(p)).length;return n>=2&&n/Math.max(A.size,B.size)>=.6}
+// de qué crónica heredó sus objetivos una entrada: la última que ya estaba publicada cuando se abrió (igual que cronica_abrir)
+const heredo=(c,P)=>P.filter(x=>x.id<c.id&&new Date(x.p)<=new Date(c.f)).pop();
+// [{k, t, a crónica donde apareció, z última donde figura, en ids, ok crónica donde se cumplió, fue crónica donde lo sacaron}]
+function objetivos(){const P=publicadas(),O=[];
+ for(const c of P){const h=heredo(c,P),L=(c.d.obj||[]).map(o=>({o,k:nrm(o.t)||o.t})),ks=new Set(L.map(x=>x.k));
+  for(const{o,k}of L){let x=O.find(y=>y.k===k)||h&&O.find(y=>!y.ok&&y.en.has(h.id)&&!y.en.has(c.id)&&!ks.has(y.k)&&parecido(y.k,k));
+   if(!x)O.push(x={a:c,en:new Set(),ok:null});
+   x.k=k;x.t=o.t;x.z=c;x.en.add(c.id);x.fue=null;x.ok=o.ok?x.ok||c:null}
+  if(h)for(const x of O)if(!x.ok&&!x.fue&&x.en.has(h.id)&&!x.en.has(c.id))x.fue=c}
+ return O}
+function objH(){const O=objetivos(),v=O.filter(x=>!x.ok&&!x.fue),ok=O.filter(x=>x.ok).sort((a,b)=>b.ok.id-a.ok.id),fu=O.filter(x=>x.fue).sort((a,b)=>b.fue.id-a.fue.id);
+ if(!O.length)return '<div class="hoja"><p><i>Todavía no hay objetivos. Los que anote el cronista en cada crónica se juntan solos acá.</i></p></div>';
+ const k=x=>' data-k="o'+x+'"'+(ABD.has('o'+x)?' open':'')+' ontoggle="abre(this)"';
+ return '<div class="hoja"><h3>🎯 Pendientes</h3>'+(v.map(x=>'<div class="obj1"><p>▫ <b>'+esc(x.t)+'</b></p><small>desde el '+fecha(x.a.f)+'</small> '+irC(x.a)+'</div>').join('')||'<p><i>No queda nada pendiente.</i></p>')+
+  (ok.length?'<details'+k('k')+'><summary>✔ Cumplidos ('+ok.length+')</summary>'+ok.map(x=>'<div class="obj1"><p>✔ '+esc(x.t)+'</p>'+irC(x.ok)+'</div>').join('')+'</details>':'')+
+  (fu.length?'<details'+k('f')+'><summary>🍂 Quedaron en el camino ('+fu.length+')</summary>'+fu.map(x=>'<div class="obj1"><p>'+esc(x.t)+'</p><small>Figura por última vez en</small> '+irC(x.z)+'</div>').join('')+'</details>':'')+'</div>'}
+
+// ayudas para el cronista: nombres que ya conocen, y pendientes que no llegaron a esta crónica
+function sugH(i){const k=nrm(ED.d.ge[i].n);if(k.length<2)return '';const K=conocidos(ED.id),y=K.find(x=>x.k===k);
+ if(y){const e=y.l[y.l.length-1];return '<small>✔ Ya lo conocen: va a sumarse a su tarjeta.'+(e.t?' Lo último: «'+esc(e.t)+'»':'')+'</small>'}
+ const L=K.filter(x=>x.k.includes(k)||(' '+k+' ').includes(' '+x.k+' ')).slice(0,4);
+ return L.length?'<small>¿Es alguien que ya conocen?</small>'+L.map(x=>'<button data-n="'+esc(x.n)+'" onclick="usarN('+i+',this.dataset.n)">'+esc(x.n)+'</button>').join(''):''}
+function sugV(i){const s=el('sg'+i);if(s)s.innerHTML=sugH(i)}
+function usarN(i,n){lst('ge',i,'n',n);el('gn'+i).value=n;sugV(i)}
+function objFaltan(){const P=publicadas(),c=ent(ED.id),h=heredo(c,P),ks=new Set(ED.d.obj.map(o=>nrm(o.t)));return objetivos().filter(x=>!x.ok&&!x.fue&&x.z.id<c.id&&!(h&&x.en.has(h.id))&&!ks.has(x.k))}
+function sumarO(t){if(ED.d.obj.length>=40)return;ED.d.obj.push({t,ok:false});toco();const y=scrollY;pintar();scrollTo(0,y)}
 
 /* ---- leer ---- */
 function textoD(d){
@@ -68,7 +124,7 @@ function cartaD(c){const m=c.mio;
  if(!m.h)return '<div class="hoja falta"><small>'+fecha(c.f)+'</small><h3>'+esc(c.t)+'</h3><p>¿Qué vivió '+esc(miNom(c))+'?</p><button onclick="editar(\'d\','+c.id+')"><b>✍ '+(Object.keys(m.d).length?'Seguir escribiendo':'Completar la entrada')+'</b></button></div>';
  return '<div class="hoja"><small>'+fecha(c.f)+' · '+(m.g?'👥 la lee el grupo':'🔒 la leen vos y el DM')+'</small><h3>'+esc(c.t)+'</h3>'+textoD(m.d)+'<button onclick="editar(\'d\','+c.id+')">✏ Cambiar</button></div>'}
 function cartaC(c){const d=c.d||{};
- let h='<div class="hoja'+(c.soy&&!c.p?' falta':'')+'"><small>'+fecha(c.f)+' · 🪶 '+esc(c.c)+'</small><h3>'+esc(c.t)+'</h3>';
+ let h='<div id="cr'+c.id+'" class="hoja'+(c.soy&&!c.p?' falta':'')+'"><small>'+fecha(c.f)+' · 🪶 '+esc(c.c)+'</small><h3>'+esc(c.t)+'</h3>';
  if((c.fo||[]).length)h+='<div class="fotos">'+c.fo.filter(f=>URLOK(f.u)).map(f=>'<figure><img src="'+esc(f.u)+'" alt="'+esc(f.t)+'" loading="lazy" onclick="verFoto(this.src)" onerror="this.parentNode.remove()">'+(f.t?'<figcaption>'+esc(f.t)+'</figcaption>':'')+'</figure>').join('')+'</div>';
  if(c.p){
   h+='<p>'+esc(d.pa)+'</p>';
@@ -151,9 +207,9 @@ function formCronica(){const c=ent(ED.id),d=ED.d;
  return '<div class="dorado">✨ <b>Los dioses te eligieron cronista</b> ✨<br>Contá lo que pasó en «'+esc(c.t)+'» y tendrás su favor.</div>'+
   ((c.fo||[]).length?'<div class="preg"><small>Las fotos de la noche, para hacer memoria:</small><div class="fotos">'+c.fo.filter(f=>URLOK(f.u)).map(f=>'<figure><img src="'+esc(f.u)+'" alt="" onclick="verFoto(this.src)">'+(f.t?'<figcaption>'+esc(f.t)+'</figcaption>':'')+'</figure>').join('')+'</div></div>':'')+
   '<div class="preg"><b>1. 📜 ¿Qué pasó?</b><small>¿Dónde estaban? ¿Qué decidieron? ¿Cómo terminó?</small><textarea rows="9" maxlength="8000" aria-label="Qué pasó" placeholder="Aquella noche llegamos a…" oninput="txt(\'pa\',this.value)">'+esc(d.pa)+'</textarea></div>'+
-  '<div class="preg"><b>2. 👥 ¿A quién conocieron?</b>'+d.ge.map((g,i)=>'<div class="gente"><div class="fila"><input maxlength="60" placeholder="Nombre o cómo le dicen" value="'+esc(g.n)+'" oninput="lst(\'ge\','+i+',\'n\',this.value)"><button aria-label="Quitar" onclick="sacar(\'ge\','+i+')">✖</button></div><input maxlength="300" placeholder="¿Quién es? ¿Confían?" value="'+esc(g.t)+'" oninput="lst(\'ge\','+i+',\'t\',this.value)"></div>').join('')+'<button onclick="sumar(\'ge\',{n:\'\',t:\'\'})">＋ Agregar a alguien</button></div>'+
+  '<div class="preg"><b>2. 👥 ¿A quién conocieron?</b><small>También podés anotar novedades de alguien que ya conocían.</small>'+d.ge.map((g,i)=>'<div class="gente"><div class="fila"><input id="gn'+i+'" maxlength="60" autocomplete="off" placeholder="Nombre o cómo le dicen" value="'+esc(g.n)+'" oninput="lst(\'ge\','+i+',\'n\',this.value);sugV('+i+')"><button aria-label="Quitar" onclick="sacar(\'ge\','+i+')">✖</button></div><div class="sug" id="sg'+i+'">'+sugH(i)+'</div><input maxlength="300" placeholder="¿Quién es? ¿Confían?" value="'+esc(g.t)+'" oninput="lst(\'ge\','+i+',\'t\',this.value)"></div>').join('')+'<button onclick="sumar(\'ge\',{n:\'\',t:\'\'})">＋ Agregar a alguien</button></div>'+
   '<div class="preg"><b>3. 🔎 ¿Qué averiguaron?</b><textarea rows="4" maxlength="4000" aria-label="Qué averiguaron" placeholder="Pistas, secretos, rumores…" oninput="txt(\'av\',this.value)">'+esc(d.av)+'</textarea></div>'+
-  '<div class="preg"><b>4. 🎯 ¿Cuáles son sus objetivos?</b><small>Tildá los que ya cumplieron. Los demás pasan a la próxima crónica.</small>'+d.obj.map((o,i)=>'<div class="fila"><input type="checkbox" aria-label="Cumplido" '+(o.ok?'checked':'')+' onchange="lst(\'obj\','+i+',\'ok\',this.checked)"><input maxlength="160" placeholder="¿Qué quieren lograr?" value="'+esc(o.t)+'" oninput="lst(\'obj\','+i+',\'t\',this.value)"><button aria-label="Quitar" onclick="sacar(\'obj\','+i+')">✖</button></div>').join('')+'<button onclick="sumar(\'obj\',{t:\'\',ok:false})">＋ Nuevo objetivo</button></div>'+
+  '<div class="preg"><b>4. 🎯 ¿Cuáles son sus objetivos?</b><small>Tildá los que ya cumplieron. Los demás pasan a la próxima crónica.</small>'+d.obj.map((o,i)=>'<div class="fila"><input type="checkbox" aria-label="Cumplido" '+(o.ok?'checked':'')+' onchange="lst(\'obj\','+i+',\'ok\',this.checked)"><input maxlength="160" placeholder="¿Qué quieren lograr?" value="'+esc(o.t)+'" oninput="lst(\'obj\','+i+',\'t\',this.value)"><button aria-label="Quitar" onclick="sacar(\'obj\','+i+')">✖</button></div>').join('')+'<button onclick="sumar(\'obj\',{t:\'\',ok:false})">＋ Nuevo objetivo</button>'+(objFaltan().length?'<div class="sug"><small>De otras crónicas quedó pendiente:</small>'+objFaltan().map(x=>'<button data-t="'+esc(x.t)+'" onclick="sumarO(this.dataset.t)">＋ '+esc(x.t)+'</button>').join('')+'</div>':'')+'</div>'+
   pie(c.p?'✔ Guardar cambios':'📜 Publicar la crónica')}
 function lst(k,i,c,v){ED.d[k][i][c]=v;toco()}
 function sumar(k,o){if(ED.d[k].length>=(k=='ge'?30:40))return;ED.d[k].push(o);const y=scrollY;pintar();scrollTo(0,y);const L=document.querySelectorAll('.preg')[document.querySelectorAll('.preg').length-(k=='ge'?3:1)].querySelectorAll('input:not([type=checkbox])');const x=L[L.length-(k=='ge'?2:1)];if(x)x.focus()}
