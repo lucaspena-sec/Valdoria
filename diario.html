@@ -24,6 +24,7 @@ textarea{width:100%;font:15px/1.4 Georgia,serif;padding:8px;border:2px inset #ff
 .hoja button.irc{min-height:0;margin:0;padding:3px 8px;font-size:13px;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .obj1{border-top:1px dotted #8a7d55;padding:7px 0}.obj1 p{margin-bottom:4px}
 .sug:empty{display:none}.sug{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.sug button{margin:0;min-height:38px;padding:4px 10px;overflow-wrap:anywhere}
+.cara{float:right;width:92px;height:92px;object-fit:cover;object-position:top;border:2px solid #3a3320;margin:0 0 6px 8px;cursor:zoom-in}.obj1{clear:right}.bfoto{display:inline-block;vertical-align:middle;position:relative;overflow:hidden;background:#ece5cf;color:#000;border:2px outset #fff;padding:9px 12px;margin:4px 4px 4px 0;font:14px Tahoma,Verdana,sans-serif;cursor:pointer}.bfoto input{position:absolute;inset:0;opacity:0;cursor:pointer}.bfoto:focus-within{outline:2px solid #12327f}
 .hoja.brilla{outline:3px solid #c9a227}
 #zoom{position:fixed;inset:0;background:#000e;z-index:80;display:none;align-items:center;justify-content:center;cursor:zoom-out}#zoom img{max-width:100%;max-height:100%}
 </style></head><body>
@@ -32,9 +33,9 @@ textarea{width:100%;font:15px/1.4 Georgia,serif;padding:8px;border:2px inset #ff
 </div></div>
 <div id="zoom" onclick="this.style.display='none'"></div>
 <script>
-// 📖 Mi diario (entrada personal de cada PJ) y 📜 Crónicas del grupo (las escribe el cronista). SQL: setup_diario.sql.
+// 📖 Mi diario (entrada personal de cada PJ) y 📜 Crónicas del grupo (las escribe el cronista). SQL: setup_diario.sql, setup_diario2.sql y setup_conocidos.sql.
 // Todo sale de diario_ver(), ya filtrado por el servidor. ED = lo que se está escribiendo ahora (se guarda solo).
-let D=null,TAB='',ED=null,FIRMA='',GT=null,GP=Promise.resolve(),SUCIO=false,NOTA={},ABD=new Set();
+let CON={c:[],o:[]},CN_OK=null,OPE=null,D=null,TAB='',ED=null,FIRMA='',GT=null,GP=Promise.resolve(),SUCIO=false,NOTA={},ABD=new Set();
 const el=id=>document.getElementById(id);
 const HUM={orgullo:['😎','Con orgullo'],alegria:['😄','Con alegría'],miedo:['😨','Con miedo'],bronca:['😡','Con bronca'],tristeza:['😢','Con tristeza'],dudas:['🤔','Con dudas'],cansancio:['😮‍💨','Sin fuerzas'],ganas:['🔥','Con ganas de más']};
 const REAC=['❤️','😂','😱','🔥','👏','😢'];
@@ -45,14 +46,15 @@ const miNom=c=>{const x=(c.j||[]).find(j=>j.id==D.yo);return x?x.n:'tu personaje
 const URLOK=u=>/^https:\/\//.test(u||'');
 
 async function traer(){
- const{data,error}=await sb.rpc('diario_ver');
+ const[{data,error},cn]=await Promise.all([sb.rpc('diario_ver'),CN_OK===false?null:sb.rpc('conocidos_ver')]);
+ if(cn){if(!cn.error){CON=cn.data;CN_OK=true}else if(/conocidos_ver|schema cache/i.test(cn.error.message))CN_OK=false}
  if(error){if(!D)el('dcont').innerHTML='';aviso(/diario_ver|schema cache/i.test(error.message)?'El Diario todavía no está listo: falta correr setup_diario.sql en Supabase.':error.message);return false}
  D=data;return true}
 async function refrescar(){
  if(ED||FI||document.hidden||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
- if(!await traer()||ED||FI)return;const f=JSON.stringify(D);if(f===FIRMA)return;pintar()}
+ if(!await traer()||ED||FI)return;const f=JSON.stringify([D,CON]);if(f===FIRMA)return;pintar()}
 function pintar(){
- FIRMA=JSON.stringify(D);
+ FIRMA=JSON.stringify([D,CON]);
  if(FI){el('dcont').innerHTML=formFin();return}
  if(ED){el('dcont').innerHTML=ED.t=='d'?formDiario():formCronica();return}
  const mias=D.l.filter(x=>x.mio);if(!TAB)TAB=mias.length?'d':'c';
@@ -64,24 +66,52 @@ function irTab(t){TAB=t;aviso('');pintar()}
 function tabsH(sinD,falta,fc){const o=objetivos().filter(x=>!x.ok&&!x.fue).length,g=conocidos().length,r=' <b style="color:#b00020">●</b>',b=(k,t)=>'<button class="'+(TAB==k?'on':'')+'" aria-pressed="'+(TAB==k)+'" onclick="irTab(\''+k+'\')">'+t+'</button>';
  return '<div class="dtabs'+(sinD?' t3':'')+'">'+(sinD?'':b('d','📖 Mi diario'+(falta?r:'')))+b('c','📜 Crónicas'+(fc?r:''))+b('g','👥 Conocidos'+(g?' ('+g+')':''))+b('o','🎯 Objetivos'+(o?' ('+o+')':''))+'</div>'}
 
-/* ---- 👥 Conocidos y 🎯 Objetivos: se arman solos con las crónicas publicadas (no se guarda nada aparte) ---- */
+/* ---- 👥 Conocidos y 🎯 Objetivos: se arman solos con las crónicas publicadas. setup_conocidos.sql suma foto, unir tarjetas y opiniones (CON) ---- */
 let GQ='',GORD='r';
 const nrm=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const publicadas=()=>D.l.filter(c=>c.p&&c.d).sort((a,b)=>a.id-b.id);
 const irC=c=>'<button class="irc" onclick="irCronica('+c.id+')">📜 '+esc(c.t)+'</button>';
 function irCronica(id){irTab('c');const x=el('cr'+id);if(!x)return;x.scrollIntoView({block:'start'});x.classList.add('brilla');setTimeout(()=>x.classList.remove('brilla'),2500)}
-// [{k, n nombre más reciente, l:[{c crónica, t}]}]. sin = id de una crónica que no se cuenta
-function conocidos(sin){const M=new Map();
- for(const c of publicadas())if(c.id!==sin)for(const g of c.d.ge||[]){const k=nrm(g.n)||g.n;if(!k)continue;let x=M.get(k);if(!x)M.set(k,x={k,l:[]});x.n=g.n;x.l.push({c,t:g.t})}
+// [{k clave de la tarjeta, n nombre, ks Map(clave → nombre) con los nombres unidos, l:[{c crónica, k, n, t}], im foto, op opiniones}]. sin = id de una crónica que no se cuenta
+function conocidos(sin){const M=new Map(),U=new Map(CON.c.filter(x=>x.u).map(x=>[x.k,x.u])),de=k=>U.get(k)||k;
+ for(const c of publicadas())if(c.id!==sin)for(const g of c.d.ge||[]){const q=nrm(g.n)||g.n;if(!q)continue;const k=de(q);let x=M.get(k);if(!x)M.set(k,x={k,l:[],ks:new Map(),im:null,op:[]});x.n=g.n;x.ks.set(q,g.n);x.l.push({c,k:q,n:g.n,t:g.t})}
+ for(const x of M.values())x.n=x.ks.get(x.k)||x.n;
+ for(const f of CON.c){const x=f.i&&M.get(de(f.k));if(x&&URLOK(f.i)&&(!x.im||f.k===x.k))x.im=f.i}
+ for(const o of CON.o){const x=M.get(de(o.k));if(x)x.op.push(o)}
  return[...M.values()]}
 function conH(){if(!conocidos().length)return '<div class="hoja"><p><i>Todavía no conocieron a nadie. Las personas que anote el cronista en cada crónica se juntan solas acá.</i></p></div>';
- return '<div class="fila"><input type="search" aria-label="Buscar" placeholder="🔎 Buscar a alguien…" value="'+esc(GQ)+'" oninput="GQ=this.value;conPinta()"><select aria-label="Orden" style="width:auto;margin:0" onchange="GORD=this.value;conPinta()"><option value="r">Recientes</option><option value="n"'+(GORD=='n'?' selected':'')+'>Por nombre</option></select></div><div id="gl">'+conL()+'</div>'}
+ return '<div class="fila"><input type="search" aria-label="Buscar" placeholder="🔎 Buscar a alguien…" value="'+esc(GQ)+'" oninput="GQ=this.value;conPinta()"><select aria-label="Orden" style="width:auto;margin:0" onchange="GORD=this.value;conPinta()"><option value="r">Recientes</option><option value="n"'+(GORD=='n'?' selected':'')+'>Por nombre</option></select></div>'+(D.dir&&CN_OK===false?'<div class="err">Para ponerles foto, unir tarjetas y que los jugadores opinen, corré setup_conocidos.sql en Supabase.</div>':'')+'<div id="gl">'+conL()+'</div>'}
 function conPinta(){el('gl').innerHTML=conL()}
 function conL(){const q=nrm(GQ),u=x=>x.l[x.l.length-1].c.id;
- const L=conocidos().filter(x=>!q||nrm(x.l.map(e=>e.t).join(' ')+' '+x.n+' '+x.k).includes(q)).sort((a,b)=>GORD=='n'?a.n.localeCompare(b.n,'es'):u(b)-u(a)||a.n.localeCompare(b.n,'es'));
- return L.map(x=>{const cs=[...new Set(x.l.map(e=>e.c))],a=cs[0],z=cs[cs.length-1];
-  return '<div class="hoja"><h3>'+esc(x.n)+'</h3><small>'+(cs.length>1?'Desde el '+fecha(a.f)+' · última vez el '+fecha(z.f):'Lo anotaron el '+fecha(a.f))+'</small>'+
-   cs.slice().reverse().map(c=>'<div class="obj1">'+x.l.filter(e=>e.c===c&&e.t).map(e=>'<p>'+esc(e.t)+'</p>').join('')+irC(c)+'</div>').join('')+'</div>'}).join('')||'<div class="hoja"><p><i>No hay nadie con ese nombre.</i></p></div>'}
+ const L=conocidos().filter(x=>!q||nrm(x.l.map(e=>e.n+' '+e.t).join(' ')).includes(q)).sort((a,b)=>GORD=='n'?a.n.localeCompare(b.n,'es'):u(b)-u(a)||a.n.localeCompare(b.n,'es'));
+ return L.map(conC).join('')||'<div class="hoja"><p><i>No hay nadie con ese nombre.</i></p></div>'}
+function conC(x){const cs=[...new Set(x.l.map(e=>e.c))],a=cs[0],z=cs[cs.length-1],ot=[...x.ks].filter(e=>e[0]!==x.k),yo=x.op.filter(o=>o.y),k=t=>' data-k="'+t+esc(x.k)+'"'+(ABD.has(t+x.k)?' open':'')+' ontoggle="abre(this)"';
+ let h='<div class="hoja" data-p="'+esc(x.k)+'">'+(x.im?'<img class="cara" src="'+esc(x.im)+'" alt="" loading="lazy" onclick="verFoto(this.src)" onerror="this.remove()">':'')+'<h3>'+esc(x.n)+'</h3>'+(ot.length?'<p>También: <b>'+ot.map(e=>esc(e[1])).join(', ')+'</b></p>':'')+
+  '<small>'+(cs.length>1?'Desde el '+fecha(a.f)+' · última vez el '+fecha(z.f):'Lo anotaron el '+fecha(a.f))+'</small>'+
+  cs.slice().reverse().map(c=>'<div class="obj1">'+x.l.filter(e=>e.c===c&&(e.t||e.k!==x.k)).map(e=>'<p>'+(e.k!==x.k?'<small>como '+esc(e.n)+(e.t?':':'')+'</small> ':'')+esc(e.t)+'</p>').join('')+irC(c)+'</div>').join('');
+ if(!CN_OK)return h+'</div>';
+ const puede=D.l.some(c=>c.mio),ed=OPE&&OPE.k===x.k;
+ if(x.op.length||puede)h+='<div class="obj1"><h4>💬 Qué piensan</h4>'+x.op.filter(o=>!(ed&&o.y)).map(o=>'<div class="nota1"><b>'+esc(o.n)+':</b> '+esc(o.t)+(o.g?'':' <small>🔒 '+(o.y?'solo vos y el DM':'solo para vos y '+esc(o.n))+'</small>')+'</div>').join('')+
+  (!puede?'':ed?'<textarea id="opT" rows="3" maxlength="400" aria-label="Qué pensás" placeholder="¿Confían? ¿Qué esconde? ¿Qué le debés?" oninput="OPE.t=this.value">'+esc(OPE.t)+'</textarea><label class="fila"><input type="checkbox" '+(OPE.g?'checked':'')+' onchange="OPE.g=this.checked"><span>👥 Que lo lea todo el grupo <small>(si no, solo vos y el DM)</small></span></label><button onclick="opMandar()"><b>✔ Guardar</b></button> <button onclick="OPE=null;conPinta()">Cancelar</button>'
+   :'<button onclick="opAbrir(kDe(this))">'+(yo.length?'✏ Cambiar lo que pienso':'✍ Decir qué pienso')+'</button>')+'</div>';
+ if(D.dir)h+='<details'+k('q')+'><summary>⚙ Solo quien dirige</summary><label class="bfoto">🖼 '+(x.im?'Cambiar la foto':'Ponerle foto')+'<input type="file" accept="image/*" onchange="conFoto(kDe(this),this)"></label>'+(x.im?'<button onclick="conSinFoto(kDe(this))">🗑 Sacar la foto</button>':'')+
+  '<label class="fila"><span style="flex:none">🔗 Es la misma persona que</span><select style="margin:0;min-width:0;flex:1" onchange="conUnir(kDe(this),this)"><option value="">…</option>'+conocidos().filter(y=>y.k!==x.k).sort((p,q)=>p.n.localeCompare(q.n,'es')).map(y=>'<option value="'+esc(y.k)+'">'+esc(y.n)+'</option>').join('')+'</select></label>'+
+  ot.map(e=>'<button data-s="'+esc(e[0])+'" onclick="conOp(\'conocido_unir\',{p_k:this.dataset.s,p_con:null})">✂ Separar a '+esc(e[1])+'</button> ').join('')+'</details>';
+ return h+'</div>'}
+const kDe=b=>b.closest('[data-p]').dataset.p;
+async function conOp(f,a){const{error}=await sb.rpc(f,a);if(error){aviso(error.message);scrollTo(0,0);return false}aviso('');diPing();const y=scrollY;if(await traer()){pintar();scrollTo(0,y)}return true}
+function opAbrir(k){const L=conocidos().find(x=>x.k===k).op.filter(o=>o.y);OPE={k,t:L.map(o=>o.t).join('\n'),g:L.every(o=>o.g)};conPinta();const t=el('opT');if(t)t.focus()}
+async function opMandar(){const o=OPE;if(!o||o.y)return;o.y=true;OPE=null;if(!await conOp('conocido_opinar',{p_k:o.k,p_texto:o.t,p_grupo:o.g})){o.y=false;OPE=o;conPinta()}}
+function conUnir(k,s){const L=conocidos(),a=L.find(x=>x.k===k),b=L.find(x=>x.k===s.value);if(!b)return;
+ if(!confirm('¿Unir «'+a.n+'» con «'+b.n+'»? Los jugadores van a ver que son la misma persona. Después se puede separar.')){s.value='';return}conOp('conocido_unir',{p_k:k,p_con:b.k})}
+async function achicar(file){const u=URL.createObjectURL(file);try{const i=new Image();i.src=u;await i.decode();const e=Math.min(1,600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*e));c.height=Math.max(1,Math.round(i.naturalHeight*e));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return await new Promise((s,n)=>c.toBlob(b=>b?s(b):n(),'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
+const conArch=k=>{const ks=new Set(conocidos().find(x=>x.k===k).ks.keys());return CON.c.filter(f=>f.i&&(f.k===k||ks.has(f.k))).map(f=>f.i.split('/').pop())};
+async function conFoto(k,inp){const f=inp.files[0];if(!f)return;inp.disabled=true;aviso('Subiendo la foto…',true);let b;
+ try{b=await achicar(f)}catch(e){inp.disabled=false;inp.value='';aviso('No pude leer esa imagen. Probá con otra (JPG o PNG).');return}
+ const B=sb.storage.from('items'),n='conocido-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg',r=await B.upload(n,b,{contentType:'image/jpeg'}).catch(()=>({error:{message:'No hay conexión.'}}));
+ if(r.error){inp.disabled=false;inp.value='';aviso('No se pudo subir: '+r.error.message);return}
+ const v=conArch(k);if(await conOp('conocido_foto',{p_k:k,p_imagen:B.getPublicUrl(n).data.publicUrl})){if(v.length)B.remove(v)}else{B.remove([n]);inp.disabled=false;inp.value=''}}
+async function conSinFoto(k){if(!confirm('¿Sacarle la foto?'))return;const v=conArch(k);if(await conOp('conocido_foto',{p_k:k,p_imagen:null})&&v.length)sb.storage.from('items').remove(v)}
 
 // ¿es el mismo objetivo con otras palabras? (comparten la mayoría de las palabras largas)
 function parecido(a,b){const w=t=>new Set(t.split(' ').filter(p=>p.length>3)),A=w(a),B=w(b),n=[...A].filter(p=>B.has(p)).length;return n>=2&&n/Math.max(A.size,B.size)>=.6}
@@ -103,9 +133,9 @@ function objH(){const O=objetivos(),v=O.filter(x=>!x.ok&&!x.fue),ok=O.filter(x=>
   (fu.length?'<details'+k('f')+'><summary>🍂 Quedaron en el camino ('+fu.length+')</summary>'+fu.map(x=>'<div class="obj1"><p>'+esc(x.t)+'</p><small>Figura por última vez en</small> '+irC(x.z)+'</div>').join('')+'</details>':'')+'</div>'}
 
 // ayudas para el cronista: nombres que ya conocen, y pendientes que no llegaron a esta crónica
-function sugH(i){const k=nrm(ED.d.ge[i].n);if(k.length<2)return '';const K=conocidos(ED.id),y=K.find(x=>x.k===k);
- if(y){const e=y.l[y.l.length-1];return '<small>✔ Ya lo conocen: va a sumarse a su tarjeta.'+(e.t?' Lo último: «'+esc(e.t)+'»':'')+'</small>'}
- const L=K.filter(x=>x.k.includes(k)||(' '+k+' ').includes(' '+x.k+' ')).slice(0,4);
+function sugH(i){const k=nrm(ED.d.ge[i].n);if(k.length<2)return '';const K=conocidos(ED.id),y=K.find(x=>x.ks.has(k));
+ if(y){const e=y.l[y.l.length-1];return '<small>✔ Ya lo conocen: va a sumarse a '+(y.k===k?'su tarjeta':'la tarjeta de '+esc(y.n))+'.'+(e.t?' Lo último: «'+esc(e.t)+'»':'')+'</small>'}
+ const L=K.filter(x=>[...x.ks.keys()].some(q=>q.includes(k)||(' '+k+' ').includes(' '+q+' '))).slice(0,4);
  return L.length?'<small>¿Es alguien que ya conocen?</small>'+L.map(x=>'<button data-n="'+esc(x.n)+'" onclick="usarN('+i+',this.dataset.n)">'+esc(x.n)+'</button>').join(''):''}
 function sugV(i){const s=el('sg'+i);if(s)s.innerHTML=sugH(i)}
 function usarN(i,n){lst('ge',i,'n',n);el('gn'+i).value=n;sugV(i)}
