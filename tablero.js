@@ -4531,6 +4531,18 @@ async function csClick(ev){const b=ev.target.closest('button');if(!b||b.disabled
 function csIniciar(){if(TV||modo==='local')return;csCargar();rtIniciar('conjuro',csCargar);
  let n=0;setInterval(()=>{if(CS_OK===false||document.hidden)return;n++;const hay=modo==='dm'?CSL.length:CSL.some(e=>e.t==='sv'?!e.ap&&!e.no:!e.l.every(o=>o.r));if(hay||n%(S.cmb?2:5)===0)csCargar()},4000);document.addEventListener("fullscreenchange",()=>pintarCs())}
 
+/* ---------- ✦ inspiración sagrada (solo un contador; setup_inspiracion.sql): botón dorado si al jugador le queda alguna ---------- */
+var INSN=0,INSA=0,INSU=false;
+function insPintar(){const b=$('bIns');b.style.display=INSN>0?'':'none';b.textContent='✦'+(INSN>1?INSN:'');b.classList.toggle('ok',Date.now()-INSA<5000)}
+async function insCargar(){if(INSU||document.hidden||!YO)return;const{data}=await sb.from('profiles').select('inspiracion').eq('id',YO.id).maybeSingle();if(data&&!INSU&&data.inspiracion!==INSN){INSN=data.inspiracion||0;insPintar()}}
+async function insUsar(){if(INSU)return;
+ if(Date.now()-INSA>=5000){INSA=Date.now();insPintar();avisoMapa('✦ ¿Usar 1 inspiración sagrada? Tocá ✦ de nuevo para confirmar.');setTimeout(insPintar,5050);return}
+ INSA=0;INSU=true;const{data,error}=await sb.rpc('inspiracion_usar');INSU=false;
+ if(error)avisoMapa(/inspiracion_usar|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_inspiracion.sql en Supabase.':error.message);
+ else{INSN=data;avisoMapa('✦ Usaste tu inspiración sagrada.'+(data?' Te quedan '+data+'.':''))}
+ insPintar();if(error)insCargar()}
+function insIniciar(){if(TV||modo!=='jug')return;$('bIns').onclick=insUsar;insCargar();setInterval(insCargar,15000);document.addEventListener('visibilitychange',insCargar)}
+
 /* ---------- arranque ---------- */
 
 (async()=>{
@@ -4558,7 +4570,7 @@ function csIniciar(){if(TV||modo==='local')return;csCargar();rtIniciar('conjuro'
  if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
- trIniciar();mnIniciar();atIniciar();csIniciar();
+ insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();
  if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);
