@@ -45,8 +45,8 @@ async function cabecera(titulo) {
   const p = await perfil(); if (!p) return null;
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span>⚔ ${titulo}</span><span>👤 ${p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?' · 🧙 '+p.nombre.replace(/[<>&"]/g,''):''} · 💰 <span id="oro">${p.gold}</span> po</span></div>
-    <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  bnIniciar(p); avIniciar(p); tuIniciar(p);
+    <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
+  bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p);
   return p;
 }
 
@@ -222,6 +222,43 @@ async function tuPasar() {
   if (typeof rtPing == 'function') { rtPing('combate'); rtPing('tablero'); }
   document.dispatchEvent(new Event('valdoria-turno'));
   tuVer();
+}
+
+// ===== Aviso 📖 "Nueva entrada de diario" y 🪶 cronista (setup_diario.sql; sin el SQL no hace nada) =====
+// diario_pend() dice qué entradas le faltan a mi personaje. El cartel sale una sola vez por entrada y dispositivo
+// (localStorage diVisto); mientras falte algo queda la marca en el menú, en Inicio y en la barra de abajo.
+const DI = { ok: true, l: [], box: null, n: 0 };
+function diIniciar(p) {
+  if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;
+  diVer();
+  setInterval(() => { if (!DI.ok || document.hidden) return; DI.n++; if (typeof RT != 'undefined' && RT.ok && DI.n % 5) return; diVer(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) diVer(); });
+  document.addEventListener('fullscreenchange', () => { if (DI.box) (document.fullscreenElement || document.body).appendChild(DI.box); });
+  if (typeof rtIniciar == 'function') rtIniciar('diario', diVer);
+}
+async function diVer() {
+  if (!DI.ok) return;
+  let r; try { r = await sb.rpc('diario_pend'); } catch (e) { return; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /diario_pend|schema cache/i.test(r.error.message || '')) DI.ok = false; return; }
+  DI.l = Array.isArray(r.data) ? r.data : [];
+  const hay = DI.l.length > 0, nav = document.querySelector('.nav a[href="diario.html"]'), app = document.querySelector('.app[href="diario.html"]');
+  if (nav) nav.textContent = 'Diario' + (hay ? ' 🪶' : '');
+  if (app) app.lastChild.textContent = 'Diario' + (hay ? ' 🪶' : '');
+  bnPunto('main.html', hay);
+  const x = DI.l[0], k = x ? x.id + (x.c ? 'c' : '') : '';
+  let v = ''; try { v = localStorage.getItem('diVisto') || ''; } catch (e) {}
+  if (!x || k === v || /diario\.html$/.test(location.pathname)) { if (DI.box) { DI.box.remove(); DI.box = null; } return; }
+  if (DI.box && DI.box.dataset.k === k) return;
+  if (DI.box) DI.box.remove();
+  const b = DI.box = document.createElement('div'); b.id = 'diBox'; b.dataset.k = k;
+  b.style.cssText = 'position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:72;width:min(380px,calc(100% - 32px));max-height:74vh;overflow:auto;box-sizing:border-box;background:#efe6c8;border:4px double #3a3320;box-shadow:0 4px 24px #000c;padding:14px 12px;font:15px/1.4 Georgia,serif;color:#1a1a1a;text-align:center';
+  b.innerHTML = (x.c ? '<div style="background:#2a2110;color:#f6e3a1;border:2px solid #c9a227;padding:10px;margin-bottom:10px">✨ <b style="font-size:18px">¡Los dioses eligieron a ' + esc(x.n) + '!</b> ✨<br>Sos el cronista de esta sesión. Escribí las crónicas del grupo y tendrás su favor.</div>' : '') +
+    '<div style="font-size:19px;font-weight:bold">📖 Nueva entrada de diario</div><div style="margin:4px 0 10px">«' + esc(x.t) + '»<br>' + (x.d ? '¿Qué viviste hoy, ' + esc(x.n) + '?' : 'Te falta la crónica del grupo.') + '</div>' +
+    (x.d ? '<button data-e="d" style="width:100%;font-weight:bold">✍ Escribir mi diario</button>' : '') + (x.c ? '<button data-e="c" style="width:100%;font-weight:bold">🪶 Escribir las crónicas</button>' : '') + '<button data-e="" style="width:100%">Más tarde</button>';
+  b.addEventListener('pointerdown', e => e.stopPropagation());   // en el Tablero el mapa se roba los toques
+  b.onclick = e => { const t = e.target.closest('button'); if (!t) return; try { localStorage.setItem('diVisto', k); } catch (z) {} b.remove(); DI.box = null; if (t.dataset.e) location.href = 'diario.html?e=' + t.dataset.e + '&id=' + x.id; };
+  (document.fullscreenElement || document.body).appendChild(b);
+  try { if (navigator.vibrate) navigator.vibrate(x.c ? [120, 60, 120, 60, 240] : [120, 60, 120]); } catch (e) {}
 }
 
 // ===== App instalable (PWA): manifest.json + sw.js. Todo queda adentro de esta función: no agrega nombres globales =====

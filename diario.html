@@ -1,0 +1,148 @@
+<!doctype html><html lang="es"><head><title>Valdoria - Diario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="rt.js?v=2"></script>
+<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+.dtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}.dtabs button{margin:0;min-height:46px;font-size:15px}.dtabs button.on{border-style:inset;background:#c9a227;font-weight:bold}
+.hoja{background:#efe6c8;border:3px double #3a3320;padding:10px 12px;margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.45}
+.hoja h3{margin:0;font-size:19px;overflow-wrap:anywhere}.hoja h4{margin:10px 0 2px;font-size:15px;color:#7a1f1f}.hoja small{color:#5a5030}
+.hoja p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.hoja.falta{border-color:#c98a00;background:#fff6d6}
+.hoja button{font-family:Tahoma,Verdana,sans-serif;font-size:14px;min-height:42px}
+.fotos{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.fotos figure{flex:0 0 150px;margin:0}.fotos img{width:150px;height:100px;object-fit:cover;border:2px solid #3a3320;display:block;cursor:zoom-in}.fotos figcaption{font-size:12px;color:#5a5030;overflow-wrap:anywhere}
+.mom{max-width:100%;max-height:220px;border:2px solid #3a3320;display:block;margin:4px 0;cursor:zoom-in}
+.dorado{background:#2a2110;color:#f6e3a1;border:2px solid #c9a227;padding:10px;text-align:center;margin-bottom:8px;font-family:Georgia,serif}.dorado b{font-size:17px}
+.preg{background:#fffdf4;border:2px inset #fff;padding:9px;margin-bottom:8px}.preg>b{display:block;font-family:Georgia,serif;font-size:16px;margin-bottom:4px}.preg small{color:#5a5030}
+.ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ops button{margin:0;padding:8px 6px;min-height:46px;overflow-wrap:anywhere}.ops button.on{background:#c9a227;border-style:inset;font-weight:bold}
+.ops button.im{padding:3px}.ops button.im img{width:100%;height:84px;object-fit:cover;display:block}
+textarea{width:100%;font:15px/1.4 Georgia,serif;padding:8px;border:2px inset #fff;background:#fff;color:#000;box-sizing:border-box;margin:3px 0;resize:vertical}
+.fila{display:flex;gap:6px;align-items:center;margin:4px 0}.fila input{margin:0;min-width:0}.fila input[type=checkbox]{width:24px;height:24px;flex:none}.fila button{margin:0;flex:none;padding:8px 11px}
+.gente{border-bottom:1px dotted #aaa;padding-bottom:6px;margin-bottom:6px}
+.reac{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.reac button{margin:0;padding:4px 9px;font-size:16px;min-width:44px}.reac button.on{background:#ffe9a8;border-style:inset}
+.nota1{border-top:1px dotted #8a7d55;padding:4px 0}.nota1 button{float:right;min-height:0;padding:2px 8px;margin:0 0 0 6px}
+.hoja details{margin-top:8px;border-top:1px solid #b3a778;padding-top:6px}.hoja summary{cursor:pointer;font-weight:bold;padding:4px 0}
+.pie{position:sticky;bottom:var(--bn,0px);background:#ece5cf;border-top:2px solid #9a8f6a;padding:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;z-index:5}.pie button{margin:0;min-height:46px}.pie .pri{flex:1;font-weight:bold;background:#c9a227}
+#zoom{position:fixed;inset:0;background:#000e;z-index:80;display:none;align-items:center;justify-content:center;cursor:zoom-out}#zoom img{max-width:100%;max-height:100%}
+</style></head><body>
+<div class="win"><div id="cab"></div><div class="body">
+<div id="dmsg" class="err" role="status"></div><div id="dcont"><i>Cargando…</i></div>
+</div></div>
+<div id="zoom" onclick="this.style.display='none'"></div>
+<script>
+// 📖 Mi diario (entrada personal de cada PJ) y 📜 Crónicas del grupo (las escribe el cronista). SQL: setup_diario.sql.
+// Todo sale de diario_ver(), ya filtrado por el servidor. ED = lo que se está escribiendo ahora (se guarda solo).
+let D=null,TAB='',ED=null,FIRMA='',GT=null,GP=Promise.resolve(),SUCIO=false,NOTA={},ABD=new Set();
+const el=id=>document.getElementById(id);
+const HUM={orgullo:['😎','Con orgullo'],alegria:['😄','Con alegría'],miedo:['😨','Con miedo'],bronca:['😡','Con bronca'],tristeza:['😢','Con tristeza'],dudas:['🤔','Con dudas'],cansancio:['😮‍💨','Sin fuerzas'],ganas:['🔥','Con ganas de más']};
+const REAC=['❤️','😂','😱','🔥','👏','😢'];
+const fecha=t=>new Date(t).toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
+const ent=id=>D.l.find(x=>x.id==id);
+const aviso=(t,ok)=>{el('dmsg').textContent=t||'';el('dmsg').className=ok?'ok':'err'};
+const miNom=c=>{const x=(c.j||[]).find(j=>j.id==D.yo);return x?x.n:'tu personaje'};
+const URLOK=u=>/^https:\/\//.test(u||'');
+
+async function traer(){
+ const{data,error}=await sb.rpc('diario_ver');
+ if(error){if(!D)el('dcont').innerHTML='';aviso(/diario_ver|schema cache/i.test(error.message)?'El Diario todavía no está listo: falta correr setup_diario.sql en Supabase.':error.message);return false}
+ D=data;return true}
+async function refrescar(){
+ if(ED||document.hidden||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
+ if(!await traer()||ED)return;const f=JSON.stringify(D);if(f===FIRMA)return;pintar()}
+function pintar(){
+ FIRMA=JSON.stringify(D);
+ if(ED){el('dcont').innerHTML=ED.t=='d'?formDiario():formCronica();return}
+ const mias=D.l.filter(x=>x.mio);if(!TAB)TAB=mias.length?'d':'c';
+ const falta=mias.filter(x=>!x.mio.h).length,fc=D.l.filter(x=>x.soy&&!x.p).length;
+ el('dcont').innerHTML=(D.dir&&!mias.length?'<h2>📜 Crónicas del grupo</h2>':'<div class="dtabs"><button class="'+(TAB=='d'?'on':'')+'" onclick="irTab(\'d\')">📖 Mi diario'+(falta?' <b style="color:#b00020">●</b>':'')+'</button><button class="'+(TAB=='c'?'on':'')+'" onclick="irTab(\'c\')">📜 Crónicas'+(fc?' <b style="color:#b00020">●</b>':'')+'</button></div>')+
+  (TAB=='d'?(mias.map(cartaD).join('')||'<div class="hoja"><p><i>Tu diario está en blanco. Después de cada sesión que juegues va a aparecer acá una entrada nueva.</i></p></div>')
+   :(D.l.map(cartaC).join('')||'<div class="hoja"><p><i>Todavía no hay crónicas. La primera aparece al terminar la próxima sesión.</i></p></div>'))}
+function irTab(t){TAB=t;aviso('');pintar()}
+
+/* ---- leer ---- */
+function textoD(d){
+ let h='';const m=HUM[d.hu];
+ if(m)h+='<p>'+m[0]+' Terminó el día '+m[1].toLowerCase()+'.</p>';
+ if(d.mu||d.mt)h+='<h4>⭐ El momento de la noche</h4>'+(URLOK(d.mu)?'<img class="mom" src="'+esc(d.mu)+'" alt="" loading="lazy" onclick="verFoto(this.src)">':'')+(d.mt?'<p>'+esc(d.mt)+'</p>':'');
+ if(d.de)h+='<p>🤝 '+(d.de=='nadie'?'No se siente en deuda con nadie.':'Se siente en deuda con <b>'+esc(d.de)+'</b>.')+'</p>';
+ if(d.pi)h+='<h4>💭 Lo que piensa</h4><p>'+esc(d.pi)+'</p>';
+ return h||'<p><i>Prefirió no contar nada.</i></p>'}
+function cartaD(c){const m=c.mio;
+ if(!m.h)return '<div class="hoja falta"><small>'+fecha(c.f)+'</small><h3>'+esc(c.t)+'</h3><p>¿Qué vivió '+esc(miNom(c))+'?</p><button onclick="editar(\'d\','+c.id+')"><b>✍ '+(Object.keys(m.d).length?'Seguir escribiendo':'Completar la entrada')+'</b></button></div>';
+ return '<div class="hoja"><small>'+fecha(c.f)+' · '+(m.g?'👥 la lee el grupo':'🔒 la leen vos y el DM')+'</small><h3>'+esc(c.t)+'</h3>'+textoD(m.d)+'<button onclick="editar(\'d\','+c.id+')">✏ Cambiar</button></div>'}
+function cartaC(c){const d=c.d||{};
+ let h='<div class="hoja'+(c.soy&&!c.p?' falta':'')+'"><small>'+fecha(c.f)+' · 🪶 '+esc(c.c)+'</small><h3>'+esc(c.t)+'</h3>';
+ if((c.fo||[]).length)h+='<div class="fotos">'+c.fo.filter(f=>URLOK(f.u)).map(f=>'<figure><img src="'+esc(f.u)+'" alt="'+esc(f.t)+'" loading="lazy" onclick="verFoto(this.src)" onerror="this.parentNode.remove()">'+(f.t?'<figcaption>'+esc(f.t)+'</figcaption>':'')+'</figure>').join('')+'</div>';
+ if(c.p){
+  h+='<p>'+esc(d.pa)+'</p>';
+  if((d.ge||[]).length)h+='<h4>👥 A quién conocieron</h4>'+d.ge.map(g=>'<p>• <b>'+esc(g.n)+'</b>'+(g.t?': '+esc(g.t):'')+'</p>').join('');
+  if(d.av)h+='<h4>🔎 Qué averiguaron</h4><p>'+esc(d.av)+'</p>';
+  if((d.obj||[]).length)h+='<h4>🎯 Objetivos</h4>'+d.obj.map(o=>'<p>'+(o.ok?'✔ <s>'+esc(o.t)+'</s>':'▫ '+esc(o.t))+'</p>').join('');
+  if(c.soy)h+='<button onclick="editar(\'c\','+c.id+')">✏ Corregir la crónica</button>';
+  h+='<div class="reac">'+REAC.map((e,i)=>'<button class="'+(c.mr==e?'on':'')+'" aria-pressed="'+(c.mr==e)+'" onclick="reaccionar('+c.id+','+i+')">'+e+((c.re||{})[e]?' '+c.re[e]:'')+'</button>').join('')+'</div>';
+ }else h+=c.soy?'<p>Los dioses te eligieron: contá la historia de esta sesión.</p><button onclick="editar(\'c\','+c.id+')"><b>🪶 Escribir la crónica</b></button>'
+  :'<p><i>'+esc(c.c)+' todavía la está escribiendo…</i></p>';
+ const k=x=>' data-k="'+x+c.id+'"'+(ABD.has(x+c.id)?' open':'')+' ontoggle="abre(this)"';
+ if((c.di||[]).length)h+='<details'+k('d')+'><summary>📖 Cómo lo vivieron ('+c.di.length+')</summary>'+c.di.map(x=>'<div class="nota1"><b>'+esc(x.n)+'</b>'+(x.g?'':' <small>🔒 solo para vos y '+esc(x.n)+'</small>')+textoD(x.d)+'</div>').join('')+'</details>';
+ if(c.p)h+='<details'+k('n')+'><summary>💬 Notas del grupo'+((c.no||[]).length?' ('+c.no.length+')':'')+'</summary>'+(c.no||[]).map(n=>'<div class="nota1">'+(n.y||D.dir?'<button title="Borrar" aria-label="Borrar la nota" onclick="borrarNota('+n.id+')">✖</button>':'')+'<b>'+esc(n.n)+':</b> '+esc(n.t)+'</div>').join('')+
+  '<div class="fila"><input id="no'+c.id+'" maxlength="400" placeholder="Dejá una nota…" value="'+esc(NOTA[c.id]||'')+'" oninput="NOTA['+c.id+']=this.value" onkeydown="if(event.key==\'Enter\')notar('+c.id+')"><button onclick="notar('+c.id+')">Enviar</button></div></details>';
+ if(D.dir)h+='<details'+k('m')+'><summary>⚙ Solo quien dirige</summary><p>'+(c.j||[]).map(j=>(j.h?'✔ ':'… ')+esc(j.n)).join(' · ')+'<br><small>✔ = ya completó su diario. '+(c.p?'':'La crónica todavía no se publicó.')+'</small></p>'+
+  '<label>🪶 Cronista <select onchange="cambiar('+c.id+',{cronista:this.value})" style="width:auto">'+(c.j||[]).map(j=>'<option value="'+esc(j.id)+'"'+(j.id==c.ci?' selected':'')+'>'+esc(j.n)+'</option>').join('')+'</select></label><div><button onclick="renombrar('+c.id+')">✏ Nombre</button> <button onclick="borrarC('+c.id+')">🗑 Borrar entrada</button></div></details>';
+ return h+'</div>'}
+function abre(d){d.open?ABD.add(d.dataset.k):ABD.delete(d.dataset.k)}
+function verFoto(u){const z=el('zoom');z.innerHTML='<img alt="">';z.firstChild.src=u;z.style.display='flex'}
+
+/* ---- escribir ---- */
+function editar(t,id){const c=ent(id);if(!c)return;aviso('');const j=x=>JSON.parse(JSON.stringify(x||{}));
+ ED=t=='d'?{t,id,d:j(c.mio.d),g:!!c.mio.g,h:c.mio.h}:{t,id,d:{pa:'',av:'',ge:[],obj:[],...j(c.d)}};SUCIO=false;pintar();scrollTo(0,0)}
+function guardado(x){const s=el('gs');if(s)s.textContent=x}
+function toco(){SUCIO=true;guardado('…');clearTimeout(GT);GT=setTimeout(()=>mandar(false),1200)}
+// guarda lo escrito (en orden: nunca hay dos guardados a la vez). fin = terminar / publicar
+function mandar(fin){clearTimeout(GT);const e=ED;if(!e)return GP;
+ return GP=GP.then(async()=>{if(!fin&&!SUCIO)return true;SUCIO=false;const p=JSON.parse(JSON.stringify(e.d));let r;
+  try{r=e.t=='d'?await sb.rpc('diario_guardar',{p_id:e.id,p,p_grupo:e.g,p_hecho:!!fin}):await sb.rpc('cronica_guardar',{p_id:e.id,p,p_publicar:!!fin})}catch(x){r={error:{message:'No hay conexión.'}}}
+  if(r.error){SUCIO=true;guardado('⚠ sin guardar');aviso(r.error.message);if(!fin){clearTimeout(GT);GT=setTimeout(()=>mandar(false),8000)}return false}
+  if(!SUCIO)guardado('💾 guardado');return true})}
+async function terminar(){const b=el('fin');if(b)b.disabled=true;const t=ED.t;aviso('');
+ if(!await mandar(true)){if(b)b.disabled=false;scrollTo(0,0);return}
+ ED=null;TAB=t;await traer();pintar();scrollTo(0,0);const c=D.l.find(x=>x.soy&&!x.p);
+ aviso(t=='d'?'✔ Tu entrada quedó en el diario.'+(c?' Ahora te falta la crónica del grupo 🪶':''):'📜 ¡Crónica publicada! Los dioses tomaron nota.',true);diPing();if(typeof diVer=='function')diVer()}
+async function volver(){if(!await mandar(false)&&!confirm('No se pudo guardar lo último. ¿Salir igual?'))return;const t=ED.t;ED=null;TAB=t;aviso('');if(await traer())pintar();scrollTo(0,0)}
+function pon(k,v){ED.d[k]=ED.d[k]===v?undefined:v;toco();const y=scrollY;pintar();scrollTo(0,y);guardado('…')}
+function txt(k,v){ED.d[k]=v;toco()}
+const pie=t=>'<div class="pie"><button onclick="volver()">← Volver</button><button id="fin" class="pri" onclick="terminar()">'+t+'</button><small id="gs">'+(SUCIO?'…':'Se guarda solo')+'</small></div>';
+function formDiario(){const c=ent(ED.id),d=ED.d,n=esc(miNom(c)),op=(k,v,h,cl)=>'<button class="'+(cl||'')+(d[k]===v?' on':'')+'" aria-pressed="'+(d[k]===v)+'" onclick="pon(\''+k+'\',this.dataset.v)" data-v="'+esc(v)+'">'+h+'</button>';
+ const fo=(c.fo||[]).filter(f=>URLOK(f.u)),co=(c.j||[]).filter(j=>j.id!=D.yo);
+ return '<div class="hoja"><small>'+fecha(c.f)+' · '+esc(c.t)+'</small><h3>¿Qué vivió '+n+'?</h3><small>Nada es obligatorio: contestá lo que quieras, como lo contaría '+n+'.</small></div>'+
+  '<div class="preg"><b>¿Cómo terminó el día '+n+'?</b><div class="ops">'+Object.keys(HUM).map(k=>op('hu',k,HUM[k][0]+' '+HUM[k][1])).join('')+'</div></div>'+
+  '<div class="preg"><b>⭐ El momento de la noche para '+n+'</b>'+(fo.length?'<div class="ops">'+fo.map(f=>op('mu',f.u,'<img src="'+esc(f.u)+'" alt="">'+esc(f.t),'im')).join('')+'</div>':'')+'<textarea rows="3" maxlength="1000" aria-label="El momento de la noche" placeholder="'+(fo.length?'¿Por qué ese momento? (si querés)':'¿Qué no se va a olvidar?')+'" oninput="txt(\'mt\',this.value)">'+esc(d.mt||'')+'</textarea></div>'+
+  (co.length?'<div class="preg"><b>🤝 ¿Con quién se siente en deuda?</b><div class="ops">'+co.map(j=>op('de',j.n,esc(j.n))).join('')+op('de','nadie','Con nadie')+'</div></div>':'')+
+  '<div class="preg"><b>💭 ¿Qué piensa '+n+' después de todo esto?</b><textarea rows="5" maxlength="3000" aria-label="Qué piensa" placeholder="Sospechas, promesas, miedos, planes…" oninput="txt(\'pi\',this.value)">'+esc(d.pi||'')+'</textarea></div>'+
+  '<div class="preg"><b>¿Quién puede leerlo?</b><div class="ops"><button class="'+(ED.g?'':'on')+'" onclick="quien(false)">🔒 Yo y el DM</button><button class="'+(ED.g?'on':'')+'" onclick="quien(true)">👥 Todo el grupo</button></div></div>'+pie(ED.h?'✔ Listo':'✔ Guardar en mi diario')}
+function quien(g){ED.g=g;toco();const y=scrollY;pintar();scrollTo(0,y)}
+function formCronica(){const c=ent(ED.id),d=ED.d;
+ return '<div class="dorado">✨ <b>Los dioses te eligieron cronista</b> ✨<br>Contá lo que pasó en «'+esc(c.t)+'» y tendrás su favor.</div>'+
+  ((c.fo||[]).length?'<div class="preg"><small>Las fotos de la noche, para hacer memoria:</small><div class="fotos">'+c.fo.filter(f=>URLOK(f.u)).map(f=>'<figure><img src="'+esc(f.u)+'" alt="" onclick="verFoto(this.src)">'+(f.t?'<figcaption>'+esc(f.t)+'</figcaption>':'')+'</figure>').join('')+'</div></div>':'')+
+  '<div class="preg"><b>1. 📜 ¿Qué pasó?</b><small>¿Dónde estaban? ¿Qué decidieron? ¿Cómo terminó?</small><textarea rows="9" maxlength="8000" aria-label="Qué pasó" placeholder="Aquella noche llegamos a…" oninput="txt(\'pa\',this.value)">'+esc(d.pa)+'</textarea></div>'+
+  '<div class="preg"><b>2. 👥 ¿A quién conocieron?</b>'+d.ge.map((g,i)=>'<div class="gente"><div class="fila"><input maxlength="60" placeholder="Nombre o cómo le dicen" value="'+esc(g.n)+'" oninput="lst(\'ge\','+i+',\'n\',this.value)"><button aria-label="Quitar" onclick="sacar(\'ge\','+i+')">✖</button></div><input maxlength="300" placeholder="¿Quién es? ¿Confían?" value="'+esc(g.t)+'" oninput="lst(\'ge\','+i+',\'t\',this.value)"></div>').join('')+'<button onclick="sumar(\'ge\',{n:\'\',t:\'\'})">＋ Agregar a alguien</button></div>'+
+  '<div class="preg"><b>3. 🔎 ¿Qué averiguaron?</b><textarea rows="4" maxlength="4000" aria-label="Qué averiguaron" placeholder="Pistas, secretos, rumores…" oninput="txt(\'av\',this.value)">'+esc(d.av)+'</textarea></div>'+
+  '<div class="preg"><b>4. 🎯 ¿Cuáles son sus objetivos?</b><small>Tildá los que ya cumplieron. Los demás pasan a la próxima crónica.</small>'+d.obj.map((o,i)=>'<div class="fila"><input type="checkbox" aria-label="Cumplido" '+(o.ok?'checked':'')+' onchange="lst(\'obj\','+i+',\'ok\',this.checked)"><input maxlength="160" placeholder="¿Qué quieren lograr?" value="'+esc(o.t)+'" oninput="lst(\'obj\','+i+',\'t\',this.value)"><button aria-label="Quitar" onclick="sacar(\'obj\','+i+')">✖</button></div>').join('')+'<button onclick="sumar(\'obj\',{t:\'\',ok:false})">＋ Nuevo objetivo</button></div>'+
+  pie(c.p?'✔ Guardar cambios':'📜 Publicar la crónica')}
+function lst(k,i,c,v){ED.d[k][i][c]=v;toco()}
+function sumar(k,o){if(ED.d[k].length>=(k=='ge'?30:40))return;ED.d[k].push(o);const y=scrollY;pintar();scrollTo(0,y);const L=document.querySelectorAll('.preg')[document.querySelectorAll('.preg').length-(k=='ge'?3:1)].querySelectorAll('input:not([type=checkbox])');const x=L[L.length-(k=='ge'?2:1)];if(x)x.focus()}
+function sacar(k,i){const o=ED.d[k][i];if((o.n||o.t)&&!confirm('¿Quitar «'+(o.n||o.t)+'»?'))return;ED.d[k].splice(i,1);toco();const y=scrollY;pintar();scrollTo(0,y)}
+
+/* ---- reacciones, notas y ajustes ---- */
+async function op(r){const{error}=await r;if(error){aviso(error.message);return false}aviso('');if(await traer())pintar();diPing();return true}
+function diPing(){if(typeof rtPing=='function')rtPing('diario')}
+function reaccionar(id,i){op(sb.rpc('cronica_reaccion',{p_id:id,p_em:ent(id).mr==REAC[i]?null:REAC[i]}))}
+let ENV=false;
+async function notar(id){const t=(NOTA[id]||'').trim();if(!t||ENV)return;ENV=true;const v=NOTA[id];NOTA[id]='';if(!await op(sb.rpc('cronica_nota',{p_id:id,p_texto:t})))NOTA[id]=v;ENV=false}
+function borrarNota(id){if(confirm('¿Borrar esta nota?'))op(sb.rpc('cronica_nota_borrar',{p_nota:id}))}
+function cambiar(id,p){op(sb.rpc('cronica_cambiar',{p_id:id,p}))}
+function renombrar(id){const t=prompt('Nombre de la sesión',ent(id).t);if(t&&t.trim())cambiar(id,{titulo:t})}
+function borrarC(id){if(confirm('¿Borrar «'+ent(id).t+'»? Se borran también los diarios de todos los personajes de esa sesión, la crónica y sus notas. No se puede deshacer.'))cambiar(id,{borrar:true})}
+
+addEventListener('beforeunload',e=>{if(ED&&SUCIO){mandar(false);e.preventDefault()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ED&&SUCIO)mandar(false)}else refrescar()});
+(async()=>{const p=await cabecera('Diario');if(!p)return;if(!await traer())return;
+ const q=new URLSearchParams(location.search),t=q.get('e');if(p.is_dm)TAB='c';
+ if(t&&ent(q.get('id'))&&(t=='d'?ent(q.get('id')).mio:ent(q.get('id')).soy)){history.replaceState(null,'','diario.html');editar(t,q.get('id'))}else pintar();
+ rtIniciar('diario',refrescar);setInterval(()=>{if(rtTocaPoll(4))refrescar()},20000)})();
+</script></body></html>
