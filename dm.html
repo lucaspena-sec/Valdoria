@@ -307,7 +307,7 @@ let CRC=null;const CRM={fijos:['Valores fijos','15, 14, 13, 12, 10 y 8'],puntos:
 async function crCargar(){const{data,error}=await sb.from('nivel_config').select('crea').eq('id',1).maybeSingle();CRC=error||!data?null:data.crea||{};pintarCr()}
 const crMet=()=>{const l=Object.keys(CRM).filter(k=>(CRC.met||[]).includes(k));return l.length?l:['fijos','puntos']};
 function pintarCr(){if(!CRC){crIn.innerHTML='<small>Para usarlo hace falta correr setup_crear.sql en Supabase y dirigir la mesa.</small>';return}
- const m=crMet(),d=CRD[CRC.dote]?CRC.dote:'no';
+ const m=crMet(),d=CRD[CRC.dote]?CRC.dote:'todos';
  crIn.innerHTML='<p><small>Un personaje recién creado ve en su Ficha PJ el botón “✨ Armar mi personaje”. Queda en nivel 1: subilo al nivel del grupo con ⬆ Subir de nivel.</small></p><b>Cómo reparten las características</b>'+
   Object.entries(CRM).map(([k,[n,t]])=>'<div class="dsec"><label><input type="checkbox" style="width:auto" '+(m.includes(k)?'checked':'')+' onchange="crTog(\''+k+'\',this.checked)"> <b>'+n+'</b> <small>'+t+'</small></label></div>').join('')+
   '<p><b>Empiezan con dote de origen</b><br><select style="width:auto" onchange="crCfg({dote:this.value})">'+Object.entries(CRD).map(([k,t])=>'<option value="'+k+'"'+(k==d?' selected':'')+'>'+t+'</option>').join('')+'</select></p>'}
