@@ -2,6 +2,7 @@
 // El DM habilita la subida (profiles.sube); acá el jugador elige y al confirmar se guarda todo junto con nivel_subir.
 // Usa lo de ficha.html: S, BASE, UID, RO, DCAT, BIB, calc, mc, carB, dtNorm… Un solo nombre global: NIV.
 const NIV = (() => {
+  let NF = 0;   // nivel al que tiene que llegar un personaje nuevo (setup_crear2.sql)
   let G = null, SUBE = null, OCUP = false, avi = '', SIG = null, FEST = '';   // G = subida abierta
   const $ = id => document.getElementById(id), nr = CLASES.nr, sg = n => (n < 0 ? '−' : '+') + Math.abs(n);
   const niv = d => Math.max(1, Math.min(20, parseInt(d.nivel) || 1));
@@ -63,8 +64,10 @@ const NIV = (() => {
 
   // ---- usos y espacios: cuánto cambian de un nivel al otro (se suma la diferencia, así se respeta lo que haya de más) ----
   function usos() {
-    const c = C(), d = basica(), L = S.datos.cmb, o = [], a = G.a; if (!c) return o;
+    const c = C(), d = basica(), L = S.datos.cmb, o = [], a = G.a;
     const mk = (i, n, nv, r, on, viejo) => { const de = i < 0 ? 0 : L[i].max | 0; o.push({ k: n, i, n, de, a: Math.max(0, i < 0 ? nv : de + nv - viejo), r, on }); };
+    const p0 = pbf(), p1 = con(d, pbf); if (p0 != p1) L.forEach((x, i) => { if (x.max && CREA.usosPB.has(nr(x.n))) mk(i, x.n, p1, null, true, p0); });   // los de la especie
+    if (!c) return o;
     const z0 = CLASES.lanza(c, S.datos.sub), z1 = CLASES.lanza(c, subTxt()), e0 = CLASES.espacios(z0, a - 1), e1 = CLASES.espacios(z1, a);
     if (z1 && z1.tipo == 'pact') {
       const n0 = e0.length, n1 = e1.length, i = L.findIndex(x => /pacto|pact/.test(nr(x.n)) || slotNv(x.n) == n0);
@@ -204,8 +207,8 @@ const NIV = (() => {
 
   function pinta(arriba) {
     const o = $('nvOv'); if (!G || !o) return; const P = pasos(), p = P.includes(G.p) ? G.p : (G.p = P[0]), i = P.indexOf(p), ls = $('nvLis') ? $('nvLis').scrollTop : 0, y = o.scrollTop;
-    o.innerHTML = '<div class="nvw"><div class="nvh"><span>⬆ Subir a nivel ' + G.a + '</span><button data-b="cerrar" aria-label="Cerrar">✖</button></div><div class="nvc"><div class="nvp">' + P.map((x, j) => '<i class="' + (j <= i ? 'on' : '') + '"></i>').join('') + '</div>' + H[p]() + '</div>' +
-      '<div class="nvf" style="flex-wrap:wrap">' + (avi ? '<div class="nvm" style="flex-basis:100%">' + esc(avi) + '</div>' : '') + '<button data-b="atras"' + (i ? '' : ' disabled') + '>◀ Atrás</button>' + (p == 'fin' ? '<button data-b="ok"' + (OCUP ? ' disabled' : '') + ' style="background:linear-gradient(#ffe9a0,#d9a520);font-weight:bold">' + (OCUP ? 'Guardando…' : '⬆ ¡Subir a nivel ' + G.a + '!') + '</button>' : '<button data-b="sig">Siguiente ▶</button>') + '</div></div>';
+    o.innerHTML = '<div class="nvw"><div class="nvh"><span>⬆ Subir a nivel ' + G.a + (enCamino() ? ' <small>(de ' + NF + ')</small>' : '') + '</span><button data-b="cerrar" aria-label="Cerrar">✖</button></div><div class="nvc"><div class="nvp">' + P.map((x, j) => '<i class="' + (j <= i ? 'on' : '') + '"></i>').join('') + '</div>' + H[p]() + '</div>' +
+      '<div class="nvf" style="flex-wrap:wrap">' + (avi ? '<div class="nvm" style="flex-basis:100%">' + esc(avi) + '</div>' : '') + (!i && puedeVolver() ? '<button data-b="volver"' + (OCUP ? ' disabled' : '') + '>↩ Nivel ' + (G.a - 1) + '</button>' : '<button data-b="atras"' + (i ? '' : ' disabled') + '>◀ Atrás</button>') + (p == 'fin' ? '<button data-b="ok"' + (OCUP ? ' disabled' : '') + ' style="background:linear-gradient(#ffe9a0,#d9a520);font-weight:bold">' + (OCUP ? 'Guardando…' : '⬆ ¡Subir a nivel ' + G.a + '!') + '</button>' : '<button data-b="sig">Siguiente ▶</button>') + '</div></div>';
     if (!arriba) { o.scrollTop = y; if ($('nvLis')) $('nvLis').scrollTop = ls; } else o.scrollTop = 0;
   }
   function abrir() {
@@ -219,6 +222,7 @@ const NIV = (() => {
   function clic(e) {
     const b = e.target.closest('[data-b]'); if (!b || OCUP) return; const P = pasos(), i = P.indexOf(G.p); avi = '';
     if (b.dataset.b == 'cerrar') return cerrar();
+    if (b.dataset.b == 'volver') return deshacer();
     if (b.dataset.b == 'atras') { G.p = P[Math.max(0, i - 1)]; return pinta(1); }
     if (b.dataset.b == 'sig') { avi = valida(G.p); if (!avi) G.p = P[i + 1]; return pinta(!avi); }
     if (b.dataset.b == 'dote') { G.dote = b.dataset.v; G.dcar = ''; return pinta(1); }
@@ -254,7 +258,7 @@ const NIV = (() => {
     const f = pasos().map(p => [p, valida(p)]).find(x => x[1]); if (f) { G.p = f[0]; avi = f[1]; return pinta(1); }
     OCUP = true; pinta(); let r; try { r = await aplicar('nivel_subir', () => { const N = nueva(); return { d: N.d, arg: { p_nivel: G.a, p_dmx: N.V.t } }; }); } catch (e) { console.warn(e); r = { error: { message: 'No se pudo guardar: revisá la conexión y probá de nuevo.' } }; }
     OCUP = false; if (r.error) { avi = mal(r.error); return pinta(); }
-    const a = G.a; SUBE = null; G = null; cerrar(); mostrar(r.x.d, r.data); fiesta('🎉 ¡Subiste a nivel ' + a + '!'); try { if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]); } catch (e) {}
+    const a = G.a; SUBE = null; G = null; cerrar(); mostrar(r.x.d, r.data); fiesta(a == NF ? '🎉 ¡Tu personaje está listo, en nivel ' + a + '!' : '🎉 ¡Subiste a nivel ' + a + '!'); if (NF > a) seguir(1); try { if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 160]); } catch (e) {}
   }
   function fichaAntes() {   // la ficha sin lo que sumó el último nivel
     const d = GF.clon(S.datos), h = d.nvh.pop(); d.nivel = h.a - 1; if (h.sub != null) d.sub = h.sub; if (h.cla != null) d.clase = h.cla; if (h.conj) d.conj = '';
@@ -269,19 +273,28 @@ const NIV = (() => {
     const L = S.datos.nvh || [], h = L[L.length - 1]; if (RO || OCUP || !h) return;
     if (!confirm('¿Deshacer la subida a nivel ' + h.a + '? Se quita lo que elegiste en ese nivel y podés volver a hacerlo. Si tiraste la vida, queda la misma tirada.')) return;
     OCUP = true; let r; try { r = await aplicar('nivel_deshacer', () => { const x = fichaAntes(); return { d: x.d, arg: { p_dmx: -x.h.h } }; }); } catch (e) { console.warn(e); r = { error: { message: 'No se pudo deshacer: revisá la conexión.' } }; }
-    OCUP = false; if (r.error) return aviso({ message: mal(r.error) }); SUBE = r.data.sube || null; G = null; mostrar(r.x.d, r.data); fiesta('↩ Volviste a nivel ' + (h.a - 1) + '.');
+    OCUP = false; if (r.error) return aviso({ message: mal(r.error) }); SUBE = r.data.sube || null; const v = !!G; G = null; cerrar(); mostrar(r.x.d, r.data); if (v) abrir(); else fiesta('↩ Volviste a nivel ' + (h.a - 1) + '.');
   }
+  // personaje nuevo camino al nivel del grupo: el servidor habilita solo la subida siguiente (ab = abrir la ventana)
+  const enCamino = () => NF >= niv(S.datos) + 1, puedeVolver = () => { const L = S.datos.nvh; return enCamino() && Array.isArray(L) && !!L.length && L[L.length - 1].a == niv(S.datos); };
+  async function seguir(ab) {
+    if (RO || OCUP || !enCamino()) return;
+    if (!SUBE) { OCUP = true; let r = {}; try { r = await sb.rpc('crear_sigue'); } catch (e) {} OCUP = false; if (r.data) SUBE = r.data; }
+    boton(); if (ab && SUBE) abrir();
+  }
+  const meta = () => enCamino() ? NF : 0;
   // el cartel va aparte de #msg, que se borra con cada guardado
   function fiesta(t) { FEST = t; boton(); setTimeout(() => { FEST = ''; boton(); }, 12000); }
   function boton() {
-    const b = $('nvB'), l = $('nvHis'); if (!b) return; const n = niv(S.datos), L = Array.isArray(S.datos.nvh) ? S.datos.nvh : [], u = L[L.length - 1], sig = [!!SUBE, n, L.length, FEST].join(); if (sig === SIG) return; SIG = sig;
-    b.innerHTML = (FEST ? '<div class="box" style="background:#fff0b8;text-align:center;font-size:17px"><b>' + FEST + '</b></div>' : '') + (SUBE && !RO && n < 20 ? '<button class="nvgo" onclick="NIV.abrir()">⬆ ¡Podés subir a nivel ' + (n + 1) + '!</button>' : '');
-    l.innerHTML = L.length ? '<details><summary><b>📜 Historial de niveles</b> <small>(' + L.length + ')</small></summary>' + L.slice().reverse().map(h => '<p><b>Nivel ' + h.a + '</b> <small>' + esc(String(h.f || '').split('-').reverse().join('/')) + '</small><br>' + esc((h.txt || []).join(' · ')) + '</p>').join('') + (!RO && u.a == n && !SUBE ? '<button onclick="NIV.deshacer()">↩ Deshacer nivel ' + u.a + '</button>' : '') + '</details>' : '';
+    const b = $('nvB'), l = $('nvHis'); if (!b) return; const n = niv(S.datos), L = Array.isArray(S.datos.nvh) ? S.datos.nvh : [], u = L[L.length - 1], sig = [!!SUBE, n, L.length, FEST, NF].join(); if (sig === SIG) return; SIG = sig;
+    b.innerHTML = (FEST ? '<div class="box" style="background:#fff0b8;text-align:center;font-size:17px"><b>' + FEST + '</b></div>' : '') + (SUBE && !RO && n < 20 ? '<button class="nvgo" onclick="NIV.abrir()">⬆ ' + (enCamino() ? 'Seguir armando: nivel ' + (n + 1) + ' (hasta el ' + NF + ')' : '¡Podés subir a nivel ' + (n + 1) + '!') + '</button>' : '');
+    l.innerHTML = L.length ? '<details><summary><b>📜 Historial de niveles</b> <small>(' + L.length + ')</small></summary>' + L.slice().reverse().map(h => '<p><b>Nivel ' + h.a + '</b> <small>' + esc(String(h.f || '').split('-').reverse().join('/')) + '</small><br>' + esc((h.txt || []).join(' · ')) + '</p>').join('') + (!RO && u.a == n && (!SUBE || enCamino()) ? '<button onclick="NIV.deshacer()">↩ Deshacer nivel ' + u.a + '</button>' : '') + '</details>' : '';
   }
   // p = fila de profiles; la ficha lo llama al abrir y cada vez que refresca
   function poner(p) {
     if (OCUP) return; const s = p && p.sube && typeof p.sube == 'object' ? p.sube : null;
-    if (!s && G) { cerrar(); G = null; } SUBE = s; if (s && s.t && G) G.pv = 'tirar'; boton();
+    NF = p && +p.crea_n || 0; if (!s && G) { cerrar(); G = null; } SUBE = s; if (s && s.t && G) G.pv = 'tirar'; boton();
+    if (!s && enCamino()) seguir();   // quedó por la mitad (se cortó la conexión, estaba en combate…)
   }
-  return { abrir, deshacer, poner, boton, con, aplicar, mostrar };   // las tres últimas las usa crear.js
+  return { abrir, deshacer, poner, boton, con, aplicar, mostrar, seguir, meta };   // desde con, las usa crear.js
 })();
