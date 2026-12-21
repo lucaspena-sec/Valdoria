@@ -45,6 +45,7 @@
 <small>Usa la cantidad y el destino de arriba.</small> <button onclick="darSuelto()">Dar ítem suelto</button></details></div>
 <div class="dsec"><b>3. Oro</b> <input type="number" id="dOro" min="1" placeholder="Monto" style="width:100px"> <button onclick="darOro(1)">💰 Dar a cada uno</button> <button onclick="darOro(-1)">Quitar a cada uno</button></div>
 <div id="dOut"></div></details>
+<details class="box" id="nvBox"><summary><b>⬆ Subir de nivel</b> <small id="nvCnt"></small></summary><div id="nvIn"></div></details>
 <div id="lista"></div></div>
 </div></div>
 <script>
@@ -58,8 +59,8 @@ fcat.innerHTML='<b>Categoría:</b> '+Object.keys(CAT).map(k=>'<label><input type
 frar.innerHTML='<b>Rareza:</b> '+Object.keys(RAR).map(k=>'<label><input type="checkbox" data-t="rar" value="'+k+'" onchange="filtrarSel()" style="width:auto"> '+RAR[k]+'</label>').join('');
 const color=n=>{let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 async function cargar(){
- const[u,t,fi,oc]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp'),sb.from('dm_ocultos').select('jugador')]);
- US=u.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));pintar();pintarDest();pintarRec()}
+ const[u,t,fi,oc]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp,nivel:datos->>nivel,clase:datos->>clase,nom:datos->>nombre'),sb.from('dm_ocultos').select('jugador')]);
+ US=u.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));pintar();pintarDest();pintarRec();pintarNv()}
 /* ---- inventario bajo demanda: se baja recién al abrir "Ítems" de un personaje ---- */
 const LUG=[['equipo','🛡 Equipo (la 10.ª es la Espalda)'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre'],['bolsa','👜 Dentro de bolsas']];
 function invHtml(id){const a=INVC[id];if(!a)return '<i>Cargando…</i>';if(!a.length)return '<i>Vacío</i>';
@@ -274,6 +275,32 @@ async function insp(id,d){fin((await sb.rpc('dm_inspiracion',{p_user:id,p_delta:
 async function heroica(id,on){const{data,error}=await sb.rpc('dm_heroica',{p_user:id,p_on:on});if(error){msg.textContent=/dm_heroica|PGRST202|could not find/i.test(error.message||'')?'Falta correr setup_heroica.sql en Supabase.':error.message;return}
  await cargar();msg.textContent=data===false?(on?'Ya tenía inspiración heroica (se tiene una sola): se la puede pasar a un compañero que no tenga.':'Ya no la tenía.'):''}
 let ROL=null,SUBS=[];
+/* ---- ⬆ subir de nivel (setup_nivel.sql): el DM habilita, el jugador elige en su Ficha PJ ---- */
+let NVC=null,NVSEL=new Set(),NVM={},NVG=false;   // NVC = {"4":"dote","8":"mejora"} · NVM = lo elegido a mano para un personaje
+const NVT={no:'nada extra',mejora:'💪 solo mejora',dote:'📗 dote o mejora'};
+const nvN=f=>Math.max(1,Math.min(20,parseInt(f.nivel)||1)),nvOp=(id,n)=>NVM[id]||(NVC||{})[n]||'no';
+const nvPjs=()=>US.filter(x=>!x.borrado_en&&x.es_actual&&!x.is_dm).map(x=>({x,f:FI.find(z=>z.user_id==x.id)})).filter(o=>o.f);
+async function nvCargar(){const{data,error}=await sb.from('nivel_config').select('niv').eq('id',1).maybeSingle();NVC=error||!data?null:data.niv||{};pintarNv()}
+function pintarNv(){const L=nvPjs(),pend=L.filter(o=>o.x.sube).length;nvCnt.textContent=pend?'('+pend+' pendiente'+(pend>1?'s':'')+')':'';
+ if(!NVC){nvIn.innerHTML='<small>Para usarlo hace falta correr setup_nivel.sql en Supabase y dirigir la mesa.</small>';return}
+ const ab=nvIn.querySelector('details')&&nvIn.querySelector('details').open;NVSEL.forEach(id=>{const o=L.find(z=>z.x.id==id);if(!o||o.x.sube||nvN(o.f)>=20)NVSEL.delete(id)});
+ nvIn.innerHTML='<p><small>Elegí quiénes suben un nivel. A cada uno le aparece un botón dorado en su Ficha PJ y va eligiendo ahí.</small></p>'+
+  L.map(({x,f})=>{const n=nvN(f),nom='<b>'+esc(f.nom||x.nombre||x.username)+'</b> <small>'+esc(f.clase||'sin clase')+'</small>';
+   if(x.sube)return '<div class="dsec">⏳ '+nom+' · puede subir a <b>'+(n+1)+'</b> <small>('+(NVT[x.sube.m]||'')+(x.sube.t?', ya tiró la vida: '+x.sube.t:'')+')</small> <button onclick="nvDar(\''+x.id+'\',false)">Cancelar</button></div>';
+   if(n>=20)return '<div class="dsec">'+nom+' · nivel 20</div>';
+   return '<div class="dsec"><label><input type="checkbox" style="width:auto" '+(NVSEL.has(x.id)?'checked':'')+' onchange="nvTog(\''+x.id+'\',this.checked)"> '+nom+' · '+n+' → <b>'+(n+1)+'</b></label> <select style="width:auto" onchange="NVM[\''+x.id+'\']=this.value">'+Object.entries(NVT).map(([k,t])=>'<option value="'+k+'"'+(nvOp(x.id,n+1)==k?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'}).join('')+
+  '<p><button onclick="nvTodos()">Elegir a todos</button> <button onclick="nvDarSel()"'+(NVSEL.size&&!NVG?'':' disabled')+'><b>⬆ Habilitar subida ('+NVSEL.size+')</b></button></p>'+
+  '<details'+(ab?' open':'')+'><summary><b>📗 ¿En qué niveles eligen dote?</b></summary><p><small>Tocá un nivel para cambiarlo: — nada extra · 💪 solo mejora de características · 📗 dote o mejora. Es lo que viene puesto arriba; igual podés cambiarlo para cada uno al habilitar.</small></p><div>'+
+  Array.from({length:19},(_,i)=>i+2).map(n=>{const v=NVC[n]||'no';return '<button style="min-width:58px;padding:6px;margin:2px'+(v=='no'?'':';background:#ffe9a0;font-weight:bold')+'" title="Nivel '+n+': '+NVT[v]+'" onclick="nvCic('+n+')">'+n+' '+({no:'—',mejora:'💪',dote:'📗'})[v]+'</button>'}).join('')+
+  '</div><button onclick="nvCfg({4:\'dote\',8:\'dote\',12:\'dote\',16:\'dote\',19:\'dote\'})">Poner los del manual (4, 8, 12, 16 y 19)</button> <button onclick="nvCfg({})">Ninguno</button></details>'}
+function nvTog(id,on){on?NVSEL.add(id):NVSEL.delete(id);pintarNv()}
+function nvTodos(){nvPjs().forEach(o=>{if(!o.x.sube&&nvN(o.f)<20)NVSEL.add(o.x.id)});pintarNv()}
+function nvCic(n){const o={...NVC},v=({no:'mejora',mejora:'dote',dote:'no'})[o[n]||'no'];if(v=='no')delete o[n];else o[n]=v;nvCfg(o)}
+async function nvCfg(o){const a=NVC;NVC=o;pintarNv();const{data,error}=await sb.from('nivel_config').update({niv:o}).eq('id',1).select();if(error||!data||!data.length){NVC=a;pintarNv();msg.className='err';msg.textContent=error?error.message:'No se guardó: solo puede cambiarlo quien dirige la mesa.'}}
+async function nvDar(id,on,m){const{error}=await sb.rpc('dm_nivel',{p_user:id,p_on:on,p_m:m||'no'});if(!on){delete NVM[id];msg.className='err';msg.textContent=error?error.message:'';await cargar()}return error}
+async function nvDarSel(){const L=nvPjs().filter(o=>NVSEL.has(o.x.id));if(!L.length||NVG)return;NVG=true;pintarNv();const mal=[];
+ for(const o of L){const e=await nvDar(o.x.id,true,nvOp(o.x.id,nvN(o.f)+1));if(e)mal.push((o.f.nom||o.x.username)+': '+e.message);else{NVSEL.delete(o.x.id);delete NVM[o.x.id]}}
+ NVG=false;msg.className=mal.length?'err':'ok';await cargar();msg.textContent=mal.length?mal.join(' · '):'⬆ Listo: ya pueden subir de nivel desde su Ficha PJ.'}
 async function cargarMesa(){const[a,b]=await Promise.all([sb.rpc('mi_rol'),sb.rpc('subdms_lista')]);if(a.error)return;ROL=a.data;SUBS=b.data||[];pintarMesa()}
 function pintarMesa(){if(!ROL||!ROL.master)return;mesaBox.style.display='block';
  const cu={};US.filter(u=>!u.borrado_en&&!u.is_dm).forEach(u=>{if(!cu[u.cuenta_id])cu[u.cuenta_id]=u.username});
@@ -340,6 +367,6 @@ async function fsBorrar(){const el=FS.filter(x=>x.on);if(!el.length)return;
  await fsBuscar();fsIn.insertAdjacentHTML('afterbegin','<p class="'+(mal?'err':'')+'">'+(mal?'⚠ '+esc(mal)+' · ':'')+'🗑 Se borraron '+ok+' archivo'+(ok==1?'':'s')+'.</p>')}
 (async()=>{const p=await cabecera('Panel DM');if(!p)return;if(!p.master){location.href='main.html';return}
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
- if(p.dirige)await cargar();else{jug.style.display='none';noDir.style.display='block'}
+ if(p.dirige){await cargar();nvCargar()}else{jug.style.display='none';noDir.style.display='block'}
  cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=''}})();
 </script></body></html>

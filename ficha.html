@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=29"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=29"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=1"></script><script src="nivel.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -82,6 +82,7 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
 <div id="fmQ"><input id="fmT" placeholder="Buscar: sigilo, bola de fuego, dotes…" oninput="fmPintarQ()"><div id="fmR"></div></div>
 <div class="ftabs" id="ftabs"><button data-t="c"><span>⚔</span>Combate</button><button data-t="p"><span>🎲</span>Pruebas</button><button data-t="j"><span>✨</span>Conjuros</button><button data-t="r"><span>📘</span>Rasgos</button><button data-t="d"><span>👤</span>Datos</button></div>
 </div>
+<div id="nvB"></div>
 <div class="box tp" data-p="c"><h3>⚔ Combate</h3><label id="ocvL"><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
 <div class="box tp" data-p="c"><h3>🎲 Dados de golpe y descansos</h3><div id="dg"></div>
  <div><button onclick="dcAbrir()">🌙 Descanso corto</button> <button onclick="dLargo()">☀ Descanso largo</button></div><div id="dcBox" class="box" style="display:none"></div><div id="dRes"></div>
@@ -91,8 +92,8 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
  <div class="tp" data-p="d">
  <div class="fg">
   <label>Nombre<input data-k="nombre"></label><label>Clase<input data-k="clase"></label><label>Subclase<input data-k="sub"></label><label>Especie<input data-k="esp"></label>
-  <label>Trasfondo<input data-k="tras"></label><label>Alineamiento<input data-k="ali"></label><label>Nivel (1-20)<input type="number" min="1" max="20" data-k="nivel"></label><label>Experiencia<input type="number" min="0" data-k="xp"></label>
- </div>
+  <label>Trasfondo<input data-k="tras"></label><label>Alineamiento<input data-k="ali"></label><label>Nivel (1-20)<input type="number" min="1" max="20" data-k="nivel"></label>
+ </div><div id="nvHis"></div>
  <div class="fg">
   <label>Vida máxima<input type="number" min="1" id="fhm"></label><label>Clase de armadura<input data-k="ca"></label><label>Velocidad<input data-k="vel" placeholder="9 m"></label><label title="Velocidad de vuelo (por ejemplo 18 m o 60 pies). Vacío = no vuela. La usa el Tablero para el botón 🪽 Volar.">🪽 Vuelo<input data-k="vuelo" placeholder="no vuela"></label>
   <div class="calc">Bonif. competencia<b id="c_pb"></b></div><div class="calc">Iniciativa<b id="c_ini"></b><button class="tzd" onclick="tzTirar('ini')" title="Tirar iniciativa">🎲</button></div><div class="calc">Percepción pasiva<b id="c_pp"></b></div>
@@ -390,7 +391,7 @@ function dtExtra(e,i,L){const k=dtK(e),c=dtCatDe(e);let h='';L=L||'dotes';
  if(k==='diestro')h+='<p><small>✨ Desarmado, armas de monje y CD de agarre/empujón usan <b>'+fueAtN()+'</b> ('+sgn(fueAt())+'). CD de agarre: <b>'+(8+fueAt()+pbf())+'</b>.</small></p>';
  if(k==='resiliente')h+='<p>Característica: <select style="width:auto" onchange="dtCar(\''+L+'\','+i+',this.value)"><option value="">— elegila —</option>'+AB.map(([a,n])=>'<option value="'+a+'"'+(e.car==a?' selected':'')+'>'+n+'</option>').join('')+'</select>'+(e.car?'':' <small style="color:#b00020">sin elegir no suma la competencia</small>')+'</p>';
  if(k==='armpes')h+='<p><small>✨ Con armadura pesada: el daño contundente, perforante y cortante que recibís baja <b>'+pbf()+'</b>. Restalo vos al anotar el daño.</small></p>';
- if(k==='duro')h+='<p><small>✨ +'+2*dgNiv()+' PG: aplicalo en ⚔ Combate (“Vida máx. por objetos y dotes”).</small></p>';
+ if(k==='duro')h+='<p><small>✨ +'+2*dgNiv()+' PG'+((+S.datos.pgObj||0)===bonTot().pg?', ya sumados a tu vida máxima.':': aplicalo en ⚔ Combate (“Vida máx. por objetos y dotes”).')+'</small></p>';
  if(k==='afortunado')h+='<p><small>✨ Tus '+pbf()+' puntos de suerte están en “Usos y espacios” (vuelven con descanso largo).</small></p>';
  if(c&&c.ver>(e.dv||0))h+='<p><button onclick="dtActualizar(\''+L+'\','+i+')">🔄 Actualizar desde el catálogo</button> <small>El DM lo cambió.</small></p>';
  return h}
@@ -403,6 +404,7 @@ async function dtCargar(){const{data,error}=await sb.from('dotes').select('id,no
 function dtEmparejar(){if(!DCAT)return;
  // lo cargado a mano se empareja por nombre: queda atado al catálogo con su efecto y CONSERVA su texto
  let cambio=false;if(!RO)DTL.forEach(L=>(S.datos[L]||[]).forEach(e=>{if(e.did)return;const c=DCAT.find(x=>dtVaEn(x,L)&&dtNorm(x.nombre)===dtNorm(e.n));if(!c)return;
+  if(!String(e.t||'').trim())e.t=c.texto;   // un rasgo que subir de nivel anotó sin texto: toma el del catálogo
   e.did=c.id;e.dv=c.ver;if((c.ef||{}).k)e.ef={k:c.ef.k};cambio=true}));
  if(cambio){calc();guardarD();DTL.forEach(k=>pintarFeat(k))}}
 function dtAbrir(L){if(RO)return;L=L||'dotes';const otro=DTMODO!==L;DTMODO=L;document.getElementById('pk_'+L).appendChild(dtPk);
@@ -581,7 +583,7 @@ async function refrescar(){if(!UID)return;cargarEq();const h0=HPS,g0=GS;
  const{data:f}=await sb.from('fichas').select('hp,hp_max,hp_temp,cmb:datos->cmb,muerte:datos->muerte,dg:datos->dg').eq('user_id',UID).maybeSingle();
  if(f&&h0==HPS&&!HPN)ponerVida(f);
  if(f&&g0==GS&&!GN)adoptar(f);
- const{data:p}=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();
+ const{data:p}=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();if(p&&!RO)NIV.poner(p);
  if(p&&!INSU&&(p.inspiracion!=S.insp||!!p.heroica!=!!S.her)){S.insp=p.inspiracion;S.her=!!p.heroica;pintarIns()}}
 
 // ---- Equipo en combate: manos, armadura, cabeza, pies y extras (se lee de Equipamiento) ----
@@ -914,8 +916,8 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
  BASE=GF.clon(f.datos||{});cargarFila(f);
  if(RO){const{data:p}=await sb.from('profiles').select('*').eq('id',UID).single();
   S.insp=p?p.inspiracion:0;S.her=!!(p&&p.heroica);banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
- else{S.insp=me.inspiracion||0;S.her=!!me.heroica}
+ else{S.insp=me.inspiracion||0;S.her=!!me.heroica;NIV.poner(me)}
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
- armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
+ armar();NIV.boton();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
 })();
 </script></body></html>
