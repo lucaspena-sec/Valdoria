@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=29"></script><script src="dados.js?v=4"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="rt.js?v=2"></script><script src="comun.js?v=29"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -542,8 +542,9 @@ async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+(c.nv==0?'Truco':'Nivel '+c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
   (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
-async function cargarMio(){if(pend)return;
+async function cargarMio(){if(pend||MIN)return;const s0=MIS;
  const[{data},,eq]=await Promise.all([sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo'),cargarConcMia()]);
+ if(MIN||s0!=MIS)return;   // tocó algo mientras se leía: esa lectura ya es vieja
  F=data;MIEQ=eq&&!eq.error?(eq.data||[]):null;pintarMio();pintarConc()}
 /* desplegables de "Mi personaje": lo abierto o cerrado se recuerda en este dispositivo (localStorage 'miAb') */
 let MIEQ=null,MIAB=null;
@@ -659,14 +660,17 @@ const RG=[['rasgosEsp','Rasgos de especie'],['dotes','Dotes'],['rasgosClase','Ra
 function verSec(k,v){if(k=='miConj')VC=v;else VR=v;try{localStorage.setItem(k,v?'1':'0')}catch(e){}if(document.activeElement)document.activeElement.blur();pintarMio()}
 function mCambiar(t,s){const n=parseInt(gv(t=='hp'?'mh':'mt'));if(!(n>0)||!F)return;
  if(t=='hp'){if(s>0)F.hp=Math.min(F.hp_max,F.hp+n);else{const a=Math.min(F.hp_temp,n);F.hp_temp-=a;F.hp=Math.max(0,F.hp-(n-a))}}else F.hp_temp=Math.max(0,F.hp_temp+s*n);
- pintarMio();guardarHp()}
-async function guardarHp(){aviso((await sb.from('fichas').update({hp:F.hp,hp_temp:F.hp_temp}).eq('user_id',ME.id)).error);rtPing('combate')}
-function mMu(k,i){F.datos=F.datos||{};const m=F.datos.muerte=F.datos.muerte||{ok:0,fail:0};m[k]=m[k]==i+1?i:i+1;pintarMio();guardarParcial()}
-function mCmb(i,s){const c=F.datos.cmb[i];c.act=cl(c.act+s,0,c.max);pintarMio();guardarParcial()}
-let tm;function guardarParcial(){pend=true;clearTimeout(tm);tm=setTimeout(async()=>{
- const{data}=await sb.from('fichas').select('datos').eq('user_id',ME.id).single();
- const d={...(data?data.datos:{}),muerte:F.datos.muerte,cmb:F.datos.cmb};
- aviso((await sb.from('fichas').update({datos:d}).eq('user_id',ME.id)).error);pend=false},500)}
+ pintarMio();miGuardar(()=>GF.vida(ME.id,{[t=='hp'?'d':'t']:s*n}),true)}
+/* guardar.js: cada toque manda solo su cambio (−1 uso, +5 de vida), de a uno por vez; así no se pisa lo que se tocó en la Ficha o el Tablero.
+   MIN = pedidos en vuelo; MIS cambia con cada uno, para descartar lecturas viejas */
+let MIN=0,MIS=0,MIR={},MIQ=Promise.resolve();   // MIR = lo último que respondió el servidor (vida y usos), se muestra al terminar la cola
+function miGuardar(fn,ping){MIN++;MIS++;MIQ=MIQ.then(async()=>{const r=await fn();MIN--;MIS++;aviso(r.error);if(ping&&!r.error)rtPing('combate');if(r.data)Object.assign(MIR,r.data);if(MIN)return;const v=MIR;MIR={};
+ if(r.error||!F){cargarMio();return}
+ const a=JSON.stringify([F.hp,F.hp_max,F.hp_temp,F.datos]);
+ ['hp','hp_max','hp_temp'].forEach(k=>{if(v[k]!=null)F[k]=v[k]});['cmb','muerte','dg'].forEach(k=>{if(v[k])F.datos[k]=v[k]});
+ if(JSON.stringify([F.hp,F.hp_max,F.hp_temp,F.datos])!==a)pintarMio()})}
+function mMu(k,i){F.datos=F.datos||{};const m=F.datos.muerte=F.datos.muerte||{ok:0,fail:0};m[k]=m[k]==i+1?i:i+1;const v=m[k];pintarMio();miGuardar(()=>GF.guardar(ME.id,{u:{muerte:{[k]:v}}}))}
+function mCmb(i,s){const c=F.datos.cmb[i],n=cl(c.act+s,0,c.max);if(n==c.act)return;c.act=n;pintarMio();miGuardar(()=>GF.guardar(ME.id,{c:[{i,d:s}]}))}
 mi.addEventListener('toggle',()=>{try{localStorage.setItem('miCombate',mi.open?'1':'0')}catch(e){}});
 
 /* ---------- dados ---------- */

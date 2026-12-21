@@ -51,7 +51,7 @@ function resultado(data,txt,boton,local){
 /* ---------- datos ---------- */
 async function cargar(){if(!M.yo||typeof sb==='undefined')return;const n=++M.carga;
  const[f,eq]=await Promise.all([sb.from('fichas').select('hp,hp_max,hp_temp,datos').eq('user_id',M.yo).maybeSingle(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',M.yo).eq('lugar','equipo'),cargarCin()]);
- if(n!==M.carga)return;M.F=f&&!f.error?f.data:null;M.EQ=eq&&!eq.error?(eq.data||[]):null;pintar()}
+ if(n!==M.carga||M.gn)return;M.F=f&&!f.error?f.data:null;M.EQ=eq&&!eq.error?(eq.data||[]):null;pintar()}
 async function cargarCin(){if(!M.CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(error){M.CIN_OK=false;M.CIN=null;return}M.CIN=data||[]}
 const armas=()=>{const r=M.F&&M.F.datos&&M.F.datos.cmbEq;return r&&Array.isArray(r.l)?r.l:[]};
 
@@ -117,10 +117,12 @@ async function luzGastar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)re
  if(error){msg(error.message);return}
  await cargarCin();pintar();ping('tablero');try{document.dispatchEvent(new Event('valdoria-luz'))}catch(x){}
  msg('🗑 Se fue 1 '+c.n+'. Te quedan '+data.q+'.'+(c.on&&!data.on?' La luz se apagó.':''),true)}
-function usoCambiar(i,s){const c=M.F&&M.F.datos&&(M.F.datos.cmb||[])[i];if(!c)return;c.act=cl((c.act|0)+s,0,c.max|0);pintar();
- M.pend=true;clearTimeout(M.tm);M.tm=setTimeout(async()=>{   // como guardarParcial de Combate: lee la ficha y cambia solo los usos
-  const{data}=await sb.from('fichas').select('datos').eq('user_id',M.yo).single();
-  const d={...(data?data.datos:{}),cmb:M.F.datos.cmb};const r=await sb.from('fichas').update({datos:d}).eq('user_id',M.yo);M.pend=false;if(r.error)msg(r.error.message)},500)}
+// guardar.js: cada toque manda solo su −1 o +1, de a uno por vez, y al final queda lo que dice el servidor
+function usoCambiar(i,s){const c=M.F&&M.F.datos&&(M.F.datos.cmb||[])[i];if(!c)return;const n=cl((c.act|0)+s,0,c.max|0);if(n===c.act)return;c.act=n;pintar();
+ M.gn=(M.gn||0)+1;M.carga++;   // descarta una lectura que ya venía en camino
+ M.gq=(M.gq||Promise.resolve()).then(async()=>{const r=await GF.guardar(M.yo,{c:[{i,d:s}]});M.gn--;if(M.gn)return;
+  if(r.error){await cargar();msg(r.error.message);return}
+  if(M.F&&M.F.datos&&r.data.cmb&&!GF.igual(r.data.cmb,M.F.datos.cmb)){M.F.datos.cmb=r.data.cmb;pintar()}})}
 
 /* ---------- descansos (setup_descanso.sql) ---------- */
 const dgQ=d=>{const n=cl(parseInt(d.nivel)||1,1,20),g=d.dg&&typeof d.dg=='object'?d.dg:{};return [n-Math.min(n,g.g|0),n,g.d||d.dgx||null]};

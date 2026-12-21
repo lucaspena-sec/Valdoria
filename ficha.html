@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="comun.js?v=29"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=20"></script><script src="comun.js?v=29"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -112,8 +112,25 @@ const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,parseInt(v)||a));
 function aviso(error){msg.textContent=error?error.message:''}
 let tmN;function sincNombre(){if(RO)return;clearTimeout(tmN);tmN=setTimeout(()=>{const n=(S.datos.nombre||'').trim();if(n)sb.rpc('renombrar_personaje',{p_id:UID,p_nombre:n.slice(0,40)})},900)}
-let tmr;function guardarD(){if(RO)return;clearTimeout(tmr);tmr=setTimeout(async()=>{aviso((await sb.from('fichas').update({datos:S.datos}).eq('user_id',UID)).error)},600)}
-async function guardarH(){if(RO)return;aviso((await sb.from('fichas').update({hp:S.hp,hp_max:S.hpmax,hp_temp:S.tmp}).eq('user_id',UID)).error)}
+/* Guardado (guardar.js): BASE = lo último que se sabe que tiene la base. Se manda solo la diferencia, de a un pedido por vez.
+   GN = pedidos en vuelo; GS cambia con cada guardado, para descartar una lectura que salió antes. Lo mismo con HPN y HPS para la vida. */
+let BASE={},GQ=Promise.resolve(),GN=0,GS=0,tmr=null;
+function guardarD(){if(RO)return;clearTimeout(tmr);tmr=setTimeout(dMandar,600)}
+function dMandar(){clearTimeout(tmr);tmr=null;if(RO||!UID)return GQ;GN++;GS++;
+ return GQ=GQ.then(async()=>{const now=GF.clon(S.datos),p=GF.diff(BASE,now);let r={};
+  if(p){r=await GF.guardar(UID,p);if(!r.error)BASE=now}
+  GN--;GS++;aviso(r.error);if(p&&!r.error&&!GN)adoptar(r.data)})}
+// toma los usos, las salvaciones contra muerte y los dados de golpe que cambiaron en otra pantalla, sin perder lo que todavía no se guardó acá
+function adoptar(x){const act=document.activeElement;if(!x||(act&&act.tagName=='INPUT'&&cmb.contains(act)))return;
+ const K=['cmb','muerte','dg'].filter(k=>x[k]&&typeof x[k]=='object'),de=o=>Object.fromEntries(K.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
+ const m=GF.aplicar(de(x),GF.diff(de(BASE),GF.clon(de(S.datos))));K.forEach(k=>{BASE[k]=GF.clon(x[k])});
+ if(m.cmb){const c=DEF().cmb.map((f,i)=>({...f,...(m.cmb[i]||{})}));if(!GF.igual(c,S.datos.cmb)){S.datos.cmb=c;pintarCmb()}}
+ if(m.muerte&&!GF.igual(m.muerte,S.datos.muerte)){S.datos.muerte={ok:0,fail:0,...m.muerte};pintarMuerte()}
+ if(m.dg&&!GF.igual(m.dg,S.datos.dg)){S.datos.dg=m.dg;pintarDg()}}
+let HPQ=Promise.resolve(),HPN=0,HPS=0;
+function ponerVida(v){if(v.hp==S.hp&&v.hp_max==S.hpmax&&v.hp_temp==S.tmp)return;S.hp=v.hp;S.hpmax=v.hp_max;S.tmp=v.hp_temp;if(document.activeElement!==fhm)fhm.value=S.hpmax;pintarHp()}
+function vida(p){if(RO||!UID)return;HPN++;HPS++;   // p: ver GF.vida (d ± vida, t ± temporales, mx, dmx, min)
+ HPQ=HPQ.then(async()=>{const r=await GF.vida(UID,p);HPN--;HPS++;aviso(r.error);if(HPN)return;if(r.error)refrescar();else ponerVida(r.data)})}
 
 function sangre(s){if(!s)return'';const R='#a30f17',D='#7a0a10';let o='';
  if(s>=1)o+=[[22,30,3.2],[70,22,2.4],[48,68,3.6],[80,88,2.6]].map(a=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+a[2]+'" fill="'+R+'" opacity=".85"/>').join('');
@@ -131,7 +148,7 @@ function pintarHp(){
 function cambiar(t,s){const n=parseInt(document.getElementById(t=='hp'?'hn':'tn').value);if(!(n>0))return;
  if(t=='hp'){if(s>0)S.hp=Math.min(S.hpmax,S.hp+n);else{const a=Math.min(S.tmp,n);S.tmp-=a;S.hp=Math.max(0,S.hp-(n-a))}}
  else S.tmp=Math.max(0,S.tmp+s*n);
- pintarHp();guardarH()}
+ pintarHp();vida({[t=='hp'?'d':'t']:s*n})}
 function pintarMuerte(){const m=S.datos.muerte;
  ms.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'ok\','+i+')">'+(i<m.ok?'☑':'☐')+'</span>').join('');
  mf.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')}
@@ -169,7 +186,8 @@ function pintarDc(){const q=dgQuedan(),dd=dgDado(),m=mc('con'),us=usosDe('c');DC
   '<button onclick="dcHacer()"'+(DCROLL||(DCN&&!dd)?' disabled':'')+'>'+(DCN?'🎲 Tirar y descansar':'🌙 Descansar sin gastar dados')+'</button> <button onclick="dcBox.style.display=\'none\'">Cancelar</button>'+(DCN&&!dd?'<br><small style="color:#b00020">Elegí tu dado de golpe arriba.</small>':'')}
 function dcN(s){DCN+=s;pintarDc()}
 const dFalta=er=>er&&(er.code==='PGRST202'||/descanso_|could not find|schema cache/i.test(er.message||''));
-async function dFlush(){clearTimeout(tmr);const r=await sb.from('fichas').update({datos:S.datos}).eq('user_id',UID);if(r.error)aviso(r.error)}
+async function dFlush(){await dMandar();await HPQ}
+const dBase=x=>{GS++;HPS++;['dg','cmb','muerte'].forEach(k=>{if(x[k])BASE[k]=GF.clon(x[k])})};   // lo que ya guardó el servidor en el descanso
 const dAzar=c=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%c+1};
 function dAplicar(x){if(x.hp!=null)S.hp=x.hp;if(x.hp_max!=null)S.hpmax=x.hp_max;if(x.hp_temp!=null)S.tmp=x.hp_temp;
  if(x.dg)S.datos.dg=x.dg;if(Array.isArray(x.cmb)){const d=DEF();S.datos.cmb=d.cmb.map((c,i)=>({...c,...(x.cmb[i]||{})}))}if(x.muerte)S.datos.muerte=x.muerte;
@@ -182,7 +200,7 @@ async function dcHacer(){if(RO||DCROLL||!UID)return;const n=DCN;DCROLL=true;pint
   const hp=Math.min(S.hpmax,S.hp+cur),cmb=S.datos.cmb.map(c=>c.r==='c'?{...c,act:c.max}:c),rec=S.datos.cmb.filter((c,i)=>(c.n||'').trim()&&c.act!==cmb[i].act).map(c=>c.n);
   data={hp,cur:hp-S.hp,dg:{...g,g:(g.g|0)+n},cmb,rec,muerte:S.hp<=0&&hp>0?{ok:0,fail:0}:undefined,d:n?[{c:dd,v,dm:m*n}]:undefined,t:n?cur:undefined}}
  DCROLL=false;if(error){aviso(error);dRes.innerHTML='<small style="color:#b00020">⚠ '+esc(error.message)+'</small>';pintarDc();return}
- dAplicar(data);dcBox.style.display='none';if(local){guardarH();guardarD()}else try{rtPing('dados')}catch(x){}
+ dAplicar(data);dcBox.style.display='none';if(local){vida({d:data.cur});guardarD()}else{dBase(data);try{rtPing('dados')}catch(x){}}
  const g0=data.d&&data.d[0];
  dMensaje('🌙 <b>Descanso corto</b>'+(g0?': 🎲 '+g0.v.join(', ')+' ('+g0.v.length+'d'+g0.c+(g0.dm?(g0.dm>0?' + ':' − ')+Math.abs(g0.dm)+' Con':'')+') → <b>+'+data.cur+' PG</b>'+(data.t>data.cur?' (tope '+S.hpmax+')':''):'')+
   ' · Vida '+S.hp+' / '+S.hpmax+'.'+(data.rec&&data.rec.length?'<br>Recuperaste: '+esc(data.rec.join(', '))+'.':''),local)}
@@ -192,7 +210,7 @@ async function dLargo(){if(RO||DCROLL||!UID)return;
  if(error&&dFalta(error)){local=true;error=null;const cmb=S.datos.cmb.map(c=>(c.r||'l')!=='m'?{...c,act:c.max}:c);
   data={hp:S.hpmax,hp_temp:0,dg:{...dgD(),g:0},cmb,muerte:{ok:0,fail:0},rec:S.datos.cmb.filter((c,i)=>(c.n||'').trim()&&c.act!==cmb[i].act).map(c=>c.n)}}
  DCROLL=false;if(error){aviso(error);dRes.innerHTML='<small style="color:#b00020">⚠ '+esc(error.message)+'</small>';return}
- dAplicar(data);dcBox.style.display='none';if(local){guardarH();guardarD()}else try{rtPing('dados')}catch(x){}
+ dAplicar(data);dcBox.style.display='none';if(local){vida({d:9999,t:-9999});guardarD()}else{dBase(data);try{rtPing('dados')}catch(x){}}
  dMensaje('☀ <b>Descanso largo</b>: vida llena ('+S.hpmax+'), recuperaste todos los dados de golpe'+(data.rec&&data.rec.length?' y: '+esc(data.rec.join(', ')):'')+'.'+(data.ag!=null?'<br>Agotado: '+(data.ag?'queda en '+data.ag:'se te fue')+'.':''),local)}
 function pintarIns(){ins.innerHTML=S.insp>0?'<span class="stars">'+'✦'.repeat(Math.min(S.insp,12))+'</span> <b>'+S.insp+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>'}
 
@@ -229,7 +247,8 @@ function armar(){
  document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.value=S.datos[k]??'';
   el.oninput=()=>{S.datos[k]=el.type=='number'?(parseInt(el.value)||0):el.value;calc();guardarD();if(k=='nombre')sincNombre()}});
  fhm.value=S.hpmax;
- fhm.oninput=()=>{S.hpmax=Math.max(1,parseInt(fhm.value)||1);S.hp=Math.min(S.hp,S.hpmax);pintarHp();guardarH()};
+ // al salir del campo, no con cada tecla: escribir "35" pasaba por "3" y dejaba la vida en 3
+ fhm.onchange=()=>{const n=parseInt(fhm.value);if(!(n>0)){fhm.value=S.hpmax;return}S.hpmax=n;S.hp=Math.min(S.hp,n);fhm.value=n;pintarHp();vida({mx:n})};
  ocv.checked=!!S.datos.ocultarVacias;calc();pintarHp();pintarMuerte();pintarCmb();pintarIns();FEAT.forEach(k=>pintarFeat(k));TXT.forEach(k=>pintarTxt(k));pintarCj();pintarEq(true);
  if(RO){document.querySelectorAll('.win input,.win textarea,.win select,.win button').forEach(e=>e.disabled=true);cj_eye.disabled=false}}
 
@@ -464,9 +483,10 @@ function cargarFila(f){S.hp=f.hp;S.hpmax=f.hp_max;S.tmp=f.hp_temp;const x=f.dato
  const migra=typeof x.rasgos=='string'&&x.rasgos.trim();if(migra){x.rasgosClase=[...x.rasgosClase,{n:'Rasgos y talentos (texto anterior)',t:x.rasgos}];x.rasgos=''}
  if(!x.equipo||typeof x.equipo!='object'||Array.isArray(x.equipo))x.equipo={};
  S.datos={...d,...x,car:{...d.car,...x.car},salv:{...x.salv},hab:Array.from({length:18},(_,i)=>(x.hab||[])[i]||0),muerte:{...d.muerte,...x.muerte},cmb:d.cmb.map((c,i)=>({...c,...((x.cmb||[])[i]||{})}))}}
-async function refrescar(){if(!UID)return;cargarEq();
- const{data:f}=await sb.from('fichas').select('hp,hp_max,hp_temp').eq('user_id',UID).maybeSingle();
- if(f&&(f.hp!=S.hp||f.hp_max!=S.hpmax||f.hp_temp!=S.tmp)){S.hp=f.hp;S.hpmax=f.hp_max;S.tmp=f.hp_temp;fhm.value=S.hpmax;pintarHp()}
+async function refrescar(){if(!UID)return;cargarEq();const h0=HPS,g0=GS;
+ const{data:f}=await sb.from('fichas').select('hp,hp_max,hp_temp,cmb:datos->cmb,muerte:datos->muerte,dg:datos->dg').eq('user_id',UID).maybeSingle();
+ if(f&&h0==HPS&&!HPN)ponerVida(f);
+ if(f&&g0==GS&&!GN)adoptar(f);
  const{data:p}=await sb.from('profiles').select('inspiracion').eq('id',UID).maybeSingle();
  if(p&&p.inspiracion!=S.insp){S.insp=p.inspiracion;pintarIns()}}
 
@@ -650,7 +670,7 @@ function eqLimpia(id){const o=S.datos.equipo[id];if(o&&!Object.keys(o).length)de
   if(b.dataset.tz||b.dataset.tzu||b.dataset.tzd){tzArma(b);return}
   if(b.dataset.pg){const t=bonTot(),dl=t.pg-(+S.datos.pgObj||0);if(!dl)return;
    S.hpmax=Math.max(1,S.hpmax+dl);if(dl>0)S.hp+=dl;S.hp=Math.max(0,Math.min(S.hp,S.hpmax));
-   if(t.pg)S.datos.pgObj=t.pg;else delete S.datos.pgObj;fhm.value=S.hpmax;pintarHp();guardarH();guardarD();pintarEq(true);return}
+   if(t.pg)S.datos.pgObj=t.pg;else delete S.datos.pgObj;fhm.value=S.hpmax;pintarHp();vida({dmx:dl});guardarD();pintarEq(true);return}
   if(b.dataset.r){const o=S.datos.equipo[b.dataset.id];if(o){delete o[b.dataset.r];eqLimpia(b.dataset.id)}guardarD();pintarEq(true)}
   else if(b.dataset.ca){S.datos.ca=b.dataset.ca;const el=document.querySelector('[data-k=ca]');if(el)el.value=S.datos.ca;guardarD();aviso(null)}});
 })();
@@ -757,7 +777,7 @@ function tzMostrar(res,ex){
  tzRes.innerHTML=h;tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,TZULT?20000:9000)}
 function tzMuerte(g,tot){   // reglas 2024: 20 natural = 1 PG; 1 natural = dos fallos; 10 o más = éxito
  const m=S.datos.muerte,nat=g.v[g.e];let t;
- if(nat==20){S.hp=Math.max(S.hp,1);S.datos.muerte={ok:0,fail:0};pintarHp();guardarH();t='¡Recuperás 1 PG y volvés en ti!'}
+ if(nat==20){S.hp=Math.max(S.hp,1);S.datos.muerte={ok:0,fail:0};pintarHp();vida({min:1});t='¡Recuperás 1 PG y volvés en ti!'}
  else{if(nat==1)m.fail=Math.min(3,m.fail+2);else if(tot>=10)m.ok=Math.min(3,m.ok+1);else m.fail=Math.min(3,m.fail+1);
   t=m.fail>=3?'☠ Tres fallos: tu personaje muere.':m.ok>=3?'Tres éxitos: quedás estable (0 PG, inconsciente).':(nat==1?'Dos fallos. ':tot>=10?'Éxito. ':'Fallo. ')+'Éxitos '+m.ok+' · Fallos '+m.fail}
  pintarMuerte();guardarD();return t}
@@ -797,11 +817,11 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
   if(RO){msg.textContent='Ese jugador todavía no abrió su ficha.';return}
   const r=await sb.from('fichas').insert({user_id:UID,datos:DEF()}).select().single();
   if(r.error){aviso(r.error);return}f=r.data}
- cargarFila(f);
+ BASE=GF.clon(f.datos||{});cargarFila(f);
  if(RO){const{data:p}=await sb.from('profiles').select('username,inspiracion').eq('id',UID).single();
   S.insp=p?p.inspiracion:0;banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else S.insp=me.inspiracion||0;
  ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
- armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
+ armar();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();setInterval(refrescar,15000);
 })();
 </script></body></html>

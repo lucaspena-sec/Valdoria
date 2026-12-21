@@ -1852,8 +1852,8 @@ function cjVerRes(){const r=$('cjIn').querySelector('.cjres');if(r)try{r.scrollI
 async function cjGastar(F,c,d){
  if(F.pj){const r=await sb.from('fichas').select('datos').eq('user_id',S.yo).single();if(r.error||!r.data){aviso(r.error?r.error.message:'No encontré tu ficha.');return null}
   const dt=r.data.datos||{},L=(dt.cmb||[]).map(z=>({...z})),y=L[c.i]&&String(L[c.i].n||'').trim()===c.n?L[c.i]:L.find(z=>String(z.n||'').trim()===c.n);if(!y){aviso('No encontré «'+c.n+'» en tus Usos y espacios.');return null}
-  y.act=clamp((y.act|0)-d,0,y.max|0);const nd={...dt,cmb:L},u=await sb.from('fichas').update({datos:nd}).eq('user_id',S.yo);if(u.error){aviso(u.error.message);return null}
-  CJT.F=nd;CJT.t=Date.now();return y.act}
+  const i=L.indexOf(y),u=await GF.guardar(S.yo,{c:[{i,d:-d}]});if(u.error){aviso(u.error.message);return null}   // guardar.js: solo el gasto
+  CJT.F={...dt,cmb:u.data.cmb};CJT.t=Date.now();return u.data.cmb[i].act|0}
  if(!F.c)return null;const r=await sb.from('combatientes').select('conj_usos').eq('id',F.c.id).single();if(r.error||!r.data){aviso(r.error?r.error.message:'Ya no está en el combate.');return null}
  const u={...(r.data.conj_usos||{})},n=clamp((+u[c.k]||0)+d,0,c.mx);if(n)u[c.k]=n;else delete u[c.k];
  const w=await sb.from('combatientes').update({conj_usos:u}).eq('id',F.c.id);if(w.error){aviso(w.error.message);return null}
