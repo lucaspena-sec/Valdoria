@@ -72,5 +72,31 @@ const CLASES = (() => {
     if (z.tipo == 'third') return n < 3 ? [] : FULL[Math.ceil(n / 3) - 1];
     const a = Array(Math.min(5, Math.ceil(n / 2))).fill(0); a[a.length - 1] = pasos({ 1: 1, 2: 2, 11: 3, 17: 4 })(n); return a;
   }
-  return { L, nr, de, lanza, espacios };
+  // ---- subclase escrita a mano → nombre de la lista ----
+  const ALIAS = { 'Juramento de Entrega': 'devocion|devotion', 'Juramento de los Antiguos': 'ancients', 'Juramento de Venganza': 'vengeance', 'Juramento de Gloria': 'glory', 'Abjurador': 'abjur', 'Adivino': 'adivin|divin', 'Evocador': 'evoca|evoker', 'Ilusionista': 'ilusion|illusion',
+    'Conjurador': 'conjura', 'Encantador': 'encanta|enchant', 'Nigromante': 'nigroman|necroman', 'Transmutador': 'transmut', 'Cantor de la Hoja': 'cantor de (la )?hoja|cantahoja|bladesing', 'Campeón': 'champion', 'Maestro de Batalla': 'maestro de(l)? (batalla|combate)|battle ?master', 'Caballero Arcano': 'eldritch knight|caballero sobrenatural', 'Guerrero Psiónico': 'psi warrior|psionic',
+    'Portaestandarte': 'banneret|caballero dragon purpura', 'Arquero Arcano': 'arcane archer', 'Senda del Fanático': 'fanatic|zelote|zealot', 'Senda del Corazón Salvaje': 'corazon salvaje|totem|wild heart', 'Senda del Árbol del Mundo': 'arbol|world tree', 'Senda del Guardián Espiritual': 'guardian (espiritual|ancestral)',
+    'Colegio del Saber': 'conocimiento|lore', 'Colegio del Valor': 'valor', 'Colegio de la Danza': 'danza|dance', 'Dominio de la Vida': 'vida|life', 'Dominio de la Luz': 'luz|light', 'Dominio del Engaño': 'engano|trickery', 'Dominio de la Guerra': 'guerra|war', 'Dominio de la Tumba': 'tumba|sepulcro|grave',
+    'Círculo de la Luna': 'luna|moon', 'Círculo de la Tierra': 'tierra|land', 'Círculo del Mar': 'mar|sea', 'Círculo de las Estrellas': 'estrella|stars', 'Guerrero de la Mano Abierta': 'mano abierta|open hand', 'Guerrero de la Sombra': 'sombra|shadow', 'Guerrero de los Elementos': 'element', 'Guerrero de la Misericordia': 'misericordia|mercy',
+    'Señor de las Bestias': 'bestia|beast', 'Acechador en la Penumbra': 'penumbra|gloom', 'Errante Feérico': 'feeric|fey', 'Cazador': 'cazador|hunter', 'Ladrón': 'ladron|thief', 'Asesino': 'asesin|assassin', 'Embaucador Arcano': 'embaucador|arcane trickster', 'Cuchilla del Alma': 'alma|soulknife', 'Fantasma': 'fantasma|phantom', 'Espadachín': 'espadachin|swashbuckler',
+    'Hechicería Dracónica': 'dragon|draconi', 'Hechicería Aberrante': 'aberra', 'Hechicería Mecánica': 'mecanic|relojer|clockwork', 'Hechicería de Magia Salvaje': 'salvaje|wild', 'Patrón Archihada': 'archihada|archfey|feeric', 'Patrón Infernal': 'infernal|fiend|demonio|diablo', 'Patrón Gran Antiguo': 'antiguo|primigenio|old one', 'Patrón No Muerto': 'no muerto|undead', 'Armero': 'armorer', 'Artillero': 'artillerist', 'Alquimista': 'alchemist', 'Herrero de Batalla': 'herrero|battle ?smith', 'Cartógrafo': 'cartographer', 'Reanimador': 'reanimator' };
+  const VACIAS = /^(de|del|la|las|el|los|en|senda|colegio|dominio|circulo|juramento|patron|hechiceria|guerrero|maestro|senor)$/;
+  // la más precisa gana: "Cazador de Demonios" antes que "Cazador"
+  const subDe = (c, t) => {
+    if (!c) return ''; const s = nr(t); let m = '', p = 0;
+    c.subs.forEach(([n]) => {
+      const w = nr(n).split(' ').filter(x => !VACIAS.test(x)), a = ALIAS[n] && s.match(new RegExp('\\b(?:' + ALIAS[n] + ')'));
+      const q = s.includes(nr(n)) ? 100 + n.length : w.length && w.every(x => new RegExp('\\b' + x).test(s)) ? w.join('').length : a ? 1 : 0;
+      if (q > p) { p = q; m = n; }
+    }); return m;
+  };
+  // ¿un rasgo del catálogo (tipo clase/subclase, cl = de quién es) le toca a un PJ con esa clase y subclase?
+  const DUE = {}; L.forEach(c => { DUE[nr(c.n)] = [c, '']; c.subs.forEach(([n]) => DUE[nr(n)] = [c, n]); });
+  const toca = (cl, clase, sub) => {
+    const x = nr(cl), c = de(clase), todo = nr((clase || '') + ' ' + (sub || '')); if (!x) return false;
+    if (!c) return todo.includes(x);
+    const d = DUE[x]; if (d) return d[0] === c && (!d[1] || d[1] === subDe(c, todo));
+    const o = de(x); if (o) return o === c; const y = subDe(c, x); return y ? y === subDe(c, todo) : todo.includes(x);
+  };
+  return { L, nr, de, lanza, espacios, subDe, toca };
 })();

@@ -1,0 +1,665 @@
+// Rasgos de clases y subclases D&D 2024: resúmenes propios (no son el texto de los libros). Los carga dm-dotes.html al catálogo.
+// "# Clase" · "## Subclase" · "##? Subclase" = libro nuevo, resumido de reseñas: se avisa que hay que revisarlo · "nivel|nombre|texto"
+# Bárbaro
+1|Furia|Acción adicional, sin armadura pesada. Mientras dura: resistencia a daño contundente, cortante y perforante; sumás el daño de Furia a los ataques con Fuerza; ventaja en pruebas y salvaciones de Fuerza; no podés lanzar conjuros ni concentrarte. Sigue si en tu turno atacás, forzás una salvación o gastás tu acción adicional (hasta 10 minutos). Recuperás 1 uso con descanso corto y todos con largo.
+1|Defensa sin armadura|Sin armadura, tu CA es 10 + Destreza + Constitución. Podés usar escudo.
+1|Maestría con armas|Usás la propiedad de maestría de una cantidad de tipos de armas que crece con el nivel. Podés cambiar una después de un descanso largo.
+2|Sentido del peligro|Ventaja en las salvaciones de Destreza, salvo que estés incapacitado.
+2|Ataque temerario|En tu primer ataque del turno podés elegir tener ventaja en los ataques con Fuerza hasta tu próximo turno. A cambio, los ataques contra vos también tienen ventaja.
+3|Conocimiento primordial|Ganás otra habilidad de la lista del bárbaro. En Furia podés usar Fuerza para Acrobacias, Intimidación, Percepción, Sigilo o Supervivencia.
+5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+5|Movimiento rápido|+10 pies de velocidad si no llevás armadura pesada.
+7|Instinto salvaje|Ventaja en las tiradas de iniciativa.
+7|Salto instintivo|Al entrar en Furia te movés hasta la mitad de tu velocidad como parte de la misma acción adicional.
+9|Golpe brutal|Si usás Ataque temerario, podés renunciar a la ventaja en un ataque con Fuerza. Si pega, hace 1d10 más y elegís un efecto: empujar 15 pies y seguirlo, o quitarle 15 pies de velocidad.
+11|Furia implacable|En Furia, si caés a 0 PG sin morir en el acto, salvación de Constitución CD 10: si la pasás, quedás con el doble de tu nivel en PG. La CD sube 5 cada vez, hasta que descanses.
+13|Golpe brutal mejorado|Dos efectos nuevos para Golpe brutal: el objetivo tiene desventaja en su próxima salvación y no puede hacer ataques de oportunidad, o el próximo ataque de un aliado contra él suma 5. En nivel 17 el daño sube a 2d10 y podés usar dos efectos distintos.
+15|Furia persistente|Al tirar iniciativa podés recuperar todos los usos de Furia (una vez por descanso largo). Tu Furia dura 10 minutos sin tener que mantenerla.
+18|Poder indómito|Si una prueba o salvación de Fuerza da menos que tu puntuación de Fuerza, usás la puntuación.
+20|Campeón primordial|Tu Fuerza y tu Constitución suben 4, hasta un máximo de 25.
+## Senda del Berserker
+3|Frenesí|En Furia, si usás Ataque temerario, el primer objetivo que golpees en tu turno con Fuerza recibe tantos d6 extra como tu bonificador de daño de Furia.
+6|Furia ciega|En Furia sos inmune a Encantado y Asustado; si ya lo estabas, se termina al entrar.
+10|Represalia|Cuando una criatura a 5 pies te hace daño, podés usar la reacción para atacarla cuerpo a cuerpo.
+14|Presencia intimidante|Acción adicional: las criaturas que elijas a 30 pies hacen salvación de Sabiduría (CD 8 + Fuerza + competencia) o quedan Asustadas 1 minuto; repiten al final de cada turno. Una vez por descanso largo, o gastando una Furia.
+## Senda del Corazón Salvaje
+3|Hablante de los animales|Lanzás Sentidos de bestia y Hablar con los animales, solo como rituales (Sabiduría).
+3|Furia de lo salvaje|Al entrar en Furia elegís: Oso (resistencia a todo menos fuerza, necrótico, psíquico y radiante), Águila (Correr y Desengancharte con la acción adicional) o Lobo (tus aliados tienen ventaja contra enemigos a 5 pies de vos).
+6|Aspecto de lo salvaje|Elegís y podés cambiar con cada descanso largo: Búho (visión en la oscuridad 60 pies, o +60), Pantera (trepar a tu velocidad) o Salmón (nadar a tu velocidad).
+10|Hablante de la naturaleza|Lanzás Comunión con la naturaleza como ritual.
+14|Poder de lo salvaje|Al entrar en Furia elegís: Halcón (volás a tu velocidad si no llevás armadura), León (los enemigos a 5 pies tienen desventaja contra otros que no seas vos) o Carnero (al pegar derribás a criaturas Grandes o menores).
+## Senda del Árbol del Mundo
+3|Vitalidad del Árbol|Al entrar en Furia ganás PG temporales iguales a tu nivel. Al empezar cada turno en Furia, otra criatura a 10 pies gana tantos d6 de PG temporales como tu bonificador de daño de Furia.
+6|Ramas del Árbol|En Furia, reacción cuando una criatura a 30 pies empieza su turno: salvación de Fuerza o la teletransportás a 5 pies de vos y podés dejar su velocidad en 0 hasta el final del turno.
+10|Raíces demoledoras|En tu turno tenés +10 pies de alcance con armas Pesadas o Versátiles, y al pegar podés sumar la maestría Derribar o Empujar a la que ya usás.
+14|Viajar por el Árbol|Al entrar en Furia, y con la acción adicional mientras dure, te teletransportás 60 pies. Una vez por Furia podés hacerlo a 150 pies y llevar hasta seis criaturas dispuestas.
+## Senda del Fanático
+3|Furia divina|En Furia, el primer objetivo que golpees en cada turno recibe 1d6 + la mitad de tu nivel, necrótico o radiante.
+3|Guerrero de los dioses|Tenés una reserva de 4d12 para curarte: con una acción adicional gastás los que quieras. Sube a 5, 6 y 7 dados en niveles 6, 12 y 17. Vuelve con descanso largo.
+6|Concentración fanática|Una vez por Furia, si fallás una salvación, la repetís sumando tu bonificador de daño de Furia.
+10|Presencia fanática|Acción adicional: hasta diez criaturas a 60 pies tienen ventaja en ataques y salvaciones hasta tu próximo turno. Una vez por descanso largo, o gastando una Furia.
+14|Furia de los dioses|Al entrar en Furia, por 1 minuto volás a tu velocidad, resistís daño necrótico, psíquico y radiante, y con la reacción y una Furia evitás que un aliado a 30 pies caiga a 0: queda con PG iguales a tu nivel. Una vez por descanso largo.
+##? Senda de los Elementos
+3|Elementos furiosos|Al entrar en Furia, y con la acción adicional en los turnos siguientes, hacés un ataque elemental (hielo, lava o rayo). Si después atacás con otro tipo de daño, sumás dados extra.
+6|Magia de los elementos|Aprendés el truco Elementalismo. Gastando una Furia lanzás Luz del día, Caminar sobre el agua o Muro de viento (Sabiduría).
+10|Resistencia elemental|Resistencia a daño de frío, fuego y relámpago.
+14|Sobrecarga elemental|Los ataques de Elementos furiosos perjudican o dañan al enemigo aunque fallen.
+##? Senda del Guardián Espiritual
+3|Protectores espirituales|En Furia, al golpear marcás al objetivo: tiene desventaja contra otros que no seas vos, y elegís entre daño extra o la maestría Ralentizar.
+6|Escudo espiritual|Con la reacción, tus espíritus reducen el daño que recibe un aliado cercano. La cantidad crece con tu daño de Furia.
+10|Consultar a los espíritus|Pedís guía a los espíritus de tus ancestros para averiguar algo (como Augurio o Clarividencia).
+14|Guardianes vengativos|Cuando sacás de 18 a 20 en el d20 de un ataque, hacés otro ataque.
+# Bardo
+1|Inspiración bárdica|Acción adicional: una criatura a 60 pies que te vea u oiga recibe un dado de inspiración. En la hora siguiente puede sumarlo a una prueba d20 que haya fallado. Tenés tantos usos como tu Carisma; vuelven con descanso largo (desde nivel 5, también con corto).
+1|Lanzamiento de conjuros|Lanzás conjuros de bardo con Carisma; tu foco es un instrumento. Al subir de nivel podés cambiar un conjuro preparado y un truco.
+2|Pericia|Ponés dos habilidades en las que sos competente en maestría (doble competencia). Elegís otras dos en nivel 9.
+2|Aprendiz de mucho|Sumás la mitad de tu competencia a las pruebas de habilidad en las que no sos competente.
+5|Fuente de inspiración|Recuperás toda la Inspiración bárdica también con descanso corto. Además podés gastar un espacio de conjuro para recuperar un uso.
+7|Contraencantamiento|Reacción: si vos o alguien a 30 pies falla una salvación contra Encantado o Asustado, la repite con ventaja.
+10|Secretos mágicos|Desde ahora, cuando preparás conjuros de bardo podés elegirlos también de las listas de clérigo, druida y mago.
+18|Inspiración superior|Al tirar iniciativa, si te quedan menos de dos usos de Inspiración bárdica, quedás con dos.
+20|Palabras de creación|Siempre tenés preparados Palabra de poder: sanar y Palabra de poder: matar, y al lanzarlos podés afectar a una segunda criatura a 10 pies de la primera.
+## Colegio de la Danza
+3|Juego de pies deslumbrante|Sin armadura ni escudo: tu CA es 10 + Destreza + Carisma, tenés ventaja en Interpretación para bailar, tu golpe desarmado usa Destreza y hace tu dado de Inspiración + Destreza, y al gastar Inspiración bárdica podés dar un golpe desarmado.
+6|Movimiento inspirador|Reacción, cuando un enemigo termina su turno a 5 pies de vos: gastás una Inspiración, te movés la mitad de tu velocidad y un aliado a 30 pies hace lo mismo con su reacción, sin ataques de oportunidad.
+6|Juego de pies en tándem|Al tirar iniciativa podés gastar una Inspiración: vos y los aliados a 30 pies suman el resultado a su iniciativa.
+14|Evasión guiada|Si pasás una salvación de Destreza de medio daño no recibís nada, y si fallás, la mitad. Podés compartirlo con las criaturas a 5 pies que hagan la misma salvación.
+## Colegio del Glamour
+3|Magia cautivadora|Siempre tenés preparados Encantar persona e Imagen múltiple. Tras lanzar con espacio un conjuro de encantamiento o ilusión, una criatura a 60 pies hace salvación de Sabiduría o queda Encantada o Asustada 1 minuto. Una vez por descanso largo, o gastando una Inspiración.
+3|Manto de inspiración|Acción adicional, gastás y tirás una Inspiración: tantas criaturas a 60 pies como tu Carisma ganan el doble del resultado en PG temporales y pueden moverse con su reacción sin ataques de oportunidad.
+6|Manto de majestuosidad|Siempre tenés preparado Orden imperiosa. Con una acción adicional lo lanzás sin espacio y durante 1 minuto (concentración) lo repetís cada turno con la acción adicional; tus Encantados fallan solos. Una vez por descanso largo, o con un espacio de nivel 3 o más.
+14|Majestad inquebrantable|Acción adicional, 1 minuto: la primera vez en cada turno que una criatura te acierta, hace salvación de Carisma o el ataque falla. Una vez por descanso corto o largo.
+## Colegio del Saber
+3|Competencias adicionales|Ganás competencia en tres habilidades a elección.
+3|Palabras cortantes|Reacción, cuando una criatura a 60 pies acierta un ataque, pasa una prueba o tira daño: gastás una Inspiración y le restás el resultado.
+6|Descubrimientos mágicos|Aprendés dos conjuros de las listas de clérigo, druida o mago; siempre los tenés preparados.
+14|Habilidad incomparable|Si fallás una prueba o un ataque, gastás una Inspiración y sumás el resultado. Si igual fallás, no se gasta.
+## Colegio del Valor
+3|Inspiración de combate|Quien tiene tu dado de Inspiración puede sumarlo a su CA contra un ataque que le pegó (reacción) o al daño de un ataque que acertó.
+3|Entrenamiento marcial|Competencia con armas marciales, armadura media y escudos. Podés usar un arma como foco de tus conjuros.
+6|Ataque adicional|Atacás dos veces con la acción de Atacar, y podés cambiar uno de esos ataques por un truco.
+14|Magia de batalla|Después de lanzar un conjuro con tu acción, podés atacar una vez con un arma como acción adicional.
+##? Colegio de la Luna
+3|Inspiración lunar|Al dar Inspiración bárdica con la acción adicional podés volverte invisible y teletransportarte hasta 30 pies, o sumar el dado a una curación.
+3|Saber primigenio|Aprendés druídico, un truco de druida y ganás competencia en una habilidad.
+6|Bendición de luz lunar|Lanzás una versión mejorada de Rayo de luna: cuando un enemigo falla la salvación, otra criatura que elijas recupera PG.
+14|Esplendor del ocaso|Tu inspiración lunar también alcanza a otra criatura, y podés tirar un d6 en vez de gastar una Inspiración.
+##? Colegio de los Espíritus
+3|Canalizador|Conocés Guía y lo lanzás a 60 pies. Ganás competencia con un juego de mesa que usás como foco.
+3|Espíritus del más allá|Al dar Inspiración bárdica tirás en la tabla de espíritus un efecto al azar, o gastás el dado para elegir el espíritu.
+6|Canalización potenciada|Una vez por turno sumás 1d6 al daño o la curación de un conjuro de bardo. Lanzás Espíritus guardianes gratis una vez por descanso largo y puede dar media cobertura a los tuyos.
+14|Conexión mística|Tirás dos veces en la tabla de espíritus y elegís el resultado.
+# Clérigo
+1|Lanzamiento de conjuros|Lanzás conjuros de clérigo con Sabiduría; tu foco es un símbolo sagrado. Podés cambiar los conjuros preparados después de cada descanso largo.
+1|Orden divina|Elegís: Protector (armas marciales y armadura pesada) o Taumaturgo (un truco más y sumás Sabiduría, mínimo 1, a Arcano y Religión).
+2|Canalizar divinidad|Usás energía divina. Chispa divina: a 30 pies curás o dañás (necrótico o radiante, salvación de Constitución para la mitad) 1d8 + Sabiduría; más dados en niveles 7, 13 y 18. Expulsar muertos vivientes: los que fallen Sabiduría a 30 pies quedan Asustados e Incapacitados 1 minuto. Recuperás 1 uso con descanso corto y todos con largo.
+5|Abrasar muertos vivientes|Al expulsar muertos vivientes, los que fallan reciben además tantos d8 radiantes como tu Sabiduría.
+7|Golpes benditos|Elegís: Golpe divino (una vez por turno, +1d8 necrótico o radiante con un arma) o Conjuros potentes (sumás Sabiduría al daño de tus trucos de clérigo).
+10|Intervención divina|Acción Magia: lanzás cualquier conjuro de clérigo de nivel 5 o menos que no sea de reacción, sin espacio ni materiales. Una vez por descanso largo.
+14|Golpes benditos mejorados|Golpe divino pasa a 2d8. Conjuros potentes: al dañar con un truco das el doble de tu Sabiduría en PG temporales a vos o a alguien a 60 pies.
+20|Intervención divina mayor|Con Intervención divina podés elegir Deseo. Si lo hacés, no volvés a usarla hasta pasar 2d4 descansos largos.
+## Dominio de la Vida
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Auxilio, Bendición, Curar heridas, Restauración menor. 5: Palabra de curación en masa, Revivir. 7: Aura de vida, Guarda contra la muerte. 9: Restauración mayor, Curar heridas en masa.
+3|Discípulo de la vida|Cuando curás con un conjuro lanzado con espacio, el objetivo recupera 2 + el nivel del espacio PG más.
+3|Preservar vida|Acción Magia y Canalizar divinidad: repartís cinco veces tu nivel de clérigo en PG entre criaturas Maltrechas a 30 pies, sin pasar de la mitad de su máximo.
+6|Sanador bendito|Al curar a otro con un conjuro lanzado con espacio, vos recuperás 2 + el nivel del espacio.
+17|Curación suprema|Cuando curás con un conjuro o con Canalizar divinidad, no tirás: usás el máximo de cada dado.
+## Dominio de la Luz
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Manos ardientes, Fuego feérico, Rayo abrasador, Ver invisibilidad. 5: Luz del día, Bola de fuego. 7: Ojo arcano, Muro de fuego. 9: Golpe de llamas, Escudriñar.
+3|Fulgor del alba|Acción Magia y Canalizar divinidad: disipás la oscuridad mágica a 30 pies y las criaturas que elijas hacen salvación de Constitución: 2d10 + tu nivel de daño radiante, o la mitad.
+3|Llamarada protectora|Reacción, cuando una criatura a 30 pies ataca: le das desventaja. Tantos usos como tu Sabiduría por descanso largo.
+6|Llamarada protectora mejorada|Recuperás los usos también con descanso corto, y el protegido gana 2d6 + Sabiduría PG temporales.
+17|Corona de luz|Acción Magia, 1 minuto: emitís luz solar brillante a 60 pies y los enemigos en ella tienen desventaja en salvaciones contra Fulgor del alba y conjuros de fuego o radiantes. Tantos usos como tu Sabiduría.
+## Dominio del Engaño
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Encantar persona, Disfrazarse, Invisibilidad, Pasar sin rastro. 5: Patrón hipnótico, Indetectable. 7: Confusión, Puerta dimensional. 9: Dominar persona, Modificar los recuerdos.
+3|Bendición del embaucador|Acción Magia: vos o alguien a 30 pies tiene ventaja en Sigilo hasta tu próximo descanso largo o hasta que la uses de nuevo.
+3|Invocar duplicado|Acción adicional y Canalizar divinidad: creás una ilusión tuya a 30 pies por 1 minuto. Lanzás conjuros desde ella, tenés ventaja contra enemigos que estén a 5 pies de los dos, y la movés 30 pies con la acción adicional.
+6|Transposición del embaucador|Al crear o mover el duplicado podés cambiar de lugar con él.
+17|Duplicado mejorado|Vos y tus aliados tienen ventaja contra enemigos a 5 pies del duplicado. Al terminar, vos o alguien a 5 pies recupera PG iguales a tu nivel de clérigo.
+## Dominio de la Guerra
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Saeta guía, Arma mágica, Escudo de la fe, Arma espiritual. 5: Manto del cruzado, Espíritus guardianes. 7: Escudo de fuego, Libertad de movimiento. 9: Inmovilizar monstruo, Golpe del viento de acero.
+3|Golpe guiado|Cuando vos o alguien a 30 pies falla un ataque, gastás Canalizar divinidad para sumarle 10. Si es de otro, usás la reacción.
+3|Sacerdote de guerra|Acción adicional: un ataque con arma o desarmado. Tantas veces como tu Sabiduría; vuelve con descanso corto o largo.
+6|Bendición del dios de la guerra|Gastás Canalizar divinidad para lanzar Escudo de la fe o Arma espiritual sin espacio ni concentración; duran 1 minuto.
+17|Avatar de batalla|Resistencia a daño contundente, cortante y perforante.
+##? Dominio del Conocimiento
+3|Bendiciones del conocimiento|Competencia con herramientas de artesano y maestría en dos habilidades de saber.
+3|Magia de la mente|Gastás Canalizar divinidad para lanzar un conjuro del dominio sin espacio ni materiales.
+6|Mente sin límites|Competencia en salvaciones de Inteligencia y telepatía a 60 pies con tantas criaturas como tu Sabiduría.
+17|Presciencia divina|Acción adicional: ventaja en todas las pruebas d20 durante 1 hora. Una vez por descanso largo, o gastando un espacio de nivel 6 o más.
+##? Dominio de la Tumba
+3|Círculo de la mortalidad|Lanzás Piedad con los moribundos como acción adicional y a más distancia; al curar a alguien con 0 PG usás el máximo de los dados. Tus ataques o conjuros hacen daño necrótico extra a quien ya está herido.
+3|Camino a la tumba|Canalizar divinidad: maldecís a un enemigo, que queda debilitado y recibe daño extra.
+6|Centinela en la puerta de la muerte|Reacción: reducís a la mitad el daño de un ataque a vos o a un aliado cercano y anulás el crítico.
+17|Segador divino|Tu nigromancia y tus conjuros del dominio alcanzan a más criaturas, y cuando muere un enemigo cerca, vos o un aliado recupera PG.
+##? Dominio Arcano
+3|Iniciado arcano|Competencia en Arcano (o en otra habilidad de clérigo si ya la tenés) y dos trucos de mago.
+3|Conjuros modificados|Canalizar divinidad al lanzar un conjuro: das PG temporales a un objetivo, o le ponés una penalización a su salvación.
+6|Rompeconjuros|Al curar a alguien o sacarle un estado, lanzás Disipar magia como parte de lo mismo y sin espacio. Una vez por descanso corto.
+17|Maestría arcana|Sumás cuatro conjuros de mago, de niveles 6, 7, 8 y 9, siempre preparados.
+##? Dominio de la Disciplina
+3|Descarga sagrada|Canalizar divinidad y acción adicional: un ataque radiante que además cura a un aliado a 60 pies.
+3|Expiación|Quien curás con un conjuro de nivel 1 o más queda bendecido hasta el final de tu próximo turno. Si en ese tiempo dañás con un conjuro con nivel, los bendecidos recuperan PG.
+6|Escudo de expiación|Acción adicional y Canalizar divinidad: los bendecidos ganan PG temporales y, mientras los tengan, resisten todo el daño.
+17|Penitencia definitiva|Antes de cada Descarga sagrada podés teletransportarte 30 pies, y gastar un espacio para lanzar más descargas.
+##? Dominio de la Sombra
+3|Forma de sombra|Te ocultás en luz tenue u oscuridad, y tus conjuros de nivel 1 o más que hacen daño psíquico o necrótico suman 1d6.
+3|Peste devoradora|Cuando un objetivo que ves falla una salvación, recibe daño necrótico extra. Tantas veces por día como tu Sabiduría.
+6|Dispersión|Reacción al ser golpeado: te volvés sombra hasta el final de tu próximo turno, resistís todo el daño, volás 40 pies y podés gastar dados de golpe para curarte, pero no podés actuar.
+17|Abrazo vampírico|En Forma de sombra, cada vez que tirás su daño extra curás a alguien.
+# Druida
+1|Lanzamiento de conjuros|Lanzás conjuros de druida con Sabiduría; tu foco es druídico. Podés cambiar los conjuros preparados después de cada descanso largo.
+1|Druídico|Conocés el idioma secreto de los druidas y siempre tenés preparado Hablar con los animales.
+1|Orden primordial|Elegís: Mago (un truco más y sumás Sabiduría, mínimo 1, a Arcano y Naturaleza) o Guardián (armas marciales y armadura media).
+2|Forma salvaje|Acción adicional: te transformás en una bestia que conozcas por tantas horas como la mitad de tu nivel. Ganás PG temporales iguales a tu nivel y conservás tus PG, tu mente y tus competencias; no podés lanzar conjuros. VD máximo 1/4, 1/2 en nivel 4 y 1 en nivel 8 (ahí también con vuelo). Recuperás 1 uso con descanso corto y todos con largo.
+2|Compañero salvaje|Gastás un espacio o una Forma salvaje para lanzar Encontrar familiar sin materiales. El familiar es feérico y dura hasta tu descanso largo.
+5|Resurgir salvaje|Una vez por turno, sin Formas salvajes, gastás un espacio para recuperar una. También podés gastar una Forma salvaje para recuperar un espacio de nivel 1, una vez por descanso largo.
+7|Furia elemental|Elegís: Conjuros potentes (sumás Sabiduría al daño de tus trucos de druida) o Golpe primordial (una vez por turno, +1d8 de frío, fuego, relámpago o trueno con arma o en forma de bestia).
+15|Furia elemental mejorada|Conjuros potentes: tus trucos con 10 pies o más de alcance llegan 300 pies más lejos. Golpe primordial pasa a 2d8.
+18|Conjuros de bestia|Podés lanzar conjuros en Forma salvaje, salvo los que piden materiales con costo o que se consumen.
+20|Archidruida|Al tirar iniciativa sin Formas salvajes, recuperás una. Podés convertir usos de Forma salvaje en un espacio de conjuro una vez por descanso largo. Envejecés diez veces más lento.
+## Círculo de la Tierra
+3|Conjuros de subclase|Con cada descanso largo elegís un terreno (árido, polar, templado o tropical) y siempre tenés preparados sus conjuros hasta tu nivel.
+3|Auxilio de la tierra|Acción Magia y una Forma salvaje: en una esfera de 10 pies a 60 pies, las criaturas que elijas hacen salvación de Constitución o reciben 2d6 necrótico (mitad si pasan), y una recupera 2d6 PG. Sube a 3d6 en nivel 10 y 4d6 en 14.
+6|Recuperación natural|Lanzás un conjuro del círculo sin espacio una vez por descanso largo. Con un descanso corto recuperás espacios que sumen hasta la mitad de tu nivel (ninguno de nivel 6 o más), una vez por descanso largo.
+10|Protección de la naturaleza|Sos inmune a Envenenado y resistís el daño que indica tu terreno: fuego (árido), frío (polar), relámpago (templado) o veneno (tropical).
+14|Santuario de la naturaleza|Acción Magia y una Forma salvaje: un cubo de 15 pies de vegetación espectral por 1 minuto da media cobertura y tu resistencia de terreno a vos y a tus aliados. Lo movés 60 pies con la acción adicional.
+## Círculo de la Luna
+3|Conjuros de subclase|Siempre preparados, y podés lanzarlos en Forma salvaje. Nivel 3: Curar heridas, Rayo de luna, Brizna estelar. 5: Conjurar animales. 7: Fuente de luz lunar. 9: Curar heridas en masa.
+3|Formas del círculo|En Forma salvaje el VD máximo es tu nivel dividido 3, tu CA es al menos 13 + Sabiduría y ganás el triple de tu nivel en PG temporales.
+6|Formas del círculo mejoradas|En Forma salvaje tus ataques pueden hacer daño radiante y sumás Sabiduría a las salvaciones de Constitución.
+10|Paso de luz de luna|Acción adicional: te teletransportás 30 pies y tenés ventaja en tu próximo ataque del turno. Tantos usos como tu Sabiduría por descanso largo, o gastando un espacio de nivel 2 o más.
+14|Forma lunar|Una vez por turno, +2d10 radiante al pegar en Forma salvaje. Con Paso de luz de luna podés llevar a un aliado a 10 pies.
+## Círculo del Mar
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Nube de niebla, Ráfaga de viento, Rayo de escarcha, Hacer añicos, Onda atronadora. 5: Relámpago, Respirar bajo el agua. 7: Controlar agua, Tormenta de hielo. 9: Conjurar elemental, Inmovilizar monstruo.
+3|Ira del mar|Acción adicional y una Forma salvaje, 10 minutos: te rodea un aura de agua de 5 pies. Al crearla y con la acción adicional, una criatura en ella hace salvación de Constitución o recibe tantos d6 de frío como tu Sabiduría y, si es Grande o menor, la empujás 15 pies.
+6|Afinidad acuática|El aura de Ira del mar mide 10 pies y ganás velocidad de nado igual a la tuya.
+10|Nacido de la tormenta|Con Ira del mar activa volás a tu velocidad y resistís frío, relámpago y trueno.
+14|Don oceánico|Podés poner el aura de Ira del mar en un aliado a 60 pies, o en los dos si gastás dos Formas salvajes.
+## Círculo de las Estrellas
+3|Mapa estelar|Tu mapa es tu foco. Siempre tenés preparados Guía y Saeta guía, y lanzás Saeta guía sin espacio tantas veces como tu Sabiduría por descanso largo.
+3|Forma estrellada|Acción adicional y una Forma salvaje, 10 minutos sin transformarte. Elegís: Arquero (ataque radiante de 1d8 + Sabiduría a 60 pies con la acción adicional), Cáliz (al curar con espacio, alguien a 30 pies recupera 1d8 + Sabiduría) o Dragón (en pruebas de Inteligencia, Sabiduría y concentración, un 9 o menos cuenta como 10).
+6|Presagio cósmico|Con cada descanso largo tirás un dado. Par, Fortuna: sumás 1d6 a la prueba d20 de alguien a 30 pies. Impar, Desgracia: se lo restás. Con la reacción, tantas veces como tu Sabiduría.
+10|Constelaciones titilantes|Arquero y Cáliz pasan a 2d8 y Dragón te da 20 pies de vuelo. Al empezar cada turno podés cambiar de constelación.
+14|Lleno de estrellas|En Forma estrellada resistís daño contundente, cortante y perforante.
+# Guerrero
+1|Estilo de combate|Ganás una dote de estilo de combate. Podés cambiarla cada vez que subís de nivel de guerrero.
+1|Segundo aliento|Acción adicional: recuperás 1d10 + tu nivel de guerrero PG. Recuperás 1 uso con descanso corto y todos con largo.
+1|Maestría con armas|Usás la propiedad de maestría de una cantidad de tipos de armas que crece con el nivel. Podés cambiar una después de un descanso largo.
+2|Oleada de acción|En tu turno hacés una acción más, que no puede ser Magia. Vuelve con descanso corto o largo.
+2|Mente táctica|Si fallás una prueba de característica, gastás un Segundo aliento y sumás 1d10. Si igual fallás, no se gasta.
+5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+5|Cambio táctico|Al usar Segundo aliento te movés la mitad de tu velocidad sin provocar ataques de oportunidad.
+9|Indomable|Si fallás una salvación, la repetís sumando tu nivel de guerrero. Vuelve con descanso largo.
+9|Maestro táctico|Al atacar con un arma cuya maestría usás, podés cambiarla por Empujar, Debilitar o Ralentizar.
+11|Dos ataques adicionales|Atacás tres veces cuando usás la acción de Atacar.
+13|Ataques estudiados|Si fallás un ataque contra una criatura, tenés ventaja en tu próximo ataque contra ella antes del final de tu próximo turno.
+20|Tres ataques adicionales|Atacás cuatro veces cuando usás la acción de Atacar.
+## Campeón
+3|Crítico mejorado|Tus ataques con armas y desarmados son críticos con 19 o 20.
+3|Atleta extraordinario|Ventaja en iniciativa y en Atletismo. Tras un crítico te movés la mitad de tu velocidad sin provocar ataques de oportunidad.
+7|Estilo de combate adicional|Ganás otra dote de estilo de combate.
+10|Guerrero heroico|En combate, si empezás tu turno sin Inspiración heroica, la ganás.
+15|Crítico superior|Tus ataques con armas y desarmados son críticos con 18, 19 o 20.
+18|Superviviente|Ventaja en salvaciones contra muerte, y 18 o más cuenta como 20. Al empezar tu turno Maltrecho y con al menos 1 PG, recuperás 5 + Constitución.
+## Maestro de Batalla
+3|Superioridad en combate|Conocés tres maniobras (más en niveles 7, 10 y 15) y tenés cuatro dados de superioridad d8 (cinco en nivel 7 y seis en 15). CD 8 + Fuerza o Destreza + competencia. Vuelven con descanso corto o largo.
+3|Estudiante de la guerra|Competencia con una herramienta de artesano y otra habilidad de guerrero.
+7|Conoce a tu enemigo|Acción adicional: sabés las inmunidades, resistencias y vulnerabilidades de una criatura a 30 pies. Una vez por descanso largo, o gastando un dado de superioridad.
+10|Superioridad mejorada|Tus dados de superioridad pasan a d10.
+15|Implacable|Una vez por turno, al usar una maniobra podés tirar 1d8 en lugar de gastar un dado.
+18|Superioridad definitiva|Tus dados de superioridad pasan a d12.
+## Caballero Arcano
+3|Lanzamiento de conjuros|Lanzás conjuros de mago con Inteligencia: dos trucos (tres en nivel 10) y espacios que crecen despacio.
+3|Vínculo de guerra|Vinculás hasta dos armas: no te las pueden quitar si no estás incapacitado y las hacés aparecer en tu mano con la acción adicional.
+7|Magia de guerra|Al usar la acción de Atacar podés cambiar uno de los ataques por un truco de mago.
+10|Golpe sobrenatural|Al pegar con un arma, el objetivo tiene desventaja en su próxima salvación contra un conjuro tuyo antes del final de tu próximo turno.
+15|Carga arcana|Al usar Oleada de acción te teletransportás hasta 30 pies.
+18|Magia de guerra mejorada|Podés cambiar dos de tus ataques por un conjuro de mago de nivel 1 o 2 que se lance con una acción.
+## Guerrero Psiónico
+3|Poder psiónico|Tenés dados de energía psiónica (cuatro d6, crecen con el nivel). Campo protector: con la reacción reducís el daño a alguien a 30 pies en un dado + Inteligencia. Golpe psiónico: una vez por turno, un dado + Inteligencia de daño de fuerza. Movimiento telequinético: movés un objeto o aliado 30 pies. Recuperás 1 con descanso corto y todos con largo.
+7|Adepto telequinético|Salto psíquico: acción adicional, volás el doble de tu velocidad hasta el final del turno. Empuje: al usar Golpe psiónico, salvación de Fuerza o derribás o movés 10 pies al objetivo.
+10|Mente protegida|Resistencia a daño psíquico. Si empezás el turno Encantado o Asustado, gastás un dado y te lo sacás.
+15|Baluarte de fuerza|Acción adicional: tantas criaturas a 30 pies como tu Inteligencia tienen media cobertura por 1 minuto. Una vez por descanso largo, o gastando un dado.
+18|Maestro telequinético|Siempre tenés preparado Telequinesis y lo lanzás sin espacio ni componentes. Mientras te concentrás, atacás una vez con la acción adicional. Una vez por descanso largo, o gastando un dado.
+##? Portaestandarte
+3|Enviado caballeresco|Competencia en una habilidad, un idioma más y Entender idiomas como ritual.
+3|Recuperación grupal|Al usar Segundo aliento, tantos aliados a 30 pies como tu Carisma recuperan 1d4 + tu nivel de guerrero.
+7|Tácticas de equipo|Quienes reciben tu recuperación grupal tienen ventaja en su próxima prueba d20 hasta tu próximo turno.
+10|Oleada alentadora|Al usar Oleada de acción, tus aliados pueden atacar o moverse con su reacción sin ataques de oportunidad.
+15|Resistencia compartida|Un aliado que falla una salvación la repite sumando tu nivel de guerrero.
+18|Comandante inspirador|Sos inmune a Encantado y Asustado, y tus otros rasgos de subclase mejoran.
+##? Arquero Arcano
+3|Saber del arquero arcano|Competencia en Arcano y Naturaleza, y el truco Prestidigitación o Saber druídico.
+3|Disparo arcano|Al acertar con munición sumás un efecto mágico (desterrar, debilitar, atravesar y otros). Los usos vuelven con los descansos y los efectos crecen con el nivel.
+7|Disparo curvo|Si fallás un disparo, lo redirigís a otro objetivo al alcance.
+7|Munición mágica|Tu munición puede tener efectos útiles, como crear oscuridad, abrir cerraduras o soltar enredaderas.
+10|Disparo siempre listo|Al tirar iniciativa recuperás un uso de Disparo arcano.
+15|Teletransporte indomable|Si pasás una salvación gracias a Indomable, te teletransportás hasta 60 pies.
+18|Disparos magistrales|Reacción, cuando una criatura te falla: te alejás sin ataques de oportunidad y le disparás.
+# Monje
+1|Artes marciales|Sin armadura ni escudo, con golpes desarmados o armas de monje: tirás tu dado de artes marciales en lugar del daño normal, podés usar Destreza, y tenés un golpe desarmado extra con la acción adicional.
+1|Defensa sin armadura|Sin armadura ni escudo, tu CA es 10 + Destreza + Sabiduría.
+2|Concentración del monje|Gastás puntos de concentración en: Ráfaga de golpes (1 punto, dos golpes desarmados con la acción adicional), Defensa paciente (Desengancharte gratis, o 1 punto para sumar Esquivar) y Paso del viento (Correr gratis, o 1 punto para sumar Desengancharte y saltar el doble). CD 8 + Sabiduría + competencia. Vuelven con descanso corto o largo.
+2|Movimiento sin armadura|Más velocidad sin armadura ni escudo: +10 pies, y crece con el nivel.
+2|Metabolismo asombroso|Al tirar iniciativa recuperás todos los puntos de concentración y además tu dado de artes marciales + tu nivel en PG. Una vez por descanso largo.
+3|Desviar ataques|Reacción, contra un ataque contundente, cortante o perforante: reducís el daño en 1d10 + Destreza + nivel. Si queda en 0, gastás 1 punto y devolvés dos dados de artes marciales + Destreza (salvación de Destreza): a 5 pies si fue cuerpo a cuerpo, a 60 si fue a distancia.
+4|Caída lenta|Reacción al caer: reducís el daño en cinco veces tu nivel.
+5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+5|Golpe aturdidor|Una vez por turno, al pegar con arma de monje o desarmado, gastás 1 punto: salvación de Constitución o queda Aturdido hasta tu próximo turno. Si la pasa, su velocidad baja a la mitad y el próximo ataque contra él tiene ventaja.
+6|Golpes potenciados|Tus golpes desarmados pueden hacer daño de fuerza en lugar del normal.
+7|Evasión|Si pasás una salvación de Destreza de medio daño no recibís nada; si fallás, la mitad. No funciona si estás incapacitado.
+9|Movimiento acrobático|Sin armadura ni escudo, corrés por paredes y sobre líquidos durante tu turno sin caerte.
+10|Concentración elevada|Ráfaga de golpes da tres golpes. Defensa paciente te da dos dados de artes marciales en PG temporales. Con Paso del viento llevás a un aliado Grande o menor.
+10|Autorrestauración|Al final de tu turno te sacás Encantado, Asustado o Envenenado. No comer ni beber no te da Agotamiento.
+13|Desviar energía|Desviar ataques funciona contra cualquier tipo de daño.
+14|Superviviente disciplinado|Competencia en todas las salvaciones. Si fallás una, gastás 1 punto para repetirla.
+15|Concentración perfecta|Al tirar iniciativa sin usar Metabolismo asombroso, si tenés 3 puntos o menos, quedás con 4.
+18|Defensa superior|Al empezar tu turno gastás 3 puntos: por 1 minuto resistís todo el daño menos el de fuerza.
+20|Cuerpo y mente|Tu Destreza y tu Sabiduría suben 4, hasta un máximo de 25.
+## Guerrero de la Mano Abierta
+3|Técnica de la mano abierta|Cada golpe de tu Ráfaga puede: impedir ataques de oportunidad, empujar 15 pies (salvación de Fuerza) o derribar (salvación de Destreza).
+6|Integridad corporal|Acción adicional: recuperás tu dado de artes marciales + Sabiduría. Tantos usos como tu Sabiduría por descanso largo.
+11|Paso veloz|Cuando usás otra acción adicional, podés hacer también Paso del viento.
+17|Palma temblorosa|Al pegar desarmado gastás 4 puntos y dejás vibraciones por tantos días como tu nivel. Con una acción las terminás: salvación de Constitución, 10d12 de fuerza o la mitad.
+## Guerrero de la Misericordia
+3|Mano de la sanación|Acción Magia y 1 punto: tocás a alguien y recupera tu dado de artes marciales + Sabiduría. En Ráfaga de golpes podés cambiar un golpe por esto sin gastar el punto.
+3|Mano del daño|Una vez por turno, al pegar desarmado gastás 1 punto: +tu dado de artes marciales + Sabiduría, necrótico.
+3|Instrumentos de la misericordia|Competencia en Perspicacia, Medicina y el kit de herborista.
+6|Toque del médico|Mano del daño también Envenena hasta tu próximo turno. Mano de la sanación también quita una enfermedad, Aturdido, Cegado, Ensordecido, Envenenado o Paralizado.
+11|Ráfaga de sanación y daño|En Ráfaga de golpes podés cambiar cada golpe por Mano de la sanación sin gastar puntos, y usar Mano del daño gratis una vez por turno. Tantos usos como tu Sabiduría por descanso largo.
+17|Mano de la misericordia definitiva|Acción Magia y 5 puntos: revivís a quien murió en las últimas 24 horas, con 4d10 + Sabiduría PG y sin varios estados. Una vez por descanso largo.
+## Guerrero de la Sombra
+3|Artes de la sombra|Lanzás Oscuridad por 1 punto, ves dentro de ella y la movés. Visión en la oscuridad 60 pies (o +60) y el truco Ilusión menor.
+6|Paso de sombra|Acción adicional, en luz tenue u oscuridad: te teletransportás 60 pies a otro lugar igual y tenés ventaja en tu próximo ataque cuerpo a cuerpo.
+11|Paso de sombra mejorado|Gastás 1 punto para usar Paso de sombra sin necesitar oscuridad, y al llegar das un golpe desarmado.
+17|Manto de sombras|Acción Magia y 3 puntos, en luz tenue u oscuridad: por 1 minuto sos Invisible, atravesás criaturas y objetos, y Ráfaga de golpes no cuesta puntos.
+## Guerrero de los Elementos
+3|Sintonía elemental|Al empezar tu turno gastás 1 punto, 10 minutos: tus golpes desarmados llegan 10 pies más lejos, pueden hacer ácido, frío, fuego, relámpago o trueno, y movés al objetivo 10 pies (salvación de Fuerza).
+3|Manipular elementos|Conocés el truco Elementalismo.
+6|Estallido elemental|Acción Magia y 2 puntos: esfera de 20 pies a 120 pies, salvación de Destreza, tres dados de artes marciales del elemento que elijas o la mitad.
+11|Zancada de los elementos|Con Sintonía elemental activa volás y nadás a tu velocidad.
+17|Epítome elemental|Con Sintonía elemental: resistís un elemento a elección (cambia cada turno), una vez por turno sumás otro dado de artes marciales, y Paso del viento da +20 pies y daña a quienes pasás cerca.
+##? Guerrero de las Artes Místicas
+3|Lanzamiento de conjuros|Lanzás trucos y conjuros de hechicero con Sabiduría; los espacios crecen despacio. Tus espacios todavía no se suman solos en la ficha: cargalos en Usos.
+6|Concentración mística|Convertís espacios de conjuro en puntos de concentración y al revés. Al atacar podés cambiar un golpe desarmado por un truco.
+11|Golpe concentrado|Tu Golpe aturdidor también le pone desventaja al objetivo contra tus conjuros. Confirmá los detalles con el libro.
+17|Estilo de combate místico|En Ráfaga de golpes podés cambiar dos golpes por un conjuro de hechicero de nivel 1 o 2.
+##? Guerrero de los Brebajes Místicos
+3|Técnica ebria|Al gastar un punto en Defensa paciente, ganás +10 pies de velocidad y un golpe desarmado gratis.
+3|Maestro cervecero|Competencia en Interpretación y con suministros de cervecero.
+6|Brebaje místico|Preparás un brebaje y al beberlo elegís: cono de fuego de 30 pies, resistencia a dos tipos de daño o mejor autocuración. Dura 1 hora, u 8 gastando un punto.
+6|Vaivén ebrio|Reacción, cuando un enemigo te falla cuerpo a cuerpo: lo obligás a atacar a otro que esté a 5 pies.
+11|Más brebajes|Opciones nuevas: sumar un golpe a tus reacciones, ganar Inspiración heroica o potenciar Defensa paciente.
+17|Brebaje supremo|Un brebaje da dos efectos, y con Defensa paciente podés dar golpes desarmados mientras te movés.
+# Paladín
+1|Imposición de manos|Acción adicional: tocás a alguien y repartís PG de una reserva de cinco veces tu nivel. Por 5 PG de la reserva sacás Envenenado. Vuelve con descanso largo.
+1|Lanzamiento de conjuros|Lanzás conjuros de paladín con Carisma; tu foco es un símbolo sagrado. Podés cambiar un conjuro preparado después de cada descanso largo.
+1|Maestría con armas|Usás la propiedad de maestría de dos tipos de armas. Podés cambiarlas después de un descanso largo.
+2|Estilo de combate|Ganás una dote de estilo de combate, o dos trucos de clérigo que usan Carisma.
+2|Castigo del paladín|Siempre tenés preparado Castigo divino y lo lanzás sin espacio una vez por descanso largo.
+3|Canalizar divinidad|Sentido divino: acción adicional, por 10 minutos sabés dónde hay celestiales, infernales y muertos vivientes a 60 pies. Tu juramento agrega otros usos. Recuperás 1 uso con descanso corto y todos con largo.
+5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+5|Corcel fiel|Siempre tenés preparado Encontrar corcel y lo lanzás sin espacio una vez por descanso largo.
+6|Aura de protección|Vos y tus aliados a 10 pies suman tu Carisma (mínimo 1) a las salvaciones. No funciona si estás incapacitado.
+9|Abjurar enemigos|Acción Magia y Canalizar divinidad: tantas criaturas a 60 pies como tu Carisma hacen salvación de Sabiduría o quedan Asustadas 1 minuto o hasta recibir daño, y en su turno solo pueden moverse, actuar o usar la acción adicional (una de las tres).
+10|Aura de valor|En tu Aura de protección, vos y tus aliados son inmunes a Asustado.
+11|Golpes radiantes|Tus ataques cuerpo a cuerpo y desarmados hacen 1d8 radiante más.
+14|Toque restaurador|Con Imposición de manos, por 5 PG cada uno, también sacás Asustado, Aturdido, Cegado, Encantado, Ensordecido o Paralizado.
+18|Expansión del aura|Tu Aura de protección mide 30 pies.
+## Juramento de Entrega
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Protección contra el bien y el mal, Escudo de la fe. 5: Auxilio, Zona de la verdad. 9: Faro de esperanza, Disipar magia. 13: Libertad de movimiento, Guardián de la fe. 17: Comunión, Golpe de llamas.
+3|Arma sagrada|Al atacar gastás Canalizar divinidad: por 10 minutos sumás Carisma a los ataques con un arma cuerpo a cuerpo, que puede hacer daño radiante y da luz.
+7|Aura de entrega|En tu Aura de protección, vos y tus aliados son inmunes a Encantado.
+15|Castigo protector|Al lanzar Castigo divino, vos y tus aliados en el aura tienen media cobertura hasta tu próximo turno.
+20|Nimbo sagrado|Acción adicional, 10 minutos: ventaja en salvaciones contra infernales y muertos vivientes; los enemigos que empiezan su turno en tu aura reciben Carisma + competencia radiante; tu aura da luz solar. Una vez por descanso largo, o con un espacio de nivel 5.
+## Juramento de Gloria
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Saeta guía, Heroísmo. 5: Potenciar característica, Arma mágica. 9: Acelerar, Protección contra energía. 13: Compulsión, Libertad de movimiento. 17: Conocer las leyendas y un conjuro de presencia real.
+3|Atleta sin igual|Acción adicional y Canalizar divinidad, 1 hora: ventaja en Atletismo y Acrobacias, y saltás 10 pies más.
+3|Castigo inspirador|Tras lanzar Castigo divino gastás Canalizar divinidad: repartís 2d8 + tu nivel en PG temporales entre criaturas a 30 pies.
+7|Aura de presteza|+10 pies de velocidad. Un aliado que entra o empieza su turno en tu aura también gana 10 pies hasta el final de su próximo turno.
+15|Defensa gloriosa|Reacción, cuando un ataque acierta a vos o a alguien a 10 pies: sumás Carisma a su CA; si falla, atacás al agresor. Tantos usos como tu Carisma por descanso largo.
+20|Leyenda viviente|Acción adicional, 10 minutos: ventaja en pruebas de Carisma, una vez por turno un ataque fallado con arma acierta, y podés repetir salvaciones con la reacción. Una vez por descanso largo, o con un espacio de nivel 5.
+## Juramento de los Antiguos
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Golpe atrapador, Hablar con los animales. 5: Rayo de luna, Paso brumoso. 9: Crecimiento vegetal, Protección contra energía. 13: Tormenta de hielo, Piel pétrea. 17: Comunión con la naturaleza, Zancada arbórea.
+3|Ira de la naturaleza|Acción Magia y Canalizar divinidad: las criaturas que elijas a 15 pies hacen salvación de Fuerza o quedan Apresadas 1 minuto por enredaderas; repiten al final de cada turno.
+7|Aura de protección antigua|En tu aura, vos y tus aliados resisten daño necrótico, psíquico y radiante.
+15|Centinela imperecedero|Si caés a 0 PG sin morir en el acto, quedás con 1 y recuperás el triple de tu nivel. Una vez por descanso largo. Dejás de envejecer.
+20|Campeón ancestral|Acción adicional, 1 minuto: recuperás 10 PG por turno, lanzás como acción adicional tus conjuros de acción, y los enemigos en tu aura tienen desventaja contra tus conjuros y Canalizar divinidad. Una vez por descanso largo, o con un espacio de nivel 5.
+## Juramento de Venganza
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Perdición, Marca del cazador. 5: Inmovilizar persona, Paso brumoso. 9: Acelerar, Protección contra energía. 13: Destierro, Puerta dimensional. 17: Inmovilizar monstruo, Escudriñar.
+3|Voto de enemistad|Al atacar gastás Canalizar divinidad: tenés ventaja contra una criatura a 30 pies por 1 minuto. Si cae a 0 PG, pasás el voto a otra.
+7|Vengador implacable|Al pegar un ataque de oportunidad dejás la velocidad del objetivo en 0 y te movés la mitad de la tuya sin provocar ataques.
+15|Alma de venganza|Cuando la criatura de tu voto ataca, acierte o no, la atacás cuerpo a cuerpo con la reacción.
+20|Ángel vengador|Acción adicional, 10 minutos: volás 60 pies y los enemigos que empiezan su turno en tu aura hacen salvación de Sabiduría o quedan Asustados y los ataques contra ellos tienen ventaja. Una vez por descanso largo, o con un espacio de nivel 5.
+##? Juramento de los Genios Nobles
+3|Castigo elemental|Canalizar divinidad al castigar: elegís un efecto de los genios (fuego que salta entre enemigos, empujar, agarrar o teletransportarte).
+3|Esplendor de los genios|Sin armadura, tu CA es 10 + Destreza + Carisma, y podés usar escudo. Ganás competencia en una habilidad.
+7|Aura de escudo elemental|Elegís un tipo de daño elemental: vos y tus aliados en el aura lo resisten. Podés cambiarlo al empezar tu turno.
+15|Reproche elemental|Reacción: reducís a la mitad el daño de un ataque y el agresor recibe daño si falla su salvación.
+20|Vástago noble|Por 10 minutos volás, y podés convertir en éxito una prueba d20 fallada por vos o un aliado.
+##? Juramento de la Hoja de Ébano
+3|Forja de runas|En un descanso largo grabás en tu arma una runa: Sangre (PG temporales al grabarla y al matar), Escarcha (daño de frío extra con armas ligeras) o Profana (daño necrótico extra con armas pesadas).
+3|Castigo rúnico|Reemplaza a Castigo divino: hace daño necrótico, y con Canalizar divinidad suma un efecto según tu runa.
+3|Espiral de la muerte|Reemplaza a Imposición de manos: una reserva de d8. Acción adicional, a 60 pies: salvación de Constitución o daño necrótico; a un muerto viviente lo cura.
+7|Aura de ultratumba|Tu aura da resistencia a daño de frío, necrótico y psíquico. Confirmá el nivel con el libro.
+15|Maestría rúnica|Una vez por descanso largo, según tu runa: una reacción que reduce daño, un ataque en cono de 30 pies o Invocar muerto viviente sin concentración por 1 minuto.
+20|Señor de las runas|Acción adicional, 10 minutos: podés usar cualquier efecto de runa, y gastás un espacio de nivel 4 para recuperar Maestría rúnica.
+##? Juramento de lo Sagrado
+3|Faro de luz|Canalizar divinidad, 1 minuto: elegís un aliado, que recupera la mitad de los PG que cures con conjuros o Imposición de manos.
+7|Aura del portador de luz|Imposición de manos cura 1d6 más a las criaturas Maltrechas en tu aura.
+15|Resplandor renovador|Al lanzar un conjuro de daño radiante, tu reserva de Imposición de manos recupera ese daño.
+20|Avatar de la luz|Acción adicional, 10 minutos: tu aura da luz solar y los aliados Maltrechos que empiezan su turno en ella recuperan Carisma + competencia PG.
+# Explorador
+1|Lanzamiento de conjuros|Lanzás conjuros de explorador con Sabiduría; tu foco es druídico. Podés cambiar un conjuro preparado después de cada descanso largo.
+1|Enemigo predilecto|Siempre tenés preparada Marca del cazador y la lanzás sin espacio una cantidad de veces que crece con el nivel. Vuelve con descanso largo.
+1|Maestría con armas|Usás la propiedad de maestría de dos tipos de armas. Podés cambiarlas después de un descanso largo.
+2|Explorador diestro|Ponés una habilidad en maestría y aprendés dos idiomas.
+2|Estilo de combate|Ganás una dote de estilo de combate, o dos trucos de druida que usan Sabiduría.
+5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+6|Errante|+10 pies de velocidad sin armadura pesada, y trepás y nadás a tu velocidad.
+9|Pericia|Ponés otras dos habilidades en maestría.
+10|Incansable|Acción Magia: ganás 1d8 + Sabiduría PG temporales, tantas veces como tu Sabiduría por descanso largo. Los descansos cortos te bajan 1 de Agotamiento.
+13|Cazador implacable|El daño no te corta la concentración en Marca del cazador.
+14|Velo de la naturaleza|Acción adicional: sos Invisible hasta el final de tu próximo turno. Tantos usos como tu Sabiduría por descanso largo.
+17|Cazador preciso|Ventaja en los ataques contra la criatura marcada con Marca del cazador.
+18|Sentidos salvajes|Vista ciega 30 pies.
+20|Matador de enemigos|El dado de Marca del cazador pasa a d10.
+## Señor de las Bestias
+3|Compañero primordial|Te acompaña una bestia de tierra, mar o cielo que crece con tu nivel. La mandás con la acción adicional o cambiando uno de tus ataques. La recuperás con un descanso largo o gastando un espacio.
+7|Entrenamiento excepcional|Al mandarla con la acción adicional también puede Ayudar, Correr, Desengancharse o Esquivar, y sus ataques pueden hacer daño de fuerza.
+11|Furia bestial|Tu compañero ataca dos veces, y la primera vez por turno que pega a tu marcado suma el daño de Marca del cazador.
+15|Compartir conjuros|Cuando lanzás un conjuro sobre vos, también afecta a tu compañero si está a 30 pies.
+## Errante Feérico
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Encantar persona. 5: Paso brumoso. 9: Invocar feérico. 13: Puerta dimensional. 17: Doble engañoso.
+3|Golpes pavorosos|Una vez por turno por criatura, +1d4 psíquico al pegar con un arma (1d6 en nivel 11).
+3|Glamour de otro mundo|Sumás Sabiduría a tus pruebas de Carisma y ganás competencia en Engaño, Interpretación o Persuasión.
+7|Giro cautivador|Ventaja contra Encantado y Asustado. Reacción, cuando alguien a 120 pies pasa una de esas salvaciones: otra criatura hace salvación de Sabiduría o queda Encantada o Asustada 1 minuto.
+11|Refuerzos feéricos|Lanzás Invocar feérico sin materiales, una vez por descanso largo sin espacio, y podés hacerlo sin concentración por 1 minuto.
+15|Errante brumoso|Lanzás Paso brumoso sin espacio tantas veces como tu Sabiduría por descanso largo, y llevás a alguien a 5 pies.
+## Acechador en la Penumbra
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Disfrazarse. 5: Truco de la cuerda. 9: Miedo. 13: Invisibilidad mayor. 17: Apariencia.
+3|Emboscador temible|Sumás Sabiduría a la iniciativa. En tu primer turno, +10 pies de velocidad. Una vez por turno, +2d6 psíquico al pegar con un arma, tantas veces como tu Sabiduría por descanso largo.
+3|Visión umbría|Visión en la oscuridad 60 pies (o +60). En oscuridad total sos Invisible para quien depende de esa visión para verte.
+7|Mente de hierro|Competencia en salvaciones de Sabiduría (o de Inteligencia o Carisma si ya la tenés).
+11|Ráfaga del acechador|El daño de Emboscador temible pasa a 2d8, y además elegís: atacar a otro a 5 pies del objetivo, o asustar en masa a 10 pies (salvación de Sabiduría).
+15|Esquiva sombría|Reacción, cuando te atacan: le das desventaja y después te teletransportás 30 pies.
+## Cazador
+3|Saber del cazador|Sabés las inmunidades, resistencias y vulnerabilidades de la criatura que tenés marcada.
+3|Presa del cazador|Elegís y cambiás con los descansos: Matacolosos (una vez por turno, +1d8 si ya está herido) o Rompehordas (una vez por turno, otro ataque a alguien a 5 pies del primero).
+7|Tácticas defensivas|Elegís y cambiás con los descansos: Escapar de la horda (los ataques de oportunidad contra vos tienen desventaja) o Defensa contra ataques múltiples (después de pegarte, esa criatura tiene desventaja contra vos ese turno).
+11|Presa del cazador superior|Una vez por turno, al hacer el daño de Marca del cazador también se lo hacés a otra criatura a 30 pies.
+15|Defensa del cazador superior|Reacción al recibir daño: tenés resistencia a ese tipo de daño hasta el final del turno.
+##? Caminante Invernal
+3|Explorador gélido|Resistencia a daño de frío y tus ataques ignoran esa resistencia. Una vez por turno, +1d4 de frío al pegar (1d6 en nivel 11).
+3|Escarcha del cazador|Al lanzar Marca del cazador ganás 1d10 + tu nivel en PG temporales y el marcado no puede Desengancharse.
+7|Alma fortalecida|Acción Magia: vos y tus aliados recuperan PG y tienen ventaja contra Asustado.
+11|Represalia helada|Reacción, cuando te golpean: el agresor hace salvación de Sabiduría o queda Aturdido.
+15|Espectro helado|Al lanzar Marca del cazador, una vez por descanso largo, tomás forma de nieve: inmune a frío, Agarrado, Apresado y Derribado, dañás con frío a los cercanos y atravesás criaturas y objetos.
+##? Guardián Hueco
+3|Ira de lo salvaje|Acción adicional y un uso de Enemigo predilecto: tomás una forma espeluznante con más CA, más ataques de oportunidad y un aura que Asusta.
+7|Poder hambriento|Bonificador a las salvaciones de Constitución, y recuperás PG al golpear mientras estás transformado.
+11|Podredumbre y violencia|Los Asustados por tu aura no recuperan PG ni usan reacciones, y sumás las maestrías Debilitar o Ralentizar con cualquier arma.
+15|Poder ancestral|Daño extra contra Asustados, inmunidad a Agotamiento y, una vez por descanso largo, te recuperás al caer.
+##? Cazador de Demonios
+3|Vista espectral|Vista ciega 10 pies (30 en nivel 18).
+3|Fragmentos de alma|Tenés tantos fragmentos como tu Sabiduría por día, para alimentar tus poderes. Podés recuperar uno cuando un enemigo muere cerca.
+3|Tajo de alma|Cambiás un ataque por un golpe en área de 10 pies: salvación de Destreza o 1d12 + Sabiduría psíquico, y recuperás PG iguales a tu Sabiduría. En nivel 15, 2d12.
+7|Marca demoníaca|Tu marcado tiene desventaja contra otros que no seas vos. Una vez por turno, al pegarle: −1d4 a su próxima salvación o +1d8 de fuego.
+11|Magia vil|Gastás fragmentos de alma para lanzar Contrahechizo o Lanzar guja.
+15|Tajo de alma mejorado|Tajo de alma pasa a 2d12 + Sabiduría. Al tirar iniciativa sin fragmentos, recuperás uno.
+# Pícaro
+1|Pericia|Ponés dos habilidades en las que sos competente en maestría. Elegís otras dos en nivel 6.
+1|Ataque furtivo|Una vez por turno, daño extra al pegar con un arma Sutil o a distancia si tenés ventaja, o si un aliado no incapacitado está a 5 pies del objetivo y no tenés desventaja.
+1|Jerga de ladrones|Conocés la jerga de ladrones y otro idioma.
+1|Maestría con armas|Usás la propiedad de maestría de dos tipos de armas. Podés cambiarlas después de un descanso largo.
+2|Acción astuta|Acción adicional: Correr, Desengancharte o Esconderte.
+3|Puntería firme|Acción adicional, si no te moviste: ventaja en tu próximo ataque del turno. Tu velocidad queda en 0.
+5|Golpe astuto|Al hacer Ataque furtivo restás dados para sumar un efecto (1d6 cada uno): Envenenar (Constitución), Derribar (Destreza) o Retirada (te movés la mitad de tu velocidad sin ataques de oportunidad). CD 8 + Destreza + competencia.
+5|Esquiva asombrosa|Reacción, cuando te acierta un atacante que ves: recibís la mitad del daño.
+7|Evasión|Si pasás una salvación de Destreza de medio daño no recibís nada; si fallás, la mitad. No funciona si estás incapacitado.
+7|Talento confiable|En pruebas con habilidades o herramientas en las que sos competente, un 9 o menos en el d20 cuenta como 10.
+11|Golpe astuto mejorado|Podés usar dos efectos de Golpe astuto en el mismo ataque.
+14|Golpes arteros|Efectos nuevos de Golpe astuto: Aturullar (2d6, solo puede moverse o actuar), Noquear (6d6, Inconsciente 1 minuto o hasta recibir daño) y Cegar (3d6).
+15|Mente escurridiza|Competencia en salvaciones de Sabiduría y Carisma.
+18|Elusivo|Ningún ataque tiene ventaja contra vos, salvo que estés incapacitado.
+20|Golpe de suerte|Si fallás una prueba d20, la convertís en 20. Una vez por descanso corto o largo.
+## Ladrón
+3|Manos rápidas|Con la acción adicional de Acción astuta podés hacer Juego de manos, usar herramientas de ladrón, o usar un objeto (también mágico).
+3|Trabajo en las alturas|Trepás a tu velocidad y saltás usando Destreza.
+9|Sigilo supremo|Efecto nuevo de Golpe astuto (1d6): si estabas escondido, atacar no te revela mientras termines el turno con cobertura.
+13|Usar objetos mágicos|Sintonizás hasta cuatro objetos; con 6 en un d6 no gastás cargas; y usás cualquier pergamino (los de nivel alto piden una prueba de Arcano).
+17|Reflejos de ladrón|En la primera ronda de combate jugás dos turnos: el tuyo y otro con 10 menos de iniciativa.
+## Asesino
+3|Asesinar|Ventaja en iniciativa. En la primera ronda tenés ventaja contra quienes no jugaron todavía, y tu Ataque furtivo suma tu nivel de pícaro.
+3|Herramientas del asesino|Recibís un kit de disfraz y uno de envenenador, con competencia en los dos.
+9|Experto en infiltración|Imitás voz, letra y gestos de alguien tras estudiarlo 1 hora, y Puntería firme ya no te deja sin velocidad.
+13|Armas envenenadas|Al usar Envenenar de Golpe astuto, el objetivo recibe además 2d6 de veneno que ignora la resistencia.
+17|Golpe mortal|En la primera ronda, si tu Ataque furtivo pega, el objetivo hace salvación de Constitución o el daño se duplica.
+## Embaucador Arcano
+3|Lanzamiento de conjuros|Lanzás conjuros de mago con Inteligencia: tres trucos con Mano de mago (cuatro en nivel 10) y espacios que crecen despacio.
+3|Mano de mago escurridiza|Lanzás Mano de mago con la acción adicional, es invisible y puede hacer Juego de manos por vos.
+9|Emboscada mágica|Si estás escondido al lanzar un conjuro, los objetivos tienen desventaja en la salvación.
+13|Embaucador versátil|Al usar Derribar de Golpe astuto también podés afectar a alguien a 5 pies de tu Mano de mago.
+17|Ladrón de conjuros|Reacción, cuando un conjuro te afecta: su lanzador hace salvación de Inteligencia o lo anulás y, si es de un nivel que podés lanzar, se lo robás por 8 horas. Una vez por descanso largo.
+## Cuchilla del Alma
+3|Poder psiónico|Tenés dados de energía psiónica (cuatro d6, crecen con el nivel). Habilidad psi: sumás un dado a una prueba fallada en la que sos competente. Susurros psíquicos: telepatía con tu grupo. Recuperás 1 con descanso corto y todos con largo.
+3|Cuchillas psíquicas|Creás cuchillas de 1d6 psíquico, Sutiles y arrojadizas (60/120 pies), con la maestría Molestar. Con la acción adicional atacás con otra de 1d4.
+9|Cuchillas del alma|Golpe certero: si fallás con la cuchilla, sumás un dado y si acertás lo gastás. Teletransporte: acción adicional, gastás un dado y te movés 10 veces el resultado en pies.
+13|Velo psíquico|Acción Magia: sos Invisible 1 hora o hasta atacar o forzar una salvación. Una vez por descanso largo, o gastando un dado.
+17|Desgarrar la mente|Al hacer Ataque furtivo con la cuchilla: salvación de Sabiduría o Aturdido 1 minuto; repite cada turno. Una vez por descanso largo, o gastando tres dados.
+##? Vástago de los Tres
+3|Sed de sangre|Cuando un enemigo Maltrecho a 30 pies recibe daño, te teletransportás a su lado y lo atacás cuerpo a cuerpo.
+3|Lealtad pavorosa|Elegís uno de los dioses oscuros: te da resistencia a un tipo de daño y un truco.
+9|Infundir miedo|Efecto nuevo de Golpe astuto: salvación de Sabiduría o queda Asustado 1 minuto y tenés ventaja contra él.
+13|Aura de malevolencia|Al usar Sed de sangre, los enemigos a 10 pies de donde saliste o llegaste reciben daño del tipo de tu resistencia.
+17|Encarnación pavorosa|En tu Ataque furtivo, los 1 y 2 cuentan como 3. Recuperás Sed de sangre también con descanso corto.
+##? Fantasma
+3|Susurros de los muertos|Con cada descanso corto o largo elegís una competencia de habilidad o herramienta.
+3|Lamentos de la tumba|Al hacer Ataque furtivo, otra criatura cercana recibe daño necrótico.
+9|Recuerdos de los difuntos|Cuando alguien muere cerca guardás un amuleto de su alma (máximo dos, más con el nivel). Con uno encima tenés ventaja en salvaciones de Constitución y contra muerte; podés gastarlo para daño extra o para hacerle una pregunta.
+13|Forma espectral|Volás, atravesás criaturas y objetos, y sos más difícil de golpear.
+17|Amigo de la muerte|Lamentos de la tumba también daña al primer objetivo, y si entrás en combate sin amuletos ganás uno.
+##? Espadachín
+3|Juego de pies elegante|Si atacás cuerpo a cuerpo a una criatura, no puede hacerte ataques de oportunidad ese turno.
+3|Audacia desenfadada|Sumás Carisma a la iniciativa, y podés hacer Ataque furtivo sin ventaja si nadie más está a 5 pies de vos.
+9|Panache|Efectos de Golpe astuto: por 1d6, salvación de Sabiduría o tiene desventaja contra otros que no seas vos; por 3d6, Encantás a las criaturas a 30 pies que fallen, por un turno.
+13|Golpes gallardos|Efectos de Golpe astuto: por 2d6, una criatura suma 1d6 a ataques y salvaciones hasta su próximo turno, o sumás 1d6 a tu CA hasta el tuyo.
+17|Maestro duelista|Tras un Ataque furtivo atacás otra vez al mismo objetivo si nadie más está a 5 pies.
+# Hechicero
+1|Lanzamiento de conjuros|Lanzás conjuros de hechicero con Carisma; tu foco es arcano. Al subir de nivel podés cambiar un truco y un conjuro preparado.
+1|Hechicería innata|Acción adicional, 1 minuto: +1 a la CD de tus conjuros de hechicero y ventaja en sus ataques. Dos usos por descanso largo.
+2|Fuente de magia|Tus puntos de hechicería se convierten en espacios con la acción adicional (2 puntos el de nivel 1, 3 el de 2, 5 el de 3, 6 el de 4 y 7 el de 5), y un espacio te da puntos iguales a su nivel. Vuelven con descanso largo.
+2|Metamagia|Elegís opciones para modificar tus conjuros gastando puntos de hechicería, como Acelerar, Gemelo, Sutil o Cuidadoso. Se usa una por conjuro, salvo que diga otra cosa.
+5|Restauración hechicera|Con un descanso corto recuperás puntos de hechicería hasta la mitad de tu nivel. Una vez por descanso largo.
+7|Hechicería encarnada|Sin usos de Hechicería innata, la activás por 2 puntos. Mientras dura podés usar dos opciones de Metamagia por conjuro.
+20|Apoteosis arcana|Con Hechicería innata activa, una Metamagia por turno es gratis.
+## Hechicería Aberrante
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Brazos de Hadar, Calmar emociones, Detectar pensamientos, Susurros disonantes, Astilla mental. 5: Hambre de Hadar, Enviar mensaje. 7: Tentáculos negros, Invocar aberración. 9: Vínculo telepático, Telequinesis.
+3|Habla telepática|Acción adicional: hablás por telepatía con una criatura a 30 pies, por tantos minutos como tu nivel y a tantas millas como tu Carisma.
+6|Hechicería psiónica|Lanzás los conjuros de esta subclase con puntos de hechicería iguales a su nivel, sin componentes salvo los que tienen costo.
+6|Defensas psíquicas|Resistencia a daño psíquico y ventaja contra Encantado y Asustado.
+14|Revelación en carne|Acción adicional, 10 minutos, 1 punto por opción: ver lo invisible a 60 pies, volar a tu velocidad, nadar el doble y respirar bajo el agua, o volverte viscoso y pasar por huecos de 1 pulgada.
+18|Implosión distorsionante|Acción Magia: te teletransportás 120 pies y quienes estaban a 30 pies de donde saliste hacen salvación de Fuerza: 3d10 de fuerza y los atraés, o la mitad. Una vez por descanso largo, o 5 puntos.
+## Hechicería Mecánica
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Auxilio, Alarma, Restauración menor, Protección contra el bien y el mal. 5: Disipar magia, Protección contra energía. 7: Libertad de movimiento, Invocar autómata. 9: Restauración mayor, Muro de fuerza.
+3|Restaurar el equilibrio|Reacción, cuando alguien a 60 pies tira un d20 con ventaja o desventaja: la anulás. Tantos usos como tu Carisma por descanso largo.
+6|Bastión de la ley|Acción Magia, de 1 a 5 puntos: protegés a alguien a 30 pies con esa cantidad de d8, que gasta para reducir daño.
+14|Trance del orden|Acción adicional, 1 minuto: los ataques contra vos no tienen ventaja, y en tus pruebas d20 un 9 o menos cuenta como 10. Una vez por descanso largo, o 5 puntos.
+18|Cabalgata mecánica|Acción Magia, cubo de 30 pies: curás hasta 100 PG repartidos, reparás objetos y terminás conjuros de nivel 6 o menos. Una vez por descanso largo, o 7 puntos.
+## Hechicería Dracónica
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Alterar el propio aspecto, Orbe cromático, Orden imperiosa, Aliento de dragón. 5: Miedo, Volar. 7: Ojo arcano, Encantar monstruo. 9: Conocer las leyendas, Invocar dragón.
+3|Resistencia dracónica|+3 PG máximos, y +1 más con cada nivel de hechicero. Sin armadura, tu CA es 10 + Destreza + Carisma.
+6|Afinidad elemental|Elegís ácido, frío, fuego, relámpago o veneno: lo resistís y sumás Carisma a una tirada de daño de ese tipo por conjuro.
+14|Alas de dragón|Acción adicional, 1 hora: volás 60 pies. Una vez por descanso largo, o 3 puntos.
+18|Compañero dracónico|Lanzás Invocar dragón sin materiales, una vez por descanso largo sin espacio, y podés hacerlo sin concentración por 1 minuto.
+## Hechicería de Magia Salvaje
+3|Oleada de magia salvaje|Una vez por turno, tras lanzar con espacio un conjuro de hechicero, tirás un d20: con 20 tirás en la tabla de magia salvaje.
+3|Mareas del caos|Te das ventaja en una prueba d20. Lo recuperás con descanso largo, o al lanzar un conjuro con espacio, que además dispara una oleada.
+6|Torcer la suerte|Reacción y 1 punto: sumás o restás 1d4 a la prueba d20 de otra criatura.
+14|Caos controlado|Al tirar en la tabla de magia salvaje, tirás dos veces y elegís.
+18|Oleada domada|Tras lanzar con espacio un conjuro de hechicero, elegís un efecto de la tabla (salvo la última fila). Una vez por descanso largo.
+##? Hechicería de Fuego Mágico
+3|Estallido de fuego mágico|Al gastar puntos de hechicería, una criatura a 30 pies gana PG temporales o recibe daño de fuego o radiante.
+6|Absorber conjuros|Siempre tenés preparado Contrahechizo. Si el objetivo falla, recuperás 1d4 puntos de hechicería.
+14|Fuego mágico afinado|Estallido de fuego mágico da más PG o hace más daño.
+18|Corona de fuego mágico|Con Hechicería innata activa volás, gastás dados de golpe para reducir el daño y, si pasás la salvación contra un conjuro, no te hace nada.
+##? Hechicería de la Sombra
+3|Ojos de la oscuridad|Mejor visión en la oscuridad y vista ciega, y ves a través de tu propia Oscuridad mágica.
+3|Fuerza de la tumba|Una vez por día, al caer a 0 PG hacés salvación de Carisma para quedar en pie.
+6|Bestia de la sombra|Con puntos de hechicería invocás una bestia de sombra; los enemigos cerca de ella tienen desventaja contra tus conjuros.
+14|Paso sombrío|Acción adicional: te teletransportás entre zonas de luz tenue u oscuridad.
+18|Forma umbría|Te volvés sombra: resistís casi todo el daño (menos fuerza y radiante) y atravesás criaturas y objetos.
+# Brujo
+1|Invocaciones sobrenaturales|Elegís poderes permanentes, como los pactos de la Hoja, la Cadena o el Tomo. Ganás más con el nivel y podés cambiar uno cada vez que subís.
+1|Magia de pacto|Lanzás conjuros de brujo con Carisma. Tenés pocos espacios, todos del nivel más alto, y vuelven con descanso corto o largo.
+2|Astucia mágica|Rito de 1 minuto: recuperás hasta la mitad de tus espacios de pacto. Una vez por descanso largo.
+9|Contactar al patrón|Siempre tenés preparado Contactar otro plano y lo lanzás sin espacio para hablar con tu patrón, sin riesgo. Una vez por descanso largo.
+11|Arcano místico|Elegís un conjuro de brujo de nivel 6 y lo lanzás sin espacio una vez por descanso largo. Sumás uno de nivel 7, 8 y 9 en niveles 13, 15 y 17.
+20|Maestro sobrenatural|Astucia mágica te devuelve todos los espacios de pacto.
+## Patrón Archihada
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Calmar emociones, Fuego feérico, Paso brumoso, Fuerza fantasmal, Dormir. 5: Parpadeo, Crecimiento vegetal. 7: Dominar bestia, Invisibilidad mayor. 9: Dominar persona, Apariencia.
+3|Pasos de las hadas|Lanzás Paso brumoso sin espacio tantas veces como tu Carisma por descanso largo. Cada vez, además: das 1d10 PG temporales a alguien, o provocás desventaja contra otros a los que estén a 5 pies (salvación de Sabiduría).
+6|Escape brumoso|Lanzás Paso brumoso con la reacción al recibir daño, con dos efectos nuevos: volverte Invisible hasta tu próximo turno, o 2d10 psíquico a los cercanos (salvación de Sabiduría).
+10|Defensas seductoras|Inmune a Encantado. Reacción, cuando te golpean: reducís el daño a la mitad y el agresor recibe lo mismo en psíquico (salvación de Sabiduría). Una vez por descanso largo, o con un espacio de pacto.
+14|Magia hechizante|Tras lanzar con una acción y espacio un conjuro de encantamiento o ilusión, lanzás Paso brumoso gratis.
+## Patrón Celestial
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Auxilio, Curar heridas, Saeta guía, Restauración menor, Luz, Llama sagrada. 5: Luz del día, Revivir. 7: Guardián de la fe, Muro de fuego. 9: Restauración mayor, Invocar celestial.
+3|Luz sanadora|Reserva de d6 igual a 1 + tu nivel. Acción adicional: curás a alguien a 60 pies gastando hasta tu Carisma en dados. Vuelve con descanso largo.
+6|Alma radiante|Resistencia a daño radiante, y una vez por turno sumás Carisma al daño de fuego o radiante de un conjuro.
+10|Resistencia celestial|Con cada descanso corto o largo y al usar Astucia mágica ganás tu nivel + Carisma en PG temporales; hasta cinco aliados ganan la mitad de tu nivel + Carisma.
+14|Venganza abrasadora|Cuando vos o un aliado a 60 pies va a tirar salvación contra muerte: recupera la mitad de sus PG, se levanta, y los enemigos a 30 pies reciben 2d8 + Carisma radiante y quedan Cegados ese turno. Una vez por descanso largo.
+## Patrón Infernal
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Manos ardientes, Orden imperiosa, Rayo abrasador, Sugestión. 5: Bola de fuego, Nube apestosa. 7: Escudo de fuego, Muro de fuego. 9: Geas, Plaga de insectos.
+3|Bendición del Oscuro|Cuando vos, o alguien a 10 pies de vos, deja a un enemigo en 0 PG, ganás Carisma + tu nivel en PG temporales.
+6|Suerte del Oscuro|Sumás 1d10 a una prueba de característica o salvación, después de ver la tirada. Tantas veces como tu Carisma por descanso largo.
+10|Resistencia infernal|Con cada descanso corto o largo elegís un tipo de daño (menos fuerza) y lo resistís.
+14|Arrojar al infierno|Una vez por turno, al pegar: salvación de Carisma o desaparece hasta el final de tu próximo turno, recibe 8d10 psíquico si no es infernal y queda Incapacitado. Una vez por descanso largo, o con un espacio de pacto.
+## Patrón Gran Antiguo
+3|Conjuros de subclase|Siempre preparados. Nivel 3: Detectar pensamientos, Susurros disonantes, Fuerza fantasmal, Risa horrible. 5: Clarividencia, Hambre de Hadar. 7: Confusión, Invocar aberración. 9: Modificar los recuerdos, Telequinesis.
+3|Mente despierta|Acción adicional: hablás por telepatía con una criatura a 30 pies, por tantos minutos como tu nivel y a tantas millas como tu Carisma.
+3|Conjuros psíquicos|El daño de tus conjuros de brujo puede ser psíquico, y tus encantamientos e ilusiones no necesitan componentes verbales ni somáticos.
+6|Combatiente clarividente|Al conectar tu Mente despierta: salvación de Sabiduría o esa criatura tiene desventaja contra vos y vos ventaja contra ella. Una vez por descanso corto o largo, o con un espacio de pacto.
+10|Maleficio sobrenatural|Siempre tenés preparado Maleficio, y el objetivo también tiene desventaja en salvaciones de la característica elegida.
+10|Escudo mental|Nadie lee tus pensamientos si no querés. Resistís daño psíquico y quien te lo hace recibe lo mismo.
+14|Crear siervo|Lanzás Invocar aberración sin concentración por 1 minuto, con PG temporales extra y más daño contra tu maldecido por Maleficio.
+##? Patrón No Muerto
+3|Forma de pavor|Te transformás en un aspecto de tu patrón: ganás PG temporales, sos inmune a Asustado y podés Asustar a los que golpeás.
+6|Tocado por la tumba|Tu daño necrótico ignora la resistencia y hacés más. Casi no sufrís Agotamiento ni necesitás dormir.
+10|Cáscara necrótica|Resistencia a daño necrótico, e inmunidad en Forma de pavor.
+10|Resurrección impía|Al caer a 0 PG te levantás y soltás una explosión necrótica contra los enemigos cercanos.
+14|Pavor superior|En Forma de pavor volás, atravesás objetos, resistís más daño y lanzás ciertos conjuros con el pensamiento.
+##? Patrón Vestigio
+3|Compañero vestigio|Te acompaña el resto de un dios caído (celestial, infernal o muerto viviente) que obedece tus órdenes, crece con tu nivel y tiene un poder divino una vez por día.
+3|Conjuros del vestigio|Accedés a los conjuros de un dominio de clérigo.
+6|Poder renovado|Tu compañero recupera su poder divino con cada descanso corto o largo, y al usar Astucia mágica.
+10|Vestigio persistente|Gastás un espacio de pacto para revivir a tu compañero cuando cae a 0 PG. Una vez por descanso largo.
+14|Forma del vestigio|Tomás por un tiempo una forma celestial, infernal o de muerto viviente.
+# Mago
+1|Lanzamiento de conjuros|Lanzás conjuros de mago con Inteligencia desde tu libro. Cada nivel sumás dos conjuros al libro, y podés copiar los que encuentres. Cambiás los preparados después de cada descanso largo.
+1|Adepto en rituales|Lanzás como ritual cualquier conjuro con esa etiqueta de tu libro, sin tenerlo preparado.
+1|Recuperación arcana|Con un descanso corto recuperás espacios que sumen hasta la mitad de tu nivel, para arriba (ninguno de nivel 6 o más). Una vez por descanso largo.
+2|Erudito|Ponés en maestría una habilidad de saber en la que sos competente: Arcano, Historia, Investigación, Medicina, Naturaleza o Religión.
+5|Memorizar conjuro|Con un descanso corto cambiás un conjuro preparado por otro de tu libro.
+18|Maestría en conjuros|Elegís un conjuro de nivel 1 y uno de nivel 2 de tu libro que se lancen con una acción: siempre preparados y a voluntad en su nivel más bajo.
+20|Conjuros característicos|Elegís dos conjuros de nivel 3 de tu libro: siempre preparados, y lanzás cada uno sin espacio una vez por descanso corto o largo.
+## Abjurador
+3|Sabio en abjuración|Sumás gratis dos conjuros de abjuración a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Resguardo arcano|Al lanzar con espacio una abjuración creás una barrera con el doble de tu nivel + Inteligencia PG, que recibe el daño por vos. Recupera el doble del nivel de cada abjuración, o de un espacio que gastes con la acción adicional.
+6|Resguardo proyectado|Reacción: tu resguardo absorbe el daño de alguien a 30 pies.
+10|Rompeconjuros|Siempre tenés preparados Contrahechizo y Disipar magia; Disipar magia se lanza con la acción adicional y suma tu competencia. Si no funcionan, no gastás el espacio.
+14|Resistencia a conjuros|Ventaja en salvaciones contra conjuros y resistencia al daño de conjuros.
+## Adivino
+3|Sabio en adivinación|Sumás gratis dos conjuros de adivinación a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Portento|Con cada descanso largo tirás dos d20 y los guardás. Cambiás con uno cualquier prueba d20 tuya o de una criatura que veas, antes de que tire.
+6|Experto en adivinación|Al lanzar con espacio una adivinación de nivel 2 o más recuperás un espacio de nivel menor (hasta 5).
+10|El tercer ojo|Acción adicional: visión en la oscuridad 120 pies, leer cualquier idioma, o lanzar Ver invisibilidad gratis. Hasta tu próximo descanso; una vez por descanso corto o largo.
+14|Gran portento|Tirás tres d20 para Portento.
+## Evocador
+3|Sabio en evocación|Sumás gratis dos conjuros de evocación a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Truco potente|Si tu truco de daño falla o el objetivo pasa la salvación, igual recibe la mitad del daño, sin otros efectos.
+6|Esculpir conjuros|En tus evocaciones elegís 1 + el nivel del conjuro en criaturas: pasan la salvación solas y no reciben nada si era la mitad.
+10|Evocación potenciada|Sumás Inteligencia a una tirada de daño de tus evocaciones de mago.
+14|Sobrecanalizar|Hacés daño máximo con un conjuro de mago de nivel 1 a 5. La primera vez por descanso largo es gratis; después recibís 2d12 necrótico por nivel del conjuro, y crece.
+## Ilusionista
+3|Sabio en ilusión|Sumás gratis dos conjuros de ilusión a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Ilusiones mejoradas|Tus ilusiones no llevan componente verbal y llegan 60 pies más lejos. Conocés Ilusión menor, con imagen y sonido a la vez, y la lanzás con la acción adicional.
+6|Criaturas fantasmales|Siempre tenés preparados Invocar bestia e Invocar feérico. Como ilusión, lanzás cada uno sin espacio una vez por descanso largo, con la mitad de PG.
+10|Yo ilusorio|Reacción, cuando te aciertan: el ataque falla. Una vez por descanso corto o largo, o con un espacio de nivel 2 o más.
+14|Realidad ilusoria|Al lanzar con espacio una ilusión, un objeto inanimado que sea parte de ella se vuelve real por 1 minuto. No puede dañar ni dar estados.
+##? Cantor de la Hoja
+3|Canto de la hoja|Acción adicional, sin armadura media o pesada ni escudo: sumás Inteligencia a la CA y a la concentración, +10 pies de velocidad y ventaja en Acrobacias, y usás Inteligencia para atacar con el arma.
+3|Entrenamiento en guerra y canto|Competencia con armas marciales cuerpo a cuerpo de una mano y una habilidad.
+6|Ataque adicional|Atacás dos veces, y podés cambiar uno de los ataques por un truco.
+10|Canto de defensa|Con el canto activo, reacción al recibir daño: gastás un espacio y lo reducís en cinco veces su nivel.
+14|Canto de victoria|Tras lanzar un conjuro con tu acción, atacás una vez con la acción adicional.
+##? Conjurador
+3|Sabio en conjuración|Sumás gratis dos conjuros de conjuración a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Transposición benigna|Acción adicional: te teletransportás hasta 30 pies, o cambiás de lugar con una criatura dispuesta. En nivel 6, 60 pies y lo recuperás con un espacio.
+6|Invocaciones duraderas|Tus criaturas invocadas tienen PG temporales y resistencias.
+10|Conjuración concentrada|El daño no te corta la concentración en conjuros de conjuración.
+14|Invocación dividida|En ciertos casos invocás dos criaturas en lugar de una. Confirmá las condiciones con el libro.
+##? Encantador
+3|Sabio en encantamiento|Sumás gratis dos conjuros de encantamiento a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Conversador encantador|Competencia en Engaño, Intimidación o Persuasión, y sumás Inteligencia a esa habilidad.
+3|Movimiento desconcertante|Tras lanzar un encantamiento, encantás a los cercanos que fallen Sabiduría o te alejás. Las reseñas no coinciden: confirmalo con el libro.
+6|Encantamiento dividido|Lanzás ciertos encantamientos como si fueran de más nivel, para alcanzar a otra criatura sin gastar un espacio mayor.
+10|Encanto instintivo|Reacción: desviás un ataque contra vos. Lo recuperás con descanso largo o lanzando un encantamiento con espacio.
+14|Alterar recuerdos|Los que Encantás no se dan cuenta, y podés borrarles horas de memoria.
+##? Nigromante
+3|Sabio en nigromancia|Sumás gratis dos conjuros de nigromancia a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Grimorio del nigromante|Resistencia a daño necrótico, un familiar muerto viviente y beneficios al lanzar nigromancia con espacio.
+6|Siervos de la tumba|Siempre tenés preparado Animar a los muertos y lo lanzás sin espacio una vez por descanso largo. Tus invocados son más fuertes, tu magia ignora la resistencia necrótica, y Recuperación arcana puede sacarte Agotamiento.
+10|Cosechar muertos vivientes|Al quedar Maltrecho, le sacás vida a un muerto viviente que controlás para curarte.
+14|Maestro de la muerte|Das PG temporales a tus muertos vivientes, y al caer a 0 pueden explotar y dañar a los cercanos.
+##? Transmutador
+3|Sabio en transmutación|Sumás gratis dos conjuros de transmutación a tu libro, y otro cada vez que accedés a un nuevo nivel de conjuros.
+3|Piedra del transmutador|Con cada descanso largo creás una piedra que da visión en la oscuridad, resistencia a un tipo de daño o más velocidad a quien la lleve.
+3|Alterar el cuerpo|Siempre tenés preparado Alterar el propio aspecto y lo lanzás sin espacio una vez por descanso largo.
+6|Transmutación potenciada|Polimorfar recibe el mismo beneficio, tus transmutaciones sin ataque ni salvación cuentan como un nivel más, y la piedra da un beneficio más.
+14|Maestro transmutador|Consumís la piedra para un efecto mayor: transformar un objeto, curar, revivir o devolver la juventud.
+# Artífice
+1|Lanzamiento de conjuros|Lanzás conjuros de artífice con Inteligencia usando herramientas como foco. Cambiás los preparados después de cada descanso largo.
+1|Magia de artesano|Conocés el truco Remendar y con herramientas de hojalatero creás objetos simples que duran hasta tu próximo descanso largo.
+2|Replicar objeto mágico|Aprendés planos de objetos mágicos y con cada descanso largo creás algunos. La cantidad de planos y objetos crece con el nivel.
+6|Ajustar objetos mágicos|Con tus objetos replicados: recargarlos con un espacio, consumirlos para recuperar uno, o transformarlos en otro.
+7|Destello de genialidad|Reacción, cuando vos o alguien a 30 pies falla una prueba o salvación: sumás tu Inteligencia. Tantos usos como tu Inteligencia por descanso largo.
+10|Adepto de los objetos mágicos|Podés sintonizar hasta cuatro objetos mágicos.
+11|Objeto almacenaconjuros|Con cada descanso largo guardás en un objeto un conjuro de artífice de nivel 1 a 3; quien lo tenga lo lanza tantas veces como el doble de tu Inteligencia.
+14|Artífice avanzado|Podés sintonizar hasta cinco objetos mágicos, y recuperás usos de Destello de genialidad con descanso corto.
+18|Maestro de los objetos mágicos|Podés sintonizar hasta seis objetos mágicos.
+20|Alma de artífice|Si caés a 0 PG podés destruir objetos replicados para quedar en pie. Con algo sintonizado, un descanso corto te devuelve todos los Destellos de genialidad.
+##? Alquimista
+3|Elixir experimental|Con cada descanso largo creás elixires con efectos al azar (curación, velocidad, CA, vuelo y otros). Podés crear más, a elección, gastando un espacio.
+5|Sabio alquímico|Con suministros de alquimista como foco, sumás Inteligencia a una tirada de curación, o de daño de ácido, fuego o veneno.
+9|Reactivos restauradores|Lanzás Restauración menor sin espacio tantas veces como tu Inteligencia por descanso largo, y tus elixires dan PG temporales.
+15|Maestría química|Resistencia a ácido y veneno, inmunidad a Envenenado, más daño alquímico y conjuros gratis una vez por descanso largo.
+##? Armero
+3|Armadura arcana|Convertís una armadura en tu foco: no pide Fuerza, no te la quitan y te la ponés con una acción. Competencia con armadura pesada.
+3|Modelo de armadura|Elegís y cambiás con los descansos: Guardián (guanteletes de trueno y PG temporales), Infiltrador (lanzarrelámpagos y sigilo) o Acorazado (más alcance y tamaño).
+5|Ataque adicional|Atacás dos veces en lugar de una cuando usás la acción de Atacar.
+9|Modelo mejorado|Tu armadura admite un objeto replicado más, y tus armas de armadura mejoran.
+15|Armadura perfeccionada|Tu modelo gana un poder extra: atraer enemigos, marcarlos con luz o crecer más.
+##? Artillero
+3|Cañón sobrenatural|Creás un cañón pequeño por 1 hora: Lanzallamas, Ballesta de fuerza o Protector (PG temporales). Lo activás con la acción adicional. Una vez por descanso largo, o gastando un espacio.
+5|Arma de fuego arcana|Grabás un bastón, vara o varita: usándolo como foco sumás 1d8 al daño de un conjuro de artífice.
+9|Cañón explosivo|Tu cañón hace 1d8 más y podés detonarlo para dañar un área.
+15|Posición fortificada|Tenés dos cañones a la vez, y quienes estén a 10 pies de uno tienen media cobertura.
+##? Herrero de Batalla
+3|Listo para la batalla|Competencia con armas marciales, y usás Inteligencia para atacar con armas mágicas.
+3|Defensor de acero|Construís un autómata que crece con tu nivel, ataca con tu acción adicional y con su reacción le da desventaja a un ataque.
+5|Ataque adicional|Atacás dos veces en lugar de una, y podés cambiar un ataque por mandar al Defensor.
+9|Sacudida arcana|Al pegar vos o tu Defensor: +2d6 de fuerza, o curás 2d6 a alguien a 30 pies. Tantas veces como tu Inteligencia por descanso largo.
+15|Defensor mejorado|Sacudida arcana pasa a 4d6, y el Defensor suma daño al desviar ataques.
+##? Cartógrafo
+3|Atlas del aventurero|Con cada descanso largo creás mapas para tus compañeros: suman a la iniciativa y saben dónde están los demás.
+3|Magia cartográfica|Lanzás Fuego feérico sin espacio, y te teletransportás cerca de tus aliados al moverte.
+5|Precisión guiada|Sumás Inteligencia al daño de un conjuro o ataque una vez por turno, y no perdés la concentración en Fuego feérico por daño.
+9|Movimiento ingenioso|Al usar Destello de genialidad, vos o un aliado se teletransporta hasta 30 pies.
+15|Atlas superior|Tus mapas evitan que alguien caiga a 0 PG y dan otros beneficios al grupo.
+##? Reanimador
+3|Compañero reanimado|Creás un compañero cosido que dura hasta tu próximo descanso largo: molesta a los enemigos, absorbe daño de relámpago y explota al morir.
+3|Descarga de vida|Tu Piedad con los moribundos cura al objetivo y electrocuta a las criaturas cercanas que elijas.
+5|Modificaciones extrañas|Elegís mejoras para tu compañero: más ferocidad o canalizar tu magia. Confirmá el nivel con el libro.
+9|Reanimación mejorada|La explosión de tu compañero es más fuerte y elegís modificaciones macabras (más tamaño, trepar, asustar, nadar). Confirmá el nivel con el libro.
+15|Resurrección facilitada|Lanzás Revivir a los muertos una vez gratis, tu compañero tiene tres modificaciones y podés absorber sus PG cuando estás en peligro.

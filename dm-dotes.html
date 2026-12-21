@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Dotes y rasgos DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Dotes y rasgos DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="clases.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .dtop input,.dtop select{width:auto;flex:1 1 140px;min-width:0;margin:0}
 #lista h4{margin:12px 0 4px;border-bottom:2px solid #9a8f6a;color:#7a1f1f}
@@ -10,6 +10,8 @@
 <div id="msg" class="err"></div>
 <p><small>Este catálogo lo ven todos los jugadores en su Ficha PJ (Dotes → ＋ Del catálogo) y se copian a la ficha: cada jugador puede retocar su texto. Solo el DM y los sub-DM crean, editan y borran acá. Si cambiás una dote, los que la tienen ven 🔄 Actualizar. Los <b>rasgos de clase</b> van en este mismo catálogo: en la ficha se agregan en Rasgos de clase y se le sugieren al jugador cuando su clase y su nivel coinciden. Los textos de ejemplo son resúmenes propios: corregilos a gusto.</small></p>
 <button onclick="editar(0)">+ Nueva dote</button> <button onclick="editar(0,{nombre:'',tipo:'clase',req:'',texto:'',ef:{}},1)">+ Nuevo rasgo de clase</button>
+
+<div id="carga"></div>
 
 <div id="ed" class="box" style="display:none">
  <div id="e_modo" style="font-weight:bold"></div>
@@ -26,7 +28,7 @@
 </div>
 
 <div class="box">
- <div class="dtop"><input id="fb" placeholder="Buscar por nombre o texto" oninput="pintar()"><select id="fty" onchange="pintar()"></select><select id="ffe" onchange="pintar()"><option value="">Con o sin efecto</option><option value="1">✨ Con efecto automático</option></select></div>
+ <div class="dtop"><input id="fb" placeholder="Buscar por nombre o texto" oninput="pintar()"><select id="fty" onchange="pintar()"></select><select id="ffe" onchange="pintar()"><option value="">Con o sin efecto</option><option value="1">✨ Con efecto automático</option><option value="2">⚠ Para revisar con el libro</option></select><select id="fcl" onchange="pintar()"><option value="">Todas las clases</option></select></div>
  <small id="cnt"></small>
 </div>
 <div id="lista"></div>
@@ -46,16 +48,16 @@ const rclVer=()=>document.querySelectorAll('.rcl').forEach(l=>l.style.display=es
 fty.innerHTML='<option value="">Todos los tipos</option>'+DTIPO.map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('');
 
 async function cargar(){const{data,error}=await sb.from('dotes').select('*').order('nombre');
- if(error){aviso(error.message+' — ¿corriste setup_dotes.sql?');lista.innerHTML='';return}DOT=data||[];pintar()}
+ if(error){aviso(error.message+' — ¿corriste setup_dotes.sql?');lista.innerHTML='';return}DOT=data||[];pintar();pintarCarga()}
 function fila(d){const ef=(d.ef||{}).k;
  return '<details id="d'+d.id+'"><summary><b>'+esc(d.nombre)+'</b>'+(d.req?' <small>· '+esc(d.req)+'</small>':'')+(esRasgo(d.tipo)&&(d.ef||{}).cl?' <small>· 💡 '+esc(d.ef.cl)+' '+(d.ef.nv||1)+'</small>':'')+(ef?' <span class="def">✨ '+esc(efN(ef).split(':')[0])+'</span>':'')+'</summary>'+
   '<p style="white-space:pre-wrap">'+(d.texto?esc(d.texto):'<i>Sin texto.</i>')+'</p>'+(ef?'<p><small>✨ Efecto en la ficha: '+esc(efN(ef))+'</small></p>':'')+
   '<button onclick="editar('+d.id+')">✏ Editar</button> <button onclick="dup('+d.id+')">📄 Duplicar</button> <button onclick="borrar('+d.id+')">🗑 Eliminar</button></details>'}
 function pintar(){const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id);
  const q=norm(fb.value),ty=fty.value,fe=ffe.value;
- const l=DOT.filter(d=>(!q||norm(d.nombre+' '+d.texto+' '+d.req).includes(q))&&(!ty||d.tipo==ty)&&(!fe||(d.ef||{}).k));
+ const l=DOT.filter(d=>(!q||norm(d.nombre+' '+d.texto+' '+d.req+' '+((d.ef||{}).cl||'')).includes(q))&&(!ty||d.tipo==ty)&&(!fe||(fe=='2'?d.req==REVISAR:(d.ef||{}).k))&&(!fcl.value||esRasgo(d.tipo)&&claseDe((d.ef||{}).cl)==fcl.value));
  cnt.textContent='Mostrando '+l.length+' de '+DOT.length;
- lista.innerHTML=DTIPO.filter(([k])=>l.some(d=>d.tipo==k)).map(([k,t])=>'<h4>'+t+'</h4>'+l.filter(d=>d.tipo==k).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(fila).join('')).join('')||
+ lista.innerHTML=DTIPO.filter(([k])=>l.some(d=>d.tipo==k)).map(([k,t])=>'<h4>'+t+'</h4>'+l.filter(d=>d.tipo==k).sort((a,b)=>(esRasgo(k)?String((a.ef||{}).cl||'').localeCompare((b.ef||{}).cl||'','es')||((a.ef||{}).nv||1)-((b.ef||{}).nv||1):0)||a.nombre.localeCompare(b.nombre,'es')).map(fila).join('')).join('')||
   '<i>'+(DOT.length?'No hay dotes con esos filtros.':'Todavía no hay dotes. Creá la primera con “+ Nueva dote”.')+'</i>';
  ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true})}
 function editar(id,base,nuevo){const d=id?DOT.find(x=>x.id==id):(base||null);EDIT=id||null;
@@ -65,11 +67,27 @@ function editar(id,base,nuevo){const d=id?DOT.find(x=>x.id==id):(base||null);EDI
 const dup=id=>editar(0,DOT.find(x=>x.id==id));
 function cerrarEd(){ed.style.display='none';EDIT=null}
 async function guardar(){const n=e_n.value.trim().slice(0,60);if(!n)return aviso('Poné un nombre.');
- const ya=DOT.find(x=>norm(x.nombre)==norm(n)&&x.id!=EDIT);if(ya)return aviso('Ya hay una dote llamada «'+ya.nombre+'».');
+ const clN=esRasgo(e_t.value)?norm(e_cl.value):'',ya=DOT.find(x=>norm(x.nombre)==norm(n)&&norm((x.ef||{}).cl)==clN&&x.id!=EDIT);if(ya)return aviso('Ya hay '+(clN?'un rasgo de '+ya.ef.cl:'una dote')+' con el nombre «'+ya.nombre+'».');
  const o={nombre:n,tipo:e_t.value,req:e_r.value.trim().slice(0,120),texto:e_x.value.slice(0,4000),ef:{}};if(e_ef.value)o.ef.k=e_ef.value;
  if(esRasgo(o.tipo)){const cl=e_cl.value.trim().slice(0,40);if(cl)o.ef.cl=cl;if(+e_nv.value)o.ef.nv=Math.max(1,Math.min(20,+e_nv.value|0))}
  const r=EDIT?await sb.from('dotes').update(o).eq('id',EDIT):await sb.from('dotes').insert(o);
- if(r.error)return aviso(r.error.message+(/tipo_check/.test(r.error.message)?' — corré setup_rasgos.sql':''));aviso(EDIT?'Guardado. Los jugadores que lo tienen verán 🔄 Actualizar.':esRasgo(o.tipo)?'Rasgo creado.':'Dote creada.',true);cerrarEd();cargar()}
+ if(r.error)return aviso(r.error.message+(/tipo_check/.test(r.error.message)?' — corré setup_rasgos.sql':/dotes_nombre_uq/.test(r.error.message)?' — corré setup_rasgos3.sql':''));aviso(EDIT?'Guardado. Los jugadores que lo tienen verán 🔄 Actualizar.':esRasgo(o.tipo)?'Rasgo creado.':'Dote creada.',true);cerrarEd();cargar()}
+// 📥 rasgos de clases y subclases 2024 (rasgos2024.txt): agrega solo lo que falta, nunca pisa lo que ya está
+const REVISAR='Resumen de reseñas: revisar con el libro',EFR={'critico mejorado|campeon':'crit19','critico superior|campeon':'crit18'};
+const claseDe=cl=>{const x=norm(cl),c=CLASES.L.find(c=>norm(c.n)==x||c.subs.some(s=>norm(s[0])==x))||CLASES.L.find(c=>CLASES.subDe(c,x));return c?c.n:''};
+fcl.innerHTML+=CLASES.L.map(c=>'<option>'+c.n+'</option>').join('');
+let RAS=null;const rk=d=>norm(d.nombre)+'|'+norm((d.ef||{}).cl);
+function leerRasgos(t){let cl='',su='',rv=0;const o=[];t.split(/\r?\n/).forEach(l=>{let m;
+ if(m=l.match(/^##(\?)? (.+)/)){su=m[2].trim();rv=m[1]}else if(m=l.match(/^# (.+)/)){cl=m[1].trim();su='';rv=0}
+ else if(m=l.match(/^(\d+)\|([^|]+)\|(.+)/)){const d={nombre:m[2].trim(),tipo:su?'subclase':'clase',req:rv?REVISAR:'',texto:m[3].trim(),ef:{cl:su||cl,nv:+m[1]}},k=EFR[rk(d)];if(k)d.ef.k=k;o.push(d)}});return o}
+const faltanR=()=>{const ya=new Set(DOT.map(rk));return(RAS||[]).filter(d=>!ya.has(rk(d)))};
+async function pintarCarga(){if(!RAS)try{const r=await fetch('rasgos2024.txt',{cache:'no-cache'});if(!r.ok)throw 0;RAS=leerRasgos(await r.text())}catch(e){return}
+ const n=faltanR().length;carga.innerHTML=n?'<div class="box"><b>📥 Rasgos de clases y subclases 2024</b><br><small>Hay '+n+' resúmenes propios para sumar al catálogo. No cambia nada de lo que ya cargaste. Los de los libros más nuevos quedan marcados “⚠ Para revisar”: cuando los corrijas, borrales el Requisito.</small><br><button id="bCar" onclick="cargarR()">📥 Cargar los que faltan ('+n+')</button></div>':''}
+async function cargarR(){const l=faltanR(),v={};if(!l.length||!confirm('¿Sumar '+l.length+' rasgos al catálogo? Los van a ver todos los jugadores.'))return;bCar.disabled=true;
+ l.forEach(d=>v[norm(d.nombre)]=(v[norm(d.nombre)]||0)+1);l.sort((a,b)=>(v[norm(b.nombre)]>1)-(v[norm(a.nombre)]>1));   // los de nombre repetido primero: si falta el SQL, no se carga nada
+ for(let i=0;i<l.length;i+=200){bCar.textContent='Cargando '+i+' de '+l.length+'…';const r=await sb.from('dotes').insert(l.slice(i,i+200));
+  if(r.error){await cargar();return aviso(/duplicate|dotes_nombre_uq/.test(r.error.message)?'Falta correr setup_rasgos3.sql en Supabase. Corrélo y volvé a tocar el botón.':r.error.message)}}
+ await cargar();aviso('✔ Se cargaron '+l.length+' rasgos. A cada jugador le aparecen los de su clase en Ficha PJ › Rasgos.',true)}
 async function borrar(id){const d=DOT.find(x=>x.id==id);if(!d||!confirm('¿Eliminar «'+d.nombre+'» del catálogo?\n\nLas copias que ya están en las fichas no se borran.'))return;
  const r=await sb.from('dotes').delete().eq('id',id);if(r.error)return aviso(r.error.message);aviso('Eliminada.',true);cargar()}
 (async()=>{const p=await cabecera('Dotes DM');if(!p)return;if(!p.master){location.href='main.html';return}cargar()})();
