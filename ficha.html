@@ -29,26 +29,65 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
 .tzhi{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:52;width:min(340px,calc(100% - 32px));max-height:50vh;overflow:auto;background:#fffdf4;border:3px outset #fff;padding:6px 8px;display:none;font-size:13px;box-shadow:0 4px 14px #0008}
 .tzhi.on{display:block}.tzhi div{border-bottom:1px dotted #9a8f6a;padding:3px 0}
 @media (prefers-reduced-motion:reduce){.tzres{transition:none}}
+/* Celular (hasta 760 px): vida y pestañas siempre a la vista; cada .tp se ve solo en su pestaña (data-tab en <body>). En la compu la ficha queda toda seguida */
+.fmn,.fms,.ftabs,#fmQ{display:none}
+@media(max-width:760px){
+#fcab{position:sticky;z-index:20;display:grid;grid-template-columns:64px 1fr;grid-template-areas:"fo no" "fo tm" "st st" "mu mu" "bu bu" "hp hp" "ta ta";gap:0 8px;background:#ece5cf;margin:0 -10px 6px;padding:4px 10px 0;border-bottom:2px solid #c9a227;box-shadow:0 3px 5px #0003}
+#fcab .hprow,#fcab .muerte,.fms,#fmQ,.ftabs{margin-top:6px!important}#fcab .pj1,#fcab .pbars{display:contents}#fcab .pbars>small{display:none}
+#fcab .pfoto{grid-area:fo;width:64px;height:78px}
+#fcab .hprow{flex-wrap:nowrap;gap:4px}#fcab .hp1{grid-area:hp}#fcab .hp2{grid-area:tm}
+#fcab .bar{flex:1 1 60px;min-width:0;height:40px}#fcab .bar span{line-height:36px;font-size:14px;white-space:nowrap}#fcab .hp2 .bar span{font-size:11px;padding-left:4px}
+#fcab .ctl input{width:44px;height:40px;text-align:center;font-size:16px}#fcab .ctl button{width:42px;height:40px;padding:0;font-size:20px;font-weight:bold}
+#fcab .hp2 .ctl input{width:36px}#fcab .hp2 .ctl button{width:36px}
+#fcab .muerte{grid-area:mu;display:none;font-size:14px;background:#2a1414;color:#fff;padding:6px 8px;border:2px outset #b04040;text-align:center}
+body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padding:0 3px}#fcab .muerte .tzd{font-size:20px;min-width:64px;height:40px}
+.fmn{grid-area:no;display:flex;align-items:center;gap:6px;min-width:0}.fmn>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fmn>b{color:#8a5a00;white-space:nowrap}
+.fmn button{margin:0;padding:0;width:42px;height:34px;flex:none}
+.fms{grid-area:st;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.fms>*{border:2px inset #fff;background:#fffdf4;text-align:center;font-size:10px;padding:2px 0;margin:0;color:#444;min-width:0;overflow:hidden}.fms b{display:block;font-size:16px;line-height:20px;color:#000;white-space:nowrap}#fm_vel{font-size:14px}
+.fms button{border-style:outset;background:linear-gradient(#fff,#d6d0bb)}
+#fmQ.on{grid-area:bu;display:block}#fmQ input{margin:0;font-size:16px}#fmR button{display:flex;width:100%;min-height:42px;align-items:center;justify-content:space-between;gap:8px;text-align:left;margin:2px 0;padding:4px 8px}#fmR small{color:#666;white-space:nowrap}#fmR{max-height:45vh;overflow:auto}
+.ftabs{grid-area:ta;display:grid;grid-template-columns:repeat(5,1fr);margin:0 -10px}
+.ftabs button{margin:0;padding:4px 0 5px;font-size:11px;line-height:1.25;background:#d8cfb0;border:1px solid #9a8f6a;border-width:1px 1px 0 0;min-height:46px}.ftabs button span{display:block;font-size:18px}
+.ftabs button.on{background:#fffdf4;font-weight:bold;box-shadow:inset 0 3px 0 #12327f}
+.tp{display:none}body[data-tab=c] .tp[data-p~=c],body[data-tab=p] .tp[data-p~=p],body[data-tab=j] .tp[data-p~=j],body[data-tab=r] .tp[data-p~=r],body[data-tab=d] .tp[data-p~=d]{display:block}
+#fhT,.insp,#ocvL,body[data-tab=c] #fhB{display:none!important}.tp h4:first-child{margin-top:2px}
+.body .box,.body details,.fila,.cb,.cmbrow,.eqc{scroll-margin-top:125px}
+#msg:not(:empty){position:fixed;left:8px;right:8px;bottom:calc(62px + var(--bn,0px));z-index:52;background:#fff0f0;border:2px outset #b00020;padding:10px;text-align:center}
+.fila{min-height:46px}.fila>button:not(.tzd){min-width:40px;height:38px;font-size:18px}.fila b{font-size:16px}
+.body button.tzd{min-width:42px;min-height:38px;font-size:18px}
+.fila input[type=checkbox],.tp input[type=checkbox]{width:22px!important;height:22px;vertical-align:middle}
+.cmbrow{padding:3px 0;border-bottom:1px dotted #9a8f6a}.cmbrow button{min-width:42px;min-height:40px;font-size:16px}.cmbrow b{font-size:17px}
+.eqs button,.eqtop .calc button{min-height:38px}.tp summary{padding:8px 0}.tp details button{min-height:40px}
+.tzbar button{min-height:38px}
+.fmhi{animation:fmhi 1.8s}}
+@keyframes fmhi{0%,60%{outline:4px solid #ffb300;outline-offset:1px}100%{outline:4px solid transparent}}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div id="msg" class="err"></div><div id="banner"></div>
-<div class="pj1">
+<div id="fcab"><div class="pj1">
  <div class="pfoto" id="pfoto"><div class="ph">🧙</div><img id="ret" alt="" onerror="this.style.display='none'"><svg id="sangreEl" viewBox="0 0 100 120" preserveAspectRatio="none"></svg></div>
  <div class="pbars">
-  <div class="hprow"><div class="bar"><div class="fill rojo" id="fh"></div><span id="th"></span></div>
+  <div class="hprow hp1"><div class="bar"><div class="fill rojo" id="fh"></div><span id="th"></span></div>
    <div class="ctl"><input type="number" id="hn" min="1" value="1"><button onclick="cambiar('hp',-1)">−</button><button onclick="cambiar('hp',1)">+</button></div></div>
-  <div class="hprow"><div class="bar"><div class="fill azul" id="ft"></div><span id="tt"></span></div>
+  <div class="hprow hp2"><div class="bar"><div class="fill azul" id="ft"></div><span id="tt"></span></div>
    <div class="ctl"><input type="number" id="tn" min="1" value="1"><button onclick="cambiar('tmp',-1)">−</button><button onclick="cambiar('tmp',1)">+</button></div></div>
   <div class="muerte">Salvaciones contra muerte — Éxitos: <span id="ms"></span> Fallos: <span id="mf"></span> <button class="tzd" id="tzMu" onclick="tzTirar('muerte')" title="Tirar salvación contra muerte">🎲</button></div>
   <small><a href="equipo.html">Cambiar la foto en Equipamiento</a></small>
  </div>
 </div>
-<div class="box"><h3>⚔ Combate</h3><label><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
-<div class="box"><h3>🎲 Dados de golpe y descansos</h3><div id="dg"></div>
+<div class="fmn"><span id="fmN"></span><b id="fmI" title="Inspiración"></b><button onclick="fmBuscar()" title="Buscar en la ficha" aria-label="Buscar en la ficha">🔎</button></div>
+<div class="fms"><div><b id="fm_ca"></b>CA</div><button onclick="tzTirar('ini')" title="Tirar iniciativa"><b id="fm_ini"></b>🎲 Inic.</button><div><b id="fm_vel"></b>Veloc.</div><div><b id="fm_pp"></b>Percep.</div><div><b id="fm_pb"></b>Compet.</div></div>
+<div id="fmQ"><input id="fmT" placeholder="Buscar: sigilo, bola de fuego, dotes…" oninput="fmPintarQ()"><div id="fmR"></div></div>
+<div class="ftabs" id="ftabs"><button data-t="c"><span>⚔</span>Combate</button><button data-t="p"><span>🎲</span>Pruebas</button><button data-t="j"><span>✨</span>Conjuros</button><button data-t="r"><span>📘</span>Rasgos</button><button data-t="d"><span>👤</span>Datos</button></div>
+</div>
+<div class="box tp" data-p="c"><h3>⚔ Combate</h3><label id="ocvL"><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
+<div class="box tp" data-p="c"><h3>🎲 Dados de golpe y descansos</h3><div id="dg"></div>
  <div><button onclick="dcAbrir()">🌙 Descanso corto</button> <button onclick="dLargo()">☀ Descanso largo</button></div><div id="dcBox" class="box" style="display:none"></div><div id="dRes"></div>
  <small>En cada uso de arriba elegí con qué descanso vuelve: 🌙 corto, ☀ largo o ✋ a mano.</small></div>
 <div class="insp"><div class="t">✦ INSPIRACIÓN SAGRADA ✦</div><div id="ins"></div><small>Solo el DM puede otorgarla.</small></div>
-<div class="box"><h3>📜 Ficha de personaje</h3>
+<div class="box" id="fhB"><h3 id="fhT">📜 Ficha de personaje</h3>
+ <div class="tp" data-p="d">
  <div class="fg">
   <label>Nombre<input data-k="nombre"></label><label>Clase<input data-k="clase"></label><label>Subclase<input data-k="sub"></label><label>Especie<input data-k="esp"></label>
   <label>Trasfondo<input data-k="tras"></label><label>Alineamiento<input data-k="ali"></label><label>Nivel (1-20)<input type="number" min="1" max="20" data-k="nivel"></label><label>Experiencia<input type="number" min="0" data-k="xp"></label>
@@ -57,9 +96,11 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
   <label>Vida máxima<input type="number" min="1" id="fhm"></label><label>Clase de armadura<input data-k="ca"></label><label>Velocidad<input data-k="vel" placeholder="9 m"></label><label title="Velocidad de vuelo (por ejemplo 18 m o 60 pies). Vacío = no vuela. La usa el Tablero para el botón 🪽 Volar.">🪽 Vuelo<input data-k="vuelo" placeholder="no vuela"></label>
   <div class="calc">Bonif. competencia<b id="c_pb"></b></div><div class="calc">Iniciativa<b id="c_ini"></b><button class="tzd" onclick="tzTirar('ini')" title="Tirar iniciativa">🎲</button></div><div class="calc">Percepción pasiva<b id="c_pp"></b></div>
  </div>
+ </div><div class="tp" data-p="p">
  <h4>Características</h4><div class="car" id="car"></div>
  <h4>Tiradas de salvación <small>(tildá en las que es competente)</small></h4><div id="sal"></div>
  <h4>Habilidades <small>(○ sin competencia · ● competente · ◆ maestría)</small></h4><div id="hab"></div>
+ </div><div class="tp" data-p="j">
  <h4>Lanzamiento de conjuros</h4>
  <div class="fg"><label>Característica<select data-k="conj"><option value="">Sin lanzamiento</option><option value="int">Inteligencia</option><option value="sab">Sabiduría</option><option value="car">Carisma</option></select></label>
   <div class="calc">CD de salvación<b id="c_cd">—</b></div><div class="calc">Bonif. de ataque<b id="c_atk">—</b><button class="tzd" id="tzCj" onclick="tzTirar('conj')" title="Tirar ataque de conjuro">🎲</button></div></div>
@@ -83,17 +124,21 @@ button.tzd{padding:0 5px;margin:0 0 0 4px;font-size:15px;line-height:1.3}
   <input id="bib_q" placeholder="Buscar por nombre o clase" oninput="pintarBib()"> <select id="bib_nv" onchange="pintarBib()"></select> <select id="bib_esc" onchange="pintarBib()"></select>
   <div id="bib_lista"></div>
   <small>Los conjuros que creás o pegás se comparten acá (podés dejarlos privados al guardar). Al agregar uno a tu ficha se guarda una copia tuya: si el original cambia, te aparece 🔄 Actualizar y vos decidís. Solo su creador y el DM pueden editarlos.</small></details>
+ </div><div class="tp" data-p="r">
  <h4>Idiomas y competencias</h4><div id="tx_idiomas"></div><div id="ted_idiomas" class="box" style="display:none"></div>
  <h4>Rasgos de especie</h4><div id="ft_rasgosEsp"></div><div id="fed_rasgosEsp" class="box" style="display:none"></div><button onclick="fa('rasgosEsp')">+ Agregar</button>
  <h4>Dotes</h4><div id="ft_dotes"></div><div id="fed_dotes" class="box" style="display:none"></div><button onclick="fa('dotes')">+ Agregar</button> <button onclick="dtAbrir('dotes')">📗 Del catálogo</button><div id="pk_dotes"><div id="dtPk" class="box" style="display:none"></div></div>
  <h4>Rasgos de clase</h4><div id="rcSug"></div><div id="ft_rasgosClase"></div><div id="fed_rasgosClase" class="box" style="display:none"></div><button onclick="fa('rasgosClase')">+ Agregar</button> <button onclick="dtAbrir('rasgosClase')">📗 Del catálogo</button><div id="pk_rasgosClase"></div>
  <h4>Rasgos de subclase</h4><div id="ft_rasgosSub"></div><div id="fed_rasgosSub" class="box" style="display:none"></div><button onclick="fa('rasgosSub')">+ Agregar</button> <button onclick="dtAbrir('rasgosSub')">📗 Del catálogo</button><div id="pk_rasgosSub"></div>
+ </div><div class="tp" data-p="d">
  <h4>Trasfondo y notas</h4><div id="tx_notas"></div><div id="ted_notas" class="box" style="display:none"></div>
+ </div>
 </div>
 </div></div>
 <div id="tzRes" class="tzres" onclick="tzCerrar()"></div><div id="tzHi" class="tzhi"></div>
 <div id="tzBar" class="tzbar" style="display:none"><b style="font-size:13px">🎲</b><button data-m="n" onclick="tzModo('n',1)">Normal</button><button data-m="v" onclick="tzModo('v',1)">Ventaja</button><button data-m="d" class="dv" onclick="tzModo('d',1)">Desventaja</button><small id="tzAu" style="display:none;flex-basis:100%;text-align:center"></small><button onclick="tzHist()" title="Últimas tiradas">📜</button></div>
 <script>
+const FM=matchMedia('(max-width:760px)');   // celular: ficha en pestañas (mismo ancho que la barra de abajo)
 const PERC=11,SIM=['○','●','◆'];
 const DEF=()=>({ocultarVacias:false,rasgosEsp:[],dotes:[],rasgosClase:[],rasgosSub:[],conjuros:[],verLista:true,nombre:'',clase:'',sub:'',esp:'',tras:'',ali:'',nivel:1,xp:0,ca:'',vel:'',car:{fue:10,des:10,con:10,int:10,sab:10,car:10},salv:{},hab:Array(18).fill(0),conj:'',cmb:Array.from({length:15},()=>({n:'',max:0,act:0})),muerte:{ok:0,fail:0},idiomas:'',rasgos:'',notas:'',equipo:{}});
 let S={hp:10,hpmax:10,tmp:0,insp:0,datos:DEF()},RO=false,UID=null;
@@ -144,7 +189,7 @@ function pintarHp(){
  fh.style.width=cl(p,0,100)+'%';th.textContent='HP '+S.hp+' / '+S.hpmax;
  ft.style.width=Math.min(100,S.tmp/Math.max(1,S.hpmax)*100)+'%';tt.textContent='HP temporales: '+S.tmp;
  sangreEl.innerHTML=sangre(S.hp<=0?4:p<=25?3:p<=50?2:p<=75?1:0);
- pfoto.classList.toggle('muerto',S.hp<=0)}
+ pfoto.classList.toggle('muerto',S.hp<=0);document.body.classList.toggle('fk0',S.hp<=0)}
 function cambiar(t,s){const n=parseInt(document.getElementById(t=='hp'?'hn':'tn').value);if(!(n>0))return;
  if(t=='hp'){if(s>0)S.hp=Math.min(S.hpmax,S.hp+n);else{const a=Math.min(S.tmp,n);S.tmp-=a;S.hp=Math.max(0,S.hp-(n-a))}}
  else S.tmp=Math.max(0,S.tmp+s*n);
@@ -155,7 +200,7 @@ function pintarMuerte(){const m=S.datos.muerte;
 function mu(k,i){if(RO)return;const m=S.datos.muerte;m[k]=m[k]==i+1?i:i+1;pintarMuerte();guardarD()}
 function pintarCmb(){cmb.innerHTML=cmbVis().map(([c,i])=>'<div class="cmbrow"><input value="'+esc(c.n)+'" placeholder="Nombre (conjuro, habilidad…)" oninput="cn('+i+',this.value)"><span><b id="ca'+i+'">'+c.act+'</b> / <input type="number" min="0" value="'+c.max+'" style="width:56px" onchange="cm('+i+',this.value)"></span><span><button onclick="cc('+i+',-1)">−</button><button onclick="cc('+i+',1)">+</button></span><select style="width:auto" title="Con qué descanso vuelve" onchange="cr('+i+',this.value)">'+[['c','🌙 Corto'],['l','☀ Largo'],['m','✋ A mano']].map(([k,t])=>'<option value="'+k+'"'+((c.r||'l')==k?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('');
  if(RO)cmb.querySelectorAll('input,button').forEach(e=>e.disabled=true)}
-function cmbVis(){const v=S.datos.ocultarVacias;let vacia=false;
+function cmbVis(){const v=S.datos.ocultarVacias||FM.matches;/* en el celular, una sola fila vacía */let vacia=false;
  return S.datos.cmb.map((c,i)=>[c,i]).filter(([c])=>{if(!v||c.n.trim())return true;if(!vacia){vacia=true;return true}return false})}
 const ocultarV=v=>{S.datos.ocultarVacias=v;pintarCmb();guardarD()};
 const cn=(i,v)=>{S.datos.cmb[i].n=v;guardarD()};
@@ -212,7 +257,7 @@ async function dLargo(){if(RO||DCROLL||!UID)return;
  DCROLL=false;if(error){aviso(error);dRes.innerHTML='<small style="color:#b00020">⚠ '+esc(error.message)+'</small>';return}
  dAplicar(data);dcBox.style.display='none';if(local){vida({d:9999,t:-9999});guardarD()}else{dBase(data);try{rtPing('dados')}catch(x){}}
  dMensaje('☀ <b>Descanso largo</b>: vida llena ('+S.hpmax+'), recuperaste todos los dados de golpe'+(data.rec&&data.rec.length?' y: '+esc(data.rec.join(', ')):'')+'.'+(data.ag!=null?'<br>Agotado: '+(data.ag?'queda en '+data.ag:'se te fue')+'.':''),local)}
-function pintarIns(){ins.innerHTML=S.insp>0?'<span class="stars">'+'✦'.repeat(Math.min(S.insp,12))+'</span> <b>'+S.insp+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>'}
+function pintarIns(){fmI.textContent='✦ '+(S.insp||0);ins.innerHTML=S.insp>0?'<span class="stars">'+'✦'.repeat(Math.min(S.insp,12))+'</span> <b>'+S.insp+'</b>':'<span class="stars" style="opacity:.4">✦</span> <b>0</b>'}
 
 function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ = lo cambia un objeto equipado
  AB.forEach(([k])=>{const e=carE(k);set('m_'+k,sgn(md(e))+(e!==carB(k)?' ('+e+')✨':''));set('sv_'+k,sgn(vSal(k))+ob(t.st||t.sv[k]||(t.svc[k]&&!d.salv[k])||e!==carB(k)))});
@@ -235,7 +280,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
   if(!RO&&UID&&(!!d.concV!==cv||!!d.grap!==gp)){if(cv)d.concV=true;else delete d.concV;if(gp)d.grap=true;else delete d.grap;guardarD()}}
  if(dtSuerte()){pintarCmb();guardarD()}
  pintarDg();
- set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq()}
+ set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq();fmCab()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
 const hs=i=>{if(RO)return;S.datos.hab[i]=((S.datos.hab[i]||0)+1)%3;calc();guardarD()};
@@ -250,7 +295,45 @@ function armar(){
  // al salir del campo, no con cada tecla: escribir "35" pasaba por "3" y dejaba la vida en 3
  fhm.onchange=()=>{const n=parseInt(fhm.value);if(!(n>0)){fhm.value=S.hpmax;return}S.hpmax=n;S.hp=Math.min(S.hp,n);fhm.value=n;pintarHp();vida({mx:n})};
  ocv.checked=!!S.datos.ocultarVacias;calc();pintarHp();pintarMuerte();pintarCmb();pintarIns();FEAT.forEach(k=>pintarFeat(k));TXT.forEach(k=>pintarTxt(k));pintarCj();pintarEq(true);
- if(RO){document.querySelectorAll('.win input,.win textarea,.win select,.win button').forEach(e=>e.disabled=true);cj_eye.disabled=false}}
+ if(RO){document.querySelectorAll('.win input,.win textarea,.win select,.win button').forEach(e=>e.disabled=true);cj_eye.disabled=false;
+  document.querySelectorAll('#ftabs button,.fmn button,#fmT').forEach(e=>e.disabled=false)}
+ fmIniciar()}
+
+// ---- Celular: pestañas, encabezado fijo y buscador (fm*). La compu no usa nada de esto ----
+let FMQ=[];
+const fmCorto=v=>{const s=String(uni(v||'')).trim();return s.length>7?((/^[\d.,]+\s*\S{0,6}/.exec(s)||[s])[0]).slice(0,8).trim():s};
+function fmCab(){const d=S.datos;fmN.innerHTML='<b>'+esc(d.nombre||'Sin nombre')+'</b> <small>'+esc((d.clase||'')+' '+(d.nivel||1))+'</small>';
+ set('fm_ca',d.ca||(Array.isArray(EQ)?eqCA().tot:'—'));set('fm_ini',c_ini.textContent.replace('✨',''));set('fm_vel',fmCorto(d.vel)||'—');set('fm_pp',c_pp.textContent);set('fm_pb',c_pb.textContent)}
+const fmArriba=()=>fcab.querySelector('.hp1').offsetTop-4;   // lo que se esconde al bajar: quedan la vida y las pestañas
+const fmFijar=()=>{fcab.style.top=FM.matches?-fmArriba()+'px':''};
+function fmTab(t,ir){if(!'cpjrd'.includes(t)||t.length!=1)t='c';document.body.dataset.tab=t;try{localStorage.setItem('fichaTab',t)}catch(e){}
+ ftabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.t==t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ if(ir){const y=banner.getBoundingClientRect().bottom+scrollY+fmArriba();if(scrollY>y)scrollTo(0,y)}}   // pestaña nueva: desde arriba de todo
+function fmIniciar(){let t='';try{t=localStorage.getItem('fichaTab')||''}catch(e){}
+ fmTab(t||(S.datos.clase||RO?'c':'d'));ftabs.onclick=e=>{const b=e.target.closest('button');if(b)fmTab(b.dataset.t,1)};
+ msg.onclick=()=>{if(FM.matches)aviso(null)};fmFijar();if(window.ResizeObserver)new ResizeObserver(fmFijar).observe(fcab);
+ FM.addEventListener('change',()=>{fmFijar();pintarCmb()})}
+function fmBuscar(){const on=fmQ.classList.toggle('on');fmT.value='';fmPintarQ();if(on)fmT.focus()}
+function fmIndice(){const d=S.datos,f=(id,sel)=>()=>{const e=document.getElementById(id);return e&&sel?e.closest(sel):e},L=[];
+ const S1=(n,t,q)=>L.push({n,t,q}),prev=id=>()=>document.getElementById(id).previousElementSibling;
+ HAB.forEach(([n],i)=>S1(n,'p',f('hb'+i,'.fila')));AB.forEach(([k,n])=>{S1(n,'p',f('m_'+k,'.cb'));S1('Salvación de '+n,'p',f('sv_'+k,'.fila'))});
+ (EQ||[]).forEach(it=>S1(it.nombre,'c',()=>[...eqBox.querySelectorAll('.eqc')].find(e=>e.textContent.includes(it.nombre))));
+ d.cmb.forEach((c,i)=>{if((c.n||'').trim())S1(c.n,'c',f('ca'+i,'.cmbrow'))});
+ cjs().forEach(c=>S1(c.n,'j',()=>{let e=document.getElementById('cjp'+c.id)||document.getElementById('cjl'+c.id);
+  if(!e||!e.offsetParent){cj_q.value='';cj_nv.value='';pintarCj();cj_box.style.display='block';e=document.getElementById('cjl'+c.id)}return e}));
+ FEAT.forEach(k=>(d[k]||[]).forEach((e,i)=>S1(e.n||'(sin nombre)','r',f('fd_'+k+i))));
+ document.querySelectorAll('.tp .fg label').forEach(l=>{if(l.closest('#ce'))return;const n=l.firstChild&&l.firstChild.nodeType==3?l.firstChild.textContent.trim():'';if(n)S1(n,l.closest('.tp').dataset.p,()=>l)});
+ [['Dados de golpe y descansos (corto, largo)','c',f('dg')],['Usos y espacios de conjuro','c',prev('cmb')],['Conjuros preparados','j',prev('cj_prep')],['Biblioteca común de conjuros','j',f('bib_det')],
+  ['Idiomas y competencias','r',prev('tx_idiomas')],['Rasgos de especie','r',prev('ft_rasgosEsp')],['Dotes','r',prev('ft_dotes')],['Rasgos de clase','r',prev('rcSug')],['Rasgos de subclase','r',prev('ft_rasgosSub')],['Trasfondo y notas','d',prev('tx_notas')]].forEach(x=>S1(...x));
+ return L}
+function fmPintarQ(){const q=dtNorm(fmT.value);if(!q){FMQ=[];fmR.innerHTML='';return}
+ FMQ=fmIndice().map(x=>({...x,p:dtNorm(x.n).indexOf(q)})).filter(x=>x.p>=0).sort((a,b)=>(a.p>0)-(b.p>0)).slice(0,12);
+ const N={c:'⚔ Combate',p:'🎲 Pruebas',j:'✨ Conjuros',r:'📘 Rasgos',d:'👤 Datos'};
+ fmR.innerHTML=FMQ.map((x,i)=>'<button onclick="fmIr('+i+')"><span>'+esc(x.n)+'</span><small>'+N[x.t]+'</small></button>').join('')||'<small>No encontré nada con eso.</small>'}
+function fmIr(i){const x=FMQ[i];if(!x)return;fmQ.classList.remove('on');fmFijar();fmTab(x.t);const e=x.q();if(!e)return;
+ if(e.tagName=='DETAILS')e.open=true;
+ const y=e.getBoundingClientRect().top+scrollY-(fcab.offsetHeight-fmArriba())-8;scrollTo(0,Math.max(0,y));
+ e.classList.remove('fmhi');void e.offsetWidth;e.classList.add('fmhi')}
 
 const OJOA='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#222"/></svg>';
 const OJOC='<svg width="22" height="22" viewBox="0 0 24 24"><path d="M2 11c3 5 7 7 10 7s7-2 10-7" fill="none" stroke="#222" stroke-width="2"/><path d="M5 16l-2 3M12 18v3M19 16l2 3" stroke="#222" stroke-width="2"/></svg>';
