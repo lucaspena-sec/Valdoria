@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="parsers.js?v=10"></script><script src="rt.js?v=3"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="parsers.js?v=10"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -178,7 +178,8 @@ let HPQ=Promise.resolve(),HPN=0,HPS=0;
 function ponerVida(v){if(v.hp==S.hp&&v.hp_max==S.hpmax&&v.hp_temp==S.tmp)return;S.hp=v.hp;S.hpmax=v.hp_max;S.tmp=v.hp_temp;if(document.activeElement!==fhm)fhm.value=S.hpmax;pintarHp()}
 function vida(p){if(RO||!UID)return;HPN++;HPS++;   // p: ver GF.vida (d ± vida, t ± temporales, mx, dmx, min)
  HPQ=HPQ.then(async()=>{const r=await GF.vida(UID,p);HPN--;HPS++;aviso(r.error);if(!r.error)try{rtPing('combate')}catch(e){}   // que Combate y el Tablero la vean al toque
-  if(HPN)return;if(r.error)refrescar();else ponerVida(r.data)})}
+  if(HPN)return;if(r.error)refrescar();else{ponerVida(r.data);if(r.data&&r.data.muerte&&BASE&&GF.igual(BASE.muerte,S.datos.muerte)&&!GF.igual(r.data.muerte,S.datos.muerte))muDe(r.data.muerte)}})}
+function muDe(m){S.datos.muerte={...m};dBase({muerte:m});pintarMuerte()}   // lo que contó el servidor
 
 function sangre(s){if(!s)return'';const R='#a30f17',D='#7a0a10';let o='';
  if(s>=1)o+=[[22,30,3.2],[70,22,2.4],[48,68,3.6],[80,88,2.6]].map(a=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+a[2]+'" fill="'+R+'" opacity=".85"/>').join('');
@@ -907,7 +908,8 @@ async function tzTirar(t,k,dat){
  const modo=t=='muerte'?'n':(r.atq&&!TZMAN&&TZEST!='n'?TZEST:TZMODO);TZROLL=true;tzHi.classList.remove('on');
  let i=0;const ani=setInterval(()=>{tzRes.innerHTML='<div class="tzl">'+esc(r.l)+'</div><div class="tzds">'+(modo=='n'?[0]:[0,1]).map(()=>tzD20(1+Math.floor(Math.random()*20),40)).join('')+'</div><div class="tzt">…</div>';tzRes.classList.add('on');i++},90);
  const t0=Date.now();let res=null,er=null;
- if(TZOK){const x=await sb.rpc('tirar_prueba',{p_etiqueta:r.l,p_mod:r.m,p_modo:modo});
+ let sv=null;if(t=='muerte'){await dFlush();const x=await MUERTE.tirar();if(!x.error){sv=x.data;res=sv}else if(!x.falta)er=x.error}   // el servidor tira y cuenta
+ if(!res&&!er&&TZOK){const x=await sb.rpc('tirar_prueba',{p_etiqueta:r.l,p_mod:r.m,p_modo:modo});
   if(x.error){if(tzFalta(x.error))TZOK=false;else er=x.error}else res=x.data}
  if(!res&&!er)res=tzLocal(r.l,r.m,modo);
  await new Promise(z=>setTimeout(z,Math.max(0,650-(Date.now()-t0))));
@@ -915,7 +917,8 @@ async function tzTirar(t,k,dat){
  if(er||!res||!res.d||!res.d[0]){tzCerrar();aviso(er||{message:'No se pudo tirar.'});return}
  aviso(null);const g=res.d[0],nat=g.v[g.e];
  if(navigator.vibrate)try{navigator.vibrate(nat==20?[60,40,60,40,120]:nat==1?[200]:30)}catch(e){}
- const extra=t=='muerte'?tzMuerte(g,res.t):r.mun?await munGastar(r.arma):'';
+ if(sv){if(sv.hp>0){S.hp=sv.hp;HPS++;pintarHp()}muDe(sv.m)}
+ const extra=sv?MUERTE.texto(sv):t=='muerte'?tzMuerte(g,res.t):r.mun?await munGastar(r.arma):'';
  tzMostrar(res,{atq:r.atq,extra,dmg:r.dmg,arma:r.arma});
  if(modo!='n'||TZMAN)tzModo('n');   // la ventaja o desventaja vale para una sola tirada
  const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});

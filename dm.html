@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="rt.js?v=3"></script><script src="tv.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="tv.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -26,7 +26,7 @@
 <div id="noDir" class="box" style="display:none">🎬 Ahora dirige la mesa otro DM. Mientras tanto podés crear y preparar tu contenido (catálogo, criaturas, escenarios) desde los botones de arriba.</div>
 <div id="jug"><div class="box"><input id="bj" placeholder="Buscar jugador" oninput="pintar()"><button onclick="ojos(true)">Ocultar todos</button> <button onclick="ojos(false)">Mostrar todos</button></div>
 <details class="box" id="darBox" open><summary><b>🎁 Dar a los jugadores</b></summary>
-<div class="dsec"><b>1. ¿A quién?</b> <button onclick="dSel(1)">Todos</button> <button onclick="dSel(0)">Ninguno</button>
+<div class="dsec"><b>1. ¿A quién?</b> <button onclick="dSel(1)">Los que juegan</button> <button onclick="dSel(0)">Ninguno</button> <button type="button" data-hoy hidden></button>
 <div id="dPjs" class="dpjs"></div></div>
 <div class="dsec"><b>2. ¿Qué?</b>
 <div id="dRec"></div>
@@ -124,9 +124,9 @@ const nomPJ=x=>{const f=FI.find(z=>z.user_id==x.id),n=String(f&&f.nom||'').trim(
 function destinos(){/* personaje activo de cada cuenta (sin el DM) + los elegidos a mano desde una tarjeta */
  return US.filter(x=>!x.borrado_en&&((x.es_actual&&!x.is_dm)||DSEL.has(x.id))).sort((p,q)=>p.username.localeCompare(q.username))}
 function pintarDest(){const L=destinos();DSEL.forEach(id=>{if(!L.some(x=>x.id==id))DSEL.delete(id)});
- dPjs.innerHTML=L.map(x=>{const on=DSEL.has(x.id);return '<label style="--pc:'+color(x.username)+'"'+(on?'':' class="off"')+'><input type="checkbox" style="width:auto" '+(on?'checked ':'')+'onchange="dTog(\''+x.id+'\',this.checked)"> 🧙 '+esc(nomPJ(x))+(nomPJ(x)!==x.username?' <small>· '+esc(x.username)+'</small>':'')+(x.es_actual?'':' <small>💤</small>')+'</label>'}).join('')||'<i>No hay personajes activos.</i>'}
+ dPjs.innerHTML=L.map(x=>{const on=DSEL.has(x.id);return '<label style="--pc:'+color(x.username)+'"'+(on?'':' class="off"')+'><input type="checkbox" style="width:auto" '+(on?'checked ':'')+'onchange="dTog(\''+x.id+'\',this.checked)"> 🧙 '+esc(nomPJ(x))+(nomPJ(x)!==x.username?' <small>· '+esc(x.username)+'</small>':'')+(x.es_actual?HOY.si(x.id)?'':' <small>· hoy no juega</small>':' <small>💤</small>')+'</label>'}).join('')||'<i>No hay personajes activos.</i>'}
 function dTog(id,on){on?DSEL.add(id):DSEL.delete(id);pintarDest()}
-function dSel(on){DSEL=new Set(on?destinos().filter(x=>x.es_actual).map(x=>x.id):[]);pintarDest()}
+function dSel(on){DSEL=new Set(on?destinos().filter(x=>x.es_actual&&HOY.si(x.id)).map(x=>x.id):[]);pintarDest()}
 function darA(id){DSEL=new Set([id]);pintarDest();darBox.open=true;darBox.scrollIntoView({behavior:'smooth'})}
 function dElegir(id){DIT=id;filtrarSel()}
 function recGet(){try{return JSON.parse(localStorage.getItem('dmDarRec')||'[]')}catch(e){return[]}}
@@ -386,6 +386,6 @@ async function fsBorrar(){const el=FS.filter(x=>x.on);if(!el.length)return;
  await fsBuscar();fsIn.insertAdjacentHTML('afterbegin','<p class="'+(mal?'err':'')+'">'+(mal?'⚠ '+esc(mal)+' · ':'')+'🗑 Se borraron '+ok+' archivo'+(ok==1?'':'s')+'.</p>')}
 (async()=>{const p=await cabecera('Panel DM');if(!p)return;if(!p.master){location.href='main.html';return}
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
- if(p.dirige){TVR.iniciar();await cargar();nvCargar();crCargar()}else{jug.style.display='none';noDir.style.display='block'}
+ if(p.dirige){TVR.iniciar();HOY.oyentes.push(pintarDest);HOY.iniciar();await cargar();nvCargar();crCargar()}else{jug.style.display='none';noDir.style.display='block'}
  cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=''}})();
 </script></body></html>

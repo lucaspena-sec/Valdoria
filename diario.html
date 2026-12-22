@@ -181,7 +181,7 @@ function proxNom(){const m=((D.l[0]||{}).t||'').match(/^(\D*?)(\d+)/);return m?m
 async function finAbrir(){aviso('');const F=FI={t:proxNom(),l:null,pj:new Set(),c:null,no:[],fo:[],sf:new Set(),err:''};pintar();scrollTo(0,0);
  const[a,b]=await Promise.all([sb.rpc('cronista_sortear',{p_pjs:null,p_no:null}),sb.rpc('cronica_fotos_hoy')]);if(FI!==F)return;
  const e=a.error||b.error;if(e){FI=null;pintar();aviso(/cronica_fotos_hoy|schema cache/i.test(e.message)?'Falta correr setup_diario2.sql en Supabase.':e.message);return}
- F.l=a.data.l;F.pj=new Set(F.l.map(x=>x.id));F.c=a.data.c;F.fo=(b.data||[]).filter(f=>URLOK(f.u));pintar()}
+ F.l=a.data.l;F.pj=new Set(F.l.filter(x=>x.hoy!==false).map(x=>x.id));F.c=a.data.c;F.fo=(b.data||[]).filter(f=>URLOK(f.u));pintar()}
 function finPinta(){const y=scrollY;pintar();scrollTo(0,y)}
 async function finSortear(otro){const F=FI;if(!F||!F.l)return;if(otro&&F.c){F.no.push(F.c);if([...F.pj].every(i=>F.no.includes(i)))F.no=[F.c]}
  if(!F.pj.size){F.c=null;finPinta();return}

@@ -466,7 +466,7 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 #mtBar[hidden],#mtPan[hidden]{display:none}#mtBar>*{pointer-events:auto;box-sizing:border-box}#mtBar button{margin:0}
 #mtFi{flex:none;width:min(860px,calc(100% - 12px));margin-bottom:6px;background:#14110bee;color:#fff;border:2px solid #6b5a2e;border-radius:10px;padding:5px 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 #mtBar.mio #mtFi{border-color:#ffd54a;box-shadow:0 0 8px #ffd54a88}
-.mtE{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;flex:1 1 390px}.mtM,.mtO{color:#ffd54a}.mtO{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtMu{color:#ffd54a;flex:1 1 150px}.mtE{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;flex:1 1 390px}.mtM,.mtO{color:#ffd54a}.mtO{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mtFi .mtA{background:none;color:#fff;border:1px solid #c9a227;border-radius:14px;padding:2px 9px;min-height:28px;font-size:13px}
 #mtFi .mtA.us{color:#a59d89;border-color:#6b6455;text-decoration:line-through}
 .mtQ{margin-left:auto;color:#c9c2ae;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -565,7 +565,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
   </details>
   <details id="gPJ" class="box sdmb rec"><summary><b>🧙 Personajes</b></summary>
    <div class="trow sdm"><select id="pjSel" style="flex:1 1 180px;width:auto"></select><button id="bPJd">＋ Personaje</button></div>
-   <div class="trow sdm"><button id="bJugs">＋ Fichas de todos los jugadores</button></div>
+   <div class="trow sdm"><button type="button" data-hoy hidden></button><button id="bJugs">＋ Fichas de los que juegan</button></div>
   </details>
   <details id="gCR" class="box sdmb rec"><summary><b>👹 Criaturas del bestiario</b></summary>
    <div class="trow sdm"><input id="crQ" placeholder="Buscar criatura del bestiario" style="flex:1 1 160px;width:auto"><select id="crSel" style="flex:1 1 160px;width:auto"></select><button id="bCrB">＋ Criatura del bestiario</button></div>
@@ -806,4 +806,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=33"></script><script src="conjuros.js?v=6"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=7"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="tiradas.js?v=1"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=3"></script><script src="tablero.js?v=114"></script></body></html>
+<script src="comun.js?v=33"></script><script src="conjuros.js?v=6"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=7"></script><script src="hoy.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=3"></script><script src="tablero.js?v=115"></script></body></html>

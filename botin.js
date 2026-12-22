@@ -56,7 +56,7 @@ var BOTIN = (function () {
       G.vida = {}; (fi.data || []).forEach(f => G.vida[f.user_id] = f);
       const CB = cb.data || []; G.enC = new Set(CB.filter(c => c.tipo === 'pj').map(c => c.jugador));
       const vivo = id => !!(G.vida[id] && G.vida[id].hp > 0), base = G.enC.size ? G.enC : ctx.enMapa && ctx.enMapa.size ? ctx.enMapa : null;
-      G.sel = {}; G.pjs.forEach(p => { G.sel[p.id] = vivo(p.id) && (!base || base.has(p.id)) });
+      G.sel = {}; G.pjs.forEach(p => { G.sel[p.id] = vivo(p.id) && (base ? base.has(p.id) : !window.HOY || HOY.si(p.id)) });
       await leerMuertos(CB); if (X !== ctx) return;
       // loot de la escena del mapa: entra solo si la lista está vacía y todavía no se repartió
       const e = es && es.data, l = e && e.loot_id ? G.loots.find(x => x.id == e.loot_id) : null;

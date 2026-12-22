@@ -76,24 +76,25 @@ var PEDIR = (function () {
     if (!D.G.length) return h + '<p><i>No hay personajes activos.</i></p>';
     h += D.G.map(y => { const b = o.length > 1 ? o.map((z, i) => nom(z).replace('Salvación de ', '') + ' ' + sg(y.b[i])).join(' · ') : sg(y.b[0]);
       return '<div class="pdR"><label><input type="checkbox" data-p="q" data-j="' + esc(y.pj) + '"' + (D.no.has(y.pj) ? '' : ' checked') + '> <span>' + esc(y.n) + ' <small>' + esc(b) + '</small></span></label>' + (y.pas == null ? '' : '<small>pasiva</small><span class="' + (D.cd ? (y.pas >= D.cd ? 'ok' : 'no') : '') + '">' + y.pas + (D.cd && y.pas >= D.cd ? ' ✅' : '') + '</span>') + '</div>' }).join('');
-    return h + '<button type="button" class="pri" data-p="pedir">📣 Pedirles la tirada</button><small>Les sale un cartel para tirar. No ven la DC ni si pasaron.</small>';
+    return h + '<button type="button" data-hoy hidden></button><button type="button" class="pri" data-p="pedir">📣 Pedirles la tirada</button><small>Les sale un cartel para tirar. No ven la DC ni si pasaron.</small>';
   }
   const sg = n => (n < 0 ? '−' + -n : '+' + (n || 0));
   function pintar() {
     crear(); const h = document.fullscreenElement || document.body, f = pend();
-    if (D.ver) { if (el.parentNode !== h) h.appendChild(el); const a = document.activeElement; if (!(el.contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && !D.P)) { const st = el.scrollTop; el.innerHTML = html(); el.scrollTop = st } } else el.remove();
+    if (D.ver) { if (el.parentNode !== h) h.appendChild(el); const a = document.activeElement; if (!(el.contains(a) && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && !D.P)) { const st = el.scrollTop; el.innerHTML = html(); if (window.HOY) HOY.pintar(); el.scrollTop = st } } else el.remove();
     if (!D.ver && D.P && D.P.ab && (f || D.nue)) { const n = (D.P.l || []).length; if (pil.parentNode !== h) h.appendChild(pil); pil.textContent = '🎲 ' + (n - f) + ' de ' + n + (f ? '' : ' ✔'); pil.title = D.P.etq } else pil.remove();
   }
   async function grupo() {
     D.G = null; const k = JSON.stringify(D.ops); pintar(); let r; try { r = await sb.rpc('pedido_grupo', { p_ops: D.ops }) } catch (e) { r = { error: e } }
-    if (JSON.stringify(D.ops) !== k) return; if (r.error) D.err = msj(r.error); else { D.err = ''; D.G = r.data || [] } pintar();
+    if (JSON.stringify(D.ops) !== k) return; if (r.error) D.err = msj(r.error); else { D.err = ''; D.G = r.data || []; if (D.G.some(y => y.hoy !== undefined) && !D.hoy) { D.hoy = true; D.no = new Set(D.G.filter(y => y.hoy === false).map(y => y.pj)) } } pintar();
   }
   async function cargar() {
     let r; try { r = await sb.rpc('pedido_ver') } catch (e) { return } if (r.error) { if (D.ver && D.P) { D.err = msj(r.error); pintar() } return }
     if (D.P && r.data && r.data.id >= D.P.id) { const a = pend(); D.P = r.data; if (a && !pend()) { D.nue = true; try { navigator.vibrate && navigator.vibrate(60) } catch (e) { } } pintar() }
   }
+  if (window.HOY) HOY.oyentes.push(() => { if (D.ver && !D.P && D.ops) { D.hoy = false; grupo() } });   // cambiaron quiénes juegan con el cuadro abierto
   function abrir(ops, cd, modo) {
-    D.ver = true; D.P = null; D.nue = false; D.err = ''; D.mano = !(ops && ops.length); D.ops = D.mano ? null : ops; D.cd = cd || (D.mano ? D.cd : null); D.modo = modo || 'n'; if (document.activeElement && el && el.contains(document.activeElement)) document.activeElement.blur();
+    D.ver = true; D.hoy = false; D.P = null; D.nue = false; D.err = ''; D.mano = !(ops && ops.length); D.ops = D.mano ? null : ops; D.cd = cd || (D.mano ? D.cd : null); D.modo = modo || 'n'; if (document.activeElement && el && el.contains(document.activeElement)) document.activeElement.blur();
     if (D.ops) grupo(); else pintar();
   }
   const avisa = () => { try { rtPing('pedido'); rtPing('dados'); rtPing('combate') } catch (e) { } };
@@ -113,7 +114,7 @@ var PEDIR = (function () {
   }
   function cambio(e) {
     const i = e.target, a = i.dataset.p;
-    if (a === 'q') { if (i.checked) D.no.delete(i.dataset.j); else D.no.add(i.dataset.j); try { localStorage.setItem('pdNo', JSON.stringify([...D.no])) } catch (e) { } }
+    if (a === 'q') { if (i.checked) D.no.delete(i.dataset.j); else D.no.add(i.dataset.j); if (!D.hoy) try { localStorage.setItem('pdNo', JSON.stringify([...D.no])) } catch (e) { } }
     else if (a === 'modo') D.modo = i.value;
     else if (a === 'cd') { D.cd = Math.min(40, Math.max(0, Math.round(+i.value) || 0)) || null; i.blur(); setTimeout(pintar, 200) }   // un respiro: si tocaste "Pedirles", que el botón no se mueva
     else if (a === 'op') { i.blur(); const [k, v] = i.value.split(':'); D.ops = k ? [{ k, i: k === 'h' ? +v : v }] : null; D.err = ''; if (D.ops) grupo(); else pintar() }
