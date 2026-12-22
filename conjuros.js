@@ -80,7 +80,8 @@ function grupos(t,F){const G=[],re=/(\d+)d(\d+)/g;let m;
 
 let CACHE=new WeakMap(),TB=null;
 const corr=e=>TB?TB.get('i'+(e.bib||e.bid))||TB.get('n'+nom(e.n))||null:e.tb||null;
-function lee(e){if(!e||typeof e!=='object')return null;if(!CACHE.has(e)){let r;try{r=leer(e)}catch(x){console.warn('conjuro',e.n,x);r={ar:null,at:false,sc:null,dS:null,dA:null,mi:false,es:'',er:null,rp:false,e:false,i:false,f:false,mv:false,ld:'t',ray:null,nota:[],rev:['no se pudo leer'],auto:true}}CACHE.set(e,r)}return CACHE.get(e)}
+function lee(e){if(!e||typeof e!=='object')return null;if(e.lee)return e.lee;   // acciones de criatura: ya vienen leídas (acciones.js)
+ if(!CACHE.has(e)){let r;try{r=leer(e)}catch(x){console.warn('conjuro',e.n,x);r={ar:null,at:false,sc:null,dS:null,dA:null,mi:false,es:'',er:null,rp:false,e:false,i:false,f:false,mv:false,ld:'t',ray:null,nota:[],rev:['no se pudo leer'],auto:true}}CACHE.set(e,r)}return CACHE.get(e)}
 function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,' ').toLowerCase(),F=frases(t),sup=texto(e.sup).t,al=sin(e.al),nota=[],rev=[];
  const s0=F.length?salva(t,F):null,sv=s0&&!s0.tarde?s0:null,G=F.length?grupos(t,F):[];
  if(s0&&s0.tarde)nota.push('No pide salvación al lanzarlo: la pide después (mirá la ficha del conjuro).');
@@ -171,4 +172,4 @@ async function correcciones(){const r=await sb.from('conjuros_biblioteca').selec
 const FO={radio:'radio',cubo:'cubo',cono:'cono',linea:'línea'},CN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 function resumen(e){const R=lee(e),nv=+e.nv||0,g=k=>{const d=dado(e,nv,1,0,k);return d?(d.cura?'💚 ':'💥 ')+d.x+(R[k==='S'?'dS':'dA'].mod?' + mod.':'')+(d.tipo?' '+d.tipo:'')+(d.extra?' (se suma al ataque)':''):''},r=rayos(e,nv,1);
  return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',R.ap&&R.ap.k!=='dano'?(R.ap.k==='temp'?'🛡 vida temporal ':'💚 cura ')+(R.ap.tot?R.ap.tot+' a repartir':dado(e,nv,1,0,'C').x+(R.ap.g.mod?' + mod.':'')+(R.ap.n>1?' a hasta '+R.ap.n:'')):g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.es||R.ea?'🩹 '+(R.es||R.ea):'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
-return{lee,dado,area,rayos,ordena,correcciones,grupo,resumen,ESTADOS:ESTADOS.map(x=>x[0]),TIPOS:[...new Set(Object.values(TIPOS))],CARS:CN}})();
+return{interno:{texto,frases,areas,grupos},lee,dado,area,rayos,ordena,correcciones,grupo,resumen,ESTADOS:ESTADOS.map(x=>x[0]),TIPOS:[...new Set(Object.values(TIPOS))],CARS:CN}})();

@@ -851,6 +851,7 @@ function turnoChips(){let h='';const f=turnoF();if(!f)return '';const ch=(t,ti)=
  const L=agMia(f)?agarradas(f):[],p=agMia(f)?agPor(f):null;
  if(L.length)h+=ch('✊ '+esc(L.map(x=>x.nombre).join(', ')),'Lo que tiene agarrado. Tocá para arrastrar, soltar o girar');
  if(p)h+=ch('✊ Agarrado por '+esc(p.n),'Tocá para escaparse');
+ if(modo==='dm'&&f.tipo==='criatura'&&f.cid!=null){if(!CJT.CR[f.cid])atCargar([f]).then(()=>{if(CJT.CR[f.cid]&&acDe(f).length)pintarCmb()})}
  return h}
 // 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
 function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',ds=CORRIENDO?' disabled':'';
@@ -1303,8 +1304,9 @@ function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
    const leg=modo==='dm'?legAvisoT():'',ven=modo==='dm'?vencHtmlT():'',av=(leg?'👑':'')+(ven?'⏳':'');
    h='<div class="cmbL"><b class="cmbR">R'+S.cmb.ronda+'</b> <span class="cmbQ" title="Turno de '+quien+'">'+(mio?'<span class="miturno">¡Tu turno!</span>':'<span class="lg">Turno de </span><b>'+quien+'</b>')+'</span>'+
     (modo==='dm'||mio&&!mtOn()?'<span class="cmbC">'+turnoChips()+'</span>':'')+
+    (modo==='dm'&&S.cmb.tipo!=='pj'&&acDe(turnoF()).length?'<button type="button" data-acc="1" title="Alientos, miradas y otras acciones con salvación">💨</button>':'')+
     (modo==='dm'||mio&&!mtOn()?'<button type="button" id="cmbPasB"'+(pasArm()?' class="arm"':'')+' title="'+(mio?'Terminar mi turno':'Pasa al siguiente en la iniciativa')+'">'+(pasArm()?'✔ ¿Seguro?<span class="lg"> Tocá otra vez</span>':'⏭<span class="lg"> '+(mio?'Terminar mi turno':'Pasar turno')+'</span>')+'</button>':'')+
-    (av?'<span class="cmbAv" title="Hay avisos: tocá para verlos">'+av+'</span>':'')+'<button type="button" id="cmbMinB"'+(modo==='dm'?'':' class="solocel"')+' title="'+(CMBAB?'Achicar':'Ver más del turno')+'" aria-expanded="'+CMBAB+'">'+(CMBAB?'▴':'▾')+'</button></div>'+
+    (av?'<span class="cmbAv" title="Hay avisos: tocá para verlos">'+av+'</span>':'')+'<button type="button" id="cmbMinB"'+(modo==='dm'?'':' class="solocel"')+' title="'+(CMBAB?'Achicar':'Ver más del turno')+'" aria-expanded="'+CMBAB+'">'+(CMBAB?'▴':'▾')+'</button></div>'+(modo==='dm'?acRecHtml():'')+
     '<div class="cmbX"><div class="cmbN">⚔ Combate · Ronda '+S.cmb.ronda+' · Turno de <b>'+quien+'</b></div>'+(modo==='dm'?'<div class="trow"><button type="button" id="cmbAtrB" title="Volver al turno anterior">⏮ Turno anterior</button><button type="button" id="cmbFinB">🏁 Terminar el combate</button><span id="cmbRevS"></span></div>'+
      (S.cmb.m===undefined?'<small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+leg+ven:'')+'</div>'}
   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB();if(!TV){turnoT.classList.toggle('ab',CMBAB);turnoT.classList.toggle('mio',mio)}}
@@ -1726,7 +1728,26 @@ function cjCargar(forzar){if(TV||modo==='local'||CJT.carg)return;
  if(!ids.length)return;CJT.carg=true;ids.forEach(i=>{if(CJT.CR[i])CJT.CR[i].t=t});
  sb.from('criaturas').select('id,datos').in('id',ids).then(r=>{CJT.carg=false;ids.forEach(i=>{const c=((r&&r.data)||[]).find(x=>x.id==i),a=CJT.CR[i];if(c&&c.datos)LECTOR.ordena(c.datos.conjuros);
    if(!a||(c&&JSON.stringify(a.d)!==JSON.stringify(c.datos||{})))CJT.CR[i]={t,d:c?c.datos||{}:{}}});cjPintar()},()=>{CJT.carg=false})}
-const cjDeF=f=>{const c=f&&f.tipo==='criatura'&&f.cid&&CJT.CR[f.cid];return c&&Array.isArray(c.d.conjuros)&&c.d.conjuros.length?c.d:null};
+const cjDeF=f=>{const c=f&&f.tipo==='criatura'&&f.cid&&CJT.CR[f.cid];return c&&(Array.isArray(c.d.conjuros)&&c.d.conjuros.length||ACCN.lista(c.d).length)?c.d:null};
+/* 💨 acciones con salvación de una criatura (alientos, miradas…): acciones.js las deja con la forma de un conjuro (e.acn) y van por el mismo camino.
+   Lo gastado vive en combatientes.conj_usos: 'r|nombre' = sin recargar · 'rx|nombre' = ronda en que se usó en su turno o en que ya se tiró la recarga · 'd|nombre' = usos del día */
+const acDe=f=>modo==='dm'&&f&&f.tipo==='criatura'&&f.cid!=null&&CJT.CR[f.cid]?ACCN.lista(CJT.CR[f.cid].d):[];
+const cjCd=(F,e)=>e.acn?CJT.cdx!=null?CJT.cdx:e.cd:F.cd;
+// las que hay que recargar al empezar su turno: [e] de la criatura del turno
+function acRec(){const f=modo==='dm'&&S.cmb&&S.cmb.tipo!=='pj'?turnoF():null,c=f&&combDe(f);if(!c||c.id!=S.cmb.id||c.hp<=0)return null;const u=c.conj_usos||{};
+ const L=acDe(f).filter(e=>e.rec&&+u['r|'+e.uso]>0&&+u['rx|'+e.uso]!==S.cmb.ronda),ya=new Set();return L.length?{f,c,L:L.filter(e=>!ya.has(e.uso)&&ya.add(e.uso))}:null}
+function acRecHtml(){const r=acRec();return r?'<div class="cmbRec">🎲 ¿Recarga '+esc(r.L.map(e=>'«'+e.uso+'» ('+ACCN.recTxt(e)+')').join(' y '))+'? <button type="button" data-rec="tirar"'+(AC_YA?' disabled':'')+'>🎲 Tirar</button></div>':''}
+var AC_YA=false;
+// cambia los usos guardados de un combatiente releyéndolos antes
+async function acUsos(c,fn){const r=await sb.from('combatientes').select('conj_usos').eq('id',c.id).single();if(r.error||!r.data){aviso(r.error?r.error.message:'Ya no está en el combate.');return false}
+ const u={...(r.data.conj_usos||{})};fn(u);const w=await sb.from('combatientes').update({conj_usos:u}).eq('id',c.id);if(w.error){aviso(w.error.message);return false}
+ const v=VIDA&&VIDA.cb.find(z=>z.id===c.id);if(v)v.conj_usos=u;c.conj_usos=u;try{rtPing('combate')}catch(z){}return true}
+async function acTirarRec(){const r=acRec();if(!r||AC_YA)return;AC_YA=true;pintarCmb();const T=r.L.map(e=>({e,v:cjAzar(6)}));
+ try{if(await acUsos(r.c,u=>T.forEach(({e,v})=>{if(v>=e.rec){delete u['r|'+e.uso];delete u['rx|'+e.uso]}else u['rx|'+e.uso]=S.cmb.ronda})))
+  avisoMapa(T.map(({e,v})=>'🎲 '+v+': '+(v>=e.rec?'✅ '+r.f.nombre+' recargó «'+e.uso+'»':'❌ «'+e.uso+'» sigue sin recargar')).join(' · '))}
+ finally{AC_YA=false}pintarCmb();if(REG_ON)cjPintar(true)}
+// abre el cuadro ✨ con la criatura elegida (botón 💨)
+function acAbrir(id){const f=ficha(id);if(!f)return;if(CJT.x)cjCerrar(true);CJT.who=f.id;MEF=f.id;menuAbrir('reg');if(SBK!=='reg')return;$('cjDet').open=true;cjPintar(true);try{$('sdrwIn').scrollTop=$('cjDet').offsetTop-$('sdrwIn').offsetTop}catch(x){}}
 // quién lanza: {pj, id, nom, f ficha, c combatiente, cd, atk, mod, ab, niv, lista:[{k,e}], d, av}
 function cjFuente(){if(TV||modo==='local')return null;
  if(modo==='jug'){const d=CJT.F;if(!d)return null;const ls=(Array.isArray(d.conjuros)?d.conjuros:[]).filter(c=>c&&c.n&&(c.prep||+c.nv===0)).sort((a,b)=>a.nv-b.nv||String(a.n).localeCompare(b.n,'es')).map(e=>({k:'p'+e.id,e}));
@@ -1738,14 +1759,15 @@ function cjFuente(){if(TV||modo==='local')return null;
  const L=S.fichas.filter(cjDeF);if(!L.length)return null;const t=S.cmb?turnoF():null,es=f=>!!f&&L.includes(f);
  const f=es(ficha(sel))?ficha(sel):es(ficha(CJT.who))?ficha(CJT.who):es(t)?t:L[0],d=cjDeF(f),st=cjStats(d),cj=d.cj||{};CJT.who=f.id;
  return{pj:false,id:f.id,nom:f.nombre,f,c:S.cmb?combDe(f):null,d,niv:Math.max(1,Math.floor(+String(d.vd||1).split('/')[0])||1),ab:st.ab,cd:st.ab||cj.cd?st.cd:null,atk:st.ab||cj.atq?st.atq:null,
-  mod:st.ab?mdV((d.car||{})[st.ab]):0,esp:st.esp||{},lista:d.conjuros.map((e,i)=>({k:'c'+f.cid+'_'+i,e})).filter(x=>x.e&&x.e.n&&!x.e.pend),av:'',otros:L,hay:true}}
+  mod:st.ab?mdV((d.car||{})[st.ab]):0,esp:st.esp||{},lista:(d.conjuros||[]).map((e,i)=>({k:'c'+f.cid+'_'+i,e})).filter(x=>x.e&&x.e.n&&!x.e.pend).concat(ACCN.lista(d).map((e,i)=>({k:'a'+f.cid+'_'+i,e}))),av:'',otros:L,hay:true}}
 const cjAbierto=F=>F&&CJT.x&&CJT.x.f===F.id?F.lista.find(x=>x.k===CJT.x.k)||null:null;
 // con qué se paga: espacios de ese nivel o más (PJ: filas de Usos y espacios; criatura: espacios o usos por día). otro = fila que no parece un espacio
 function cjCostos(F,e){const nv=+e.nv||0;
  if(F.pj){if(!nv)return[];const R=(F.d.cmb||[]).map((c,i)=>({k:'f'+i,i,n:String((c&&c.n)||'').trim(),q:(c&&c.act)|0,mx:(c&&c.max)|0})).filter(c=>c.n&&c.mx>0).map(c=>{const s=cjSlotNv(c.n);return{...c,t:c.n,nv:s,otro:s==null}});
   return R.filter(c=>!c.otro&&c.nv>=nv).sort((a,b)=>a.nv-b.nv).concat(R.filter(c=>c.otro))}
  const u=F.c&&F.c.conj_usos,q=(k,mx)=>Math.max(0,mx-(+(u||{})[k]||0)),sin=!u;
- if(e.fr==='d'){const mx=Math.max(1,+e.mx||1),k='d|'+e.n;return[{k,t:'Uso del día',nv,q:q(k,mx),mx,sin}]}
+ if(e.fr==='r'){const k='r|'+e.uso;return[{k,t:'Recarga '+ACCN.recTxt(e),nv,q:q(k,1),mx:1,sin}]}
+ if(e.fr==='d'){const mx=Math.max(1,+e.mx||1),k='d|'+(e.uso||e.n);return[{k,t:'Uso del día',nv,q:q(k,mx),mx,sin}]}
  if(e.fr==='e')return Object.keys(F.esp).map(Number).filter(n=>n>=Math.max(1,nv)&&+F.esp[n]>0).sort((a,b)=>a-b).map(n=>({k:'e|'+n,t:'Nivel '+n,nv:n,q:q('e|'+n,+F.esp[n]),mx:+F.esp[n],sin}));
  return[]}
 function cjCosto(F,e){const L=cjCostos(F,e);if(CJT.cost==='no')return null;if(CJT.cost!=null)return L.find(c=>c.k===CJT.cost)||null;return L.find(c=>!c.otro&&!c.sin&&c.q>0)||null}
@@ -1762,9 +1784,9 @@ function cjDeHab(nom){const F=cjFuente(),x=cjAbierto(F);return x&&cjArea(x.e)&&c
 const cjIco=a=>(AMODOS.find(z=>z[0]===a.m)||[0,'⚪'])[1];
 function cjFila(F,x){const e=x.e,a=cjArea(e),co=cjYaConc(F),m=[];
  if(a)m.push('<i title="'+ANOM[a.m]+'">'+cjIco(a)+' '+valTxt(a.L)+'</i>');
- if(cjLlevaAtq(e))m.push('<i title="Tirada de ataque">⚔</i>');
+ if(cjLlevaAtq(e))m.push('<i title="Tirada de ataque">⚔</i>');if(e.acn)m.unshift('<i title="Salvación">🛡 '+CJNOM[e.sc].slice(0,3)+' '+e.cd+'</i>');
  if(e.conc)m.push('<i title="Concentración">🧠</i>');if(e.rit)m.push('<i title="Ritual">🕯</i>');
- return '<button type="button" class="cjf'+(co&&cjIgual(co.x,e.n)?' con':'')+'" data-cj="abrir" data-k="'+esc(x.k)+'"><b>'+esc(e.n)+(!F.pj&&+e.nv>0&&e.fr!=='e'?' <small>nv '+(+e.nv)+'</small>':'')+cjAcTag(e)+'</b><span>'+m.join(' ')+'</span></button>'}
+ return '<button type="button" class="cjf'+(e.acn?' acn':'')+(co&&cjIgual(co.x,e.n)?' con':'')+'" data-cj="abrir" data-k="'+esc(x.k)+'"><b>'+esc(e.n)+(!F.pj&&+e.nv>0&&e.fr!=='e'?' <small>nv '+(+e.nv)+'</small>':'')+cjAcTag(e)+'</b><span>'+m.join(' ')+'</span></button>'}
 function cjCont(k,q,mx){return '<span class="cjct'+(q?'':' cero')+'"><button type="button" data-cj="uso" data-k="'+esc(k)+'" data-d="1" title="Gastar uno">−</button><b>'+q+'/'+mx+'</b><button type="button" data-cj="uso" data-k="'+esc(k)+'" data-d="-1" title="Recuperar uno">+</button></span>'}
 function cjLista(F){const q=sinTil(CJT.q).trim(),L=F.lista.filter(x=>!q||sinTil(x.e.n+' '+(x.e.esc||'')).includes(q));
  if(!F.lista.length)return '<i>No tenés conjuros preparados ni trucos: marcá la casilla de cada uno en la <a href="ficha.html" target="_blank" rel="noopener">Ficha PJ</a>.</i>';
@@ -1773,19 +1795,24 @@ function cjLista(F){const q=sinTil(CJT.q).trim(),L=F.lista.filter(x=>!q||sinTil(
   return[...new Set(L.map(x=>+x.e.nv||0))].map(n=>{const s=n?us.filter(u=>u[0]===n).map(u=>u[1]):[];
    return '<div class="cjg"><b>'+(n?'Nivel '+n:'Trucos')+'</b>'+(s.length?' <small>'+s.map(c=>'🔋 '+(c.act|0)+'/'+c.max).join(' · ')+'</small>':'')+'</div>'+L.filter(x=>(+x.e.nv||0)===n).map(x=>cjFila(F,x)).join('')}).join('')}
  const u=F.c&&F.c.conj_usos;
- return cjGrupos(F.lista.map(x=>x.e),F.esp).map(g=>{const l=g.l.map(e=>L.find(x=>x.e===e)).filter(Boolean);if(!l.length)return '';
+ // 💨 primero las acciones con salvación, con lo que falta recargar
+ const A=L.filter(x=>x.e.acn),hA=['acciones','adicionales','reacciones','legendarias','rasgos'].map(g=>{const l=A.filter(x=>x.e.g===g);return l.length?'<div class="cjg"><b>💨 '+ACCN.TIT[g]+' con salvación</b></div>'+l.map(x=>{const c=cjCostos(F,x.e)[0];
+   return !c?cjFila(F,x):'<div class="cjfc'+(c.sin||c.q?'':' gas')+'">'+cjFila(F,x)+(c.sin?'<small class="cjct">'+(x.e.rec?'🎲 '+ACCN.recTxt(x.e):c.mx+'/día')+'</small>':cjCont(c.k,c.q,c.mx))+'</div>'}).join(''):''}).join('');
+ return hA+cjGrupos(F.lista.filter(x=>!x.e.acn).map(x=>x.e),F.esp).map(g=>{const l=g.l.map(e=>L.find(x=>x.e===e)).filter(Boolean);if(!l.length)return '';
   const mx=g.k==='e'?+F.esp[g.n]||0:0;
   return '<div class="cjg"><b>'+esc(g.k==='e'?'Nivel '+g.n:g.t)+'</b>'+(g.k==='e'&&mx?u?cjCont('e|'+g.n,Math.max(0,mx-(+u['e|'+g.n]||0)),mx):' <small>'+mx+' espacios</small>':'')+'</div>'+
    l.map(x=>{if(g.k!=='d'||!u)return cjFila(F,x);const k='d|'+x.e.n;return '<div class="cjfc">'+cjFila(F,x)+cjCont(k,Math.max(0,g.m-(+u[k]||0)),g.m)+'</div>'}).join('')}).join('')}
 const cjModoAuto=F=>{const est=F.f?estF(F.f):null;try{return estModoAtq(est||[])}catch(x){return 'n'}};
-const cjUbTxt=()=>auAbierta()?'⭕ Va con '+auAbierta().nombre+'. Tocá Lanzar.':AREA&&AREA.m!=='medir'?'✔ Área ubicada'+(AFEC.size?' · alcanza a '+AFEC.size:'')+'. Tocá Lanzar (o movela).':'👉 Tocá el mapa para ubicar el área'+(AREA_M==='cono'||AREA_M==='linea'?' y arrastrá para apuntar':'')+'.';
+const cjVerbo=()=>{const F=cjFuente(),x=F&&cjAbierto(F);return x&&x.e.acn?'Usar':'Lanzar'};
+const cjUbTxt=()=>auAbierta()?'⭕ Va con '+auAbierta().nombre+'. Tocá '+cjVerbo()+'.':AREA&&AREA.m!=='medir'?'✔ Área ubicada'+(AFEC.size?' · alcanza a '+AFEC.size:'')+'. Tocá '+cjVerbo()+' (o movela).':'👉 Tocá el mapa para ubicar el área'+(AREA_M==='cono'||AREA_M==='linea'?' y arrastrá para apuntar':'')+'.';
 function cjCartaT(F,x){const e=x.e,R=LECTOR.lee(e),a=cjAreaN(F,e),C=cjCostos(F,e),c=cjCosto(F,e),da=cjDadoP(F,e),dA=cjDado(F,e,'A'),ny=LECTOR.rayos(e,cjNvL(F,e),F.niv),atq=cjLlevaAtq(e),sv=cjSalva(e),cq=cqOn(F,e),cu=cuOn(F,e),md=CJT.man||cjModoAuto(F),dis=CJT.ocu?' disabled':'';
  const ya=e.conc&&S.cmb?cjYaConc(F):null,arm=CJT.arm&&(CJT.arm.k==='conc|'+e.n||CJT.arm.k==='cu|'+e.n)&&Date.now()-CJT.arm.t<6000,bAtq='<button type="button" data-cj="atq"'+dis+'>🎲 Ataque '+cjSg(F.atk)+'</button>';
- let h='<div class="cjcab"><button type="button" data-cj="volver" title="Volver a la lista">‹ Todos</button><b>'+esc(e.n)+'</b><small>'+(+e.nv?'Nivel '+e.nv:'Truco')+'</small></div><div class="cjinf">'+
-  [a?cjIco(a)+' '+ANOM[a.m]+' de '+valTxt(a.L)+(a.m==='linea'?' × '+valTxt(a.W):''):'',sv?'🛡 Salvación de '+CJNOM[sv]+(F.cd!=null?' <b>CD '+F.cd+'</b>':''):'',e.conc?'🧠 Concentración'+(cjRondas(e.du)?' ('+cjRondas(e.du)+' rondas)':''):'',e.rit?'🕯 Ritual':''].filter(Boolean).join(' · ')+cjAcTag(e)+'</div>';
+ let h='<div class="cjcab"><button type="button" data-cj="volver" title="Volver a la lista">‹ Todos</button><b>'+esc(e.n)+'</b><small>'+(e.acn?esc(ACCN.TIT[e.g]):+e.nv?'Nivel '+e.nv:'Truco')+'</small></div><div class="cjinf">'+
+  [a?cjIco(a)+' '+ANOM[a.m]+' de '+valTxt(a.L)+(a.m==='linea'?' × '+valTxt(a.W):''):'',sv&&!e.acn?'🛡 Salvación de '+CJNOM[sv]+(F.cd!=null?' <b>CD '+F.cd+'</b>':''):'',e.conc?'🧠 Concentración'+(cjRondas(e.du)?' ('+cjRondas(e.du)+' rondas)':''):'',e.rit?'🕯 Ritual':''].filter(Boolean).join(' · ')+(e.acn&&!e.ac?'':cjAcTag(e))+'</div>';
+ if(e.acn)h+='<div class="csr">🛡 Salvación de <select data-css="scx" aria-label="Característica">'+['fue','des','con','int','sab','car'].map(k=>'<option value="'+k+'"'+(k===(CJT.scx||e.sc)?' selected':'')+'>'+CJNOM[k]+'</option>').join('')+'</select><label>CD <input type="number" data-css="cdx" min="1" max="40" value="'+cjCd(F,e)+'" aria-label="CD"></label></div>'+R.rev.map(n=>'<small class="cjnot">⚠ '+esc(n)+'.</small>').join('');
  if(C.some(o=>!o.sin))h+='<label class="cjpag">🔋 Gastar <select data-cjs="cost"><option value="no"'+(c?'':' selected')+'>nada'+(e.rit?' (ritual)':'')+'</option>'+C.map(o=>'<option value="'+esc(o.k)+'"'+(c&&c.k===o.k?' selected':'')+(o.q?'':' disabled')+'>'+esc(o.t)+' ('+o.q+'/'+o.mx+')</option>').join('')+'</select></label>';
  if(+e.nv&&F.pj&&!C.some(o=>!o.otro))h+='<small class="cjnot">No encontré un espacio de nivel '+e.nv+' en tus Usos y espacios (por ejemplo «Nivel '+e.nv+'»): podés lanzarlo igual y descontarlo a mano.</small>';
- else if(C.length&&!C.some(o=>!o.otro&&(o.q>0||o.sin)))h+='<small class="cjnot">⚠ No '+(F.pj?'te':'le')+' quedan usos para este conjuro (podés lanzarlo igual).</small>';
+ else if(C.length&&!C.some(o=>!o.otro&&(o.q>0||o.sin)))h+='<small class="cjnot">'+(e.acn&&e.rec?'⚠ Todavía no recargó (podés usarlo igual).':'⚠ No '+(F.pj?'te':'le')+' quedan usos (podés '+(e.acn?'usarlo':'lanzarlo')+' igual).')+'</small>';
  else if(c&&!c.q)h+='<small class="cjnot">⚠ Ya no quedan «'+esc(c.t)+'»: para lanzarlo otra vez elegí otro espacio (si no, no se gasta nada).</small>';
  if(C.some(o=>o.sin))h+='<small class="cjnot">Los usos se cuentan cuando '+esc(F.nom)+' está en el combate.</small>';
  if(ya&&!cjIgual(ya.x,e.n))h+='<small class="cjnot">⚠ Al lanzarlo se pierde la 🧠 '+(ya.x?'de «'+esc(ya.x)+'»':'concentración actual')+'.</small>';
@@ -1797,7 +1824,7 @@ function cjCartaT(F,x){const e=x.e,R=LECTOR.lee(e),a=cjAreaN(F,e),C=cjCostos(F,e
  if(cu)h+='<div class="csb" id="cuT">'+cuCaja(F,e)+'</div>';
  else if(R.ap&&CU_OK===false&&modo==='dm')h+='<small class="cjnot">Para que se aplique solo a quien elijas corré setup_curar.sql.</small>';
  h+='<div class="cjbs">';
- if(a||+e.nv||e.conc||C.length||rs||cq||cu)h+='<button type="button" class="cjlz'+(arm?' arm':'')+'" data-cj="lanzar"'+dis+'>'+(arm?'⚠ ¿Seguro? Tocá otra vez':a?'📣 Lanzar':cq?'⚔ '+(+e.nv?'Lanzar y atacar':'Atacar'):cu?R.ap.k==='dano'?'🎯 Lanzar':R.ap.k==='temp'?'🛡 Lanzar':'💚 Lanzar y curar':'✨ Lanzar')+'</button>';
+ if(a||+e.nv||e.conc||C.length||rs||cq||cu||e.acn)h+='<button type="button" class="cjlz'+(arm?' arm':'')+'" data-cj="lanzar"'+dis+'>'+(arm?'⚠ ¿Seguro? Tocá otra vez':e.acn?'💨 Usar':a?'📣 Lanzar':cq?'⚔ '+(+e.nv?'Lanzar y atacar':'Atacar'):cu?R.ap.k==='dano'?'🎯 Lanzar':R.ap.k==='temp'?'🛡 Lanzar':'💚 Lanzar y curar':'✨ Lanzar')+'</button>';
  if(cq&&!a&&R.ot)h+='<button type="button" data-cj="otra" title="Ya lo lanzaste en otro turno: solo el ataque, sin gastar otro espacio"'+dis+'>⚔ Atacar otra vez (sin gastar)</button>';
  if(atq&&F.atk!=null&&!cq)h+=bAtq;
  if((cq||cu)&&da&&!rs){if(!(cu&&R.ap.tot))h+='<label title="Los leí de la descripción: corregilos si hace falta">'+(!cu||R.ap.k==='dano'?'💥 Daño'+(cu&&ny>1?' de cada uno':''):R.ap.k==='temp'?'🛡 Temporal':'💚 Cura')+' <input type="text" data-cjs="dmg" maxlength="24" value="'+esc(CJT.dmg!=null?CJT.dmg:da.x)+'"></label>'+(da.tipo?'<small>'+esc(da.tipo)+'</small>':'')}
@@ -1808,9 +1835,9 @@ function cjCartaT(F,x){const e=x.e,R=LECTOR.lee(e),a=cjAreaN(F,e),C=cjCostos(F,e
  if(CJT.at)h+=cqRes();
  if(CJT.res)h+='<div class="cjres">'+CJT.res+'</div>';
  if(cq)h+='<details class="cjot" data-cjd="otras"'+(CJT.otras?' open':'')+'><summary>Tirar sin objetivo</summary><div class="cjbs">'+bAtq+(dA?'<button type="button" data-cj="danoa"'+dis+'>'+(CJT.cr?'💥 Daño crítico ':'🎲 Daño ')+esc(dA.x)+'</button>':'')+'</div></details>';
- else if(!cu&&((!atq&&F.atk!=null)||(!da&&!rs)))h+='<details class="cjot" data-cjd="otras"'+(CJT.otras?' open':'')+'><summary>Otras tiradas</summary><div class="cjbs">'+(!atq&&F.atk!=null?bAtq:'')+
+ else if(!e.acn&&!cu&&((!atq&&F.atk!=null)||(!da&&!rs)))h+='<details class="cjot" data-cjd="otras"'+(CJT.otras?' open':'')+'><summary>Otras tiradas</summary><div class="cjbs">'+(!atq&&F.atk!=null?bAtq:'')+
   (!da&&!rs?'<button type="button" data-cj="dano"'+dis+'>'+(CJT.cr?'💥 Dados (crítico)':'🎲 Dados')+'</button><input type="text" data-cjs="dmg" maxlength="24" placeholder="2d6+3" value="'+esc(CJT.dmg||'')+'" aria-label="Dados">':'')+'</div></details>';
- return h+'<details class="cjtx" data-cjd="fich"'+(CJT.fich?' open':'')+'><summary>📖 Ficha del conjuro</summary>'+cjCarta(e)+'</details>'}
+ return h+'<details class="cjtx" data-cjd="fich"'+(CJT.fich?' open':'')+'><summary>📖 '+(e.acn?'Texto de su ficha':'Ficha del conjuro')+'</summary>'+(e.acn?'<div class="sb"><p style="white-space:pre-wrap">'+esc(uni(e.desc))+'</p></div>':cjCarta(e))+'</details>'}
 // 🧠 en qué se concentra quien lanza, con ✖ Dejar (dos toques, como en Combate pero sin confirm())
 function cjConcH(F){const e=S.cmb?cjYaConc(F):null;if(!e)return '';const arm=CJT.arm&&CJT.arm.k==='dejar|'+(e.x||'')&&Date.now()-CJT.arm.t<6000;
  return '<div class="cjcon"><span>🧠 '+(F.pj?'Concentrado':esc(F.nom)+' se concentra')+(e.x?' en <b>'+esc(e.x)+'</b>':'')+(e.d?' <small>'+esc(durTxtT(e.d,F.pj?F.f?cmbIdDe(F.f):null:F.c.id))+'</small>':'')+'</span><button type="button" data-cj="dejar"'+(arm?' class="arm"':'')+(CJT.ocu?' disabled':'')+'>'+(arm?'¿Seguro? Tocá otra vez':'✖ Dejar')+'</button></div>'}
@@ -1822,7 +1849,7 @@ function cjPintar(forzar){const b=$('cjDet');if(!b)return;
  if(TV||modo==='local'||!REG_ON||typeof cjCarta!=='function'){b.hidden=true;return}
  cjCargar();const F=cjFuente(),IN=$('cjIn'),q=$('cjQ'),foco=document.activeElement;
  if(CJT.x&&F&&!cjAbierto(F))cjCerrar(true);
- if(!F){b.hidden=modo!=='dm';if(modo==='dm'){$('cjRes').textContent='';q.hidden=true;const h='<small>Ninguna criatura del tablero tiene conjuros cargados (se cargan en Criaturas).</small>';if(IN._h!==h){IN._h=h;IN.innerHTML=h}}return}
+ if(!F){b.hidden=modo!=='dm';if(modo==='dm'){$('cjRes').textContent='';q.hidden=true;const h='<small>Ninguna criatura del tablero tiene conjuros ni acciones con salvación (se cargan en Criaturas).</small>';if(IN._h!==h){IN._h=h;IN.innerHTML=h}}return}
  b.hidden=!F.hay;if(!F.hay)return;
  const x=cjAbierto(F);q.hidden=!!x||F.lista.length<9;if(q.hidden&&!x)CJT.q='';
  $('cjRes').textContent=(F.cd!=null?'CD '+F.cd+' · Ataque '+cjSg(F.atk):'')+(F.ab&&CJNOM[F.ab]?' · '+CJNOM[F.ab]:'');
@@ -1830,20 +1857,26 @@ function cjPintar(forzar){const b=$('cjDet');if(!b)return;
  const h=(F.otros?x?'<small>🧙 '+esc(F.nom)+'</small>':'<label class="cjpag">🧙 Lanza <select data-cjs="who">'+F.otros.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===F.id?' selected':'')+'>'+esc(f.nombre)+'</option>').join('')+'</select></label>':'')+
   (F.av?'<small class="cjnot">'+F.av+'</small>':'')+cjConcH(F)+(x?cjCartaT(F,x):cjLista(F));
  if(IN._h!==h){IN._h=h;IN.innerHTML=h}}
-function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=CJT.mi=CJT.es=CJT.er=CJT.rp=CJT.si=CJT.sf=CJT.se=CJT.mv=CJT.ld=null;CJT.cr=false;CJT.rs=true;CJT.sx.clear();CJT.at=null;CJT.cob={};CJT.cup={};CJT.cuh=false;if(CJT.ob.size||CJT.aq.length){CJT.ob.clear();CJT.aq=[];marcarAfec()}
+function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=CJT.mi=CJT.es=CJT.er=CJT.rp=CJT.si=CJT.sf=CJT.se=CJT.mv=CJT.ld=CJT.cdx=CJT.scx=null;CJT.cr=false;CJT.rs=true;CJT.sx.clear();CJT.at=null;CJT.cob={};CJT.cup={};CJT.cuh=false;if(CJT.ob.size||CJT.aq.length){CJT.ob.clear();CJT.aq=[];marcarAfec()}
  if(a){HAB_ON=false;$('habConc').checked=false;$('habNom').value='';if(AREA_M!=='medir'){AREA_M='medir';AREA=null;recalcArea();pintarAreaUI()}}
  if(!callado)cjPintar(true)}
 function cjAbrir(k){const F=cjFuente(),x=F&&F.lista.find(z=>z.k===k);if(!x)return;cjCerrar(true);const e=x.e,a=cjAreaN(F,e);CJT.x={f:F.id,k,area:!!a};
- if(a&&F.f&&a.em)CJT.sx.add(F.f.id);   // una emanación no afecta a quien la lanza
+ if(a&&F.f&&(a.em||e.acn))CJT.sx.add(F.f.id);   // una emanación no afecta a quien la lanza
+ if(e.acn&&e.lee.enem)S.fichas.forEach(g=>{if(g.tipo==='criatura')CJT.sx.add(g.id)});   // "cada enemigo"
  if(a){AREA_M=a.m;AREA_L=clamp(+a.L||20,5,300);AREA_W=clamp(+a.W||5,5,300);RG=null;dibujarRegla();$('areaL').value=AREA_L;$('areaW').value=AREA_W;AREA=null;
   $('habNom').value=String(e.n).slice(0,40);HAB_ON=true;$('habConc').checked=!!e.conc;
-  CJT.x.dur=$('habDur').value;$('habDur').value=e.conc||/ronda|minuto|hora|d[ií]a|round|minute|hour|\bday/i.test(String(e.du||''))?'fija':'turno';
-  pintarAreaUI();recalcArea();if(auMueve(F,e))auPon(F,e);estado('✨ «'+e.n+'»: '+(auMueve(F,e)?'el área va con '+F.f.nombre+'. Tocá':'ubicá el área en el mapa y tocá')+' 📣 Lanzar.')}
+  CJT.x.dur=$('habDur').value;$('habDur').value=!e.acn&&e.conc||/ronda|minuto|hora|d[ií]a|round|minute|hour|\bday/i.test(String(e.du||''))?'fija':'turno';
+  pintarAreaUI();recalcArea();if(auMueve(F,e))auPon(F,e);else if(e.acn)acPon(F,a);estado(e.acn?'💨 «'+e.n+'»: '+(AREA?'ya está ubicada; tocá el mapa si querés moverla':'ubicala en el mapa')+' y tocá 💨 Usar.':'✨ «'+e.n+'»: '+(auMueve(F,e)?'el área va con '+F.f.nombre+'. Tocá':'ubicá el área en el mapa y tocá')+' 📣 Lanzar.')}
  else if(AREA_M!=='medir'){AREA_M='medir';AREA=null;recalcArea();pintarAreaUI()}
  if(!a&&cqOn(F,e)){const o=cqVe(F,MEF);if(o&&!esMuerta(o))CJT.aq=[o.id];marcarAfec();atCargar([o]).then(()=>cjPintar(true));estado('⚔ «'+e.n+'»: tocá en el mapa a quién atacás.')}
  if(!a&&cuOn(F,e))cuEmpezar(F,e);
  cjPintar(true);if(MTK==='mag'){mtPintar();$('mtCu').scrollTop=0;return}
  try{if(SBK==='reg')$('sdrwIn').scrollTop=0;else $('cjDet').scrollIntoView({block:'nearest'})}catch(z){}}
+
+// deja el área puesta: lo que sale de la criatura va centrado en ella; un cono o una línea sale de su borde y apunta al personaje más cercano
+function acPon(F,a){const c=centroFicha(F.f);if(a.m==='radio'){if(!a.em)return;AREA_L=clamp(a.L+abEx(F.f),5,300);$('areaL').value=AREA_L;AREA={m:'radio',x:c.x,y:c.y,ang:0};recalcArea();return}
+ if(a.m!=='cono'&&a.m!=='linea')return;let o=null,m=1e9;S.fichas.forEach(g=>{if(g.tipo!=='pj'||esMuerta(g))return;const p=centroFicha(g),d=Math.hypot(p.x-c.x,p.y-c.y);if(d>0&&d<m){m=d;o=p}});if(!o)return;
+ const an=Math.atan2(o.y-c.y,o.x-c.x),r=F.f.talla>3?anchoFicha(F.f)/2-S.size*.4:0;AREA={m:a.m,x:c.x+Math.cos(an)*r,y:c.y+Math.sin(an)*r,ang:an};recalcArea()}
 
 /* tiradas: el jugador en el servidor; las de una criatura en el dispositivo de quien dirige (no las ven los jugadores, como en Combate) */
 const cjAzar=c=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%c+1};
@@ -1886,6 +1919,11 @@ async function cjGastar(F,c,d){
 // después de lanzar: gasta lo elegido y deja el resultado en la carta. Devuelve el texto
 async function cjTrasLanzar(F,e){if(mtOn()&&F.pj&&(e.ac||/acci|action/i.test(e.tc||'')))accUsar(mtMio()?cjAc(e):'r');   // ✅ se tacha sola
  const c=cjCosto(F,e);let t='';CJT.dev=null;
+ if(e.acn){const cb=F.c,su=cb&&S.cmb&&S.cmb.id==cb.id,ac=e.ac;
+  if(c&&!c.sin&&c.q>0){CJT.dev=c;if(await acUsos(cb,u=>{u[c.k]=(+u[c.k]||0)+1;if(e.rec&&su)u['rx|'+e.uso]=S.cmb.ronda})){t=e.rec?' 🎲 Queda sin recargar ('+ACCN.recTxt(e)+').':' 🔋 Le quedan '+(c.q-1)+'/'+c.mx+'.';CJT.cost=c.k}else CJT.dev=null}
+  if(cb&&ac&&(su||ac==='r')){const x=INI.d&&INI.d.l.find(z=>z.c===cb.id);if(x&&!(x.acc||{})[ac])accMarcar(cb.id,ac)}
+  if(cb&&e.leg&&S.cmb)legMover(cb.id,e.leg);
+  CJT.res='<div>✅ <b>'+esc(e.n)+'</b> usado.'+esc(t)+(CJT.dev?' <button type="button" data-cj="dev">↩ Devolver</button>':'')+'</div>';cjPintar(true);pintarCmb();return t}
  if(c&&!c.sin&&c.q>0){const q=await cjGastar(F,c,1);if(q!=null){t=' 🔋 '+c.t+': '+(q===1?'queda':'quedan')+' '+q+'/'+c.mx+'.';CJT.dev=c;CJT.cost=c.k}}   // queda elegido el mismo espacio: el 🎲 Daño de después usa ese nivel
  CJT.res='<div>✅ <b>'+esc(e.n)+'</b> lanzado.'+esc(t)+(CJT.dev?' <button type="button" data-cj="dev">↩ Devolver</button>':'')+'</div>';cjPintar(true);return t}
 async function cjLanzar(otra){const F=cjFuente(),x=cjAbierto(F);if(!x||CJT.ocu)return;const e=x.e;
@@ -2051,7 +2089,7 @@ $('cjIn').addEventListener('click',async ev=>{const b=ev.target.closest('[data-c
  else if(A==='danoa')cjDano('A');
  else if(A==='modo'){CJT.man=b.dataset.k;cjPintar(true)}
  else if(A==='uso'||A==='dev'){if(CJT.ocu)return;const F=cjFuente();if(!F)return;let c=CJT.dev,d=-1;
-  if(A==='uso'){const k=b.dataset.k;d=+b.dataset.d;c={k,mx:k[0]==='e'?+F.esp[k.slice(2)]||0:Math.max(1,+(F.lista.find(x=>'d|'+x.e.n===k)||{e:{}}).e.mx||1)}}
+  if(A==='uso'){const k=b.dataset.k;d=+b.dataset.d;c={k,mx:k[0]==='r'?1:k[0]==='e'?+F.esp[k.slice(2)]||0:Math.max(1,+(F.lista.find(x=>'d|'+(x.e.uso||x.e.n)===k)||{e:{}}).e.mx||1)}}
   if(!c)return;CJT.ocu=true;let q=null;try{q=await cjGastar(F,c,d)}finally{CJT.ocu=false}
   if(A==='dev'&&q!=null){CJT.dev=null;CJT.res='<div>↩ Devuelto: '+esc(c.t)+' '+q+'/'+c.mx+'.</div>'}cjPintar(true)}});
 $('cjIn').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.cjs;if(!k||k==='dmg')return;
@@ -3163,6 +3201,7 @@ $('agTu').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.clo
  else if(b=q('[data-ret]'))opRetirar(b.dataset.ret)});
 $('cmbTurno').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.abag)sbMostrar('agr')});
 $('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-abag]')){sbMostrar('agr');return}
+ if(e.target.dataset&&e.target.dataset.rec){acTirarRec();return}if(e.target.dataset&&e.target.dataset.acc){const f=turnoF();if(f)acAbrir(f.id);return}
  if(!TV&&(e.target.id==='cmbMinB'||(e.target.closest('.cmbL')&&!e.target.closest('button')))){CMBAB=!CMBAB;try{localStorage.setItem('valdoriaCmbAb',CMBAB?'1':'0')}catch(x){}pintarCmb();return}
  if(e.target&&e.target.id==='cmbAtrB')atrasT();
  if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
@@ -4427,6 +4466,7 @@ function menuDe(f){if(!f||TV||fichaTapada(f))return [];const L=[],dm=modo==='dm'
  if(modo==='jug'){if(!c||!miPJ())return L;
   L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}
  if(dm&&c){L.push(['ata','⚔','Atacar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar'])}
+ if(dm&&f.tipo==='criatura'&&f.cid!=null){if(!CJT.CR[f.cid])atCargar([f]).then(()=>pintarMenu());else if(acDe(f).length)L.push(['acc','💨','Acciones'])}
  L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);if(fivTiene(f))L.push(['fiv','📜','Ficha']);return L}
 // la flechita pliega la tira abajo de todo (arranca plegada y se recuerda); brilla mientras hay una ficha elegida
 var MEPL=true;try{MEPL=localStorage.getItem('valdoriaFmPleg')!=='0'}catch(e){}
@@ -4638,7 +4678,7 @@ async function atQuitar(mitad){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap
  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n}]);const v=hpDe(o);R.ap='−'+n+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');A.ocu=false;pintarMenu()}
 $('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fmTog'){menuPlegar(!MEPL);return}const k=b.dataset.fm,a=b.dataset.at;
  if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
-  if(k==='fiv')fivAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miPJ();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
+  if(k==='fiv')fivAbrir(MEF);else if(k==='acc')acAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miPJ();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
  if(!AT)return;
  if(a==='x')atCerrar();else if(a==='w'){AT.i=+b.dataset.i;AT.man=null;pintarMenu()}else if(a==='m'){AT.man=b.dataset.k;pintarMenu()}
  else if(a==='t')atTirar();else if(a==='d')atDano();else if(a==='q'||a==='h')atQuitar(a==='h');else if(a==='o'){AT.res=null;AT.man=AT.cob=null;pintarMenu()}else if(a==='c'){(AT.res||AT).cob=+b.dataset.c;pintarMenu()}});
@@ -4780,7 +4820,7 @@ function atIniciar(){if(TV||modo==='local')return;hpbPintar();geCargar();if(modo
 var CS_OK=null,CSL=[],CSV=new Set(),CSPL=false,CSMX=0,CSSIG='',CS_YA=false,CSM={},CSF={},CSE={},CSFR=null;
 try{CSV=new Set(JSON.parse(localStorage.getItem('valdoriaCsV')||'[]'))}catch(e){}
 // ¿se puede resolver solo? (si lleva ataque y no tiene área, se resuelve con 🎲 Ataque como siempre)
-const csVa=(F,e)=>CS_OK===true&&!!F.f&&F.cd!=null&&!!cjSalva(e)&&!(cjLlevaAtq(e)&&!cjArea(e));
+const csVa=(F,e)=>CS_OK===true&&!!F.f&&cjCd(F,e)!=null&&!!cjSalva(e)&&!(cjLlevaAtq(e)&&!cjArea(e));
 const csOn=(F,e)=>CJT.rs&&csVa(F,e);
 // estado que deja al fallar y mitad si salva, leídos de la descripción (se corrigen en la carta)
 var CSRX=[['agarrado',/agarrad|grappled/],['apresado',/apresad|restrained/],['asustado',/asustad|frightened/],['aturdido',/aturdid|stunned/],['cegado',/cegad|blinded/],['encantado',/encantad|hechizad|charmed/],
@@ -4868,13 +4908,13 @@ function csArmar(F,e){if(!csOn(F,e))return null;const da=cjDado(F,e,'S'),x=csDat
   tx=String(CJT.dmg!=null?CJT.dmg:da&&!da.cura?da.x:'').trim(),p=tx?cjExpr(tx):null;
  if(tx&&!p)return{mal:'El daño no se entiende: escribilo como 8d6 o 2d8+3 (o dejalo vacío).'};
  if(p&&(Math.max(...Object.values(p.d))>40||Object.values(p.d).reduce((a,n)=>a+n,0)>60||p.m<-20||p.m>200))return{mal:'Son demasiados dados: hasta 40 de un tipo.'};
- return{fa:F.f.id,n:String(e.n).slice(0,40),sc:cjSalva(e),cd:F.cd,dd:p?p.d:{},dm:p?p.m:0,dt:p&&da&&!da.cura?da.tipos||da.tipo||'':'',mi:!!x.mi,es:x.es||null,er:x.er||null,rp:x.rp,cn:false,x:cjArea(e)?[...new Set([...CJT.sx,...S.fichas.filter(g=>auFuera(F,e,g)).map(g=>g.id)])]:[]}}
+ return{fa:F.f.id,n:String(e.n).slice(0,40),sc:e.acn&&CJT.scx||cjSalva(e),cd:cjCd(F,e),dd:p?p.d:{},dm:p?p.m:0,dt:p&&da&&!da.cura?da.tipos||da.tipo||'':'',mi:!!x.mi,es:x.es||null,er:x.er||null,rp:x.rp,cn:false,x:cjArea(e)?[...new Set([...CJT.sx,...S.fichas.filter(g=>auFuera(F,e,g)).map(g=>g.id)])]:[]}}
 // la caja dentro de la carta del conjuro
 function csChips(e){const a=cjArea(e),L=S.fichas.filter(f=>(a?AFEC:CJT.ob).has(f.id)&&!fichaTapada(f)&&!esMuerta(f)&&!(a&&auFuera(cjFuente(),e,f)));
  if(!L.length)return a?'':'<b class="csob">👆 Tocá en el mapa a quién le lanzás (uno o más).</b>';
  return '<small>'+(a?'Salvan (tocá a quien no le afecte):':'Objetivos (tocá para sacar):')+'</small><div class="csch">'+L.map(f=>'<button type="button" data-cst="'+esc(f.id)+'" class="'+(a&&CJT.sx.has(f.id)?'no':'')+'">'+esc((f.em&&!f.imagen?f.em+' ':'')+f.nombre)+'</button>').join('')+'</div>'}
 function csCaja(F,e,da){if(!cjSalva(e))return '';if(!csVa(F,e))return CS_OK===false&&modo==='dm'&&F.cd!=null?'<small class="cjnot">Para que las salvaciones se resuelvan solas corré setup_tablero23.sql.</small>':'';
- const x=csDatos(e);let h='<div class="csb"><label><input type="checkbox" data-css="rs"'+(CJT.rs?' checked':'')+'> 🛡 <b>Resolver las salvaciones al lanzar</b></label>';
+ const x=csDatos(e);let h='<div class="csb"><label><input type="checkbox" data-css="rs"'+(CJT.rs?' checked':'')+'> 🛡 <b>Resolver las salvaciones al '+(e.acn?'usarla':'lanzar')+'</b></label>';
  if(CJT.rs)h+='<div class="csr">Si falla: 💥 <input type="text" data-cjs="dmg" maxlength="24" placeholder="sin daño" value="'+esc(CJT.dmg!=null?CJT.dmg:da&&!da.cura?da.x:'')+'" aria-label="Dados de daño" title="Los leí de la descripción: corregilos si hace falta">'+(da&&da.tipo?'<small>'+esc(da.tipo)+'</small>':'')+
    '<label><input type="checkbox" data-css="mi"'+(x.mi?' checked':'')+'> ½ si salva</label></div>'+
   '<div class="csr">🩹 <select data-css="es" aria-label="Estado si falla"><option value="">ningún estado</option>'+ETS.filter(s=>!['conc','ventaja','desventaja','invisible'].includes(s[0])).map(s=>'<option value="'+s[0]+'"'+(x.es===s[0]?' selected':'')+'>'+s[2]+' '+s[1]+'</option>').join('')+'</select>'+
@@ -4887,7 +4927,7 @@ function csTap(c){const F=cjFuente(),x=cjAbierto(F);if(cqTap(c,F,x)||cuTap(c,F,x
  if(!CJT.ob.delete(f.id))CJT.ob.add(f.id);marcarAfec();cjPintar(true);estado(CJT.ob.size?'🎯 '+[...CJT.ob].map(i=>(ficha(i)||{}).nombre).filter(Boolean).join(', '):'Sin objetivos.');return true}
 $('cjIn').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.css;if(!k)return;
  if(k==='rs'){CJT.rs=e.target.checked;if(!CJT.rs){CJT.ob.clear();marcarAfec()}}else if(k==='mi')CJT.mi=e.target.checked;else if(k==='rp')CJT.rp=e.target.checked;else if(k==='si'||k==='sf'||k==='se')CJT[k]=e.target.checked;else if(k==='ld'){CJT.ld=e.target.value;recalcArea()}else if(k==='mv'){CJT.mv=e.target.checked;const F=cjFuente(),x=cjAbierto(F);if(x)auPon(F,x.e)}else if(k==='es'){CJT.es=e.target.value;CJT.er=CJT.rp=null}
- else if(k==='er')CJT.er=clamp(parseInt(e.target.value)||0,0,100);
+ else if(k==='er')CJT.er=clamp(parseInt(e.target.value)||0,0,100);else if(k==='cdx')CJT.cdx=clamp(parseInt(e.target.value)||10,1,40);else if(k==='scx')CJT.scx=e.target.value;
  e.target.blur();cjPintar(true)});
 $('cjIn').addEventListener('click',e=>{const b=e.target.closest('[data-cst]');if(!b)return;const x=cjAbierto(cjFuente());if(!x)return;const id=b.dataset.cst;
  if(cjArea(x.e)){if(!CJT.sx.delete(id))CJT.sx.add(id)}else{CJT.ob.delete(id);marcarAfec()}cjPintar(true)});
