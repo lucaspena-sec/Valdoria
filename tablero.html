@@ -133,7 +133,7 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 /* modo TV */
 body.tv #volverE,body.tv #tvAbrir,body.tv #panel,body.tv #histBox,body.tv #estado,body.tv #areaBar,body.tv #zctl,body.tv #alcInfo,body.tv #cmbBar label{display:none!important}
 body.tv #vista{position:fixed;inset:0;height:100vh;height:100dvh;min-height:0;border:0;z-index:1;background:#000}
-body.tv #mundo{transition:transform .9s ease}
+body.tv #mundo{transition:transform .9s ease}body.tv.tvsigo #mundo{transition:transform .3s ease-out}
 body.tv #cmbBar{position:fixed;left:50%;top:2vh;transform:translateX(-50%);z-index:5;margin:0;background:#000c;color:#fff;border:2px solid #c9a227;border-radius:10px;font-size:max(18px,2.3vw);padding:.5vw 2vw;white-space:nowrap}
 body.tv #cmbBar b{color:#ffd54a}
 body.tv #efBox{position:fixed;left:1vw;bottom:1.5vh;z-index:5;margin:0;background:#000c;color:#fff;border:2px solid #e91e63;border-radius:10px;font-size:max(14px,1.5vw);max-width:45vw}
@@ -508,7 +508,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 .csf select{width:auto;max-width:108px;margin:0;min-height:34px}.csd{min-width:34px;text-align:right;color:#b00020}.csx{flex-basis:100%;color:#555}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
-<a id="volverE" href="escenario.html" title="Volver a Escenario">← Escenario</a> <a id="tvAbrir" href="tablero.html?tv=1" title="Abrir modo TV" style="display:none">📺 TV</a>
+<a id="volverE" href="escenario.html" title="Volver a Escenario">← Escenario</a> <a id="tvAbrir" href="tablero.html?tv=1" target="_blank" title="Abrir modo TV" style="display:none">📺 TV</a>
 <div id="msg" class="err"></div>
 <div id="vacio" class="box" style="display:none;text-align:center"><div style="font-size:42px">🗺</div><b>El DM todavía no mostró el tablero.</b><br><small>Cuando lo muestre, aparece acá solo.</small></div>
 <details class="box" id="panel"><summary><b>⚙ Ajustes del tablero</b> <small>(se usan desde 🛠 Taller)</small></summary>
@@ -518,9 +518,9 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
   <div class="trow sdm" id="opRow" hidden><label title="En combate, cuando la ficha del turno se aleja caminando o volando de un enemigo que todavía tiene su Reacción"><input type="checkbox" id="opOn" style="width:auto;margin:0"> ⚡ Avisar ataques de oportunidad</label></div>
   <div class="trow sdm"><small id="live"></small></div>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
-  <details id="tvDet" class="box rec"><summary><b>📺 Modo TV</b> <small>(para la tele de la mesa)</small></summary>
+  <details id="tvDet" class="box rec"><summary><b>📺 Otra pantalla</b> <small>(una tele con su propio navegador)</small></summary>
    <div class="trow"><label>Cuenta que transmite a la TV:</label><select id="tvSel" style="flex:1 1 150px;width:auto"></select></div>
-   <div class="trow"><button id="tvMandar">🎯 Mandar mi vista a la TV</button><button id="tvAuto">🤖 Cámara automática</button><button id="tvAbrirAca">📺 Abrir modo TV acá</button></div>
+   <div class="trow"><button id="tvMandar">🎯 Mandar mi vista a la TV</button><button id="tvAuto">🤖 Cámara automática</button></div><div class="trow"><small>¿La tele está conectada a esta compu? Usá </small><button id="tvAbrirAca">📺 Transmitir</button></div>
    <small id="tvInfo"></small>
   </details>
  </details>
@@ -787,4 +787,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=32"></script><script src="conjuros.js?v=6"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="tiradas.js?v=1"></script><script src="telon.js?v=7"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=3"></script><script src="tablero.js?v=111"></script></body></html>
+<script src="comun.js?v=32"></script><script src="conjuros.js?v=6"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=5"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="tiradas.js?v=1"></script><script src="telon.js?v=8"></script><script src="tv.js?v=1"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=3"></script><script src="tablero.js?v=112"></script></body></html>

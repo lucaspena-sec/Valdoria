@@ -49,8 +49,9 @@ function cartel(x){if(document.body&&document.body.classList.contains('tv')&&x.p
 async function cargar(){if(D.ok===false||D.cargando||typeof sb==='undefined')return;D.cargando=true;
  let r;try{r=await sb.rpc('dados_ver')}catch(x){r={error:x}}D.cargando=false;
  if(r.error){if(falta(r.error)){D.ok=false;avisar()}return}
- D.ok=true;const l=(r.data&&Array.isArray(r.data.l))?r.data.l:[],mx=l.reduce((a,x)=>Math.max(a,+x.id||0),0);
- const nuevos=D.primera?[]:l.filter(x=>x.id>D.ult&&!x.yo);D.primera=false;
+ D.ok=true;   /* la tele se abre con la cuenta del DM: lo privado (y lo de criaturas ocultas) se descarta acá, antes de que lo use nadie */
+ const tele=!!document.body&&document.body.classList.contains('tv'),l=((r.data&&Array.isArray(r.data.l))?r.data.l:[]).filter(x=>!(tele&&x.p)),mx=l.reduce((a,x)=>Math.max(a,+x.id||0),0);
+ const nuevos=D.primera?[]:l.filter(x=>x.id>D.ult&&(tele||!x.yo));D.primera=false;
  const cambio=mx!==D.ult||l.length!==D.l.length;D.ult=Math.max(D.ult,mx);D.l=l;
  nuevos.slice(-3).forEach(cartel);nuevos.forEach(x=>D.alNuevo.forEach(f=>{try{f(x)}catch(e){}}));if(nuevos.length&&navigator.vibrate)try{navigator.vibrate(30)}catch(x){}
  if(cambio)avisar()}

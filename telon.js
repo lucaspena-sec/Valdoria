@@ -73,7 +73,7 @@ var TELON = (function () {
     pre.onload = poner; pre.onerror = poner; pre.src = u;
   }
   function pintarOv() {
-    const d = T.d, abierto = !!(d && d.mostrando) && (T.prev || (T.modo !== 'dm' && !T.min));
+    const d = T.d, abierto = !!(d && d.mostrando) && !T.no && (T.prev || (T.modo !== 'dm' && !T.min));
     ov.classList.toggle('ab', abierto);
     if (!abierto) { ov.classList.remove('x2'); return }
     meter(); ponerImg(d.imagen || ''); ov.querySelector('img').style.display = d.imagen ? '' : 'none';
@@ -343,5 +343,8 @@ var TELON = (function () {
     ver();
   }
 
-  return { iniciar, ver, ubicar: meter, abierto: () => !!(ov && ov.classList.contains('ab')), panel, panelCerrar, panelAbierto };
+  // la tele en «Solo mapa»: la escena no lo tapa
+  const permitir = on => { if (T.no === !on) return; T.no = !on; if (ov) pintar() };
+
+  return { permitir, titulo: () => (T.d && T.d.titulo) || '', iniciar, ver, ubicar: meter, abierto: () => !!(ov && ov.classList.contains('ab')), panel, panelCerrar, panelAbierto };
 })();
