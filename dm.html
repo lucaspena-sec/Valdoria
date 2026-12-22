@@ -50,7 +50,7 @@
 <div id="lista"></div></div>
 </div></div>
 <script>
-let FI=[],US=[],IT=[],OC=new Set(),INVC={},DSEL=new Set(),DIT=null;
+let FI=[],US=[],IT=[],OC=new Set(),FU=null,INVC={},DSEL=new Set(),DIT=null;
 const CAT={armas:'Armas',armaduras:'Armaduras',escudos:'Escudos',consumibles:'Consumibles',accesorios:'Accesorios',pergaminos:'Pergaminos',valiosos:'Objetos valiosos',varios:'Varios'};
 const RAR={comun:'Comunes',infrecuente:'Infrecuentes',rara:'Raras',epica:'Épicas',legendaria:'Legendarias'};
 const PAL=['#c0392b','#2e86c1','#27ae60','#8e44ad','#d68910','#16a085','#b03a6f','#5d6d7e'];
@@ -60,8 +60,8 @@ fcat.innerHTML='<b>Categoría:</b> '+Object.keys(CAT).map(k=>'<label><input type
 frar.innerHTML='<b>Rareza:</b> '+Object.keys(RAR).map(k=>'<label><input type="checkbox" data-t="rar" value="'+k+'" onchange="filtrarSel()" style="width:auto"> '+RAR[k]+'</label>').join('');
 const color=n=>{let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 async function cargar(){
- const[u,t,fi,oc]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp,nivel:datos->>nivel,clase:datos->>clase,nom:datos->>nombre'),sb.from('dm_ocultos').select('jugador')]);
- US=u.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));pintar();pintarDest();pintarRec();pintarNv()}
+ const[u,t,fi,oc,fu]=await Promise.all([sb.from('profiles').select('*').order('username'),sb.from('items').select('id,nombre,categoria,rareza').order('nombre'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp,nivel:datos->>nivel,clase:datos->>clase,nom:datos->>nombre'),sb.from('dm_ocultos').select('jugador'),sb.from('inicio_fuera').select('cuenta_id')]);
+ US=u.data||[];IT=t.data||[];FI=fi.data||[];OC=new Set((oc.data||[]).map(r=>r.jugador));FU=fu.error?null:new Set((fu.data||[]).map(r=>r.cuenta_id));pintar();pintarDest();pintarRec();pintarNv()}
 /* ---- inventario bajo demanda: se baja recién al abrir "Ítems" de un personaje ---- */
 const LUG=[['equipo','🛡 Equipo (la 10.ª es la Espalda)'],['mochila','🎒 Mochila'],['cofre','🧰 Cofre'],['bolsa','👜 Dentro de bolsas']];
 function invHtml(id){const a=INVC[id];if(!a)return '<i>Cargando…</i>';if(!a.length)return '<i>Vacío</i>';
@@ -198,6 +198,7 @@ function tarjeta(x,m){const id=x.id,col=color(x.username),ocu=OC.has(id);
 function grupoHtml(g){
  const m=g.vivos.length>1||g.bor.length>0,col=color(g.u);
  let h=g.vivos.length?tarjeta(g.vivos[0],m):'<div class="pcard ocu" style="--pc:'+col+'"><div class="pcab"><span class="pname" style="background:'+col+'">'+esc(g.u)+'</span> <i>sin personaje activo</i></div></div>';
+ if(FU&&g.vivos.length&&!g.vivos.some(x=>x.is_dm)){const f=FU.has(g.cid);h+='<button style="font-size:12px;padding:5px 8px;margin:0 0 8px" title="Vale para todos los personajes de esta cuenta" onclick="enGrupo(\''+g.cid+'\')">👥 El grupo (Inicio): <b>'+(f?'🙈 no aparece':'✅ aparece')+'</b></button>'}
  const otros=g.vivos.slice(1);
  if(otros.length)h+='<details id="oc'+g.cid+'" class="box"><summary><b>🧙 Otros personajes de '+esc(g.u)+' ('+otros.length+')</b></summary>'+otros.map(x=>tarjeta(x,true)).join('')+'</details>';
  if(g.bor.length)h+='<details id="bo'+g.cid+'" class="box"><summary><b>🗑 Borrados de '+esc(g.u)+' ('+g.bor.length+')</b></summary>'+g.bor.map(x=>'<div class="fila" style="flex-wrap:wrap"><span>'+esc(x.nombre||x.username)+' <small>💰 '+x.gold+' po · borrado el '+new Date(x.borrado_en).toLocaleDateString('es-AR')+'</small></span> <button onclick="restaurar(\''+x.id+'\')">↩ Restaurar</button> <button onclick="eliminar(\''+x.id+'\')">❌ Eliminar</button></div>').join('')+'<small>Restaurar lo devuelve al jugador. Eliminar lo borra del todo con su ficha, ítems y oro.</small></details>';
@@ -227,6 +228,9 @@ function filtrarSel(){
  const it=IT.find(i=>i.id==DIT);
  dElegido.innerHTML=it?'Elegido: <span class="r-'+esc(it.rareza)+'" style="padding-left:6px">'+itTxt(it)+'</span> <button onclick="DIT=null;filtrarSel()" title="Quitar">✖</button>':'<small>Todavía no elegiste un ítem.</small>';
  fcnt.textContent='('+f.length+' coinciden)'}
+// si la cuenta aparece en "El grupo" del Inicio (setup_inicio2.sql)
+async function enGrupo(c){const f=FU.has(c),{error}=f?await sb.from('inicio_fuera').delete().eq('cuenta_id',c):await sb.from('inicio_fuera').insert({cuenta_id:c});
+ if(error){msg.textContent=error.message;return}f?FU.delete(c):FU.add(c);pintar()}
 async function ojo(id){const ocu=OC.has(id);
  const{error}=ocu?await sb.from('dm_ocultos').delete().eq('jugador',id):await sb.from('dm_ocultos').insert({jugador:id});
  if(error){msg.textContent=error.message;return}ocu?OC.delete(id):OC.add(id);pintar()}
