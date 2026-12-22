@@ -52,7 +52,7 @@ function areas(t,raw,F,sv){const L=[],N='(\\d+(?:[.,]\\d+)?)',v=s=>Math.round(pa
  const B=L.filter(a=>{if(L.some(b=>b!==a&&b.em!==undefined&&a.m==='radio'&&a.em===undefined&&a.p>b.p&&a.p<b.p+b.x.length))return false;   // 'emanación de 10 pies de radio' es una sola
   if(a.en){a.n=-1;return true}a.n=fraseDe(F,a.p);const f=F[a.n],an=t.slice(f.i,a.p),de=t.slice(a.p,f.f);
   // tamaños, luces, sonidos, sentidos y "una criatura en un radio de…" no son el área del conjuro
-  if(/\bluz\b[^,]{0,25} en (?:un |otros )?$|\bluz (?:brillante|tenue)[^.]{0,20}$|\bemit[a-z]+ [^.]{0,40}$/.test(an)&&a.m==='radio')return false;
+  if(/\bluz\b[^,]{0,25} en (?:un |otros )?$|\bluz (?:brillante|tenue)[^.]{0,20}$|\bemit[a-z]+ [^.]{0,40}$/.test(an)&&!/\baura\b/.test(an)&&a.m==='radio')return false;
   if(/\bmayor(?:es)? (?:que|de) (?:un )?$|\bcaber en (?:un )?$|\bquepan? en (?:un )?$|una parte de el[^.]*$|al menos (?:un )?$/.test(an))return false;
   if(/^\s*(?:hasta que [^,]*, )?(?:percib|sient|detect|localiz|selecciona|conoc)|\b(?:percib|detect|sientes)[a-z]*\b|\bse oye\b|\boir\b|\baudible/.test(an))return false;
   if(a.m==='radio'&&!a.em&&/en $|en un $/.test(an)&&(/^radio de \d+ pies de (?:ti|tu)\b/.test(de)||/\b(?:la|una) criatura (?:que [^,]*|debe estar )?en (?:un )?$/.test(an)))return false;
@@ -103,7 +103,7 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
  if(sv&&ar&&(sg.e||sg.i||sg.f)&&/\b(?:cuando|siempre que|que)\b[^.]*\b(?:entr|comien|empie|empiec)[^.]*$/.test(t.slice(F[sv.n].i,sv.p))&&!/al lanzar|cuando (?:el|la) [a-z]+ aparezca/.test(t))nota.push('Según el texto, no salvan al lanzarlo sino al entrar o empezar el turno adentro: sacá de la lista a quien no corresponda.');
  // ⭕ emanación que va con quien lanza
  let mv=false;if(ar&&ar.em){const f=ar.n>=0?F[ar.n].s:raw;mv=(/\bti\b|tu alrededor|irradi|\bemit|te (?:envuelve|rodea)|from you|around you/.test(f)||/lanzador|personal|self|yourself/.test(al))&&(!!e.conc||/ronda|asalto|minuto|hora|round|minute|hour/.test(sin(e.du)))}
- const ld=!sv&&/aliad|que elijas|allies/.test(t)&&!/enemig/.test(t)?'a':/enemig|hostil|enem(?:y|ies)|que (?:elijas|designes)|de tu eleccion|you (?:choose|designate)/.test(t)?'e':'t';
+ const ld=!sv&&(/aliad|que elijas|de tu eleccion|allies/.test(t)||!!(dA&&dA.cura))&&!/enemig/.test(t)?'a':/enemig|hostil|enem(?:y|ies)|que (?:elijas|designes)|de tu eleccion|puedes obligar|you can force|you (?:choose|designate)/.test(t)?'e':'t';
  // varios rayos o dardos
  let ray=null;{const w='(rayos?|dardos?|proyectil(?:es)?|haces|rays?|darts?|beams?)',b=t.match(new RegExp('\\b(dos|tres|cuatro|cinco|two|three|four|five|\\d)\\s+(?:\\w+ )?'+w+'\\b')),ex=sup.match(new RegExp('\\b(?:un|una|one)\\s+(?:additional )?'+w+'(?: adicional)?[^.]{0,20}(?:por cada|for each)')),tr=/\b(?:dos|two) (?:rayos|haces|beams)[^.]*\b5/.test(sup);
   if(b||ex||tr)ray={n:b?NUM[b[1]]||+b[1]||1:1,ad:!!ex,tr,w:/dard|dart/.test((b||ex||[])[0]||'')?'dardos':'rayos'};if(ray&&!dA)ray=null}
