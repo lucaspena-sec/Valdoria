@@ -105,5 +105,19 @@ const CLASES = (() => {
   // nombre sin lo que se le agrega a mano: "NIVEL 3: CRÍTICO MEJORADO.-", "Alerta (criminal)", "Druídico (lv1)"
   const limpio = t => String(t || '').replace(/\([^)]*\)/g, ' ').replace(/^\s*(?:nivel|nv|lv)\.?\s*\d+\s*[:.\-–—]*/i, '').replace(/^[\s:.\-–—]+|[\s:.\-–—!]+$/g, '') || String(t || '');
   const alt = t => { const s = nr(limpio(t)).split(' ').filter(w => !/^(de|del|la|las|el|los|al|con)$/.test(w)).join(' '); return OTROS[s] || s; };
-  return { L, nr, de, lanza, espacios, subDe, toca, alt, limpio };
+  // de qué nivel de espacios es una fila de "Usos y espacios": MISMA regla que cjSlotNv de tablero.js (si se cambia una, cambiar la otra)
+  function slotNv(nom) {
+    let s = nr(nom).replace(/[^a-z0-9°º]+/g, ' ').trim(), n = null, m; if (!s) return null;
+    const OR = ['primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'septimo', 'octavo', 'noveno'], ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'];
+    const toma = (re, f) => { if (n == null && (m = s.match(re))) { const v = f(m); if (v >= 1 && v <= 9) { n = v; s = s.replace(m[0], ' '); } } };
+    toma(/\b(?:nivel(?:es)?|nv|niv|lvl|lv|level|n)\s*([1-9])(?!\d)\s*(?:er|ero|do|ro|to|mo|vo|no|°|º)?(?![a-z0-9])/, x => +x[1]);
+    toma(/(?:^|\s)([1-9])\s*(?:er|ero|do|ro|to|mo|vo|no|st|nd|rd|th|°|º)?\s*(?:nivel|nv|niv|lvl|level)\b/, x => +x[1]);
+    toma(new RegExp('\\b(' + OR.join('|') + ')o?\\s+(?:nivel|level)\\b'), x => OR.indexOf(x[1]) + 1);
+    toma(/\b(?:nivel|nv)\s+(viii|vii|iii|iv|vi|ix|ii|v|i)\b/, x => ROM.indexOf(x[1]) + 1);
+    toma(/\b(?:espacios?|slots?|ranuras?|conjuros?|hechizos?)\b(?:\s+de)?(?:\s+(?:conjuros?|hechizos?))?\s+([1-9])(?!\d)\s*(?:er|ero|do|ro|to|mo|vo|no|°|º)?(?![a-z0-9])/, x => +x[1]);
+    if (n == null) return null;
+    const ok = /^(?:espacios?|slots?|spells?|ranuras?|conjuros?|hechizos?|magia|magicos?|pacto|lanzador|lanzamiento|de|del|la|el|los|para|por|mago|maga|brujo|bruja|clerigo|druida|bardo|hechicero|hechicera|paladin|explorador|artifice|nivel(?:es)?|usos?|descanso|corto|largo)$/;
+    return s.split(/\s+/).filter(Boolean).every(w => ok.test(w)) ? n : null;
+  }
+  return { L, nr, de, lanza, espacios, slotNv, subDe, toca, alt, limpio };
 })();

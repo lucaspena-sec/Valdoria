@@ -718,7 +718,7 @@ async function ltDar_(){const s=scn(),P=LT.pre;if(!s||!P||LT.sid!=s.id)return;
 
 /* ---- sesión: fecha, estado, notas del DM y lugares ---- */
 function sesBoxHtml(e,ro){if(!SES_OK||!e)return '';const d=ro?' disabled':'';
- return '<div class="box sesbox"><div class="escrow"><label>📅 <input type="date" value="'+esc(e.fecha||'')+'" onchange="setSes(\'fecha\',this.value||null)" style="width:auto"'+d+'></label><label>Estado <select onchange="setSes(\'estado\',this.value)" style="width:auto"'+d+'>'+SESEST.map(([k,t])=>'<option value="'+k+'"'+((e.estado||'prep')==k?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
+ return '<div class="box sesbox"><div class="escrow"><a href="dm.html?antes='+e.id+'"><button>✅ Antes de jugar</button></a><label>📅 <input type="date" value="'+esc(e.fecha||'')+'" onchange="setSes(\'fecha\',this.value||null)" style="width:auto"'+d+'></label><label>Estado <select onchange="setSes(\'estado\',this.value)" style="width:auto"'+d+'>'+SESEST.map(([k,t])=>'<option value="'+k+'"'+((e.estado||'prep')==k?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'+
   (C_OK?'<label><input type="checkbox" style="width:auto" '+(e.banco?'checked':'')+' onchange="setSes(\'banco\',this.checked)"'+d+'> ⚡ Sesión comodín: sus escenas aparecen en el banco de improvisación de cualquier sesión</label>':'')+
   '<details data-k="no'+e.id+'"'+(e.notas?' open':'')+'><summary>📒 Notas del DM <small id="sesg"></small></summary><textarea rows="4" placeholder="Ideas, pendientes, qué pasó la sesión anterior… (los jugadores no lo ven)" oninput="setNotas(this.value)"'+d+'>'+esc(e.notas||'')+'</textarea></details></div>'}
 async function setSes(k,v){const e=ES.find(x=>x.id==sel);if(!e)return;e[k]=v;const{error}=await sb.from('escenarios').update({[k]:v}).eq('id',sel);msg.textContent=error?error.message:'';pintar()}
@@ -947,7 +947,7 @@ function dgCaja(s){const E=sesDir(),x=t=>'<div class="dgKh"><b>'+t+'</b><button 
   case'fin':return x('🏁 Cerrar el plan')+finHtml(E);
   case'mas':{const m=s&&mapaDe(s);return x('⋯ Más')+'<div class="dgMas">'+(m?'<button onclick="DCAJ=\'\';dirMapa('+m.id+')">🗺 Abrir el mapa de la escena</button>':'')+(EST.mostrando?'<button onclick="DCAJ=\'\';ocultar()">⬛ Ocultar la escena</button>':'')+
    ''+(R_OK&&s?'<button onclick="dirCaja(\'cnt\')">🔢 Contadores</button><button onclick="g(\'fmas\').click()">🖼 Sumar foto a esta escena</button><input type="file" id="fmas" accept="image/*" multiple style="display:none" onchange="fotoSumar(this)">':'')+'<button type="button" data-hoy'+(HOY.ok?'':' hidden')+'>👥 Juegan hoy: '+HOY.l.filter(x=>x.on).length+' de '+HOY.l.length+'</button><button onclick="DCAJ=\'\';pintar();PEDIR.abrir()">🎲 Pedir una tirada</button><button onclick="g(\'drf\').click()">📷 Escena nueva con una foto</button><button onclick="dirCaja(\'gan\')">🪝 Ganchos</button><button onclick="dirCaja(\'ban\')">⚡ Banco</button><button onclick="dirCaja(\'ant\')">📜 Anteriormente</button>'+
-   '<a href="escenario.html" target="_blank"><button>👁 Ver como jugador</button></a>'+(DIRIGE?'<button class="tvSi" onclick="TVR.abrir()">📺 Transmitir a la tele</button>':'')+'<a href="diario.html?fin=1"><button>🌙 Terminamos por hoy</button></a><button onclick="dirCaja(\'fin\')">🏁 Ya jugamos todo este plan</button><button onclick="dirSet(false)">✏️ Volver a preparar</button></div>'}}
+   '<a href="dm.html?antes='+(DIR||1)+'"><button>✅ Antes de jugar</button></a><a href="escenario.html" target="_blank"><button>👁 Ver como jugador</button></a>'+(DIRIGE?'<button class="tvSi" onclick="TVR.abrir()">📺 Transmitir a la tele</button>':'')+'<a href="diario.html?fin=1"><button>🌙 Terminamos por hoy</button></a><button onclick="dirCaja(\'fin\')">🏁 Ya jugamos todo este plan</button><button onclick="dirSet(false)">✏️ Volver a preparar</button></div>'}}
  return ''}
 function dirHtml(){
  const s=scn(),a=dirAct(),W=DGW.matches,k=dgCaja(s),caja=k?'<div class="dgK" id="dgk">'+k+'</div>':'',av=DIRIGE?'':'<div class="dfuera">⚠ No dirigís la mesa: no podés mostrar escenas ni abrir mapas.</div>',
@@ -1204,6 +1204,8 @@ async function kB(id,v){editB(id,b=>{if(v)b.k=v;else delete b.k;if(v==='nota')b.
 (async()=>{const p=await cabecera('Escenarios DM');if(!p)return;DIRIGE=!!p.dirige;if(DIRIGE)TVR.iniciar();if(!p.master){location.href='main.html';return}
  YO=p;HOY.iniciar();rtIniciar('escenario',()=>refrescar(true));setInterval(()=>{if(rtTocaPoll(3))refrescar()},8000);await cargarNombresDM();await cargar();
  const pr=ALL.find(s=>s.id==EST.escena_id);if(EST.mostrando&&pr){sel=pr.escenario_id;recalc();vista=Math.max(0,SC.findIndex(s=>s.id==pr.id));pintar()}
+ {const q=new URLSearchParams(location.search),x=ALL.find(s=>s.id==q.get('esc')),z=ES.find(s=>s.id==q.get('ses'));   // enlaces de ✅ Antes de jugar
+  if(x||z){DIR=null;history.replaceState(null,'','dm-escenarios.html');if(x)await irEscena(x.id);else{sel=z.id;vista=0;recalc();pintar()}return}}
  if(DIR&&ES.some(x=>x.id==DIR)&&sel!=DIR){sel=DIR;vista=0}
  if(DIR&&sel==DIR){dirSeguir();pintar()}})();
 </script></body></html>

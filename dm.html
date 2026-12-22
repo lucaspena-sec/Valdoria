@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="tv.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="clases.js?v=6"></script><script src="antes.js?v=1"></script><script src="tv.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -13,11 +13,14 @@
 .dfoto label{flex:1 1 180px;min-width:0}.dfoto input{max-width:100%;box-sizing:border-box}
 #dFotoV{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border:2px solid #9a8f6a;background:#14110b center/cover no-repeat;font-size:24px}
 .inv span button{padding:0 5px;margin:0 0 0 4px;min-height:0;font-size:12px}
+.anL{list-style:none;margin:2px 0 8px;padding:0}.anL li{display:flex;gap:6px;padding:3px 0;border-bottom:1px dotted #bbb}.anL li>span{flex:none;width:22px;text-align:center}.anL li>div{min-width:0;overflow-wrap:anywhere}.anL .mal{background:#8b1a1a14}.anL .ok span{color:#1e7b34}.anL .inf{color:#444}
+#anIn h4{margin:12px 0 4px;border-bottom:2px solid #9a8f6a}#anIn select{max-width:100%}.anH{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}.anB{display:inline-block;padding:1px 8px;margin:0;font-size:13px}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Panel del DM</h2>
 <div class="navdm"><a class="btn" href="dm-catalogo.html">📚 Catálogo</a><a class="btn" href="dm-mercaderes.html">🏪 Mercaderes</a><a class="btn" href="dm-criaturas.html">🐺 Criaturas</a><a class="btn" href="dm-conjuros.html">📜 Conjuros</a><a class="btn" href="dm-dotes.html">📗 Dotes</a><a class="btn" href="dm-escenarios.html">🎬 Escenarios</a><a class="btn" href="diario.html?fin=1">🌙 Terminamos por hoy</a><a class="btn" href="diario.html">📖 Diario y crónicas</a><a class="btn" href="dm-novedades.html">📰 Novedades</a><a class="btn" id="nvReg" href="dm-registro.html">📋 Registro</a><button id="nvResp" onclick="respaldo()">💾 Copia de seguridad</button><button id="nvRest" onclick="rsf.click()">📥 Restaurar copia</button><input type="file" id="rsf" accept=".json,application/json" style="display:none" onchange="restaurarCopia(this)"></div>
 <div id="msg" class="err"></div>
+<details class="box" id="anBox" style="display:none"><summary><b>✅ Antes de jugar</b> <small id="anCnt">qué falta para la próxima sesión</small></summary><div id="anIn"></div></details>
 <div id="cpAviso" class="box" style="display:none"></div>
 <div id="rsOut"></div>
 <div id="mesaBox" class="box" style="display:none"></div>
@@ -386,6 +389,7 @@ async function fsBorrar(){const el=FS.filter(x=>x.on);if(!el.length)return;
  await fsBuscar();fsIn.insertAdjacentHTML('afterbegin','<p class="'+(mal?'err':'')+'">'+(mal?'⚠ '+esc(mal)+' · ':'')+'🗑 Se borraron '+ok+' archivo'+(ok==1?'':'s')+'.</p>')}
 (async()=>{const p=await cabecera('Panel DM');if(!p)return;if(!p.master){location.href='main.html';return}
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
+ ANTES.iniciar();
  if(p.dirige){TVR.iniciar();HOY.oyentes.push(pintarDest);HOY.iniciar();await cargar();nvCargar();crCargar()}else{jug.style.display='none';noDir.style.display='block'}
  cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=''}})();
 </script></body></html>
