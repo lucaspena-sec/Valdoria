@@ -14,7 +14,7 @@
 <button id="fs" onclick="pantallaCompleta()" title="Pantalla completa" style="display:none;position:fixed;right:10px;bottom:10px;z-index:70;opacity:.55">⛶</button>
 <script>
 const TV=new URLSearchParams(location.search).get('tv')==='1';
-if(TV){document.body.classList.add('tv');fs.style.display='block'}
+if(TV){document.body.classList.add('tv');document.body.style.padding='0';fs.style.display='block'}
 let ULT='',IMG='',VISTOS=null;
 
 function pintar(d){
