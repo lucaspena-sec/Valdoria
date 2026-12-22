@@ -585,6 +585,8 @@ function _escSes(L){
  for(const x of L){const l=x.trim();if(/^(```|~~~)/.test(l)||_ESC_ESCENA.test(l.replace(/^#+\s*/,'')))break;
   const m=/^#\s+(.+?)\s*#*$/.exec(l);if(m&&!_ESC_ETAPA.test(m[1]))return m[1].replace(/\*+/g,'').replace(/^textos?\s+para\s+la\s+app\s*[:—–\-]\s*/i,'').trim().slice(0,80)}
  return ''}
+// kit de la escena, también debajo del título y se pueden repetir: "Encuentro: 2 orcos, Chamán" · "Botín: 50 po, 2 Poción" · "Lleva a: La cripta (si abren la reja)" · "Contador: Miedo 6; 2: se apagan las antorchas"
+const _ESC_KIT=/^[-•*]?\s*(encuentro|combate|enemigos|criaturas|bot[ií]n|loot|recompensa|lleva a|puede llevar a|caminos?|contador)\s*:\s*(.+)$/i,_escKit=k=>/^(enc|com|ene|cri)/i.test(k)?'enc':/^(bot|loo|rec)/i.test(k)?'bot':/^con/i.test(k)?'cont':'lleva';
 const _ESC_META=/^(foto|imagen|lugar|tablero|mapa)\s*:\s*(.+)$/i,_ESC_FALTA=/^(falta|faltan|no hay|ninguna|sin foto|-+|—|\?)$/i;
 function _escCore(txt,soloH){
  const raw=String(txt||'').normalize('NFC').replace(/\r\n?/g,'\n')
@@ -607,6 +609,7 @@ function _escCore(txt,soloH){
   // "Foto: X", "Lugar: X", "Tablero: X" justo debajo del título de la escena
   if(S&&!B&&!S.bloques.length&&s.length<=150&&(m=_ESC_META.exec(s))){const k=m[1].toLowerCase(),v=m[2].trim();
    if(k==='lugar')S.lugar=v.slice(0,40);else if(k==='tablero'||k==='mapa')S.tablero=v;else S.foto=_ESC_FALTA.test(v)?'':v;continue}
+  if(S&&(S.titulo||S.hdr)&&!B&&!S.bloques.length&&s.length<=600&&(m=_ESC_KIT.exec(s))){const k=_escKit(m[1]);S.kit=S.kit||{};(S.kit[k]=S.kit[k]||[]).push(m[2].trim());continue}
   if(!S)S={etapa,titulo:'',bloques:[]};
   const tit=h?s:soloH?null:_esTitulo(R,i);
   if(tit){cerrarBloque();B={t:_eCap(tit.replace(/[:：]\s*$/,'')),l:[],lista:/[:：]\s*$/.test(tit)};continue}
@@ -614,7 +617,7 @@ function _escCore(txt,soloH){
   B.l.push(s)}
  cerrarEsc();
  const res=escenas.map(e=>Object.assign({etapa:e.etapa,titulo:e.titulo,bloques:e.bloques.map(b=>{const t=b.t||e.titulo||'Narración';return Object.assign({t,x:_armarTexto(b.l,b.lista)},_escKind(b.t))}).filter(b=>b.x||b.t)},
-  e.foto!=null?{foto:e.foto}:{},e.lugar?{lugar:e.lugar}:{},e.tablero?{tablero:e.tablero}:{},e.n!=null?{n:e.n}:{},e.hdr?{hdr:e.hdr}:{}));
+  e.foto!=null?{foto:e.foto}:{},e.lugar?{lugar:e.lugar}:{},e.tablero?{tablero:e.tablero}:{},e.kit?{kit:e.kit}:{},e.n!=null?{n:e.n}:{},e.hdr?{hdr:e.hdr}:{}));
  const avisos=[];
  if(!res.length)avisos.push('no encontré texto para armar la escena');
  res.forEach(e=>{if(e.bloques.length===1&&!e.titulo)avisos.push('no detecté títulos: quedó todo en un solo bloque (podés dividirlo a mano)')});
