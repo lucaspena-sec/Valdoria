@@ -31,6 +31,8 @@ function uno(n,txt,g,ex){
  if(!ar){const c=/\bcubo [^.]{0,30}?(\d+) pies/.exec(an);if(c)ar={m:'cubo',L:+c[1],W:5,em:false}}
  if(!ar&&/tod[oa]s las criaturas|cada criatura/.test(pre))nota.push('Afecta a varias: tocá en el mapa a cada una.');
  // daño, mitad y estado
+ // lo que se lee al atacar: desde "Si el objetivo es…" (la condición) hasta el final
+ const fq=/(?:acierto|impacto|hit)[^.]*\.\s*([^]*)/i.exec(String(txt)),fl=atq&&fq?fq[1].replace(/\s+/g,' ').trim():'';
  let G=[];{const z=X.frases(mal);if(z.length)G=X.grupos(mal,z).filter(x=>!x.cura&&!/\b(?:perdera|principio|comienzo|inicio) (?:de|del) (?:cada|sus)|cada uno de sus turnos/.test((z[x.n]||{s:''}).s.slice(0,Math.max(0,x.p-(z[x.n]||{i:0}).i))))}
  let dS=G.find(x=>!/\brest(?:a|ara)\b[^.]{0,15}$/.test(mal.slice(Math.max(0,x.p-20),x.p)))||null;if(dS&&/al (?:principio|comienzo|inicio|final) de cada|\btirar? 1d/.test((X.frases(mal)[dS.n]||{s:''}).s))dS=null;
  const e=estado(mal),mi=!!dS&&/mitad/.test(res||mal),ef=e?mal.slice(mal.lastIndexOf('.',e.p)+1).split('.')[0]:'',tod=mal;
@@ -38,14 +40,18 @@ function uno(n,txt,g,ex){
  const dos=/segundo fallo|second failure/.test(de),rp=!!e&&!dos&&(/(?:repit|repet)[a-z]* la (?:tirada|salvacion)[^.]{0,40}(?:al )?(?:final|principio) de cada/.test(tod+res)||/salvacion al final de cada uno de sus turnos/.test(tod+res));
  if(rp&&er===1)er=null;
  if(e&&e.k==='agarrado')er=null;
- if(dos)nota.push('Tiene un segundo fallo: el primero sale solo y el segundo lo ponés vos con 🩹 Estados (el texto está abajo).');
- if(atq)nota.push('Va después de pegar: primero ⚔ Atacar y, si pega, usá esto.');
+ // segundo fallo: en qué se convierte el estado si vuelve a fallar al final de su próximo turno
+ let seg=null;if(dos&&e){const q=/(?:segundo fallo|second failure) ?:?/.exec(de),z=de.slice(q.index+q[0].length).split(/(?:fallo o )?exito ?:|success ?:/)[0],k=estado(z);
+  if(k&&k.k!==e.k)seg={k:k.k,r:/(?:1|un) minuto|1 minute/.test(z)?10:null,p:/(?:repit|repet)[a-z]* la (?:tirada|salvacion)[^.]{0,40}final de cada/.test(z)}}
+ if(dos&&!seg)nota.push('Tiene un segundo fallo que no pude leer: ponelo vos con 🩹 Estados (el texto está abajo).');
+ if(seg)er=null;if(seg&&/sufre dano|recibe dano/.test(res+de))nota.push('El segundo estado también termina si sufre daño o lo despiertan: sacalo vos.');
+ if(atq)nota.push('Va después de pegar: si atacás con ⚔ Atacar se abre sola al descontar el daño.');
  if(/que (?:empiece|comience|empiecen|comiencen) su turno/.test(pre)){nota.push('Se usa cuando alguien empieza su turno ahí: dejá solo a quien corresponda.')}
  if(/explota (?:al|cuando) (?:morir|muere)/.test(an))nota.push('Se usa cuando muere.');
  if(o)rev.push('un dado estaba mal copiado: revisalo');if(!dS&&!e)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
  if(dS&&dS.c.some(x=>!x.t)&&!dS.c.some(x=>x.t)&&/tipo elegido/.test(mal))nota.push('El tipo de daño lo elegís vos.');
- return{n:String(n).trim(),acn:1,g,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
-  lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:false,i:false,f:false,mv:false,ld:'t',ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,enem:/enemig/.test(pre)}}}
+ return{n:String(n).trim(),acn:1,g,mu:/explota (?:al|cuando) (?:morir|muer)|(?:al morir|cuando muer[ea])[^.]{0,30}(?:explota|estalla)/.test(an),mal:fl,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
+  lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:false,i:false,f:false,mv:false,ld:'t',ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}
 const clampCd=n=>Math.max(1,Math.min(30,n));
 const AC={acciones:'a',adicionales:'b',reacciones:'r',legendarias:'',rasgos:''},TIT={acciones:'Acciones',adicionales:'Acciones adicionales',reacciones:'Reacciones',legendarias:'👑 Legendarias',rasgos:'Rasgos'};
 function leer(d){const L=[],ya={};

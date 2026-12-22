@@ -5,7 +5,7 @@ var SALVA=(()=>{
 const N={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'},Q=new URLSearchParams(location.search);
 let D=null,PLEG=false,YA=false,MD={},V=new Set(),SIG='',MX=0,ERR='',INI=false,n=0;
 try{V=new Set(JSON.parse(localStorage.getItem('valdoriaSvV')||'[]'))}catch(e){}
-const A={ok:null,N,iniciar,cargar,rep:id=>!!(D&&Array.isArray(D.ev)&&D.ev.includes(id)),ctl,aura:null};
+const A={ok:null,v2:false,seg:id=>D&&D.seg&&D.seg[id]||null,N,iniciar,cargar,rep:id=>!!(D&&Array.isArray(D.ev)&&D.ev.includes(id)),ctl,aura:null};
 const aur=(z,tu)=>A.aura?A.aura(z.c,tu):'';
 const sg=x=>(x<0?'−':'+')+Math.abs(x|0),est=k=>typeof ESTK!='undefined'&&ESTK[k]?ESTK[k].ic+' '+esc(ESTK[k].n):esc(k),falta=e=>e&&(e.code==='PGRST202'||/could not find the function/i.test(e.message||''));
 const por=z=>z.x?' <small>('+esc(z.x)+')</small>':'',dis=()=>YA?' disabled':'';
@@ -13,10 +13,10 @@ const tir=z=>{const s=z.sv||{};if(s.auto)return 'falla sola por su estado';if(s.
  return '🎲 '+v.map((x,i)=>i===(s.e|0)?'<b>'+x+'</b>':'<s>'+x+'</s>').join(' / ')+(s.m?' '+sg(s.m):'')+' = <b>'+s.t+'</b>'+(D.dir&&z.cd!=null?' contra CD '+z.cd:'')};
 const lista=()=>D&&D.act?(D.l||[]).filter(z=>z.ok==null||!V.has(z.id)):[];
 function filaDM(z){const q=' data-id="'+z.id+'"'+dis();
- if(z.ok!=null)return '<div class="svf">'+(z.ok?'✅':'❌')+' <span><b>'+esc(z.n)+'</b> '+(z.ok?'salvó: ya no está ':'falló: sigue ')+est(z.k)+' <small>'+tir(z)+'</small></span></div>';
- return '<div class="svf"><span><b>'+esc(z.n)+'</b> · '+est(z.k)+por(z)+'<br><small>'+N[z.sc]+' CD '+z.cd+(z.pj?' · ⏳ la tira el jugador':'')+'</small></span><button type="button" data-sv="tirar"'+q+' title="'+(z.pj?'Tirarla por el jugador':'Tirar su salvación')+'">🎲 '+sg(z.m)+(z.md==='v'?' ⬆':z.md==='d'?' ⬇':'')+
+ if(z.ok!=null)return '<div class="svf">'+(z.ok?'✅':'❌')+' <span><b>'+esc(z.n)+'</b> '+(z.ok?'salvó: ya no está ':z.sv&&z.sv.e2?'falló otra vez: queda ':'falló: sigue ')+est(!z.ok&&z.sv&&z.sv.e2||z.k)+' <small>'+tir(z)+'</small></span></div>';
+ return '<div class="svf"><span><b>'+esc(z.n)+'</b> · '+est(z.k)+por(z)+(z.e2?' <small>→ si falla, '+est(z.e2)+'</small>':'')+'<br><small>'+N[z.sc]+' CD '+z.cd+(z.pj?' · ⏳ la tira el jugador':'')+'</small></span><button type="button" data-sv="tirar"'+q+' title="'+(z.pj?'Tirarla por el jugador':'Tirar su salvación')+'">🎲 '+sg(z.m)+(z.md==='v'?' ⬆':z.md==='d'?' ⬇':'')+
   '</button><button type="button" data-sv="ok"'+q+' title="Salvó">✔</button><button type="button" data-sv="mal"'+q+' title="Falló">✖</button><button type="button" data-sv="sacar"'+q+' title="Dejarla pasar: el estado sigue">🗑</button>'+aur(z)+'</div>'}
-function cartaJ(z){if(z.ok!=null)return '<div class="svj"><div class="svg">'+(z.ok?'✅ <b>¡Te lo sacaste de encima!</b>':'❌ <b>Fallaste</b>')+'</div><div>'+(z.ok?'Ya no estás ':'Seguís ')+est(z.k)+por(z)+'. <small>'+tir(z)+'</small></div>'+(z.ok?'':'<small>Volvés a tirar al final de tu próximo turno.</small>')+'</div>';
+function cartaJ(z){if(z.ok!=null)return '<div class="svj"><div class="svg">'+(z.ok?'✅ <b>¡Te lo sacaste de encima!</b>':'❌ <b>Fallaste'+(z.sv&&z.sv.e2?' otra vez':'')+'</b>')+'</div><div>'+(z.ok?'Ya no estás ':z.sv&&z.sv.e2?'Ahora quedás ':'Seguís ')+est(!z.ok&&z.sv&&z.sv.e2||z.k)+por(z)+'. <small>'+tir(z)+'</small></div>'+(z.ok||z.sv&&z.sv.e2?'':'<small>Volvés a tirar al final de tu próximo turno.</small>')+'</div>';
  const md=MD[z.id]||z.md||'n';
  return '<div class="svj"><div>Terminó tu turno y seguís <b>'+est(z.k)+'</b>'+por(z)+'.</div><div class="svg">🛡 Salvación de <b>'+N[z.sc]+'</b>'+(z.cd!=null?' · CD <b>'+z.cd+'</b>':'')+'</div>'+aur(z,true)+'<div class="svm">'+
   [['n','Normal'],['v','⬆ Ventaja'],['d','⬇ Desventaja']].map(([k,t])=>'<button type="button" data-svm="'+k+'" data-id="'+z.id+'" class="'+(md===k?'on':'')+'">'+t+'</button>').join('')+'</div><button type="button" class="svt" data-sv="tirar" data-id="'+z.id+'"'+dis()+'>🎲 Tirar salvación '+sg(z.m)+'</button></div>'}
@@ -36,7 +36,7 @@ function pintar(){const L=lista(),P=L.filter(z=>z.ok==null),o0=document.getEleme
   (PLEG&&P.length?'':(D.dir&&cr.length>1?'<button type="button" class="svt" data-sv="todas"'+dis()+'>🎲 Tirar todas ('+cr.length+')</button>':'')+L.map(D.dir?filaDM:cartaJ).join(''));
  const o=caja();if(h!==SIG||o.hidden){SIG=h;o.innerHTML=h;o.hidden=false}ubicar()}
 async function cargar(){if(A.ok===false)return;let r;try{r=await sb.rpc('salvas_ver')}catch(e){return}
- if(r.error){if(falta(r.error))A.ok=false;return}A.ok=true;D=r.data;pintar()}
+ if(r.error){if(falta(r.error))A.ok=false;return}A.ok=true;D=r.data;A.v2=!!(D&&D.v2);pintar()}
 function avisar(){try{['combate','tablero','dados'].forEach(c=>rtPing(c))}catch(e){}document.dispatchEvent(new Event('valdoria-salva'))}
 async function clic(ev){const b=ev.target.closest('button');if(!b||b.disabled||!D)return;const id=+b.dataset.id,k=b.dataset.sv;
  if(b.dataset.svm){MD[id]=b.dataset.svm;pintar();return}
