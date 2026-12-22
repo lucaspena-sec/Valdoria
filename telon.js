@@ -43,11 +43,24 @@ var TELON = (function () {
       '.tpCam{display:block;width:100%;text-align:left}.tpCam small{display:block;color:#555}' +
       '.tpList{display:flex;flex-wrap:wrap;gap:4px}.tpList button{font-size:13px;padding:3px 7px}.tpList .jug{opacity:.6}.tpList .cur{outline:3px solid #ffd54a}.tpList .live{outline:3px solid #d22}' +
       '.tpFuera{border:2px solid #d22;background:#fff3f3;padding:4px;margin:4px 0}.tpErr{color:#b00}.tpPie{margin:10px 0 2px;font-size:12px}' +
+      '.telCt{display:inline-block;background:#1b1610e6;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:2px 10px;margin:2px 4px 2px 0;font:14px Tahoma,Verdana,sans-serif}.telCt b{color:#ffd54a}.telCt i{color:#ff8a65;font-style:normal;letter-spacing:1px}.telCt.cb{animation:tlNv 2s ease-out}' +
+      '#telCts{position:absolute;left:8px;top:calc(var(--tt,0px) + 6px);z-index:12;pointer-events:none;max-width:60%}body.tv #telCts{top:70px;zoom:1.6}' +
+      '.tpFo{display:flex;gap:4px;overflow-x:auto;padding:3px}.tpFo button{flex:0 0 76px;padding:0;border:3px solid #777;background:#222;color:#fff;overflow:hidden}.tpFo .viva{border-color:#d22}.tpFo .sel{outline:3px solid #ffd54a}.tpFo img{display:block;width:100%;height:44px;object-fit:cover}.tpFo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.tpC{display:flex;gap:4px;align-items:flex-start;border:1px solid #a89f80;padding:3px 5px;margin:3px 0}.tpC>div{flex:1;min-width:0}.tpC button{min-width:36px}.tpC small{display:block;color:#555}' +
       '@media (prefers-reduced-motion:reduce){#telon .tlB.nv{animation:none}}';
     document.head.appendChild(s);
   }
 
   /* ---------- dibujo ---------- */
+  // 🔢 contadores que el DM dejó a la vista: sobre la escena y, con el telón arriba, sobre el mapa
+  function cts(d) {
+    return ((d && d.conts) || []).map(c => '<span class="telCt' + (T.ctA && T.ctA[c.n] !== undefined && T.ctA[c.n] !== c.v ? ' cb' : '') + '"><b>' + esc(c.n || 'Contador') + '</b> ' + (+c.v || 0) + ' de ' + (+c.mx || 0) + (c.mx <= 10 ? ' <i>' + '●'.repeat(+c.v || 0) + '</i>' : '') + '</span>').join('');
+  }
+  function pintarCts() {
+    const v = document.getElementById('vista'); if (!v) return; let e = document.getElementById('telCts');
+    const h = ov.classList.contains('ab') ? '' : cts(T.d); if (!e) { if (!h) return; e = document.createElement('div'); e.id = 'telCts'; v.appendChild(e) }
+    if (e._h !== h) { e._h = h; e.innerHTML = h }
+  }
   function bloques(d) {
     return (d.bloques || []).map(b => '<div class="tlB' + (b.s ? ' sus' : '') + (T.nuevos.includes(b.id) ? ' nv' : '') + '" data-b="' + esc(String(b.id)) + '"><b>' + (b.s ? '🤫 ' : '') + esc(b.t || '') +
       (b.s ? ' <small>(solo para vos)</small>' : '') + '</b>' + esc(b.x || '') + '</div>').join('');
@@ -66,9 +79,9 @@ var TELON = (function () {
     meter(); ponerImg(d.imagen || ''); ov.querySelector('img').style.display = d.imagen ? '' : 'none';
     ov.classList.toggle('solo', T.solo && !!d.imagen);
     ov.querySelector('.tlPrev').style.display = T.prev ? '' : 'none';
-    const tx = ov.querySelector('.tlTx'), hay = d.titulo || (d.bloques || []).length;
+    const tx = ov.querySelector('.tlTx'), ct = cts(d), hay = d.titulo || ct || (d.bloques || []).length;
     tx.style.display = hay ? '' : 'none';
-    tx.innerHTML = (d.titulo ? '<h2>' + esc(d.titulo) + '</h2>' : '') + bloques(d);
+    tx.innerHTML = ct + (d.titulo ? '<h2>' + esc(d.titulo) + '</h2>' : '') + bloques(d);
     if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[T.tv ? 0 : L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: T.tv ? 'start' : 'nearest', behavior: 'smooth' }), 60) }
     ov.querySelector('.tlBar').innerHTML = T.prev
       ? '<button type="button" data-tl="cprev">✖ Cerrar la vista previa</button>'
@@ -96,7 +109,7 @@ var TELON = (function () {
     if (h && T.hace) h = h.replace(/<button /g, '<button disabled ');
     pill.innerHTML = h; pill.classList.toggle('ab', !!h); if (h) meter();
   }
-  const pintar = () => { pintarOv(); pintarPill() };
+  const pintar = () => { pintarOv(); pintarPill(); pintarCts() };
 
   /* ---------- datos ---------- */
   async function ver() {
@@ -121,7 +134,9 @@ var TELON = (function () {
         } else {
           const nv = ids.filter(i => !T.vis.has(i)); nv.forEach(i => T.vis.add(i));
           if (nv.length && !dm) { T.nuevos = nv; T.min = false; T.solo = false; ls('telMin', '') }   // texto nuevo revelado: vuelve a abrirse
+          else if (!dm && T.imA && d.imagen && d.imagen !== T.imA) { T.min = false; ls('telMin', '') }   // otra foto de la misma escena: también
         }
+        T.imA = d.imagen || '';
       } else { T.esc = null; if (T.prev) T.prev = false }
       if (!dm && !T.tv) {   // susurros: vibra con uno nuevo
         const sus = (d.bloques || []).filter(b => b.s).map(b => b.id);
@@ -131,6 +146,7 @@ var TELON = (function () {
       const k = JSON.stringify(d) + '|' + JSON.stringify(T.est) + '|' + T.min;
       if (k === T.k && !T.nuevos.length) { pintarPill(); return }
       T.k = k; T.d = d; pintar();
+      T.ctA = {}; (d.conts || []).forEach(c => T.ctA[c.n] = c.v);
     } catch (e) { } finally { T.ocup = false; if (T.modo === 'dm' && P.el) pRefrescar() }
   }
 
@@ -201,9 +217,14 @@ var TELON = (function () {
     if (est.mostrando && en && en.id != P.vista) h += '<div class="tpFuera">📺 En pantalla: <b>' + esc(titE(en)) + '</b> <button type="button" data-tp="ver" data-id="' + en.id + '">Ir</button><button type="button" data-tp="mapa">🗺 Al mapa</button></div>';
     if (s) {
       const bq = (s.bloques || []).filter(b => (b.x || '').trim());
-      h += '<div class="tpCur' + (live(s) ? ' live' : '') + '">' + (s.imagen ? '<img src="' + esc(s.imagen) + '" alt="">' : '') + '<div><b>' + esc(titE(s)) + '</b>' + (s.lugar ? '<br><small>📍 ' + esc(s.lugar) + '</small>' : '') +
+      h += '<div class="tpCur' + (live(s) ? ' live' : '') + '">' + (viva(s).u ? '<img src="' + esc(viva(s).u) + '" alt="">' : '') + '<div><b>' + esc(titE(s)) + '</b>' + (s.lugar ? '<br><small>📍 ' + esc(s.lugar) + '</small>' : '') +
         '<br><small>' + (live(s) ? '🎭 <b>Telón abajo</b>: los jugadores la ven' : (est.escena_id == s.id ? 'Telón arriba (están en el mapa)' : 'No se está mostrando')) + (J.has(s.id) ? ' · ✔ jugada' : '') + '</small></div></div>';
       h += '<div class="tpRow">' + (live(s) ? '<button type="button" data-tp="mapa"><b>🗺 Al mapa</b></button><button type="button" data-tp="prev">👁 Vista previa</button>' : '<button type="button" data-tp="mos" data-id="' + s.id + '"><b>📺 ' + (est.escena_id == s.id ? 'Volver a la escena' : 'Mostrar') + '</b></button>') + '</div>';
+      const F = fotos(s), v = viva(s), z = F.find(f => P.fs && P.fs.e == s.id && f.id === P.fs.id) || v;
+      if ('fotos' in s && F.length > 1) h += '<div class="tpFo">' + F.map(f => '<button type="button" data-tp="fot" data-f="' + esc(f.id) + '" class="' + (f.id === v.id ? 'viva ' : '') + (f.id === z.id ? 'sel' : '') + '"><img src="' + esc(f.u) + '" alt=""><small>' + esc(f.n) + '</small></button>').join('') + '</div>' +
+        (z.id !== v.id ? '<button type="button" data-tp="fotok" data-f="' + esc(z.id) + '"><b>' + (live(s) ? '📺 Mostrar «' : '✔ Dejar lista «') + esc(z.n) + '»</b></button>' : '');
+      h += contsDe(s).map(c => { const L = (c.ef || []).filter(x => (x.x || '').trim()).sort((p, q) => p.en - q.en), a = L.filter(x => x.en <= c.v).pop(), q = L.find(x => x.en > c.v), b = (k, t) => '<button type="button" data-tp="' + k + '" data-c="' + esc(c.id) + '">' + t + '</button>';
+        return '<div class="tpC"><div><b>' + esc(c.n || 'Contador') + '</b> ' + c.v + ' de ' + c.mx + (a ? '<br><b>' + a.en + ':</b> ' + esc(a.x) : '') + (q ? '<small>Al llegar a ' + q.en + ': ' + esc(q.x) + '</small>' : '') + '</div>' + b('ct-', '−') + b('ct+', '＋') + b('ctv', c.ver ? '👁' : '🙈') + '</div>' }).join('');
       if (bq.length) h += '<div class="tpTit">📝 Textos <small>(👁 revela al instante)</small></div>' + bq.map(b => '<details class="tpB' + (b.k === 'leer' ? ' leer' : b.k === 'nota' ? ' nota' : '') + '"><summary>' +
         (b.k === 'nota' ? '<span class="tpOjo" title="Nota del DM: nunca la ven">🔒</span>' : '<button type="button" class="tpOjo' + (b.v ? ' on' : '') + '" data-tp="ojo" data-b="' + esc(String(b.id)) + '">' + (b.v ? '👁' : '🙈') + '</button>') +
         ' ' + (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' : '') + '</summary><div class="tpX">' + esc(b.x || '') + '</div></details>').join('');
@@ -233,6 +254,26 @@ var TELON = (function () {
     } catch (e) { }
     T.k = ''; await ver(); if (T.refrescar) T.refrescar(); pPintar();
   }
+  /* fotos y contadores (setup_escenas_ricas.sql): las mismas reglas que en dm-escenarios.html */
+  const fotos = s => [{ id: '', u: s.imagen, n: 'Principal' }].concat(s.fotos || []).filter(f => f.u);
+  const viva = s => (s.fotos || []).find(f => f.id === s.foto) || { id: '', u: s.imagen, n: 'Principal' };
+  const nrm = t => String(t || '').trim().toLowerCase();
+  const contsDe = s => ((sesDe(s.escenario_id) || {}).conts || []).filter(c => c.al === 'ses' || (c.al === 'lug' ? nrm(c.l) === nrm(s.lugar) : c.e == s.id));
+  async function pFoto(id) {
+    const s = escDe(P.vista); if (!s) return; const u = await sb.from('escenas').update({ foto: id || null }).eq('id', s.id);
+    if (u.error) P.err = u.error.message; else { s.foto = id || null; P.fs = null; try { rtPing('escenario') } catch (e) { } }
+    pPintar(); ver();
+  }
+  let CQ = Promise.resolve();
+  function pCont(id, fn) {   // sobre el valor que haya ahora en la base
+    const s = escDe(P.vista); if (!s) return; const sid = s.escenario_id;
+    CQ = CQ.then(async () => {
+      const r = await sb.from('escenarios').select('conts').eq('id', sid).maybeSingle(); if (r.error) throw r.error; if (!r.data) return;
+      const L = r.data.conts || [], c = L.find(x => x.id === id); if (!c) return; fn(c); c.v = Math.max(0, Math.min(c.mx, c.v || 0));
+      const u = await sb.from('escenarios').update({ conts: L }).eq('id', sid); if (u.error) throw u.error;
+      const E = sesDe(sid); if (E) E.conts = L; pPintar(); try { rtPing('escenario') } catch (e) { } ver();
+    }).catch(e => { P.err = 'No se guardó el contador: ' + (e.message || e); pPintar() });
+  }
   async function pOjo(bid) {
     const s = escDe(P.vista); if (!s) return; const b = (s.bloques || []).find(x => x.id == bid); if (!b || b.k === 'nota') return; const v = !b.v;
     const L = P.SC.filter(x => x.escenario_id == s.escenario_id && (x.bloques || []).some(y => y.id == bid));
@@ -253,6 +294,10 @@ var TELON = (function () {
     else if (a === 'mapa') fijar(false).then(pPintar);
     else if (a === 'prev') { T.prev = true; T.solo = false; T.k = ''; pintar() }
     else if (a === 'ojo') pOjo(b.dataset.b);
+    else if (a === 'fot') { P.fs = { e: P.vista, id: b.dataset.f }; pPintar() }
+    else if (a === 'fotok') pFoto(b.dataset.f);
+    else if (a === 'ct-' || a === 'ct+') pCont(b.dataset.c, c => { c.v = (c.v || 0) + (a === 'ct+' ? 1 : -1) });
+    else if (a === 'ctv') { const s = escDe(P.vista), c = contsDe(s).find(x => x.id === b.dataset.c), v = !(c && c.ver); pCont(b.dataset.c, x => { x.ver = v }) }
   }
   function pCambio(e) { const s = e.target.closest('[data-tp="ses"]'); if (!s) return; P.ses = +s.value; ls('telSes', String(P.ses)); P.vista = null; pPintar() }
   function enganchar(el) { if (el._tp) return; el._tp = 1; el.addEventListener('click', pClic); el.addEventListener('change', pCambio) }

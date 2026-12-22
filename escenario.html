@@ -5,10 +5,12 @@
 <div id="escenaEl" style="display:none">
  <div id="marco" onclick="abrirZoom()"><img id="ei" alt="Escena"></div>
  <h2 id="et" style="display:none"></h2>
+ <div id="ec"></div>
  <div id="eb"></div>
  <small class="escayuda">Tocá la foto para ampliarla (útil con los mapas).</small>
 </div>
 </div></div>
+<style>.ctv{display:inline-block;background:#1b1610e6;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:3px 10px;margin:3px 4px 3px 0}.ctv b{color:#ffd54a}.ctv i{color:#ff8a65;font-style:normal;letter-spacing:1px}body.tv #ec{position:fixed;right:3vw;top:2vh;z-index:5;font-size:2.2vw}</style>
 <div id="zoom" onclick="zoomToggle(event)"><img id="zi" alt=""></div>
 <button id="zoomx" onclick="cerrarZoom(event)">✖ Cerrar</button>
 <button id="fs" onclick="pantallaCompleta()" title="Pantalla completa" style="display:none;position:fixed;right:10px;bottom:10px;z-index:70;opacity:.55">⛶</button>
@@ -22,6 +24,7 @@ function pintar(d){
  vacio.style.display='none';escenaEl.style.display='block';
  et.textContent=d.titulo||'';et.style.display=d.titulo?'block':'none';
  eb.innerHTML=(d.bloques||[]).map(b=>'<div class="escpl'+(b.s?' susurro':'')+'"><b>'+(b.s?'🤫 ':'')+esc(b.t)+(b.s?' <small>(solo para vos)</small>':'')+'</b>'+esc(b.x)+'</div>').join('');
+ ec.innerHTML=(d.conts||[]).map(c=>'<span class="ctv"><b>'+esc(c.n||'Contador')+'</b> '+(+c.v||0)+' de '+(+c.mx||0)+(c.mx<=10?' <i>'+'●'.repeat(+c.v||0)+'</i>':'')+'</span>').join('');
  // un texto recién revelado se trae a la vista (en la TV nadie puede bajar la lista)
  {const ids=(d.bloques||[]).map(b=>b.id),i=VB&&VB.e===d.escena?ids.findIndex(x=>!VB.ids.includes(x)):-1;if(!VB||VB.e!==d.escena)eb.scrollTop=0;VB={e:d.escena,ids};
   const el=i>=0&&eb.children[i];if(el)setTimeout(()=>el.scrollIntoView({block:TV?'start':'center',behavior:'smooth'}),60)}

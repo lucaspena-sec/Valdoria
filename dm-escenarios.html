@@ -37,6 +37,11 @@ body.dirg #cabS,body.dirg #estado,body.dirg #lista{display:none}body.dirg .win{m
 .dgX{flex:1;min-width:0;cursor:pointer}.dgX>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#444}.dgT.ab .dgX>div{display:block;white-space:pre-wrap;color:#1a1a1a;font-size:15px;line-height:1.45}
 .dgN{background:#fff3cd;border:1px solid #c9a227;padding:7px 10px;margin:8px 0}.dgN>div{white-space:pre-wrap;margin-bottom:4px}.dgN.gan>div{white-space:normal}
 .dgS{display:flex;gap:6px;align-items:center;background:#dfe6f5;border-top:2px solid #12327f;padding:6px 8px}.dgS.mira{background:#fff0c2}.dgSt{flex:1;min-width:0}.dgSt>small{display:block}.dgSt>small,.dgSt>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dgSt>b{display:block}
+.dgFo{display:flex;gap:5px;overflow-x:auto;padding:3px;margin-bottom:4px}.dgFo button{flex:0 0 86px;padding:0;border:3px solid #777;background:#222;color:#fff;overflow:hidden}.dgFo button.viva{border-color:#d22}.dgFo button.sel{outline:3px solid #ffd54a}.dgFo img{display:block;width:100%;height:50px;object-fit:cover}.dgFo small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 3px}
+.dgFg{background:#fffdf4;border:2px solid #c9a227;padding:5px;margin-bottom:6px}.dgFg img{display:block;max-width:100%;max-height:30vh;margin:0 auto}.dgFg .pri{flex:1}
+.dgC{display:flex;gap:5px;align-items:flex-start;background:#fffdf4;border:1px solid #8a8468;padding:5px 7px;margin-bottom:5px}.dgCt{flex:1;min-width:0;cursor:pointer}.dgC button{flex:none;min-width:42px}.dgC .ojo.on{background:#ffe08a}.ctP{color:#a11;letter-spacing:1px}.ctP i{color:#999;font-style:normal}.ctA.ya{background:#ffe08a;padding:1px 4px}.ctQ{color:#555;font-size:12px}
+.ctE{border:1px solid #8a8468;background:#fffdf4;padding:6px;margin:6px 0}.ctR{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ctR>input{flex:1 1 130px;width:auto;min-width:0}.ctR input[type=number]{width:62px}.ctR select{width:auto}.ctX{flex-wrap:nowrap}.ctX label{white-space:nowrap;font-size:12px}
+.ftF{display:flex;gap:6px;align-items:center;margin:4px 0}.ftF img{width:74px;height:48px;object-fit:cover;flex:none}.ftF input,.ftF b{flex:1;min-width:0}
 .dgLi{display:flex;flex-direction:column;gap:4px;padding:3px}.dgLi>small{margin-top:5px;color:#555}.dgLi button{text-align:left}.dgLi .jug{opacity:.6}.dgLi .cur{outline:3px solid #ffd54a;opacity:1}.dgLi .sig{background:#dfe6f5;border-color:#3a6fd8;opacity:1}.dgLi .live{outline:3px solid #d22}.dgLi .cam small{display:block;color:#555}
 .dgKh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.dgKh b{flex:1}.dgMas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}.dgMas button{width:100%;height:100%}.dgK h4{margin:8px 0 2px}
 .dgF{position:fixed;left:0;right:0;bottom:var(--bn,0px);z-index:30;box-shadow:0 -3px 10px #0007}.dgF .dgK{background:#fffdf4;border-top:2px solid #c9a227;padding:7px 10px;max-height:52vh;overflow:auto;overscroll-behavior:contain}
@@ -80,7 +85,7 @@ const archivo=u=>decodeURIComponent((u||'').split('/').pop().split('?')[0]);
 const scn=()=>(DFU&&enDir()&&ALL.find(x=>x.id==DFU))||SC[vista]||null;
 const bl=id=>((scn()||{}).bloques||[]).find(b=>b.id==id);
 const misma=id=>{const e=(scn()||{}).escenario_id||sel;return ALL.filter(s=>s.escenario_id==e&&(s.bloques||[]).some(b=>b.id==id))};
-let DSIG=null,DCAJ='',DFU=null;const DAB=new Set(),DGW=matchMedia('(min-width:900px)');
+let R_OK=false,FSEL=null,DSIG=null,DCAJ='',DFU=null;const DAB=new Set(),DGW=matchMedia('(min-width:900px)');
 const enDir=()=>!!(sel&&DIR==sel&&SES_OK&&!IM&&!FA);
 function editB(id,fn){misma(id).forEach(s=>{fn(s.bloques.find(x=>x.id==id));pend.add(s.id)})}
 
@@ -89,7 +94,7 @@ let BASE=new Map(),FLU=null,SING=false,tmG=null,SUCIO=false;
 const DET=new Map();   // desplegables abiertos o cerrados a mano (data-k)
 const canon=x=>JSON.stringify(x===undefined?null:x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort((p,q)=>p[0]<q[0]?-1:1)):v);
 const igual=(x,y)=>canon(x)===canon(y);
-const camposE=()=>['titulo','mostrar_titulo','bloques',...(SES_OK?['lugar']:[]),...(B_OK?['lleva','lista']:[])];
+const camposE=()=>['titulo','mostrar_titulo','bloques',...(SES_OK?['lugar']:[]),...(B_OK?['lleva','lista']:[]),...(R_OK?['fotos','foto']:[])];
 // B = bloques que conocía, L = los de esta pantalla, R = los que hay ahora en la base
 function juntarBq(B,L,R){const b=new Map((B||[]).map(x=>[x.id,x])),r=new Map((R||[]).map(x=>[x.id,x])),en=new Set((L||[]).map(x=>x.id)),out=[];
  for(const l of L||[]){const b0=b.get(l.id),r0=r.get(l.id);
@@ -99,7 +104,7 @@ function juntarBq(B,L,R){const b=new Map((B||[]).map(x=>[x.id,x])),r=new Map((R|
   if(y.k==='nota')y.v=false;out.push(y)}
  (R||[]).forEach((x,i)=>{if(!b.has(x.id)&&!en.has(x.id))out.splice(Math.min(i,out.length),0,x)});
  return out}
-function juntarEsc(B,L,R){const o={};for(const k of camposE())o[k]=k==='bloques'?juntarBq(B.bloques,L.bloques,R.bloques):igual(L[k],B[k])?R[k]:L[k];return o}
+function juntarEsc(B,L,R){const o={};for(const k of camposE())o[k]=k==='bloques'||k==='fotos'?juntarBq(B[k],L[k],R[k]):igual(L[k],B[k])?R[k]:L[k];return o}
 
 async function cargar(){
  if(FLU)await FLU;
@@ -112,6 +117,7 @@ async function cargar(){
  if(!SES_OK){const t=await sb.from('escenarios').select('estado,fecha,notas').limit(1);let ok=!t.error;if(ok){const u=await sb.from('escenas').select('lugar').limit(1);ok=!u.error}SES_OK=ok}
  if(SES_OK&&!B_OK){const u=await sb.from('escenas').select('lleva,lista,encuentro_id').limit(1);B_OK=!u.error}
  if(B_OK&&!C_OK){const u=await sb.from('escenarios').select('diario,banco').limit(1);C_OK=!u.error}
+ if(SES_OK&&!R_OK){const[u,v]=await Promise.all([sb.from('escenas').select('fotos,foto').limit(1),sb.from('escenarios').select('conts').limit(1)]);R_OK=!u.error&&!v.error}
  await cargarKit();
  LOOTS=lo.data||[];JUG=(pr.data||[]).filter(x=>!x.is_dm&&x.es_actual!==false&&!x.borrado_en);PF=fi.data||[];CBT=cb.data||[];
  if(sel&&!ES.find(x=>x.id==sel))sel=null;
@@ -138,13 +144,13 @@ async function refrescar(todo){if(!ES.length||document.hidden||RFO)return;RFO=tr
  try{const e=await sb.from('escenario_estado').select('*').eq('id',1).maybeSingle();if(e.error)return;
   if(e.data&&(e.data.escena_id!=EST.escena_id||!!e.data.mostrando!==!!EST.mostrando)){EST=e.data;ot=true;camb=true}
   if(ot||todo){
-   const sid=sel,[q,dq]=await Promise.all([sb.from('escenas').select('*').order('orden'),C_OK&&sid?sb.from('escenarios').select('id,diario').eq('id',sid).maybeSingle():null]);
+   const sid=sel,[q,dq]=await Promise.all([sb.from('escenas').select('*').order('orden'),C_OK&&sid?sb.from('escenarios').select('id,diario'+(R_OK?',conts':'')).eq('id',sid).maybeSingle():null]);
    if(q.error||gv!==GV||FLU)return;const R=q.data||[],forma=L=>L.map(x=>[x.id,x.escenario_id,x.orden,x.imagen,x.loot_id,x.encuentro_id].join()).sort().join('|');
    if(forma(R)!==forma(ALL)){if(!enUso()&&NARR==null){await cargar();return}}   // escenas nuevas, borradas o movidas
    for(const r of R){const s=ALL.find(x=>x.id==r.id),b0=BASE.get(r.id);if(!s||!b0||FLU||igual(r,b0))continue;
     if(pend.has(r.id))continue;   // se junta al guardar
     camposE().forEach(k=>s[k]=clon(r[k]===undefined?null:r[k]));BASE.set(r.id,clon(r));ot=true}
-   if(dq&&dq.data){const E=ES.find(x=>x.id==dq.data.id);if(E&&!igual(E.diario,dq.data.diario)){E.diario=dq.data.diario||[];ot=true}}}
+   if(dq&&dq.data){const E=ES.find(x=>x.id==dq.data.id);if(E&&!igual(E.diario,dq.data.diario)){E.diario=dq.data.diario||[];ot=true}if(E&&R_OK&&!CTP&&!igual(E.conts||[],dq.data.conts||[])){E.conts=dq.data.conts||[];ot=true}}}
   if(camb&&sigo&&NARR==null){DSIG=null;dirSeguir()}
   if(ot)repintar()}
  catch(e){}finally{RFO=false}}
@@ -184,7 +190,7 @@ function editorHtml(s){
  return '<div class="box"><input id="s_tit" value="'+esc(s.titulo)+'" placeholder="Título de la escena (para ubicarte; los jugadores no lo ven)" oninput="setTit(this.value)">'+
   '<label><input type="checkbox" style="width:auto" '+(s.mostrar_titulo?'checked':'')+' onchange="setMT(this.checked)"> Mostrar el título a los jugadores</label>'+
   (SES_OK?'<label style="display:flex;gap:6px;align-items:center">📍 Lugar <input id="s_lug" value="'+esc(s.lugar||'')+'" maxlength="40" list="lugl" placeholder="ej. Castillo, Bosque, Taberna" oninput="setLug(this.value)" onchange="lugListo()" style="flex:1"></label><datalist id="lugl">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>':'')+
-  '<div class="escrow"><button onclick="mover(-1)">⬅ Mover antes</button><button onclick="mover(1)">Mover después ➡</button><button onclick="fc.click()">🖼 Cambiar foto</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)"><button onclick="borrarEscena()">🗑 Borrar escena</button></div></div>'+kitHtml(s)+lootBoxHtml(s)+
+  '<div class="escrow"><button onclick="mover(-1)">⬅ Mover antes</button><button onclick="mover(1)">Mover después ➡</button><button onclick="fc.click()">🖼 Cambiar foto</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)"><button onclick="borrarEscena()">🗑 Borrar escena</button></div></div>'+fotosHtml(s)+contsHtml(s)+kitHtml(s)+lootBoxHtml(s)+
   '<h3>📝 Narración <small id="gd"></small></h3><small>El ojo de cada bloque decide si lo ven los jugadores. Un bloque con 🔗 está en varias fotos: lo escribís una vez y se actualiza en todas.</small>'+
   '<div class="escrow"><button onclick="narrAbrir()"><b>📖 Narrar</b></button><button onclick="peAbrir()">📋 Pegar escena</button>'+(vacios?'<button onclick="limpiarVacios()">🧹 Quitar bloques vacíos ('+vacios+')</button>':'')+'</div>'+
   '<div id="pe">'+peHtml()+'</div>'+
@@ -331,7 +337,7 @@ function pendArmar(foto,mapa){const L=[];if(foto)L.push('📷 Foto: '+foto);if(m
 // saca la línea de la foto (o del mapa) del recordatorio; si no queda nada, lo borra. Devuelve los bloques nuevos.
 function pendSacar(bq,k){return (bq||[]).map(b=>{if(b.f!==1)return b;const x=(b.x||'').split('\n').filter(l=>!l.startsWith(k==='foto'?'📷 Foto:':'🗺 Mapa:')).join('\n').trim();return x?Object.assign({},b,{x}):null}).filter(Boolean)}
 // ¿alguna otra escena usa ese archivo? (dos escenas pueden compartir la misma foto)
-const fotoUsada=(arch,menos)=>!!arch&&ALL.some(x=>x.id!=menos&&archivo(x.imagen)===arch);
+const fotoUsada=(arch,menos)=>!!arch&&ALL.some(x=>x.id!=menos&&archsDe(x).includes(arch));
 function borrarArch(arch,menos){if(arch&&!fotoEnMapa(arch)&&!fotoUsada(arch,menos))sb.storage.from('escenarios').remove([arch])}
 // "foto: la del pub" → "pub"
 const delDe=h=>h.replace(/^(?:(?:la|el|lo)\s+)?(?:misma\s+)?(?:foto\s+)?(?:que\s+)?(?:(?:la|el)\s+)?(?:de|del)\s+(?:(?:la|el|los|las)\s+)?/,'').trim();
@@ -741,10 +747,72 @@ async function dirVolver(){if(await setEstado({mostrando:true})){dirSeguir();pin
 function dirSig(s){const J=jugadas(sesDir()),T=delSel(),e=DSIG&&(!s||DSIG!=s.id)?ALL.find(x=>x.id==DSIG):null,C=cam(s);if(e){const c=C.find(x=>x.d.id==e.id);return{d:e,t:c&&c.c.t,n:C.length}}
  const c=C.find(x=>!J.has(x.d.id))||C[0];if(c)return{d:c.d,t:c.c.t,n:C.length};
  const i=s?T.findIndex(x=>x.id==s.id):-1,d=T.slice(i+1).find(x=>!J.has(x.id))||T.find(x=>!J.has(x.id)&&(!s||x.id!=s.id))||T[i+1];return d&&(!s||d.id!=s.id)?{d}:null}
+/* ---- 🖼 varias fotos por escena y 🔢 contadores (setup_escenas_ricas.sql; R_OK = está corrido) ----
+   s.imagen = la principal · s.fotos = [{id,u,n}] las demás · s.foto = id de la que ven los jugadores (vacío = la principal). Tocar una foto solo la elige (FSEL).
+   Los contadores viven en la sesión (escenarios.conts) y valen para una escena, para un lugar o para toda la sesión. */
+const fotosDe=s=>[{id:'',u:s.imagen,n:'Principal'},...(s.fotos||[])].filter(f=>f.u);
+const fotoViva=s=>(s.fotos||[]).find(f=>f.id===s.foto)||{id:'',u:s.imagen,n:'Principal'};
+const archsDe=s=>[s.imagen,...(s.fotos||[]).map(f=>f.u)].map(archivo).filter(Boolean);
+function dgFotos(s){const L=fotosDe(s);if(!R_OK||L.length<2)return '';const v=fotoViva(s),z=(FSEL&&FSEL.e==s.id&&L.find(f=>f.id===FSEL.id))||v,live=EST.mostrando&&EST.escena_id==s.id;
+ return '<div class="dgFo">'+L.map(f=>'<button class="'+(f.id===v.id?'viva ':'')+(f.id===z.id?'sel':'')+'" onclick="FSEL={e:'+s.id+',id:\''+f.id+'\'};pintar()"><img src="'+esc(f.u)+'" alt="" loading="lazy"><small>'+esc(f.n)+'</small></button>').join('')+'</div>'+
+  (z.id===v.id?'':'<div class="dgFg"><img src="'+esc(z.u)+'" alt=""><div class="escrow"><button class="pri" onclick="fotoPoner('+s.id+',\''+z.id+'\')">'+(live?'📺 Mostrar «':'✔ Dejar lista «')+esc(z.n)+'»</button><button onclick="FSEL=null;pintar()">✖</button></div></div>')}
+async function fotoPoner(sid,id){const s=ALL.find(x=>x.id==sid);if(!s)return;s.foto=id||null;FSEL=null;pend.add(sid);await flushYa();pintar()}
+function fotosHtml(s){if(!R_OK)return '<div class="box"><b>🖼 Más fotos y 🔢 contadores</b><br><small><i>Para usarlos corré setup_escenas_ricas.sql en Supabase.</i></small></div>';
+ const v=fotoViva(s),E=s.fotos||[];
+ return '<div class="box"><h3>🖼 Fotos de la escena</h3><small>Mientras dirigís cambiás la foto con un toque: los textos y lo revelado quedan igual.</small>'+
+  (E.length?fotosDe(s).map(f=>'<div class="ftF"><img src="'+esc(f.u)+'" alt="" loading="lazy">'+(f.id?'<input value="'+esc(f.n)+'" maxlength="40" aria-label="Nombre de la foto" onchange="fotoNom(\''+f.id+'\',this.value)">':'<b>Principal</b>')+(f.id===v.id?'<small>▶ empieza con esta</small>':'<button onclick="fotoPoner('+s.id+',\''+f.id+'\')" title="Empezar con esta">▶</button>')+(f.id?'<button onclick="fotoBorrar(\''+f.id+'\')" title="Quitar">🗑</button>':'')+'</div>').join(''):'')+
+  '<div class="escrow"><button onclick="g(\'fmas\').click()">＋ Foto</button><input type="file" id="fmas" accept="image/*" multiple style="display:none" onchange="fotoSumar(this)"></div></div>'}
+async function fotoNom(id,v){const s=scn(),f=(s.fotos||[]).find(x=>x.id===id);if(!f)return;f.n=v.trim().slice(0,40)||'Foto';pend.add(s.id);await flushYa()}
+async function fotoSumar(inp){const fs=[...inp.files];inp.value='';const s0=scn();if(!fs.length||!s0)return;const sid=s0.id,L=[],errs=[];
+ let lib=12-(s0.fotos||[]).length+(s0.imagen?0:1);if(fs.length>lib)errs.push('entran hasta 12 fotos además de la principal');
+ for(let i=0;i<Math.min(fs.length,lib);i++){msg.textContent='Subiendo foto '+(i+1)+' de '+fs.length+'…';const n=fs[i].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,40);
+  try{L.push({id:nuevoId(),u:await subirUna(fs[i]),n:!n||/^(img|image|dsc|foto|photo|screenshot|captura|whatsapp|pxl)?[\s\d.()a-f]*$/i.test(n)?'Foto '+((s0.fotos||[]).length+L.length+2):n})}catch(e){errs.push('“'+fs[i].name+'”: '+(e.message||e))}}
+ const s=ALL.find(x=>x.id==sid);if(!s)return;
+ if(L.length&&!s.imagen){const u=L.shift().u,{error}=await sb.from('escenas').update({imagen:u}).eq('id',sid);if(error)errs.push(error.message);else{s.imagen=u;GV++}}
+ if(L.length){s.fotos=(s.fotos||[]).concat(L);pend.add(sid);await flushYa()}
+ if(!SING)msg.textContent=errs.length?'⚠ '+errs.join(' · '):'';rtPing('escenario');if(NARR==null)pintar()}
+async function fotoBorrar(id){const s=scn(),f=(s.fotos||[]).find(x=>x.id===id);if(!f||!confirm('¿Quitar la foto “'+f.n+'” de esta escena?'))return;
+ s.fotos=s.fotos.filter(x=>x.id!==id);if(s.foto===id)s.foto=null;pend.add(s.id);if(await flushYa())borrarArch(archivo(f.u),null);pintar()}
+
+const ctN=t=>String(t||'').trim().toLowerCase();
+const ctDe=s=>{const E=s&&ES.find(x=>x.id==s.escenario_id);return R_OK&&E?(E.conts||[]).filter(c=>c.al==='ses'||(c.al==='lug'?ctN(c.l)===ctN(s.lugar):c.e==s.id)):[]};
+const ctBar=c=>c.mx<=10?'<span class="ctP">'+'●'.repeat(c.v)+'<i>'+'○'.repeat(Math.max(0,c.mx-c.v))+'</i></span>':'';
+// lo que pasa ahora (el último efecto alcanzado) y el que viene
+function ctEf(c){const L=(c.ef||[]).filter(x=>(x.x||'').trim()).sort((p,q)=>p.en-q.en),a=L.filter(x=>x.en<=c.v).pop(),q=L.find(x=>x.en>c.v);
+ return (a?'<div class="ctA'+(a.en==c.v?' ya':'')+'"><b>'+a.en+':</b> '+esc(a.x)+'</div>':'')+(q?'<div class="ctQ">Al llegar a '+q.en+': '+esc(q.x)+'</div>':'')}
+function dgCont(s){return ctDe(s).map(c=>'<div class="dgC"><div class="dgCt" onclick="dirCaja(\'cnt\')"><b>'+esc(c.n||'Contador')+'</b> '+c.v+' de '+c.mx+' '+ctBar(c)+ctEf(c)+'</div><button onclick="ctMas(\''+c.id+'\',-1)" aria-label="Bajar">−</button><button onclick="ctMas(\''+c.id+'\',1)" aria-label="Subir">＋</button><button class="ojo'+(c.ver?' on':'')+'" title="'+(c.ver?'Los jugadores lo ven':'Oculto para los jugadores')+'" onclick="ctVer(\''+c.id+'\')">'+(c.ver?'👁':'🙈')+'</button></div>').join('')}
+// se aplica acá al toque y en la base sobre el valor que haya en ese momento (también se cambia desde el Tablero). fn corre dos veces: no debe inventar nada al azar
+let CTQ=Promise.resolve(),CTP=0;
+function ctCambiar(fn,sinPintar){const s=scn(),sid=s&&s.escenario_id,E=ES.find(x=>x.id==sid);if(!E)return Promise.resolve();const antes=clon(E.conts||[]);E.conts=fn(clon(antes));CTP++;GV++;if(!sinPintar)pintar();
+ const p=CTQ.then(async()=>{let er=null,D=null;
+  try{const r=await sb.from('escenarios').select('conts').eq('id',sid).maybeSingle();er=r.error;
+   if(!er&&r.data){D=fn(clon(r.data.conts||[]));const u=await sb.from('escenarios').update({conts:D}).eq('id',sid).select('id');er=u.error||((u.data||[]).length?null:{message:'esta sesión es de otro DM'})}}catch(e){er=e}
+  CTP--;GV++;const X=ES.find(x=>x.id==sid);
+  if(er){msg.textContent='⚠ No se guardó el contador: '+(er.message||er);if(X&&!CTP)X.conts=antes;repintar();return}
+  if(X&&D&&!CTP&&!igual(X.conts,D)){X.conts=D;repintar()}
+  rtPing('escenario')});CTQ=p;return p}
+const ctUno=(id,fn,sp)=>ctCambiar(L=>{const c=L.find(x=>x.id===id);if(c)fn(c);return L},sp);
+const ctTope=c=>{c.v=Math.max(0,Math.min(c.mx,c.v||0))};
+const ctMas=(id,d)=>ctUno(id,c=>{c.v=(c.v||0)+d;ctTope(c)});
+const ctVer=id=>{const c=ctDe(scn()).find(x=>x.id===id),v=!(c&&c.ver);return ctUno(id,x=>{x.ver=v})};
+function ctNuevo(){const s=scn();if(!s)return;const id=nuevoId(),l=(s.lugar||'').trim(),z={id,n:'',v:0,mx:6,ver:false,al:l?'lug':'esc',e:s.id,l,ef:[]};ctCambiar(L=>L.some(x=>x.id===id)?L:L.concat(clon(z)));const i=g('ctn_'+id);if(i)i.focus()}
+const ctCampo=(id,k,v)=>ctUno(id,c=>{if(k==='mx'){c.mx=Math.max(1,Math.min(99,Math.round(+v)||6));ctTope(c)}else c[k]=String(v).trim().slice(0,40)},k!=='mx');
+const ctAlc=(id,v)=>{const s=scn(),e=s.id,l=(s.lugar||'').trim();return ctUno(id,c=>{c.al=v;c.e=e;c.l=l})};
+const ctEfC=(id,i,k,v)=>ctUno(id,c=>{const x=(c.ef||[])[i];if(x)x[k]=k==='en'?Math.max(0,Math.min(99,Math.round(+v)||0)):String(v).slice(0,200)},true);
+const ctEfMas=id=>ctUno(id,c=>{const L=c.ef||(c.ef=[]);if(L.length<12)L.push({en:Math.min(c.mx,Math.max(0,...L.map(x=>x.en))+(L.length?1:2)),x:''})});
+const ctEfDel=(id,i)=>ctUno(id,c=>{c.ef.splice(i,1)});
+function ctBorrar(id){const c=ctDe(scn()).find(x=>x.id===id);if(c&&confirm('¿Borrar el contador “'+(c.n||'sin nombre')+'”?'))ctCambiar(L=>L.filter(x=>x.id!==id))}
+function ctEditor(s){const L=ctDe(s),lu=(s.lugar||'').trim();
+ return L.map(c=>{const q=(f,...a)=>f+'(\''+c.id+'\''+a.map(x=>','+x).join('')+')';return '<div class="ctE"><div class="ctR"><input id="ctn_'+c.id+'" value="'+esc(c.n)+'" maxlength="40" placeholder="Nombre (ej. Miedo)" onchange="'+q('ctCampo',"'n'",'this.value')+'"><label>Tope <input type="number" min="1" max="99" value="'+c.mx+'" onchange="'+q('ctCampo',"'mx'",'this.value')+'"></label></div>'+
+  '<div class="ctR"><label>Vale en <select onchange="'+q('ctAlc','this.value')+'"><option value="esc"'+(c.al==='esc'?' selected':'')+'>solo esta escena</option>'+(lu?'<option value="lug"'+(c.al==='lug'?' selected':'')+'>📍 todo '+esc(lu)+'</option>':'')+'<option value="ses"'+(c.al==='ses'?' selected':'')+'>toda la sesión</option></select></label><button onclick="'+q('ctBorrar')+'" title="Borrar el contador">🗑</button></div>'+
+  (c.ef||[]).map((x,i)=>'<div class="ctR ctX"><label>Al llegar a <input type="number" min="0" max="99" value="'+x.en+'" onchange="'+q('ctEfC',i,"'en'",'this.value')+'"></label><input value="'+esc(x.x)+'" maxlength="200" placeholder="qué pasa" onchange="'+q('ctEfC',i,"'x'",'this.value')+'"><button onclick="'+q('ctEfDel',i)+'" title="Quitar">✖</button></div>').join('')+
+  '<button onclick="'+q('ctEfMas')+'">＋ Qué pasa en un número</button></div>'}).join('')+'<div class="escrow"><button onclick="ctNuevo()">＋ Contador</button></div><small>Los jugadores ven solo el nombre y el número, y recién cuando abrís el ojo.</small>'}
+const contsHtml=s=>R_OK?'<div class="box"><h3>🔢 Contadores</h3><small>Para llevar el miedo, una alarma, el tiempo que queda… Mientras dirigís los subís y bajás con un toque.</small>'+ctEditor(s)+'</div>':'';
+
 function dgCab(s,a){
  if(!s)return '<div class="dgCab"><div class="dgInf"><b>'+esc(nomEsc(sel))+'</b><small>Esta sesión no tiene escenas: usá Más › Banco.</small></div></div>';
  const live=EST.mostrando&&EST.escena_id==s.id,m=mapaDe(s),mira=!!a&&a.id!=s.id;
- return '<div class="dgCab'+(live?' live':'')+(mira?' mira':'')+'"><div class="dgInf">'+fotoH(s)+'<div><b class="dgTit">'+esc(escTit(s))+'</b><small>'+(live?'📺 <b>En pantalla</b>':mira?'👁 <b>La estás mirando solo vos</b>':a?'⬛ Ahora no la ven':'⬛ Todavía no se mostró')+(s.lugar?' · 📍 '+esc(s.lugar):'')+(s.escenario_id!=sel?' · '+esc(nomEsc(s.escenario_id)):'')+'</small></div></div>'+
+ return '<div class="dgCab'+(live?' live':'')+(mira?' mira':'')+'"><div class="dgInf">'+fotoH({imagen:fotoViva(s).u})+'<div><b class="dgTit">'+esc(escTit(s))+'</b><small>'+(live?'📺 <b>En pantalla</b>':mira?'👁 <b>La estás mirando solo vos</b>':a?'⬛ Ahora no la ven':'⬛ Todavía no se mostró')+(s.lugar?' · 📍 '+esc(s.lugar):'')+(s.escenario_id!=sel?' · '+esc(nomEsc(s.escenario_id)):'')+'</small></div></div>'+
   '<div class="dgBot">'+(live?'<button class="pri" onclick="alMapa('+(m?m.id:0)+')">🗺 Al mapa</button>':mira?'':a?'<button class="pri" onclick="dirVolver()">🎭 Volver</button>':'<button class="pri" onclick="jugar('+s.id+')">📺 Mostrar</button>')+
   (narrBloques(s).length?'<button onclick="narrAbrir('+s.id+')">📖 Narrar</button>':'')+
   '<button class="'+(DCAJ==='enc'?'on':'')+'" onclick="dirCaja(\'enc\')">⚔ Combate'+(encDe(s)?' ●':'')+'</button><button class="'+(DCAJ==='lot'?'on':'')+'" onclick="dirCaja(\'lot\')">🎁 Botín'+(s.loot_id?' ●':'')+'</button></div></div>'}
@@ -768,19 +836,20 @@ function dgCaja(s){const E=sesDir(),x=t=>'<div class="dgKh"><b>'+t+'</b><button 
   case'enc':{const e=s&&encDe(s);return x('⚔ Combate')+(e?'<div><small>'+encResumen(e)+'</small></div><div class="escrow">'+encBot(e)+'</div>':'<small>Esta escena no tiene un encuentro atado. Elegí uno:</small>'+encLista())}
   case'lot':return x('🎁 Botín')+(s?lootBoxHtml(s):'');
   case'gan':return x('🪝 Ganchos')+ganDirHtml(s);
+  case'cnt':return x('🔢 Contadores')+(s?ctEditor(s):'');
   case'ban':return x('⚡ Banco de improvisación')+bancoHtml();
   case'ant':return x('📜 Anteriormente…')+(antesHtml(E)||'<small><i>Todavía no hay sesiones anteriores con diario.</i></small>');
   case'fin':return x('🏁 Cerrar el plan')+finHtml(E);
   case'mas':{const m=s&&mapaDe(s);return x('⋯ Más')+'<div class="dgMas">'+(m?'<button onclick="DCAJ=\'\';dirMapa('+m.id+')">🗺 Abrir el mapa de la escena</button>':'')+(EST.mostrando?'<button onclick="DCAJ=\'\';ocultar()">⬛ Ocultar la escena</button>':'')+
-   '<button onclick="g(\'drf\').click()">📷 Foto rápida</button><button onclick="dirCaja(\'gan\')">🪝 Ganchos</button><button onclick="dirCaja(\'ban\')">⚡ Banco</button><button onclick="dirCaja(\'ant\')">📜 Anteriormente</button>'+
+   ''+(R_OK&&s?'<button onclick="dirCaja(\'cnt\')">🔢 Contadores</button><button onclick="g(\'fmas\').click()">🖼 Sumar foto a esta escena</button><input type="file" id="fmas" accept="image/*" multiple style="display:none" onchange="fotoSumar(this)">':'')+'<button onclick="g(\'drf\').click()">📷 Escena nueva con una foto</button><button onclick="dirCaja(\'gan\')">🪝 Ganchos</button><button onclick="dirCaja(\'ban\')">⚡ Banco</button><button onclick="dirCaja(\'ant\')">📜 Anteriormente</button>'+
    '<a href="escenario.html" target="_blank"><button>👁 Ver como jugador</button></a><a href="escenario.html?tv=1" target="_blank"><button>🖥 Modo TV</button></a><a href="diario.html?fin=1"><button>🌙 Terminamos por hoy</button></a><button onclick="dirCaja(\'fin\')">🏁 Ya jugamos todo este plan</button><button onclick="dirSet(false)">✏️ Volver a preparar</button></div>'}}
  return ''}
 function dirHtml(){
  const s=scn(),a=dirAct(),W=DGW.matches,k=dgCaja(s),caja=k?'<div class="dgK" id="dgk">'+k+'</div>':'',av=DIRIGE?'':'<div class="dfuera">⚠ No dirigís la mesa: no podés mostrar escenas ni abrir mapas.</div>',
   foto='<input type="file" id="drf" accept="image/*" style="display:none" onchange="dirRapida(this)">',bt=(c,t)=>'<button class="'+(DCAJ===c?'on':'')+'" onclick="dirCaja(\''+c+'\')">'+t+'</button>';
  if(W)return '<div class="dg ancho">'+foto+'<div class="dgBar"><b>🎲 '+esc(nomEsc(sel))+'</b>'+bt('bus','🔎 Buscar')+bt('mas','⋯ Más')+'<button onclick="dirSet(false)">✏️ Preparar</button></div>'+av+
-  '<div class="dgG"><div class="dgL">'+dgLista(s)+'</div><div class="dgM">'+caja+dgCab(s,a)+(s?dgTextos(s):'')+'</div><div class="dgR">'+(s?dgNota(s):'')+dgSigue(s,a)+'<div class="dgD"><b>📓 Diario</b>'+diarioHtml(sesDir())+'</div></div></div></div>';
- return '<div class="dg">'+foto+dgCab(s,a)+av+(s?dgTextos(s)+dgNota(s):'')+'<div class="dgF">'+caja+'<div class="dgF2">'+dgSigue(s,a)+'<div class="dgP">'+bt('esc','🧭 Escenas')+bt('bus','🔎 Buscar')+bt('ano','📓 Anotar')+bt('mas','⋯ Más')+'</div></div></div></div>'}
+  '<div class="dgG"><div class="dgL">'+dgLista(s)+'</div><div class="dgM">'+caja+dgCab(s,a)+(s?dgFotos(s)+dgCont(s)+dgTextos(s):'')+'</div><div class="dgR">'+(s?dgNota(s):'')+dgSigue(s,a)+'<div class="dgD"><b>📓 Diario</b>'+diarioHtml(sesDir())+'</div></div></div></div>';
+ return '<div class="dg">'+foto+dgCab(s,a)+av+(s?dgFotos(s)+dgCont(s)+dgTextos(s)+dgNota(s):'')+'<div class="dgF">'+caja+'<div class="dgF2">'+dgSigue(s,a)+'<div class="dgP">'+bt('esc','🧭 Escenas')+bt('bus','🔎 Buscar')+bt('ano','📓 Anotar')+bt('mas','⋯ Más')+'</div></div></div></div>'}
 // primero las que coinciden por título, lugar o sesión; después las que lo dicen en un texto (en cuál)
 function dqBusca(){const q=cjNorm(DQ).trim();if(!q)return[];const A=[],B=[];
  for(const x of ALL){if(cjNorm((x.titulo||'')+' '+(x.lugar||'')+' '+nomEsc(x.escenario_id)).includes(q)){A.push({x});continue}
@@ -883,7 +952,7 @@ async function renombrarEsc(){const n=(prompt('Nuevo nombre',nomEsc(sel))||'').t
  const{error}=await sb.from('escenarios').update({nombre:n}).eq('id',sel);if(error){msg.textContent=error.message;return}await cargar()}
 async function borrarEsc(){
  const T=delSel();if(!confirm('¿Borrar la sesión “'+nomEsc(sel)+'” con sus '+T.length+' escenas y fotos? No se puede deshacer.'+(SES_OK?'\n\nSus mapas del tablero no se borran: pasan a 🧩 Plantillas.':'')))return;
- const arch=T.map(s=>archivo(s.imagen)).filter(a=>a&&!ALL.some(x=>x.escenario_id!=sel&&archivo(x.imagen)===a));
+ const arch=[...new Set(T.flatMap(archsDe))].filter(a=>!ALL.some(x=>x.escenario_id!=sel&&archsDe(x).includes(a)));
  const{error}=await sb.from('escenarios').delete().eq('id',sel);if(error){msg.textContent=error.message;return}
  const archL=arch.filter(a=>!fotoEnMapa(a));if(archL.length)sb.storage.from('escenarios').remove(archL);
  sel=null;await cargar();rtPing('escenario')}
@@ -896,7 +965,7 @@ async function mover(d){const s=scn(),j=vista+d;if(!s||j<0||j>=SC.length)return;
  vista=j;await cargar()}
 async function borrarEscena(){const s=scn();if(!s||!confirm('¿Borrar esta escena y su foto? No se puede deshacer.'))return;
  const{error}=await sb.from('escenas').delete().eq('id',s.id);if(error){msg.textContent=error.message;return}
- borrarArch(archivo(s.imagen),s.id);await cargar();rtPing('escenario')}
+ archsDe(s).forEach(a=>borrarArch(a,s.id));await cargar();rtPing('escenario')}
 
 /* ---- proyección ---- */
 async function setEstado(o){if(!DIRIGE){msg.textContent='Solo el DM que dirige la mesa puede mostrar escenas a los jugadores.';return false}const{error}=await sb.from('escenario_estado').update({...o,actualizado:new Date().toISOString()}).eq('id',1);
