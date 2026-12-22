@@ -1,22 +1,152 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Inicio</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Inicio</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+#ini{display:flex;flex-direction:column;gap:10px}
+#ini .col{display:contents}#ini section:empty,#ini section[hidden]{display:none}
+#ini.dm #sGr{order:-1}#ini.dm #sDm{order:-2}#ini #sVi{order:-3}
+.sec{border:2px inset #fff;background:#fffdf4;min-width:0}
+.sec>h3{margin:0;font-size:14px;background:linear-gradient(#3a6fd8,#12327f);color:#fff;padding:4px 8px;display:flex;justify-content:space-between;gap:8px}
+.sec>h3 small{font:11px Tahoma,sans-serif;opacity:.9;align-self:center}.sec>.in{padding:8px}
+.vivo{display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(#b3261e,#6d0f0a);color:#fff;border:2px outset #ff8a80;font-weight:bold;font-size:16px;text-decoration:none}
+.vivo span{flex:1}.vivo i{width:12px;height:12px;border-radius:50%;background:#fff;animation:lat 1.4s infinite}
+@keyframes lat{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.vivo i{animation:none}}
+.ret{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(#1c3f9a,#071033);color:#ffd54a;font:bold 30px Georgia,serif;border:2px outset #c9a227}
+.ret img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.yo{display:flex;gap:10px}.yo .ret{width:92px;height:112px}.yo>div:last-child{flex:1;min-width:0}
+.yo h2{margin:0;font-size:19px;overflow-wrap:anywhere}
+.vida{position:relative;height:20px;background:#3a1512;border:2px inset #fff;margin:5px 0;overflow:hidden}
+.vida b{position:absolute;inset:0;text-align:center;color:#fff;font-size:12px;line-height:16px;text-shadow:0 0 3px #000,0 0 3px #000}
+.vida i{display:block;height:100%}
+.chs{display:flex;flex-wrap:wrap;gap:4px}.ch{background:#ece5cf;border:1px solid #9a8f6a;padding:2px 6px;font-size:12px;white-space:nowrap}.ch.or{background:#ffe9a0;border-color:#c9a227}
+.bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bts .btn,.bts button{flex:1 1 auto;margin:0;text-align:center;font-weight:bold;font-size:13px;padding:9px 8px}
+.fal{display:block;padding:10px 8px;margin:0 0 6px;border:2px outset #ffe9a0;background:linear-gradient(#fff3c4,#f0c850);color:#000;text-decoration:none;font-weight:bold}.fal:last-child{margin:0}
+.cron{font-family:Georgia,serif}.cron .fo{display:block;width:100%;max-height:190px;object-fit:cover;border:2px inset #fff;margin-bottom:6px}
+.cron h4{margin:0;font-size:17px}.cron p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.obs{margin:8px 0 0;padding:6px 8px;background:#efe6c8;border-left:4px solid #c9a227}.obs div{margin-top:3px;overflow-wrap:anywhere}
+.gru{display:grid;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pjt{display:block;width:100%;min-width:0;margin:0;padding:4px;text-align:center;font-size:12px;background:#f6f0dc;border:2px outset #fff;cursor:pointer;color:#000;text-decoration:none}
+.pjt .ret{width:100%;aspect-ratio:1}.pjt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.pjt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#444}.pjt .vida{height:8px;margin:3px 0 0;border-width:1px}
+.gdm{display:flex;flex-direction:column;gap:5px}.gdm .pjt{display:flex;gap:8px;text-align:left;font-size:13px}.gdm .pjt .ret{width:52px;height:62px;aspect-ratio:auto;font-size:20px}
+.gdm .pjt>div:last-child{flex:1;min-width:0}.gdm .pjt b{margin:0}.gdm .pjt .vida{height:17px;border-width:2px}.gdm .pjt .vida b{line-height:13px;font-size:11px}
+.apps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.app{padding:8px 2px;gap:4px;font-size:13px;min-width:0}.app .foto{line-height:0}.app img{width:52px;height:52px}
+#cta summary{cursor:pointer;padding:9px 8px;font-weight:bold}#cta a,#cta select{display:block;width:100%;margin:0 0 6px;text-align:center}
+#verR{position:fixed;inset:0;z-index:50;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;padding:16px}#verR img{max-width:100%;max-height:75vh;border:3px outset #c9a227}
+@media(max-width:760px){#cab .nav,.enb{display:none}}body.dm .soj,body:not(.dm) .sodm{display:none}
+@media(min-width:761px){#cta{display:none}#ini{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start}#ini .col{display:flex;flex-direction:column;gap:10px;min-width:0}#ini #sVi{grid-column:1/-1}.apps{grid-template-columns:repeat(5,1fr)}}
+</style></head><body>
 <div class="win"><div id="cab"></div>
-<div class="marquee"><span>★ Portal de la Red de Valdoria ★ Revisá las Novedades para enterarte de lo último ★</span></div>
-<div class="body layout">
-<div class="side"><div id="nvAv"></div><h3>⚠ Alertas</h3><ul id="al" style="padding-left:16px;margin:6px 0"><li>Cargando…</li></ul><div id="instBox"></div></div>
+<div class="body">
+<div id="msg" class="err" style="min-height:0"></div>
+<div id="ini">
+<section id="sVi"></section>
+<div class="col"><section id="sDm"></section><section id="sPj"><div class="sec"><div class="in">Cargando…</div></div></section><section id="sFa"></section><section id="sCr"></section></div>
+<div class="col"><section id="sGr"></section><section id="sNo"></section></div>
+</div>
+<div id="instBox" style="margin:10px 0"></div>
 <div class="apps">
-<a class="app" href="tienda.html"><div class="foto"><img src="img/ico-tienda.svg" alt="" width="80" height="80"></div>Tienda</a>
-<a class="app" href="equipo.html"><div class="foto"><img src="img/ico-equipo.svg" alt="" width="80" height="80"></div>Equipamiento</a>
-<a class="app" href="ficha.html"><div class="foto"><img src="img/ico-ficha.svg" alt="" width="80" height="80"></div>Ficha PJ</a>
-<a class="app" href="combate.html"><div class="foto"><img src="img/ico-combate.svg" alt="" width="80" height="80"></div>Combate</a>
-<a class="app" href="escenario.html"><div class="foto"><img src="img/ico-escenario.svg" alt="" width="80" height="80"></div>Escenario</a>
-<a class="app" href="tablero.html"><div class="foto"><img src="img/ico-tablero.svg" alt="" width="80" height="80"></div>Tablero</a>
-<a class="app" href="bestiario.html"><div class="foto"><img src="img/ico-bestiario.svg" alt="" width="80" height="80"></div>Bestiario</a>
-<a class="app" href="diario.html"><div class="foto"><img src="img/ico-diario.svg" alt="" width="80" height="80"></div>Diario</a>
-<a class="app" href="novedades.html"><div class="foto"><img src="img/ico-novedades.svg" alt="" width="80" height="80"></div>Novedades</a>
-<a class="app" href="torre.html"><div class="foto"><img src="img/ico-torre.svg" alt="" width="80" height="80"></div>Torre</a>
-</div></div></div>
+<a class="app" href="tienda.html"><div class="foto"><img src="img/ico-tienda.svg" alt="" width="52" height="52"></div>Tienda</a>
+<a class="app enb" href="equipo.html"><div class="foto"><img src="img/ico-equipo.svg" alt="" width="52" height="52"></div>Equipamiento</a>
+<a class="app enb" href="ficha.html"><div class="foto"><img src="img/ico-ficha.svg" alt="" width="52" height="52"></div>Ficha PJ</a>
+<a class="app enb" href="combate.html"><div class="foto"><img src="img/ico-combate.svg" alt="" width="52" height="52"></div>Combate</a>
+<a class="app" href="escenario.html"><div class="foto"><img src="img/ico-escenario.svg" alt="" width="52" height="52"></div>Escenario</a>
+<a class="app enb" href="tablero.html"><div class="foto"><img src="img/ico-tablero.svg" alt="" width="52" height="52"></div>Tablero</a>
+<a class="app" href="bestiario.html"><div class="foto"><img src="img/ico-bestiario.svg" alt="" width="52" height="52"></div>Bestiario</a>
+<a class="app" href="diario.html"><div class="foto"><img src="img/ico-diario.svg" alt="" width="52" height="52"></div>Diario</a>
+<a class="app" href="novedades.html"><div class="foto"><img src="img/ico-novedades.svg" alt="" width="52" height="52"></div>Novedades</a>
+<a class="app soj" href="personajes.html?cambiar=1"><div class="foto"><img src="img/ico-personajes.svg" alt="" width="52" height="52"></div>Personajes</a>
+<a class="app sodm" href="dm-catalogo.html"><div class="foto"><img src="img/ico-equipo.svg" alt="" width="52" height="52"></div>Catálogo</a>
+</div>
+<details id="cta" class="sec" style="margin-top:10px"><summary>⚙ Mi cuenta</summary><div class="in">
+<a class="btn soj" href="personajes.html?cambiar=1">🔄 Cambiar de personaje</a>
+<a class="btn" href="clave.html">🔑 Cambiar mi clave</a>
+<select id="ctaU" aria-label="Unidad de distancia" onchange="cambiarUnidad(this.value)"><option value="ft">📏 Distancias en pies</option><option value="m">📏 Distancias en metros</option></select>
+<a class="btn" href="#" onclick="salir();return false" style="margin:0">🚪 Salir</a>
+</div></details>
+</div></div>
+<div id="fichaOv"></div>
 <script>
-cabecera('Inicio').then(p=>{if(p&&p.sube)nvAv.innerHTML='<a class="btn" href="ficha.html" style="display:block;text-align:center;font-weight:bold;background:linear-gradient(#ffe9a0,#d9a520);margin-bottom:8px">⬆ ¡Podés subir de nivel!</a>'});
-(async()=>{const{data}=await sb.from('alertas').select('*').eq('activa',true).order('id',{ascending:false});
- al.innerHTML=(data||[]).map(a=>'<li>'+esc(a.texto)+'</li>').join('')||'<li>Sin alertas por ahora.</li>'})();
+// Inicio: todo sale de inicio_ver() (setup_inicio.sql) en un pedido. Se dibuja al instante lo último visto en este
+// dispositivo (localStorage inicio1) y se actualiza por detrás; cada sección se repinta solo si cambió.
+(()=>{
+const $=i=>document.getElementById(i),VAL={};let D=null,YOP=null,ULT='',yendo=false;
+const pon=(i,h)=>{if(VAL[i]===h)return;VAL[i]=h;$(i).innerHTML=h};
+const sec=(t,h,x)=>'<div class="sec"><h3><span>'+t+'</span>'+(x?'<small>'+x+'</small>':'')+'</h3><div class="in">'+h+'</div></div>';
+const fecha=f=>new Date(f).toLocaleDateString('es-AR',{day:'numeric',month:'long'});
+const lsL=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsG=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const urlR=id=>sb.storage.from('retratos').getPublicUrl(id+'.jpg').data.publicUrl;
+const ret=(id,n)=>'<div class="ret">'+esc((String(n||'?').trim()[0]||'?').toUpperCase())+'<img src="'+esc(urlR(id))+'" alt="" loading="lazy" onerror="this.remove()"></div>';
+const vida=(x,tx)=>{if(x.hp==null)return '';const p=Math.max(0,Math.min(100,x.hp/Math.max(1,x.mx||1)*100));
+ return '<div class="vida"><i style="width:'+p+'%;background:'+(p>50?'#2e8b3a':p>25?'#d08a10':'#b3261e')+'"></i>'+(tx?'<b>'+(x.hp<=0?'💔 ':'❤ ')+x.hp+' / '+x.mx+(x.tp?' (+'+x.tp+')':'')+'</b>':'')+'</div>'};
+const clase=x=>[x.cl||'Sin clase','nivel '+(x.nv||1)].join(' · ');
+const insp=x=>(x.in?'<span class="ch or">✦ Sagrada ×'+x.in+'</span>':'')+(x.he?'<span class="ch or">🦸 Heroica</span>':'');
+
+function pintar(){
+ const d=D;$('ini').classList.toggle('dm',!!d.dm);document.body.classList.toggle('dm',!!d.dm);
+ const V={combate:['combate.html','⚔ ¡Hay un combate en curso!'],escena:[d.dir?'dm-escenarios.html':'tablero.html','🎬 Hay una escena en pantalla'],tablero:['tablero.html','🗺 La mesa está en el Tablero']}[d.vivo];
+ pon('sVi',V?'<a class="vivo" href="'+V[0]+'"><i></i><span>'+V[1]+'</span>Entrar ▶</a>':'');
+ // quien dirige
+ pon('sDm',d.mas?sec(d.dir?'🎬 Dirigís la mesa':'🎭 Sub-DM',(d.so?'<a class="fal" href="dm.html">🔔 '+(d.so>1?d.so+' personas esperan':'Una persona espera')+' que la aceptes</a>':'')+
+   (d.dir&&d.sc?'<p style="margin:0 0 4px">🪶 '+esc(d.sc.n)+' todavía no publicó la crónica de «'+esc(d.sc.t)+'».</p>':'')+
+   '<div class="bts" style="margin:0"><a class="btn" href="dm.html">🛠 Panel</a><a class="btn" href="dm-escenarios.html">🎬 Sesiones</a><a class="btn" href="dm-novedades.html">📰 Publicar</a>'+(d.dir?'<a class="btn" href="diario.html?fin=1">🌙 Terminamos por hoy</a>':'')+'</div>'):'');
+ // mi personaje
+ const p=d.pj;
+ pon('sPj',p?sec('🧙 Mi personaje','<div class="yo">'+ret(p.id,p.n)+'<div><h2>'+esc(p.n)+'</h2><small>'+esc([p.es,p.cl?p.cl+(p.sb?' ('+p.sb+')':''):'Sin clase'].filter(Boolean).join(' · '))+(p.nv?' · nivel '+p.nv:'')+'</small>'+vida(p,1)+
+   '<div class="chs">'+(p.ca?'<span class="ch">🛡 CA '+esc(p.ca)+'</span>':'')+'<span class="ch">💰 '+(p.oro||0)+' po</span>'+insp(p)+'</div></div></div><div class="bts"><a class="btn" href="ficha.html">📜 Ficha</a><a class="btn" href="equipo.html">🎒 Equipo</a></div>'):'');
+ // lo que falta
+ const t=d.te||{},F=[];
+ if(t.crea)F.push(['ficha.html',t.crea=='sigue'?'✨ Seguí armando tu personaje':'✨ Armá tu personaje paso a paso']);
+ if(t.sube)F.push(['ficha.html','⬆ ¡Podés subir de nivel!']);
+ for(const x of t.di||[]){if(x.c)F.push(['diario.html?e=c&id='+x.id,'🪶 Sos el cronista: escribí «'+x.t+'»']);if(x.d)F.push(['diario.html?e=d&id='+x.id,'📖 Completá tu diario de «'+x.t+'»'])}
+ pon('sFa',F.length?sec('📌 Te falta',F.map(x=>'<a class="fal" href="'+x[0]+'">'+esc(x[1])+'</a>').join('')):'');
+ // dónde quedamos
+ const c=d.cr;
+ pon('sCr',c?sec('📜 Dónde quedamos','<div class="cron">'+(c.u?'<img class="fo" src="'+esc(c.u)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<h4>'+esc(c.t)+'</h4><small>'+fecha(c.f)+(c.c?' · 🪶 '+esc(c.c):'')+'</small>'+
+   (c.x?'<p>'+esc(corta(c.x))+'</p>':'')+((c.ob||[]).length?'<div class="obs"><b>🎯 Objetivos pendientes</b>'+c.ob.slice(0,5).map(o=>'<div>▫ '+esc(o)+'</div>').join('')+(c.ob.length>5?'<div><i>…y '+(c.ob.length-5)+' más</i></div>':'')+'</div>':'')+
+   '</div><div class="bts"><a class="btn" href="diario.html?ver='+c.id+'">📖 Leer completa</a></div>'):'');
+ // el grupo
+ const G=d.gr||[];
+ pon('sGr',G.length?sec('👥 El grupo','<div class="'+(d.dir?'gdm':'gru')+'">'+G.map(x=>d.dir?
+   '<a class="pjt" href="ficha.html'+(x.yo?'':'?u='+x.id)+'">'+ret(x.id,x.n)+'<div><b>'+esc(x.n)+'</b><small>'+esc(clase(x))+'</small>'+vida(x,1)+'<div class="chs">'+(x.ca?'<span class="ch">🛡 '+esc(x.ca)+'</span>':'')+'<span class="ch" title="Percepción pasiva">👁 '+x.pp+'</span>'+insp(x)+(x.su?'<span class="ch or">⬆ Sube</span>':'')+(x.de?'<span class="ch">📖 Debe diario</span>':'')+'</div></div></a>'
+   :'<button class="pjt" data-pj="'+x.id+'">'+ret(x.id,x.n)+'<b>'+esc(x.n)+'</b><small>'+esc(clase(x))+'</small>'+vida(x)+'</button>').join('')+'</div>',d.dir?'':'Tocá para ver'):'');
+ // novedades
+ const n=d.no,A=d.al||[],nue=n&&lsL('novVista')!=String(n.id);
+ pon('sNo',n||A.length?sec('📰 Novedades',A.map(a=>'<p style="margin:0 0 6px">⚠ '+esc(a)+'</p>').join('')+(n?'<a href="novedades.html" style="color:inherit;text-decoration:none;display:block">'+(nue?'<span class="ch or">NUEVO</span> ':'')+'<b style="font-family:Georgia,serif;font-size:15px">'+esc(n.t)+'</b><br><small>'+fecha(n.f)+(n.s?' · '+esc(n.s):'')+'</small>'+(n.x?'<br>'+esc(corta(n.x,130)):'')+' <u style="color:#0033cc">Leer</u></a>':'')):'');
+}
+const corta=(s,m=240)=>{s=String(s);return s.length<=m?s:s.slice(0,m).replace(/\s+\S*$/,'')+'…'};
+
+// sin el SQL: se arma lo básico con lo que ya trae el perfil
+async function basico(p){const r=await sb.from('alertas').select('*').eq('activa',true).order('id',{ascending:false});
+ D={dm:p.is_dm,dir:p.dirige,mas:p.master,al:(r.data||[]).map(a=>a.texto),pj:p.is_dm?null:{id:p.id,n:p.nombre||p.username,oro:p.gold,in:p.inspiracion,he:p.heroica},te:{sube:!!p.sube},so:p.pendientes};
+ pintar();if(p.master)$('msg').textContent='Falta correr setup_inicio.sql en Supabase para ver el Inicio completo.'}
+let FALTA=false;
+async function traer(){if(yendo||FALTA)return;yendo=true;
+ try{const r=await sb.rpc('inicio_ver');
+  if(r.error){if(r.error.code=='PGRST202'||/inicio_ver|schema cache/i.test(r.error.message||''))FALTA=true;else if(!D){pon('sPj',sec('🏠 Inicio','No se pudo cargar. <button onclick="location.reload()">Reintentar</button>'));console.warn(r.error.message)}}
+  else{const s=JSON.stringify(r.data);if(s!==ULT){ULT=s;D=r.data;pintar();lsG('inicio1',s)}}
+ }catch(e){console.warn(e)}yendo=false}
+
+document.addEventListener('click',async e=>{
+ if(e.target.id=='fichaOv'||e.target.closest('[data-x]')){cerrar();return}
+ const b=e.target.closest('[data-pj]');if(!b)return;const x=(D.gr||[]).find(g=>g.id==b.dataset.pj);if(!x)return;
+ if(x.yo){location.href='ficha.html';return}
+ if(!x.co){const v=document.createElement('div');v.id='verR';v.dataset.x=1;v.innerHTML='<img src="'+esc(urlR(x.id))+'" alt="" onerror="this.remove()"><b style="font-size:18px">'+esc(x.n)+'</b><span>'+esc(clase(x))+'</span><small>No compartió su ficha · Tocá para cerrar</small>';document.body.appendChild(v);return}
+ b.disabled=true;
+ try{await comun();const r=await sb.rpc('ficha_ver',{p_user:x.id});if(r.error)throw r.error;const f=r.data;
+  $('fichaOv').innerHTML='<div class="fcard"><div class="fcab"><b>'+esc(x.n)+'</b><span>PG '+f.hp+'/'+f.hp_max+'</span><button data-x="1">✖</button></div><div class="fcuerpo">'+bloquePJ(f,{img:urlR(x.id)})+'</div></div>';
+  $('fichaOv').style.display='flex';document.body.style.overflow='hidden'}
+ catch(z){$('msg').textContent=z.message||'No se pudo abrir la ficha.'}b.disabled=false});
+const cerrar=()=>{const v=$('verR');if(v)v.remove();$('fichaOv').style.display='none';$('fichaOv').innerHTML='';document.body.style.overflow=''};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrar()});
+// comun.js se baja recién al abrir la ficha de un compañero
+let CM=null;const comun=()=>CM=CM||new Promise((ok,no)=>{const s=document.createElement('script');s.src='comun.js?v=29';s.onload=ok;s.onerror=()=>{CM=null;no(new Error('No se pudo cargar la ficha.'))};document.head.appendChild(s)});
+
+$('ctaU').value=getU();
+(async()=>{
+ const{data:{session}}=await sb.auth.getSession();
+ if(session){try{const c=JSON.parse(lsL('inicio1')||'null');if(c&&c.cta===session.user.id){D=c;ULT=JSON.stringify(c);pintar()}}catch(e){}}
+ const T=session?traer():null;YOP=await cabecera('Inicio');if(!YOP)return;await T;
+ if(FALTA){await basico(YOP);return}
+ setInterval(()=>{if(!document.hidden)traer()},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)traer()});
+})();
+})();
 </script></body></html>

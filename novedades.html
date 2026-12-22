@@ -6,8 +6,9 @@
 </div></div></div>
 <script>
 async function cargar(){
- const{data}=await sb.from('noticias').select('*').eq('publicada',true).order('fecha',{ascending:false});
+ const{data}=await sb.from('noticias').select('*').eq('publicada',true).order('fecha',{ascending:false}).order('id',{ascending:false});
  notas.innerHTML=(data||[]).map(n=>'<div class="nota"><h3>'+esc(n.titulo)+'</h3><small>'+esc(n.seccion)+(n.seccion?' · ':'')+new Date(n.fecha).toLocaleDateString('es-AR')+'</small><p style="white-space:pre-wrap">'+esc(n.texto)+'</p></div>').join('')||'<i>No hay noticias por ahora.</i>';
+ try{if(data&&data[0])localStorage.setItem('novVista',data[0].id)}catch(e){}
 }
 cabecera('Novedades');cargar();
 </script></body></html>

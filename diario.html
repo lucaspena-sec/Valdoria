@@ -261,6 +261,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ED&&SUC
 (async()=>{const p=await cabecera('Diario');if(!p)return;if(!await traer())return;
  const q=new URLSearchParams(location.search),t=q.get('e');if(p.is_dm)TAB='c';
  if(q.get('fin')&&D.dir){history.replaceState(null,'','diario.html');finAbrir()}
- else if(t&&ent(q.get('id'))&&(t=='d'?ent(q.get('id')).mio:ent(q.get('id')).soy)){history.replaceState(null,'','diario.html');editar(t,q.get('id'))}else pintar();
+ else if(t&&ent(q.get('id'))&&(t=='d'?ent(q.get('id')).mio:ent(q.get('id')).soy)){history.replaceState(null,'','diario.html');editar(t,q.get('id'))}else{pintar();if(ent(q.get('ver')))irCronica(q.get('ver'))}
  rtIniciar('diario',refrescar);setInterval(()=>{if(rtTocaPoll(4))refrescar()},20000)})();
 </script></body></html>
