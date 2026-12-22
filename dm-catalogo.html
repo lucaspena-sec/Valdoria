@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script><script src="parsers.js?v=10"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Catálogo DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="fotos.js?v=1"></script><script src="parsers.js?v=10"></script><script src="rt.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Catálogo de ítems</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -62,7 +62,7 @@ function pintar(){
  catalogo.innerHTML=Object.keys(CATN).map(c=>{const del=IT.filter(i=>i.categoria==c&&pasaF(i)&&(!bq_||cjNorm(i.nombre).includes(bq_)));
   return '<details id="c'+c+'" class="box"><summary><b>'+CATN[c]+'</b> ('+IT.filter(i=>i.categoria==c).length+')</summary>'+
   Object.keys(RARP).map(r=>{const l=del.filter(i=>i.rareza==r);
-   return '<div class="rg r-'+r+'"><b>'+RARP[r]+':</b> '+(l.map(i=>'<details id="i'+i.id+'" class="box r-'+r+'" style="border-left:8px solid var(--rc)"><summary>'+(i.imagen?'<img class="mini" src="'+esc(i.imagen)+'" alt="">':'')+esc(i.nombre)+' · '+i.precio+' po</summary>'+
+   return '<div class="rg r-'+r+'"><b>'+RARP[r]+':</b> '+(l.map(i=>'<details id="i'+i.id+'" class="box r-'+r+'" style="border-left:8px solid var(--rc)"><summary>'+(i.imagen?'<img class="mini" loading="lazy" src="'+esc(i.imagen)+'" alt="">':'')+esc(i.nombre)+' · '+i.precio+' po</summary>'+
     tarjetaItem({...i,datos:{...i.datos,cat:i.categoria}})+chipDM('items',i)+(puedeEdC(i)?'<button onclick="editar('+i.id+')">Editar</button> ':'')+'<button onclick="dup('+i.id+')">Duplicar</button>'+(puedeEd(i)?' <button onclick="borrar('+i.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>—</i>')+'</div>'}).join('')+'</details>'}).join('');
  abiertos.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
 }
@@ -111,11 +111,9 @@ async function guardar(){
  msg.textContent=error?error.message:'Guardado.';if(!error){ed.style.display='none';rtPing('tienda')}cargar()}
 async function dup(id){const i=IT.find(x=>x.id==id);const{error}=await sb.from('items').insert({nombre:i.nombre+' (copia)',descripcion:i.descripcion,precio:i.precio,categoria:i.categoria,rareza:i.rareza,imagen:i.imagen,datos:i.datos});msg.textContent=error?error.message:'';cargar()}
 function borrar(id){if(confirm('¿Eliminar este ítem del catálogo? Lo que ya tienen los jugadores no se borra.'))q(sb.from('items').delete().eq('id',id))}
-async function subir(inp,dest){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.textContent='La foto pesa más de 2 MB.';return}
- const n=Date.now()+'-'+a.name.toLowerCase().replace(/[^a-z0-9.]/g,'_'),b=sb.storage.from('items');
- const{error}=await b.upload(n,a,{contentType:a.type});
- if(error){msg.textContent=error.message;return}
- document.getElementById(dest).value=b.getPublicUrl(n).data.publicUrl;msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
+async function subir(inp,dest){const a=inp.files[0];inp.value='';if(!a)return;msg.textContent='Subiendo la foto…';   // fotos.js la achica antes
+ try{document.getElementById(dest).value=await fotoSubir(a);msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
+ catch(e){msg.textContent='No se pudo subir la foto: '+(e.message||e)}}
 /* botón para compartir con los DM los ítems privados que ya tenías */
 const privadosMios=()=>IT.filter(i=>'compartido' in i&&!i.compartido&&esMio(i));
 function pintarCP(){const n=privadosMios().length;

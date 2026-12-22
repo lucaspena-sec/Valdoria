@@ -2,7 +2,7 @@
 // Por el canal NO viajan datos: solo el aviso "refrescá". Cada cliente vuelve a pedir lo suyo con las mismas
 // funciones filtradas de siempre (combate_ver2, escenario_ver...), así que lo oculto nunca sale del servidor.
 // Si Realtime no conecta, todo sigue funcionando con el polling de antes (cada 3-4 s).
-// Uso: rtIniciar('canal', funcionQueRefresca) · rtPing('canal') · rtTocaPoll(n) para espaciar el polling.
+// Uso: rtIniciar('canal', funcionQueRefresca) · rtPing('canal') · rtTocaPoll(n, "quién") para espaciar el polling (una cuenta por cada parte).
 const RT={ch:null,ok:false,fn:{},t:{},last:{}};
 function rtIniciar(canal,alPing){
  /* varias partes de una página pueden escuchar el mismo canal (la página y el aviso de turno de app.js) */
@@ -18,8 +18,10 @@ function rtIniciar(canal,alPing){
   RT.ch.subscribe(st=>{RT.ok=(st==='SUBSCRIBED');rtMarca()})
  }catch(e){RT.ch=null;RT.ok=false}}
 function rtPing(canal){try{if(RT.ch&&RT.ok)RT.ch.send({type:'broadcast',event:'ping',payload:{c:canal}})}catch(e){}}
-/* con Realtime conectado alcanza con consultar una vez cada "cada" ciclos; sin Realtime, siempre */
-const rtTocaPoll=(()=>{let n=0;return cada=>{if(!RT.ok){n=0;return true}if(++n>=cada){n=0;return true}return false}})();
+/* con Realtime conectado alcanza con consultar una vez cada "cada" ciclos; sin Realtime, siempre.
+   "quien" = qué parte de la página pregunta: cada una lleva SU cuenta. Con una sola para todas, la que pregunta más seguido
+   la volvía a cero y las otras no consultaban nunca (pasaba en el Tablero y en Combate con los dados de la mesa). */
+const rtTocaPoll=(()=>{const n={};return (cada,quien="")=>{if(!RT.ok){n[quien]=0;return true}n[quien]=(n[quien]||0)+1;if(n[quien]>=cada){n[quien]=0;return true}return false}})();
 /* cartelito discreto "⚡ en vivo" (se ve solo si Realtime está conectado; en modo TV no se muestra) */
 function rtMarca(){
  let b=document.getElementById('rtBadge');

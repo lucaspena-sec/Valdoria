@@ -137,7 +137,7 @@ document.addEventListener('click',async e=>{
 const cerrar=()=>{const v=$('verR');if(v)v.remove();$('fichaOv').style.display='none';$('fichaOv').innerHTML='';document.body.style.overflow=''};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrar()});
 // comun.js se baja recién al abrir la ficha de un compañero
-let CM=null;const comun=()=>CM=CM||new Promise((ok,no)=>{const s=document.createElement('script');s.src='comun.js?v=32';s.onload=ok;s.onerror=()=>{CM=null;no(new Error('No se pudo cargar la ficha.'))};document.head.appendChild(s)});
+let CM=null;const comun=()=>CM=CM||new Promise((ok,no)=>{const s=document.createElement('script');s.src='comun.js?v=33';s.onload=ok;s.onerror=()=>{CM=null;no(new Error('No se pudo cargar la ficha.'))};document.head.appendChild(s)});
 
 $('ctaU').value=getU();
 (async()=>{

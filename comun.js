@@ -7,6 +7,10 @@ function convUni(t,dest){return String(t??'').replace(/(\d+(?:[.,]\d+)?(?:\s*\/\
  return c.join('/')+' '+(dest=='ft'?'pies':'m')+punto})}
 const uni=t=>convUni(t,getU()),aPies=t=>convUni(t,'ft');
 const md=s=>Math.floor((s-10)/2),sgn=n=>(n>=0?'+':'')+n;
+// bonificador de iniciativa: el que trae la ficha de la criatura (2024) o, si no trae, su Destreza · el de un PJ lo guarda su Ficha
+// (datos.inib: Destreza + Alerta + objetos). La Destreza sola (combatientes.dex) queda para los empates.
+const crIni=d=>{d=d||{};return d.ini!=null&&d.ini!==''&&isFinite(+d.ini)?+d.ini:md((d.car||{}).des??10)};
+const pjIni=d=>{d=d||{};return typeof d.inib=='number'?d.inib:md((d.car||{}).des??10)};
 const AB=[['fue','Fuerza'],['des','Destreza'],['con','Constitución'],['int','Inteligencia'],['sab','Sabiduría'],['car','Carisma']];
 const HAB=[['Acrobacias','des'],['Arcanos','int'],['Atletismo','fue'],['Engaño','car'],['Historia','int'],['Interpretación','car'],['Intimidación','car'],['Investigación','int'],['Juego de manos','des'],['Medicina','sab'],['Naturaleza','int'],['Percepción','sab'],['Perspicacia','sab'],['Persuasión','car'],['Religión','int'],['Sigilo','des'],['Supervivencia','sab'],['Trato con animales','sab']];
 const CATN={armas:'Armas',armaduras:'Armaduras',escudos:'Escudos',consumibles:'Consumibles',accesorios:'Accesorios',pergaminos:'Pergaminos',valiosos:'Objetos valiosos',varios:'Varios'};
@@ -127,7 +131,7 @@ function bloquePJ(f,o){o=o||{};
  const usos=(d.cmb||[]).filter(x=>(x.n||'').trim()).map(x=>esc(x.n)+' '+x.act+'/'+x.max).join(' · ');
  return '<div class="sb">'+(o.img?'<img class="foto-cr" src="'+esc(o.img)+'" alt="" onerror="this.style.display=\'none\'">':'')+
   '<p><i>'+cab+'</i></p>'+
-  '<p><b>CA</b> '+esc(d.ca||'—')+' &nbsp; <b>Iniciativa</b> '+sgn(m('des'))+' ('+(10+m('des'))+')</p>'+
+  '<p><b>CA</b> '+esc(d.ca||'—')+' &nbsp; <b>Iniciativa</b> '+sgn(pjIni(d))+' ('+(10+pjIni(d))+')</p>'+
   '<p><b>PG</b> '+f.hp+'/'+f.hp_max+(f.hp_temp?' (+'+f.hp_temp+' temporales)':'')+'</p>'+
   ln('Velocidad',d.vel)+tabla+ln('Habilidades',habs)+ln('Percepción pasiva',perc)+ln('Idiomas',d.idiomas)+
   '<p><b>Bonificador de competencia</b> +'+pb+'</p>'+arm+cj+(usos?'<p><b>Usos y espacios</b> '+usos+'</p>':'')+

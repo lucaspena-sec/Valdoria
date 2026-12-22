@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Bestiario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Bestiario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>📖 Bestiario</h2>
@@ -17,7 +17,7 @@ async function cargar(){
  LI=data||[];pintar()}
 function pintar(){
  grid.innerHTML=LI.map(c=>{const nuevo=!(c.id in VISTO)||VISTO[c.id]<c.n;
-  return '<button class="bcard" onclick="abrir('+c.id+')">'+(nuevo?'<span class="bnuevo">nuevo</span>':'')+'<div class="bf"><div class="ph">👹</div>'+(c.imagen?'<img src="'+esc(c.imagen)+'" alt="" onerror="this.style.display=\'none\'">':'')+'</div><div class="bn">'+esc(c.nombre)+'</div></button>'}).join('')||'<i>Todavía no descubriste ninguna criatura.</i>'}
+  return '<button class="bcard" onclick="abrir('+c.id+')">'+(nuevo?'<span class="bnuevo">nuevo</span>':'')+'<div class="bf"><div class="ph">👹</div>'+(c.imagen?'<img loading="lazy" src="'+esc(c.imagen)+'" alt="" onerror="this.style.display=\'none\'">':'')+'</div><div class="bn">'+esc(c.nombre)+'</div></button>'}).join('')||'<i>Todavía no descubriste ninguna criatura.</i>'}
 async function abrir(id){
  const{data,error}=await sb.rpc('bestiario_ficha',{p_id:id});
  if(error){msg.textContent=error.message;return}

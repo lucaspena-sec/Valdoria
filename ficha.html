@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script><script src="parsers.js?v=10"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="parsers.js?v=10"></script><script src="rt.js?v=3"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -177,7 +177,8 @@ function adoptar(x){const act=document.activeElement;if(!x||(act&&act.tagName=='
 let HPQ=Promise.resolve(),HPN=0,HPS=0;
 function ponerVida(v){if(v.hp==S.hp&&v.hp_max==S.hpmax&&v.hp_temp==S.tmp)return;S.hp=v.hp;S.hpmax=v.hp_max;S.tmp=v.hp_temp;if(document.activeElement!==fhm)fhm.value=S.hpmax;pintarHp()}
 function vida(p){if(RO||!UID)return;HPN++;HPS++;   // p: ver GF.vida (d ± vida, t ± temporales, mx, dmx, min)
- HPQ=HPQ.then(async()=>{const r=await GF.vida(UID,p);HPN--;HPS++;aviso(r.error);if(HPN)return;if(r.error)refrescar();else ponerVida(r.data)})}
+ HPQ=HPQ.then(async()=>{const r=await GF.vida(UID,p);HPN--;HPS++;aviso(r.error);if(!r.error)try{rtPing('combate')}catch(e){}   // que Combate y el Tablero la vean al toque
+  if(HPN)return;if(r.error)refrescar();else ponerVida(r.data)})}
 
 function sangre(s){if(!s)return'';const R='#a30f17',D='#7a0a10';let o='';
  if(s>=1)o+=[[22,30,3.2],[70,22,2.4],[48,68,3.6],[80,88,2.6]].map(a=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+a[2]+'" fill="'+R+'" opacity=".85"/>').join('');
@@ -192,10 +193,11 @@ function pintarHp(){
  ft.style.width=Math.min(100,S.tmp/Math.max(1,S.hpmax)*100)+'%';tt.textContent='HP temporales: '+S.tmp;
  sangreEl.innerHTML=sangre(S.hp<=0?4:p<=25?3:p<=50?2:p<=75?1:0);
  pfoto.classList.toggle('muerto',S.hp<=0);document.body.classList.toggle('fk0',S.hp<=0)}
-function cambiar(t,s){const n=parseInt(document.getElementById(t=='hp'?'hn':'tn').value);if(!(n>0))return;
+function cambiar(t,s){const n=parseInt(document.getElementById(t=='hp'?'hn':'tn').value),caido=S.hp<=0;if(!(n>0))return;
  if(t=='hp'){if(s>0)S.hp=Math.min(S.hpmax,S.hp+n);else{const a=Math.min(S.tmp,n);S.tmp-=a;S.hp=Math.max(0,S.hp-(n-a))}}
  else S.tmp=Math.max(0,S.tmp+s*n);
- pintarHp();vida({[t=='hp'?'d':'t']:s*n})}
+ pintarHp();vida({[t=='hp'?'d':'t']:s*n});
+ if(caido&&S.hp>0){S.datos.muerte={ok:0,fail:0};pintarMuerte();guardarD()}}   // te levantaste: las salvaciones contra muerte arrancan de cero
 function pintarMuerte(){const m=S.datos.muerte;
  ms.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'ok\','+i+')">'+(i<m.ok?'☑':'☐')+'</span>').join('');
  mf.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')}
@@ -278,6 +280,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  set('c_pb','+'+pb);set('c_ini',sgn(vIni())+ob(t.ini||carE('des')!==carB('des')));set('c_pp',10+vHab(PERC));
  {const pp=10+vHab(PERC);if(!RO&&UID&&d.pp!==pp){d.pp=pp;guardarD()}}   // el Tablero la usa para lo escondido y las puertas secretas
  {const vo=voCalc(d);if(!RO&&UID&&d.vo!==vo){d.vo=vo;guardarD()}}   // visión en la oscuridad (pies): el Tablero la usa con el mapa a oscuras
+ {const x=vIni();if(!RO&&UID&&d.inib!==x){d.inib=x;guardarD()}}   // iniciativa con Alerta y objetos: la usan el Tablero y Combate al armar la pelea
  {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
  {const g={car:vSal('car'),con:vSal('con'),des:vSal('des'),fue:vSal('fue'),int:vSal('int'),sab:vSal('sab')};   // las seis salvaciones con bonos: conjuros que se resuelven solos en el Tablero
   if(!RO&&UID&&JSON.stringify(d.svs||null)!==JSON.stringify(g)){d.svs=g;guardarD()}}
@@ -935,7 +938,7 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
  if(RO){const{data:p}=await sb.from('profiles').select('*').eq('id',UID).single();
   S.insp=p?p.inspiracion:0;S.her=!!(p&&p.heroica);banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else{S.insp=me.inspiracion||0;S.her=!!me.heroica;NIV.poner(me)}
- ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+'?t='+Date.now();
+ ret.style.display='block';let rv='';try{rv=localStorage.getItem('retV')||''}catch(e){}ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+(rv?'?t='+rv:'');   // retV: cambia al subir una foto en Equipamiento
  armar();NIV.boton();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();CREA.iniciar();setInterval(refrescar,15000);
 })();
 </script></body></html>

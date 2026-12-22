@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Equipamiento</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script><script src="rt.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Equipamiento</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="rt.js?v=3"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 /* objetos recién recibidos (aviso 🎁) */
 .celda.nuevo{box-shadow:0 0 0 3px #ffd54a,0 0 12px 4px #ffd54a;animation:nuevoP 1.2s ease-in-out 4}
@@ -173,7 +173,8 @@ function oroDar(){const m=parseInt(monto.value),u=pj.value.trim();if(!(m>0)||!u)
  oroOp('dar_oro',{p_usuario:u,p_monto:m})}
 function oroTirar(){const m=parseInt(monto.value);if(!(m>0))return aviso({message:'Poné un monto mayor a 0.'});
  if(confirm('¿Seguro que querés tirar '+m+' po? No se recuperan.'))oroOp('tirar_oro',{p_monto:m})}
-function mostrarRet(){ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(P.id+'.jpg').data.publicUrl+'?t='+Date.now()}
+/* retV cambia solo cuando subís una foto: así el retrato queda guardado en el dispositivo y no se baja entero en cada visita (la Ficha usa lo mismo) */
+function mostrarRet(){let v='';try{v=localStorage.getItem('retV')||''}catch(e){}ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(P.id+'.jpg').data.publicUrl+(v?'?t='+v:'')}
 /* achica la foto a 800 px (JPEG) antes de subirla */
 async function comprimirFoto(file,max){
  let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('formato de imagen no válido'));i.src=URL.createObjectURL(file)})}
@@ -186,6 +187,7 @@ async function subir(){const a=f.files[0];if(!a)return;
   /* caché corta (60 s): así el retrato nuevo se ve pronto también en el combate */
   const{error}=await sb.storage.from('retratos').upload(P.id+'.jpg',blob,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});
   if(error)throw error;
+  try{localStorage.setItem('retV',Date.now())}catch(e){}
   aviso(null,'Foto actualizada.');mostrarRet()}
  catch(e){aviso({message:'No se pudo subir la foto: '+(e.message||e)})}
  f.value=''}

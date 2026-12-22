@@ -350,7 +350,7 @@ var TELON = (function () {
     if (T.tv) window.addEventListener('resize', () => { if (T.d) pintarOv() });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ver() });
     try { rtIniciar('escenario', ver) } catch (e) { }
-    setInterval(() => { try { if (rtTocaPoll(8)) ver() } catch (e) { ver() } }, 4000);
+    setInterval(() => { try { if (rtTocaPoll(4, 'telon')) ver() } catch (e) { ver() } }, 4000);
     ver();
   }
 

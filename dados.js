@@ -62,7 +62,7 @@ async function cargar(){if(D.ok===false||D.cargando||typeof sb==='undefined')ret
 function avisar(){D.oyentes.forEach(f=>{try{f()}catch(x){}})}
 function iniciar(){if(D.ini)return;D.ini=true;cargar();
  try{if(typeof rtIniciar==='function'){rtIniciar('dados',()=>cargar());rtIniciar('combate',()=>cargar())}}catch(x){}
- setInterval(()=>{if(!document.hidden&&(typeof rtTocaPoll!=='function'||rtTocaPoll(6)))cargar()},5000);
+ setInterval(()=>{if(!document.hidden&&(typeof rtTocaPoll!=='function'||rtTocaPoll(6,'dados')))cargar()},5000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()});
  document.addEventListener('fullscreenchange',()=>{const b=document.getElementById('dmToast');if(b)caja()})}
 async function tirar(pedido,et,priv,modo){if(D.ok===false)return {falta:true};

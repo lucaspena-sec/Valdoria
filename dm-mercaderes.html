@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Mercaderes DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script><script src="rt.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Mercaderes DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="fotos.js?v=1"></script><script src="rt.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .mc{display:flex;gap:8px;align-items:center;border:2px outset #fff;background:#fffdf4;padding:6px;margin:6px 0}
 .mc .mf{width:56px;height:56px;flex:0 0 56px;background:#d8cfb0 center/cover;border:1px solid #0005}
 .mc .mx{flex:1;min-width:0}.mc .mx b{overflow-wrap:anywhere}.mc .mx small{display:block;color:#555}
@@ -90,7 +90,7 @@ function pintarEd(){
 function filaOf(o,it,m,ed){
  const k=o.item_id,ap=autoP(it,m);
  if(!ed)return '<div class="ofr r-'+it.rareza+'"><div class="oh"><b>'+esc(it.nombre)+'</b><span>'+(o.precio??ap)+' po</span></div><small>'+(o.stock==null?'Stock ∞':'Stock '+o.stock)+'</small></div>';
- return '<div class="ofr r-'+it.rareza+'"><div class="oh">'+(it.imagen?'<img class="mini" src="'+esc(it.imagen)+'" alt="">':'')+'<b>'+esc(it.nombre)+'</b><button onclick="quitar('+k+')" title="Quitar de su tienda">✖</button></div>'+
+ return '<div class="ofr r-'+it.rareza+'"><div class="oh">'+(it.imagen?'<img class="mini" loading="lazy" src="'+esc(it.imagen)+'" alt="">':'')+'<b>'+esc(it.nombre)+'</b><button onclick="quitar('+k+')" title="Quitar de su tienda">✖</button></div>'+
   '<small class="cat">'+esc(CATN[it.categoria]||'')+' · '+(RARN[it.rareza]||'')+' · catálogo '+it.precio+' po</small>'+
   '<div class="og">'+(NV?'<label>Precio <input type="number" min="0" id="op'+k+'" value="'+(o.precio??'')+'" placeholder="'+ap+'" onchange="gOf('+k+')"> po</label>':'')+
   '<span class="st">Stock <button onclick="stk('+k+',-1)">−</button><input type="number" min="0" id="os'+k+'" value="'+(o.stock??'')+'" placeholder="∞" onchange="gOf('+k+')"><button onclick="stk('+k+',1)">+</button><button onclick="stk('+k+',null)" title="Ilimitado">∞</button></span>'+
@@ -124,10 +124,9 @@ async function dupM(){
 async function borM(){const m=ME.find(x=>x.id==SEL);if(!confirm('¿Eliminar a '+m.nombre+' y su lista de ítems? Lo que ya compraron los jugadores no se toca.'))return;
  SEL=null;await q(sb.from('mercaderes').delete().eq('id',m.id))}
 function fotoPrev(u){const e=g('mprev');if(e)e.style.backgroundImage="url('"+String(u||'').replace(/'/g,'%27').replace(/[()\\"]/g,'')+"')"}
-async function subir(inp){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.textContent='La foto pesa más de 2 MB.';return}
- const n=Date.now()+'-'+a.name.toLowerCase().replace(/[^a-z0-9.]/g,'_'),b=sb.storage.from('items');
- const{error}=await b.upload(n,a,{contentType:a.type});if(error){msg.textContent=error.message;return}
- const u=b.getPublicUrl(n).data.publicUrl;g('mi').value=u;fotoPrev(u);ok('Foto subida. Tocá “Guardar datos” para aplicarla.')}
+async function subir(inp){const a=inp.files[0];inp.value='';if(!a)return;let u;   // fotos.js la achica antes
+ try{u=await fotoSubir(a)}catch(e){msg.textContent='No se pudo subir la foto: '+(e.message||e);return}
+ g('mi').value=u;fotoPrev(u);ok('Foto subida. Tocá “Guardar datos” para aplicarla.')}
 
 /* ---------- resumen de ventas (sale del Registro; solo el DM principal puede leerlo) ---------- */
 const RXREG=/^(Compró|Vendió) (?:(\d+)× )?(.+) por (\d+) po a (.+?)(?: \(al cofre\))?$/;

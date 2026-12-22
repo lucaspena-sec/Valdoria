@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script><script src="parsers.js?v=10"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=33"></script><script src="fotos.js?v=1"></script><script src="parsers.js?v=10"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Criaturas</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -266,7 +266,7 @@ async function cargar(){const{data,error}=await sb.from('criaturas').select('*')
 function pintar(){
  const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=cjNorm(fb.value);
  const l=CR.filter(c=>pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
- lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
+ lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" loading="lazy" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
   chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>No hay criaturas con esos filtros.</i>';
  ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
 function pintarHB(){c_hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button onclick="hb('+i+')">'+SIM[HB[i]||0]+'</button> '+n+' <small>('+a.toUpperCase()+')</small></div>').join('')}
@@ -316,11 +316,9 @@ async function guardar(){
  msg.textContent=error?error.message:'Guardado.';if(!error)ed.style.display='none';cargar()}
 async function dup(id){const c=CR.find(x=>x.id==id);const{error}=await sb.from('criaturas').insert({nombre:c.nombre+' (copia)',tipo:c.tipo,rareza:c.rareza,imagen:c.imagen,datos:c.datos,...(CP_OK?{compartido:true}:{})});msg.textContent=error?error.message:'';cargar()}
 async function borrar(id){if(!confirm('¿Eliminar esta criatura?'))return;const{error}=await sb.from('criaturas').delete().eq('id',id);msg.textContent=error?error.message:'';cargar()}
-async function subir(inp,dest){const a=inp.files[0];if(!a)return;if(a.size>2e6){msg.textContent='La foto pesa más de 2 MB.';return}
- const n='cr-'+Date.now()+'-'+a.name.toLowerCase().replace(/[^a-z0-9.]/g,'_'),b=sb.storage.from('items');
- const{error}=await b.upload(n,a,{contentType:a.type});
- if(error){msg.textContent=error.message;return}
- document.getElementById(dest).value=b.getPublicUrl(n).data.publicUrl;msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
+async function subir(inp,dest){const a=inp.files[0];inp.value='';if(!a)return;msg.textContent='Subiendo la foto…';   // fotos.js la achica antes
+ try{document.getElementById(dest).value=await fotoSubir(a,'cr-');msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
+ catch(e){msg.textContent='No se pudo subir la foto: '+(e.message||e)}}
 /* criaturas nuevas: compartidas con los DM por defecto (y botón para pasar las privadas que ya tenías) */
 let CP_OK=false;
 async function probarCP(){const{error}=await sb.from('criaturas').select('compartido').limit(1);CP_OK=!error}
