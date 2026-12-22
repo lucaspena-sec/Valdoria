@@ -27,11 +27,28 @@ body.narrando{overflow:hidden}
 #narr .ncard.vis{outline:2px solid #4caf50;outline-offset:2px}
 #narr .ncam{max-width:760px;margin:0 auto}#narr .ncam button{display:block;width:100%;text-align:left;margin:5px 0;font-size:16px}
 #narr .nvac{text-align:center;color:#b9a888}
+body.dirg #cabS,body.dirg #estado,body.dirg #lista{display:none}body.dirg .win{max-width:1240px}
+.dg button{margin:0;padding:7px 10px;font-size:14px}.dg .pri{background:linear-gradient(#3a6fd8,#12327f);color:#fff;font-weight:bold}.dg button.on{background:#ffe9a8}.dg small{font-weight:normal}
+.dgCab{position:sticky;top:0;z-index:20;background:#fffdf4;border:2px inset #fff;padding:6px 8px;margin-bottom:6px}.dgCab.mira{background:#e6ecfa}
+.dgInf{display:flex;gap:8px;align-items:center}.dgInf>div:last-child{min-width:0}.dgInf small{display:block;color:#444}.dgTit{font-size:17px;display:block;line-height:1.2}
+.dgInf img,.dgInf .sinfoto{width:84px;height:54px;object-fit:cover;border:3px solid #555;flex:none;box-sizing:border-box}.dgCab.live .dgInf img,.dgCab.live .dgInf .sinfoto{border-color:#d22}
+.dgBot{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.dgBot button{flex:1 1 auto}.dg .ddia button{padding:0 5px;font-size:11px}
+.dgT{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;border-top:1px dotted #a89f80}.dgT .ojo{flex:none;width:46px;padding:7px 0}.dg .dgT .ojo.on{background:#ffe08a;border-color:#ffd54a}
+.dgX{flex:1;min-width:0;cursor:pointer}.dgX>div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#444}.dgT.ab .dgX>div{display:block;white-space:pre-wrap;color:#1a1a1a;font-size:15px;line-height:1.45}
+.dgN{background:#fff3cd;border:1px solid #c9a227;padding:7px 10px;margin:8px 0}.dgN>div{white-space:pre-wrap;margin-bottom:4px}.dgN.gan>div{white-space:normal}
+.dgS{display:flex;gap:6px;align-items:center;background:#dfe6f5;border-top:2px solid #12327f;padding:6px 8px}.dgS.mira{background:#fff0c2}.dgSt{flex:1;min-width:0}.dgSt>small{display:block}.dgSt>small,.dgSt>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dgSt>b{display:block}
+.dgLi{display:flex;flex-direction:column;gap:4px;padding:3px}.dgLi>small{margin-top:5px;color:#555}.dgLi button{text-align:left}.dgLi .jug{opacity:.6}.dgLi .cur{outline:3px solid #ffd54a;opacity:1}.dgLi .sig{background:#dfe6f5;border-color:#3a6fd8;opacity:1}.dgLi .live{outline:3px solid #d22}.dgLi .cam small{display:block;color:#555}
+.dgKh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.dgKh b{flex:1}.dgMas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}.dgMas button{width:100%;height:100%}.dgK h4{margin:8px 0 2px}
+.dgF{position:fixed;left:0;right:0;bottom:var(--bn,0px);z-index:30;box-shadow:0 -3px 10px #0007}.dgF .dgK{background:#fffdf4;border-top:2px solid #c9a227;padding:7px 10px;max-height:52vh;overflow:auto;overscroll-behavior:contain}
+.dgP{display:flex;gap:4px;background:#12327f;padding:5px}.dgP button{flex:1;padding:7px 2px;font-size:13px}
+.dgBar{display:flex;gap:6px;align-items:center;margin-bottom:6px}.dgBar b{flex:1;font-size:16px}
+.dgG{display:grid;grid-template-columns:210px minmax(0,1fr) 310px;gap:10px;align-items:start}.dgL,.dgR{position:sticky;top:0;max-height:100vh;overflow:auto}.ancho .dgS{border:2px solid #12327f;flex-wrap:wrap;margin-bottom:8px}.ancho .dgSt{flex-basis:100%}.ancho .dgS button{flex:1}.ancho .dgK{background:#fffdf4;border:2px solid #c9a227;padding:8px;margin-bottom:8px}.ancho .dgInf img,.ancho .dgInf .sinfoto{width:180px;height:112px}.ancho .dgT.ab .dgX>div{font-size:16px}.ancho .dgCab{position:static}
+@media(max-width:899.98px){body.dirg{padding:0 0 calc(var(--dgf,110px) + var(--bn,0px))!important}body.dirg #cab{display:none}body.dirg .win{border:0;margin:0;box-shadow:none;min-height:calc(100vh - var(--dgf,110px) - var(--bn,0px))}.dgBot{flex-wrap:nowrap;gap:4px}.dg .dgBot button{padding:8px 3px;font-size:13px;white-space:nowrap}body.dirg .body{padding:0 8px 8px}body.dirg .dgCab{margin:0 -8px 4px}body.dirg #msg{bottom:calc(var(--bn,0px) + var(--dgf,110px) + 8px)}body.dirg #rtBadge{display:none}}
 #msg:empty{display:none}#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bn,0px) + 10px);z-index:95;box-sizing:border-box;width:max-content;max-width:min(600px,94vw);background:#fffbe6;border:2px solid #b00020;border-radius:6px;padding:7px 12px;box-shadow:0 3px 14px #0009;cursor:pointer}
 #msg.bien{border-color:#2e7d32;color:#1b5e20}body.narrando #msg{bottom:auto;top:62px}.ltya{background:#fff3cd;border:1px solid #c9a227;padding:4px 6px;margin:4px 0}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
-<h2>🎬 Sesiones y escenas</h2>
-<a href="dm.html">← Volver al panel</a> · <a href="diario.html?fin=1"><b>🌙 Terminamos por hoy</b></a>
+<div id="cabS"><h2>🎬 Sesiones y escenas</h2>
+<a href="dm.html">← Volver al panel</a> · <a href="diario.html?fin=1"><b>🌙 Terminamos por hoy</b></a></div>
 <div id="msg" class="err"></div>
 <div id="estado" class="box"></div>
 <div id="lista"></div>
@@ -60,9 +77,11 @@ try{DIR=+sessionStorage.getItem('escDir')||null}catch(e){}
 vivo=false;try{vivo=localStorage.getItem('escVivo')==='1'}catch(e){}   // apagado salvo que lo prendas: preparar una escena no la muestra
 const nomEsc=id=>{const e=ES.find(x=>x.id==id);return e?e.nombre:''};
 const archivo=u=>decodeURIComponent((u||'').split('/').pop().split('?')[0]);
-const scn=()=>SC[vista]||null;
+const scn=()=>(DFU&&enDir()&&ALL.find(x=>x.id==DFU))||SC[vista]||null;
 const bl=id=>((scn()||{}).bloques||[]).find(b=>b.id==id);
-const misma=id=>ALL.filter(s=>s.escenario_id==sel&&(s.bloques||[]).some(b=>b.id==id));
+const misma=id=>{const e=(scn()||{}).escenario_id||sel;return ALL.filter(s=>s.escenario_id==e&&(s.bloques||[]).some(b=>b.id==id))};
+let DSIG=null,DCAJ='',DFU=null;const DAB=new Set(),DGW=matchMedia('(min-width:900px)');
+const enDir=()=>!!(sel&&DIR==sel&&SES_OK&&!IM&&!FA);
 function editB(id,fn){misma(id).forEach(s=>{fn(s.bloques.find(x=>x.id==id));pend.add(s.id)})}
 
 /* ---- lo que se sabe que hay en la base (BASE), para mandar SOLO lo que cambió acá y no pisar lo que se tocó desde el Tablero u otra pestaña ---- */
@@ -115,8 +134,9 @@ function repintar(){if(NARR!=null){pintarNarr();return}if(enUso()){SUCIO=true;pi
 document.addEventListener('focusout',()=>{if(SUCIO)setTimeout(()=>{if(SUCIO&&NARR==null&&!enUso())pintar()},600)});
 let RFO=false,GV=0;   // GV sube con cada guardado propio: lo leído antes de guardar no se usa
 async function refrescar(todo){if(!ES.length||document.hidden||RFO)return;RFO=true;let ot=false;const gv=GV;
+ const vis=scn(),act=dirAct(),sigo=enDir()&&(!vis||!act||vis.id==act.id);let camb=false;   // si no estás mirando otra, la pantalla sigue a la que se mostró desde el Tablero
  try{const e=await sb.from('escenario_estado').select('*').eq('id',1).maybeSingle();if(e.error)return;
-  if(e.data&&(e.data.escena_id!=EST.escena_id||!!e.data.mostrando!==!!EST.mostrando)){EST=e.data;ot=true}
+  if(e.data&&(e.data.escena_id!=EST.escena_id||!!e.data.mostrando!==!!EST.mostrando)){EST=e.data;ot=true;camb=true}
   if(ot||todo){
    const sid=sel,[q,dq]=await Promise.all([sb.from('escenas').select('*').order('orden'),C_OK&&sid?sb.from('escenarios').select('id,diario').eq('id',sid).maybeSingle():null]);
    if(q.error||gv!==GV||FLU)return;const R=q.data||[],forma=L=>L.map(x=>[x.id,x.escenario_id,x.orden,x.imagen,x.loot_id,x.encuentro_id].join()).sort().join('|');
@@ -125,18 +145,21 @@ async function refrescar(todo){if(!ES.length||document.hidden||RFO)return;RFO=tr
     if(pend.has(r.id))continue;   // se junta al guardar
     camposE().forEach(k=>s[k]=clon(r[k]===undefined?null:r[k]));BASE.set(r.id,clon(r));ot=true}
    if(dq&&dq.data){const E=ES.find(x=>x.id==dq.data.id);if(E&&!igual(E.diario,dq.data.diario)){E.diario=dq.data.diario||[];ot=true}}}
+  if(camb&&sigo&&NARR==null){DSIG=null;dirSeguir()}
   if(ot)repintar()}
  catch(e){}finally{RFO=false}}
 
 function pintar(){
- SUCIO=false;pintarEstado();
+ if(DCAJ!=='fin'&&enDir())DFIN=null;SUCIO=false;pintarEstado();document.body.classList.toggle('dirg',enDir());const kS=g('dgk')?g('dgk').scrollTop:0;
  const L=ES.filter(e=>e.id==sel||(pasaF(e)&&pasaSes(e))).sort(ordSes),ocultas=ES.filter(e=>pasaF(e)&&!pasaSes(e)&&e.id!=sel).length;
  lista.innerHTML='<div class="escrow">'+L.map(e=>'<button class="chipE'+(e.id==sel?' on':'')+'" onclick="abrir('+e.id+')">'+(SES_OK?(SESICO[e.estado]||'✏️')+' ':'')+esc(e.nombre)+(e.fecha?' <small>📅 '+fCorta(e.fecha)+'</small>':'')+' <small>('+ALL.filter(s=>s.escenario_id==e.id).length+')</small></button>').join('')+'<button onclick="nuevoEsc()">＋ Nueva sesión</button><button onclick="imAbrir(true)">📥 Sesión desde archivo</button> '+selFiltroDM()+
   (SES_OK?' <select onchange="setFses(this.value)" style="width:auto">'+[['act','✏️✅ Por jugar'],['jug','🎲 Jugadas'],['arch','📦 Archivadas'],['todas','📂 Todas']].map(([k,t])=>'<option value="'+k+'"'+(FSES==k?' selected':'')+'>'+t+'</option>').join('')+'</select>':'')+
   (ocultas?' <small>('+ocultas+' más en otros filtros)</small>':'')+'</div>'+(SES_OK?'':'<small><i>Para fecha, estado, notas y lugares de las sesiones corré setup_sesiones.sql en Supabase.</i></small>');
  panel.innerHTML=IM?imHtml():FA&&sel?faHtml():sel?(DIR==sel&&SES_OK?dirHtml():panelHtml()):'<p><i>'+(ES.length?'Elegí una sesión o creá una nueva.':'Todavía no tenés sesiones. Creá la primera con “＋ Nueva sesión”.')+'</i></p>';
  panel.querySelectorAll('details[data-k]').forEach(d=>{if(DET.has(d.dataset.k))d.open=DET.get(d.dataset.k)});
+ if(g('dgk')&&kS)g('dgk').scrollTop=kS;{const f=document.querySelector('.dgF2');if(f)document.body.style.setProperty('--dgf',f.offsetHeight+'px')}
  afterPaint()}
+DGW.addEventListener('change',()=>{if(enDir())pintar()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k&&d.isConnected)DET.set(d.dataset.k,d.open)},true);
 function pintarEstado(){const p=ALL.find(s=>s.id==EST.escena_id),en=EST.mostrando&&p;
  estado.innerHTML=(en?'📺 <b>En pantalla:</b> '+esc(nomEsc(p.escenario_id))+' · '+esc(p.titulo||'(sin título)')+' <button onclick="alMapa(0)">🗺 Al mapa</button> <button onclick="ocultar()">⬛ Ocultar</button>':'⬛ Los jugadores no están viendo ninguna escena.')+
@@ -185,7 +208,7 @@ function compHtml(id){
 function afterPaint(){
  const p=g('prev');if(p){let x0=null;p.ontouchstart=e=>{x0=e.touches[0].clientX};p.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)ir(dx<0?1:-1)}}
  const on=document.querySelector('.escth.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
-document.addEventListener('keydown',e=>{if(NARR!=null)return;if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;if(e.key=='ArrowLeft')ir(-1);if(e.key=='ArrowRight')ir(1)});
+document.addEventListener('keydown',e=>{if(NARR!=null||enDir())return;if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;if(e.key=='ArrowLeft')ir(-1);if(e.key=='ArrowRight')ir(1)});
 
 /* ---- guardado de textos (con un respiro para no guardar en cada tecla) ---- */
 function mod(){if(g('gd'))g('gd').textContent='…';clearTimeout(tmr);tmr=setTimeout(flush,700)}
@@ -649,7 +672,7 @@ function setCam(i,v){const s=scn();if(!s.lleva||!s.lleva[i])return;s.lleva[i].t=
 async function quitarCam(i){const s=scn();s.lleva=(s.lleva||[]).filter((c,j)=>j!==i);pend.add(s.id);await flushYa();pintar()}
 async function addCam(){const s=scn(),e=+KCAM.e;if(!e){msg.textContent='Elegí a qué escena puede llevar.';return}
  s.lleva=(s.lleva||[]).filter(c=>c.e!=e).concat({e,t:(KCAM.t||'').trim().slice(0,120)});KCAM={e:'',t:''};msg.textContent='';pend.add(s.id);await flushYa();pintar()}
-async function irEscena(id){const d=ALL.find(x=>x.id==id);if(!d)return;await flushYa();sel=d.escenario_id;LUG=null;recalc();vista=Math.max(0,SC.findIndex(x=>x.id==id));pintar();window.scrollTo(0,0)}
+async function irEscena(id){const d=ALL.find(x=>x.id==id);if(!d)return;await flushYa();sel=d.escenario_id;LUG=null;DFU=null;recalc();vista=Math.max(0,SC.findIndex(x=>x.id==id));pintar();window.scrollTo(0,0)}
 async function kitMapa(id,esc_){const{error}=await sb.rpc('tablero_mapa_escena',{p_id:id,p_escena:esc_});if(error){msg.textContent=error.message;return}msg.textContent='';await cargarKit();pintar()}
 async function kitElegirMapa(v){if(!v)return;const id=+v.slice(1),s=scn();
  if(v[0]==='v')return kitMapa(id,s.id);
@@ -670,7 +693,7 @@ const encBot=e=>'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="re
 const hhmm=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
 const sesDir=()=>ES.find(x=>x.id==DIR)||null;
 const jugadas=e=>new Set(((e&&e.diario)||[]).filter(x=>x.k==='esc'&&x.e).map(x=>+x.e));
-async function dirSet(on){await flushYa();DIR=on?sel:null;DFIN=null;try{if(DIR)sessionStorage.setItem('escDir',DIR);else sessionStorage.removeItem('escDir')}catch(e){}
+async function dirSet(on){await flushYa();DIR=on?sel:null;DFIN=null;DSIG=null;DCAJ='';DFU=null;if(on)dirSeguir();try{if(DIR)sessionStorage.setItem('escDir',DIR);else sessionStorage.removeItem('escDir')}catch(e){}
  if(on){const e=sesDir();if(C_OK&&e&&!(e.diario||[]).length)await dirLog('ini','Empezó la sesión',null,true)}
  pintar();window.scrollTo(0,0)}
 // cambia el diario partiendo de cómo está AHORA en la base (el Tablero también anota). De a uno por vez.
@@ -685,8 +708,8 @@ function dirNota(){const i=g('dnota'),v=((i&&i.value)||'').trim();if(!v)return;d
 async function jugar(id){const d=ALL.find(x=>x.id==id);if(!d)return;await flushYa();
  if(!DIRIGE){msg.textContent='Solo el DM que dirige la mesa puede mostrar escenas a los jugadores.';return}
  if(d.escenario_id==sel){LUG=null;recalc();vista=Math.max(0,SC.findIndex(x=>x.id==id))}
- if(await setEstado({escenario_id:d.escenario_id,escena_id:d.id,mostrando:true})){await dirLog('esc',escTit(d)+(d.escenario_id!=sel?' ('+nomEsc(d.escenario_id)+')':''),d.id,true);pintar();window.scrollTo(0,0)}}
-function ver_(id){LUG=null;recalc();const i=SC.findIndex(x=>x.id==id);if(i>=0){vista=i;pintar();window.scrollTo(0,0)}}
+ if(await setEstado({escenario_id:d.escenario_id,escena_id:d.id,mostrando:true})){DSIG=null;DCAJ='';DFU=d.escenario_id!=sel?d.id:null;await dirLog('esc',escTit(d)+(d.escenario_id!=sel?' ('+nomEsc(d.escenario_id)+')':''),d.id,true);pintar();window.scrollTo(0,0)}}
+function ver_(id){LUG=null;DFU=null;recalc();const i=SC.findIndex(x=>x.id==id);if(i>=0){vista=i;pintar();window.scrollTo(0,0)}}
 async function dirMapa(id){if(!DIRIGE){msg.textContent='Solo el DM que dirige la mesa puede abrir mapas.';return}
  const{error}=await sb.rpc('tablero_mapa_abrir',{p_id:id});if(error){msg.textContent=error.message;return}
  rtPing('tablero');await cargarKit();const m=MAPL.find(x=>x.id==id);msg.textContent='🗺 Mapa «'+(m?m.n:'')+'» abierto en el tablero.';await dirLog('mapa','Mapa «'+(m?m.n:'')+'»')}
@@ -702,56 +725,86 @@ async function dirRapida(inp){const f=inp.files[0];inp.value='';if(!f)return;con
   msg.textContent='';await cargar();const s=ALL.find(x=>x.imagen===u);if(s&&confirm('¿Mostrarla ya a los jugadores?'))await jugar(s.id);else if(s)ver_(s.id)}
  catch(e){msg.textContent='No se pudo crear: '+(e.message||e)}}
 function botEsc(x,cls){return '<button class="'+cls+'" onclick="'+(x.escenario_id==sel?'ver_':'jugar')+'('+x.id+')">'+esc(escTit(x))+(marcas(x)?' '+marcas(x):'')+'</button>'}
+/* ---- 🎲 pantalla para dirigir: arriba la escena con sus botones, en el medio los textos y la nota DM, y siempre a mano la que sigue.
+   En el celular lo de abajo queda fijo y los cuadros (DCAJ) se abren sobre él; en la compu (DGW) son tres columnas.
+   DSIG = escena elegida como "Sigue" · DFU = escena de otra sesión que se está mirando · DAB = textos abiertos enteros ---- */
+const cam=s=>((s&&s.lleva)||[]).map(c=>({c,d:ALL.find(x=>x.id==c.e)})).filter(x=>x.d);
+// la que manda: la última que se mostró (si es de otra sesión, solo mientras está en pantalla)
+const dirAct=()=>{const e=ALL.find(x=>x.id==EST.escena_id);return e&&(EST.mostrando||e.escenario_id==sel)?e:null};
+function dirSeguir(){const a=dirAct();LUG=null;DFU=null;recalc();if(!a)return;if(a.escenario_id==sel)vista=Math.max(0,SC.findIndex(x=>x.id==a.id));else DFU=a.id}
+function dirVer(id){DCAJ='';const d=ALL.find(x=>x.id==id);if(!d)return;if(d.escenario_id==sel)ver_(id);else{DFU=id;pintar();window.scrollTo(0,0)}}
+function dirEleg(id){const a=dirAct();DCAJ='';if(a&&a.id==id){DSIG=null;dirVer(id);return}const s=scn();if(s&&a&&s.id!=a.id)dirSeguir();DSIG=id;pintar()}
+function dirCaja(k){DCAJ=DCAJ===k?'':k;if(DCAJ==='fin')DFIN={};else DFIN=null;pintar();if(DCAJ==='bus'&&g('dq'))g('dq').focus();if(DCAJ==='ano'&&g('dnota'))g('dnota').focus()}
+function dirTx(id){DAB.has(id)?DAB.delete(id):DAB.add(id);const e=document.querySelector('.dgT[data-b="'+CSS.escape(id)+'"]');if(e)e.classList.toggle('ab',DAB.has(id))}
+async function dirVolver(){if(await setEstado({mostrando:true})){dirSeguir();pintar()}}
+// lo que sigue: la que elegiste; si no, el primer camino sin jugar; si no, la próxima de la lista sin jugar
+function dirSig(s){const J=jugadas(sesDir()),T=delSel(),e=DSIG&&(!s||DSIG!=s.id)?ALL.find(x=>x.id==DSIG):null,C=cam(s);if(e){const c=C.find(x=>x.d.id==e.id);return{d:e,t:c&&c.c.t,n:C.length}}
+ const c=C.find(x=>!J.has(x.d.id))||C[0];if(c)return{d:c.d,t:c.c.t,n:C.length};
+ const i=s?T.findIndex(x=>x.id==s.id):-1,d=T.slice(i+1).find(x=>!J.has(x.id))||T.find(x=>!J.has(x.id)&&(!s||x.id!=s.id))||T[i+1];return d&&(!s||d.id!=s.id)?{d}:null}
+function dgCab(s,a){
+ if(!s)return '<div class="dgCab"><div class="dgInf"><b>'+esc(nomEsc(sel))+'</b><small>Esta sesión no tiene escenas: usá Más › Banco.</small></div></div>';
+ const live=EST.mostrando&&EST.escena_id==s.id,m=mapaDe(s),mira=!!a&&a.id!=s.id;
+ return '<div class="dgCab'+(live?' live':'')+(mira?' mira':'')+'"><div class="dgInf">'+fotoH(s)+'<div><b class="dgTit">'+esc(escTit(s))+'</b><small>'+(live?'📺 <b>En pantalla</b>':mira?'👁 <b>La estás mirando solo vos</b>':a?'⬛ Ahora no la ven':'⬛ Todavía no se mostró')+(s.lugar?' · 📍 '+esc(s.lugar):'')+(s.escenario_id!=sel?' · '+esc(nomEsc(s.escenario_id)):'')+'</small></div></div>'+
+  '<div class="dgBot">'+(live?'<button class="pri" onclick="alMapa('+(m?m.id:0)+')">🗺 Al mapa</button>':mira?'':a?'<button class="pri" onclick="dirVolver()">🎭 Volver</button>':'<button class="pri" onclick="jugar('+s.id+')">📺 Mostrar</button>')+
+  (narrBloques(s).length?'<button onclick="narrAbrir('+s.id+')">📖 Narrar</button>':'')+
+  '<button class="'+(DCAJ==='enc'?'on':'')+'" onclick="dirCaja(\'enc\')">⚔ Combate'+(encDe(s)?' ●':'')+'</button><button class="'+(DCAJ==='lot'?'on':'')+'" onclick="dirCaja(\'lot\')">🎁 Botín'+(s.loot_id?' ●':'')+'</button></div></div>'}
+function dgTextos(s){const B=(s.bloques||[]).filter(b=>b.k!=='nota');if(!B.length)return '<p><i>Esta escena no tiene textos para los jugadores.</i></p>';
+ return B.map(b=>'<div class="dgT'+(DAB.has(b.id)?' ab':'')+(b.k==='leer'?' leer':'')+'" data-b="'+esc(String(b.id))+'"><button class="ojo'+(b.v?' on':'')+'" title="'+(b.v?'Los jugadores lo ven: tocá para ocultarlo':'Oculto: tocá para revelarlo')+'" onclick="visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button><div class="dgX" onclick="dirTx(\''+b.id+'\')"><b>'+(b.k==='leer'?'📖 ':'')+esc(b.t)+(b.p?' <small>🤫 '+esc(nomJ(b.p))+'</small>':'')+'</b>'+((b.x||'').trim()?'<div>'+esc(b.x)+'</div>':'')+'</div></div>').join('')}
+function dgNota(s){const N=(s.bloques||[]).filter(b=>b.k==='nota'&&(b.x||'').trim()),V=G_OK?ganVivos().filter(x=>(x.escenas||[]).includes(s.id)):[];
+ return (N.length?'<div class="dgN">'+N.map(b=>'<b>🔒 '+esc(b.t==='DM'?'Nota DM':b.t)+'</b><div>'+esc(b.x)+'</div>').join('')+'</div>':'')+(V.length?'<div class="dgN gan"><b>🪝 Ganchos de esta escena</b>'+V.map(ganDirFila).join('')+'</div>':'')}
+function dgSigue(s,a){
+ if(s&&a&&s.id!=a.id)return '<div class="dgS mira"><div class="dgSt"><small>👁 Mirando, solo vos</small><b>'+esc(escTit(s))+'</b></div><button onclick="DSIG='+s.id+';dirVer('+a.id+')">↩ Volver</button><button class="pri" onclick="jugar('+s.id+')">📺 Mostrar</button></div>';
+ const q=dirSig(s);if(!q)return '<div class="dgS"><div class="dgSt"><small>Sigue</small><b>Es la última escena 🎉</b></div></div>';
+ return '<div class="dgS"><div class="dgSt"><small>Sigue'+(q.t?' · '+esc(q.t):'')+(q.n>1?' · <a href="#" onclick="event.preventDefault();dirCaja(\'esc\')">🔀 '+q.n+' caminos</a>':'')+'</small><b>'+esc(escTit(q.d))+(q.d.escenario_id!=sel?' <small>('+esc(nomEsc(q.d.escenario_id))+')</small>':'')+'</b></div><button onclick="dirVer('+q.d.id+')">👁 Mirar</button><button class="pri" onclick="jugar('+q.d.id+')">📺 Mostrar</button></div>'}
+// lista de escenas en el orden de la historia, con el lugar como separador. Tocar una la deja en "Sigue": no la muestra
+function dgLista(s){const E=sesDir(),T=delSel(),J=jugadas(E),q=dirSig(s),C=cam(s),b=x=>'<button class="'+(J.has(x.id)?'jug ':'')+(s&&x.id==s.id?'cur ':'')+(q&&q.d.id==x.id?'sig ':'')+(EST.mostrando&&EST.escena_id==x.id?'live':'')+'" onclick="dirEleg('+x.id+')">'+(J.has(x.id)?'✔ ':'')+esc(escTit(x))+(marcas(x)?' '+marcas(x):'')+'</button>';let lu=null;
+ return '<div class="dgLi">'+(C.length?'<small>🔀 Caminos desde acá</small>'+C.map(({c,d})=>'<button class="cam'+(q&&q.d.id==d.id?' sig':'')+'" onclick="dirEleg('+d.id+')">➡ '+esc(escTit(d))+(c.t?'<small>'+esc(c.t)+'</small>':'')+'</button>').join(''):'')+
+  T.map(x=>{const l=(x.lugar||'').trim(),h=l!==lu?'<small>📍 '+esc(l||'Sin lugar')+'</small>':'';lu=l;return h+b(x)}).join('')+'</div>'}
+function dgCaja(s){const E=sesDir(),x=t=>'<div class="dgKh"><b>'+t+'</b><button onclick="dirCaja(\''+DCAJ+'\')" title="Cerrar">✖</button></div>';
+ switch(DCAJ){
+  case'esc':return x('🧭 Escenas')+'<small>Tocá una para dejarla en «Sigue». No se muestra sola.</small>'+dgLista(s);
+  case'bus':return x('🔎 Buscar en todas las sesiones')+'<input id="dq" value="'+esc(DQ)+'" placeholder="Título, lugar, sesión o algo del texto" oninput="DQ=this.value;pintarDq()"><div id="dqr">'+dqHtml(dqBusca())+'</div>';
+  case'ano':return x('📓 Diario de la sesión')+diarioHtml(E);
+  case'enc':{const e=s&&encDe(s);return x('⚔ Combate')+(e?'<div><small>'+encResumen(e)+'</small></div><div class="escrow">'+encBot(e)+'</div>':'<small>Esta escena no tiene un encuentro atado. Elegí uno:</small>'+encLista())}
+  case'lot':return x('🎁 Botín')+(s?lootBoxHtml(s):'');
+  case'gan':return x('🪝 Ganchos')+ganDirHtml(s);
+  case'ban':return x('⚡ Banco de improvisación')+bancoHtml();
+  case'ant':return x('📜 Anteriormente…')+(antesHtml(E)||'<small><i>Todavía no hay sesiones anteriores con diario.</i></small>');
+  case'fin':return x('🏁 Cerrar el plan')+finHtml(E);
+  case'mas':{const m=s&&mapaDe(s);return x('⋯ Más')+'<div class="dgMas">'+(m?'<button onclick="DCAJ=\'\';dirMapa('+m.id+')">🗺 Abrir el mapa de la escena</button>':'')+(EST.mostrando?'<button onclick="DCAJ=\'\';ocultar()">⬛ Ocultar la escena</button>':'')+
+   '<button onclick="g(\'drf\').click()">📷 Foto rápida</button><button onclick="dirCaja(\'gan\')">🪝 Ganchos</button><button onclick="dirCaja(\'ban\')">⚡ Banco</button><button onclick="dirCaja(\'ant\')">📜 Anteriormente</button>'+
+   '<a href="escenario.html" target="_blank"><button>👁 Ver como jugador</button></a><a href="escenario.html?tv=1" target="_blank"><button>🖥 Modo TV</button></a><a href="diario.html?fin=1"><button>🌙 Terminamos por hoy</button></a><button onclick="dirCaja(\'fin\')">🏁 Ya jugamos todo este plan</button><button onclick="dirSet(false)">✏️ Volver a preparar</button></div>'}}
+ return ''}
 function dirHtml(){
- const E=ES.find(x=>x.id==sel),T=delSel(),J=jugadas(E),s=scn(),live=x=>EST.mostrando&&EST.escena_id==x.id;
- let h='<div class="dir"><div class="box"><b>🎲 Dirigiendo: '+esc(nomEsc(sel))+'</b> <button onclick="dirSet(false)">✏️ Volver a preparar</button>'+(DIRIGE?'':'<br><small class="kav">⚠ No dirigís la mesa: no podés mostrar escenas ni abrir mapas.</small>')+'</div>';
- h+=antesHtml(E);
- const en=ALL.find(x=>x.id==EST.escena_id);
- if(EST.mostrando&&en&&en.escenario_id!=sel){const m=mapaDe(en),e=encDe(en);
-  h+='<div class="dfuera">📺 <b>En pantalla:</b> '+esc(escTit(en))+' <small>('+esc(nomEsc(en.escenario_id))+')</small><div class="escrow">'+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir su mapa</button>':'')+(B_OK&&e?encBot(e):'')+'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button></div></div>'}
- if(!T.length)h+='<div class="box"><i>Esta sesión no tiene escenas. Usá el banco ⚡ o una escena rápida.</i></div>';
- else if(s){const m=mapaDe(s),e=encDe(s),bq=s.bloques||[];
-  h+='<div class="box"><h3>🎬 Escena actual</h3><div class="dcur'+(live(s)?' live':'')+'">'+fotoH(s)+'<div><b>'+esc(escTit(s))+'</b>'+(s.lugar?'<br><small>📍 '+esc(s.lugar)+'</small>':'')+'<br><small>'+(live(s)?'📺 <b>Los jugadores la están viendo</b>':'No se está mostrando')+(J.has(s.id)?' · ✔ ya jugada':'')+'</small></div></div>'+
-   '<div class="escrow">'+(live(s)?'<button onclick="alMapa('+(m?m.id:0)+')"><b>🗺 Al mapa</b></button><button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="jugar('+s.id+')"><b>📺 Mostrar</b></button>')+(m?'<button onclick="dirMapa('+m.id+')">🗺 Abrir mapa</button>':'')+(B_OK&&e?encBot(e):'')+(bq.length?'<button onclick="narrAbrir('+s.id+')"><b>📖 Narrar</b></button>':'')+'</div>';
-  if(bq.length)h+='<details open data-k="tx'+s.id+'"><summary><b>📝 Textos</b> <small>(el ojo revela o esconde al instante)</small></summary>'+bq.map(b=>'<details class="dblq" data-k="b'+esc(String(b.id))+'"><summary>'+(b.k==='nota'?'<span class="ojo" title="Nota del DM">🔒</span>':'<button class="ojo'+(b.v?' on':'')+'" onclick="event.preventDefault();visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button>')+' '+(b.k==='leer'?'📖 ':'')+esc(b.t)+(b.p?' 🤫 '+esc(nomJ(b.p)):'')+'</summary><div class="tx">'+esc(b.x||'')+'</div></details>').join('')+'</details>';
-  if(s.loot_id)h+='<details data-k="lt'+s.id+'"><summary><b>🎁 Loot de la escena</b></summary>'+lootBoxHtml(s)+'</details>';
-  h+='</div>';
-  const L=(s.lleva||[]).map(c=>({c,d:ALL.find(x=>x.id==c.e)})).filter(x=>x.d);
-  h+='<div class="box"><h3>➡ ¿A dónde van?</h3>'+(L.length?L.map(({c,d})=>'<button class="dopt" onclick="jugar('+d.id+')">▶ '+esc(escTit(d))+(d.escenario_id!=sel?' <small>('+esc(nomEsc(d.escenario_id))+')</small>':'')+(J.has(d.id)?' ✔':'')+(c.t?'<small>'+esc(c.t)+'</small>':'')+'</button>').join(''):'<small><i>Esta escena no tiene caminos cargados. Elegí abajo cualquier escena o buscala.</i></small>')+'</div>'}
- h+=ganDirHtml(s);
- // todas las escenas de la sesión, por lugar
- if(T.length){const grupos={};T.forEach(x=>{const k=(x.lugar||'').trim()||'—';(grupos[k]=grupos[k]||[]).push(x)});
-  h+='<div class="box"><h3>🧭 Escenas de la sesión</h3><small>Tocá una para verla acá (no se muestra hasta que toques 📺 Mostrar). ✔ = ya jugada.</small>'+Object.keys(grupos).sort((a,b)=>a==='—'?1:b==='—'?-1:a.localeCompare(b)).map(k=>'<div><small>📍 '+esc(k)+'</small><div class="dlist">'+grupos[k].map(x=>'<button class="'+(J.has(x.id)?'jug ':'')+(s&&x.id==s.id?'cur ':'')+(live(x)?'live':'')+'" onclick="ver_('+x.id+')">'+(J.has(x.id)?'✔ ':'')+esc(escTit(x))+'</button>').join('')+'</div></div>').join('')+'</div>'}
- // buscador
- h+='<div class="box"><h3>🔎 Saltar a cualquier escena</h3><input id="dq" value="'+esc(DQ)+'" placeholder="Buscá por título, lugar, sesión o algo del texto" oninput="DQ=this.value;pintarDq()"><div id="dqr">'+dqHtml(dqBusca())+'</div></div>';
- h+=bancoHtml()+diarioHtml(E);
- return h+'</div>'}
+ const s=scn(),a=dirAct(),W=DGW.matches,k=dgCaja(s),caja=k?'<div class="dgK" id="dgk">'+k+'</div>':'',av=DIRIGE?'':'<div class="dfuera">⚠ No dirigís la mesa: no podés mostrar escenas ni abrir mapas.</div>',
+  foto='<input type="file" id="drf" accept="image/*" style="display:none" onchange="dirRapida(this)">',bt=(c,t)=>'<button class="'+(DCAJ===c?'on':'')+'" onclick="dirCaja(\''+c+'\')">'+t+'</button>';
+ if(W)return '<div class="dg ancho">'+foto+'<div class="dgBar"><b>🎲 '+esc(nomEsc(sel))+'</b>'+bt('bus','🔎 Buscar')+bt('mas','⋯ Más')+'<button onclick="dirSet(false)">✏️ Preparar</button></div>'+av+
+  '<div class="dgG"><div class="dgL">'+dgLista(s)+'</div><div class="dgM">'+caja+dgCab(s,a)+(s?dgTextos(s):'')+'</div><div class="dgR">'+(s?dgNota(s):'')+dgSigue(s,a)+'<div class="dgD"><b>📓 Diario</b>'+diarioHtml(sesDir())+'</div></div></div></div>';
+ return '<div class="dg">'+foto+dgCab(s,a)+av+(s?dgTextos(s)+dgNota(s):'')+'<div class="dgF">'+caja+'<div class="dgF2">'+dgSigue(s,a)+'<div class="dgP">'+bt('esc','🧭 Escenas')+bt('bus','🔎 Buscar')+bt('ano','📓 Anotar')+bt('mas','⋯ Más')+'</div></div></div></div>'}
 // primero las que coinciden por título, lugar o sesión; después las que lo dicen en un texto (en cuál)
 function dqBusca(){const q=cjNorm(DQ).trim();if(!q)return[];const A=[],B=[];
  for(const x of ALL){if(cjNorm((x.titulo||'')+' '+(x.lugar||'')+' '+nomEsc(x.escenario_id)).includes(q)){A.push({x});continue}
   const b=(x.bloques||[]).find(b=>cjNorm((b.t||'')+' '+(b.x||'')).includes(q));if(b)B.push({x,b})}
  return A.concat(B).slice(0,20)}
-function dqHtml(R){if(!DQ.trim())return '';return R.length?'<div class="dlist">'+R.map(({x,b})=>'<button onclick="jugar('+x.id+')">▶ '+esc(escTit(x))+' <small>('+esc(nomEsc(x.escenario_id))+')'+(b?' · '+(b.k==='nota'?'🔒':'📝')+' en «'+esc(b.t||'')+'»':'')+'</small></button>').join('')+'</div><small>▶ la muestra a los jugadores.</small>':'<small><i>No encontré escenas.</i></small>'}
+function dqHtml(R){if(!DQ.trim())return '';return R.length?'<div class="dlist">'+R.map(({x,b})=>'<button onclick="dirEleg('+x.id+')">'+esc(escTit(x))+' <small>('+esc(nomEsc(x.escenario_id))+')'+(b?' · '+(b.k==='nota'?'🔒':'📝')+' en «'+esc(b.t||'')+'»':'')+'</small></button>').join('')+'</div><small>Tocá una para dejarla en «Sigue»: no se muestra sola.</small>':'<small><i>No encontré escenas.</i></small>'}
 function pintarDq(){const el=g('dqr');if(el)el.innerHTML=dqHtml(dqBusca())}
 function bancoHtml(){
  const com=C_OK?ALL.filter(x=>{const e=ES.find(z=>z.id==x.escenario_id);return e&&e.banco&&e.id!=sel}):[],pl=MAPL.filter(m=>m.s==null);
- let h='<details class="box" data-k="banco"><summary><b>⚡ Banco de improvisación</b></summary>';
- h+='<h4>🎬 Escenas comodín</h4>'+(com.length?'<div class="dlist">'+com.map(x=>'<button onclick="jugar('+x.id+')">▶ '+esc(escTit(x))+(marcas(x)?' '+marcas(x):'')+'</button>').join('')+'</div>':'<small><i>'+(C_OK?'Marcá una sesión como “⚡ Sesión comodín” (en su caja de fecha y estado) y sus escenas aparecen acá.':'Para escenas comodín corré setup_sesiones3.sql.')+'</i></small>');
- h+='<h4>📷 Escena rápida</h4><button onclick="g(\'drf\').click()">📷 Crear con una foto</button><input type="file" id="drf" accept="image/*" style="display:none" onchange="dirRapida(this)"> <small>Se guarda en esta sesión (📍 Improvisada).</small>';
+ let h='';
+ h+='<h4>🎬 Escenas comodín</h4>'+(com.length?'<div class="dlist">'+com.map(x=>'<button onclick="dirEleg('+x.id+')">'+esc(escTit(x))+(marcas(x)?' '+marcas(x):'')+'</button>').join('')+'</div>':'<small><i>'+(C_OK?'Marcá una sesión como “⚡ Sesión comodín” (en su caja de fecha y estado) y sus escenas aparecen acá.':'Para escenas comodín corré setup_sesiones3.sql.')+'</i></small>');
+ h+='<h4>📷 Escena rápida</h4><button onclick="g(\'drf\').click()">📷 Crear con una foto</button> <small>Se guarda en esta sesión (📍 Improvisada).</small>';
  h+='<h4>🗺 Mapas plantilla</h4>'+(pl.length?'<div class="dlist">'+pl.map(m=>'<button onclick="dirPlantilla('+m.id+')">'+esc(m.n)+'</button>').join('')+'</div><small>Se usa una copia guardada en esta sesión.</small>':'<small><i>No hay plantillas (mapas sin sesión).</i></small>');
- h+='<h4>⚔ Encuentros</h4>'+(ENCS.length?'<div class="dlist">'+ENCS.map(e=>'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button title="'+esc(encResumen(e).replace(/<[^>]+>/g,''))+'">⚔ '+esc(e.nombre)+'</button></a><a href="tablero.html?enc='+e.id+'" target="_blank"><button title="Poner sus criaturas en el tablero">📍</button></a>').join('')+'</div><small>Abre Combate con el encuentro cargado.</small>':'<small><i>No hay encuentros guardados.</i></small>');
- return h+'</details>'}
+ return h+'<h4>⚔ Encuentros</h4>'+encLista()}
+function encLista(){return (ENCS.length?'<div class="dlist">'+ENCS.map(e=>'<a href="combate.html?enc='+e.id+'" target="_blank" onclick="return dirEnc('+e.id+')"><button title="'+esc(encResumen(e).replace(/<[^>]+>/g,''))+'">⚔ '+esc(e.nombre)+'</button></a><a href="tablero.html?enc='+e.id+'" target="_blank"><button title="Poner sus criaturas en el tablero">📍</button></a>').join('')+'</div><small>Abre Combate con el encuentro cargado.</small>':'<small><i>No hay encuentros guardados.</i></small>')}
 function antesHtml(E){if(!C_OK)return '';
  const P=ES.filter(e=>e.id!=sel&&!e.banco&&(e.diario||[]).some(x=>x.k==='esc'||x.k==='nota')).sort((a,b)=>String((b.diario.slice(-1)[0]||{}).ts).localeCompare(String((a.diario.slice(-1)[0]||{}).ts)))[0];
  if(!P)return '';const L=P.diario.filter(x=>x.k!=='ini');
- return '<details class="box" data-k="antes"><summary><b>📜 Anteriormente…</b> <small>('+esc(P.nombre)+')</small></summary><div class="ddia">'+L.map(x=>'<div>'+(DICO[x.k]||'·')+' '+esc(x.x)+'</div>').join('')+'</div>'+(P.notas?'<small><b>Notas:</b> '+esc(P.notas)+'</small>':'')+'</details>'}
+ return '<b>'+esc(P.nombre)+'</b><div class="ddia">'+L.map(x=>'<div>'+(DICO[x.k]||'·')+' '+esc(x.x)+'</div>').join('')+'</div>'+(P.notas?'<small><b>Notas:</b> '+esc(P.notas)+'</small>':'')}
 function diarioHtml(E){
  if(!C_OK)return '<div class="box"><small><i>Para el diario de la sesión corré setup_sesiones3.sql.</i></small></div>';
  const D=(E.diario||[]).map((x,i)=>({x,i})).reverse();
- let h='<div class="box"><h3>📓 Diario de la sesión</h3><div class="escrow"><input id="dnota" maxlength="300" placeholder="Anotá algo (una decisión, un nombre que inventaste…)" onkeydown="if(event.key===\'Enter\')dirNota()" style="flex:1"><button onclick="dirNota()">＋ Nota</button></div>';
- h+=D.length?'<div class="ddia">'+D.map(({x,i})=>'<div><button onclick="dirBorrarLog('+i+')" title="Quitar">✖</button><small>'+hhmm(x.ts)+'</small> '+(DICO[x.k]||'·')+' '+esc(x.x)+'</div>').join('')+'</div>':'<small><i>Todavía nada.</i></small>';
- h+=DFIN?finHtml(E):'<div class="escrow"><a href="diario.html?fin=1"><button><b>🌙 Terminamos por hoy</b></button></a><button onclick="DFIN={};pintar()">🏁 Ya jugamos todo este plan…</button></div><small>🌙 deja de jugar por hoy y abre el diario de los jugadores; este plan queda como está. 🏁 es solo para cuando ya no te queda nada por usar de este plan.</small>';
- return h+'</div>'}
+ let h='<div class="escrow" style="flex-wrap:nowrap"><input id="dnota" maxlength="300" placeholder="Anotá algo (una decisión, un nombre que inventaste…)" onkeydown="if(event.key===\'Enter\')dirNota()" style="flex:1;min-width:0"><button onclick="dirNota()">＋</button></div>';
+ return h+(D.length?'<div class="ddia">'+D.map(({x,i})=>'<div><button onclick="dirBorrarLog('+i+')" title="Quitar">✖</button><small>'+hhmm(x.ts)+'</small> '+(DICO[x.k]||'·')+' '+esc(x.x)+'</div>').join('')+'</div>':'<small><i>Todavía nada.</i></small>')}
 /* fotos que usan las crónicas del grupo (setup_diario.sql): no se borran del bucket. CR_OK = está el SQL. La entrada se abre en diario.html?fin=1 */
 let CR_OK=false,CRFO=new Set();
 
@@ -759,7 +812,7 @@ function finHtml(E){const J=jugadas(E),N=delSel().filter(x=>!J.has(x.id)),dest=E
  return '<div class="box"><b>🏁 Cerrar este plan</b><br><small>El plan queda como 🎲 Jugada. Las escenas que no se usaron pueden pasar a otra sesión (con su mapa).</small>'+
   (N.length?'<div>'+N.map(x=>'<label style="display:block"><input type="checkbox" class="dfn" data-id="'+x.id+'" style="width:auto" checked> '+esc(escTit(x))+(x.lugar?' <small>📍 '+esc(x.lugar)+'</small>':'')+'</label>').join('')+'</div><label>Pasarlas a <select id="dfdest" style="width:auto"><option value="nueva">＋ Una sesión nueva</option>'+dest.map(e=>'<option value="'+e.id+'">'+esc((SESICO[e.estado]||'')+' '+e.nombre)+'</option>').join('')+'<option value="">(dejarlas acá)</option></select></label>':'<br><small>Se usaron todas las escenas. 🎉</small>')+
   ganFinHtml(E)+
-  '<div class="escrow"><button onclick="dirTerminar()"><b>✔ Cerrar el plan</b></button><button onclick="DFIN=null;pintar()">Cancelar</button></div></div>'}
+  '<div class="escrow"><button onclick="dirTerminar()"><b>✔ Cerrar el plan</b></button><button onclick="dirCaja(\'fin\')">Cancelar</button></div></div>'}
 let DFEN=false;
 async function dirTerminar(){if(DFEN)return;DFEN=true;try{await dirTerminar_()}finally{DFEN=false}}
 async function dirTerminar_(){const ids=[...document.querySelectorAll('.dfn:checked')].map(c=>+c.dataset.id),dv=(g('dfdest')||{}).value;let dest=null;
@@ -774,7 +827,7 @@ async function dirTerminar_(){const ids=[...document.querySelectorAll('.dfn:chec
  let gcerr=0;for(const [id,v] of gc)if(await ganUpd(id,{estado:v})&&v==='cerrado')gcerr++;
  await dirLog('fin','Terminó la sesión'+(gcerr?' · '+gcerr+' gancho'+(gcerr>1?'s cerrados':' cerrado'):'')+(dest&&ids.length?' · '+ids.length+' escena'+(ids.length>1?'s pasaron':' pasó')+' a «'+nomEsc(dest)+'»':''),null,true);
  await sb.from('escenarios').update({estado:'jugada'}).eq('id',sel);
- DFIN=null;DIR=null;try{sessionStorage.removeItem('escDir')}catch(e){}
+ DFIN=null;DIR=null;DCAJ='';DFU=null;DSIG=null;try{sessionStorage.removeItem('escDir')}catch(e){}
  await cargar();msg.textContent='🏁 Plan cerrado.'+(dest&&ids.length?' Las escenas sin usar están en «'+nomEsc(dest)+'».':'');pintar();window.scrollTo(0,0)}
 
 /* ---- ganchos de la campaña ---- */
@@ -807,12 +860,12 @@ function ganKitHtml(s){if(!G_OK)return '';const L=GAN.filter(x=>x.estado!=='cerr
  return '<h4>🪝 Ganchos</h4>'+(L.length?'<div class="dlist">'+L.map(x=>{const on=(x.escenas||[]).includes(s.id);return '<button class="'+(on?'on':'')+'" onclick="ganEsc('+x.id+')">'+(on?'✔ ':'')+GICO[x.estado]+' '+esc(x.titulo)+'</button>'}).join('')+'</div><small>Tocá un gancho para atarlo o soltarlo de esta escena: al dirigir aparece arriba.</small>':'<small><i>No hay ganchos. Crealos en 🪝 Ganchos de la campaña.</i></small>')}
 async function ganEsc(id){const s=scn(),x=GAN.find(z=>z.id==id);if(!s||!x)return;const a=x.escenas||[],n=a.includes(s.id)?a.filter(v=>v!=s.id):a.concat(s.id).slice(-30);if(await ganUpd(id,{escenas:n}))pintar()}
 function ganDirHtml(s){if(!G_OK)return '';const V=ganVivos(),aqui=s?V.filter(x=>(x.escenas||[]).includes(s.id)):[],otros=V.filter(x=>!aqui.includes(x));
- const fila=x=>'<div class="gfila g'+x.estado+'"><b>'+GICO[x.estado]+' '+esc(x.titulo)+'</b>'+(x.nota?'<div class="gnota">'+esc(x.nota)+'</div>':'')+'<div class="escrow"><button onclick="ganAparecio('+x.id+')">🪝 Apareció</button><button onclick="ganCerrar('+x.id+')">✔ Se cerró</button></div></div>';
- let h='<div class="box"><h3>🪝 Ganchos</h3>';
+ const fila=ganDirFila;let h='<div>';
  if(aqui.length)h+='<small><b>Atados a esta escena:</b></small>'+aqui.map(fila).join('');
  if(otros.length)h+='<details data-k="go'+(s?s.id:'')+'"'+(aqui.length?'':' open')+'><summary><small><b>Otros sin cerrar ('+otros.length+')</b></small></summary>'+otros.map(fila).join('')+'</details>';
  if(!V.length)h+='<small><i>No hay ganchos sin cerrar.</i></small>';
  return h+'<div class="escrow"><button onclick="ganImpro()">＋ Gancho nuevo (improvisado)</button></div></div>'}
+const ganDirFila=x=>'<div class="gfila g'+x.estado+'"><b>'+GICO[x.estado]+' '+esc(x.titulo)+'</b>'+(x.nota?'<div class="gnota">'+esc(x.nota)+'</div>':'')+'<div class="escrow"><button onclick="ganAparecio('+x.id+')">🪝 Apareció</button><button onclick="ganCerrar('+x.id+')">✔ Se cerró</button></div></div>';
 async function ganAparecio(id){const x=GAN.find(z=>z.id==id);if(!x)return;if(x.estado==='abierto'&&!await ganUpd(id,{estado:'curso'}))return;const s=scn();await dirLog('gan','Apareció «'+x.titulo+'»',s&&s.id,true);pintar()}
 async function ganCerrar(id){const x=GAN.find(z=>z.id==id);if(!x||!confirm('¿Cerrar el gancho «'+x.titulo+'»?'))return;if(await ganUpd(id,{estado:'cerrado'}))await dirLog('gan','Se cerró «'+x.titulo+'»',null,true);pintar()}
 async function ganImpro(){const t=(prompt('Gancho nuevo (algo que inventaste o que quedó pendiente)')||'').trim().slice(0,80);if(!t)return;const s=scn();
@@ -825,7 +878,7 @@ function ganFinHtml(E){const V=G_OK?ganVivos():[];if(!V.length)return '';const d
 async function nuevoEsc(){const n=(prompt('Nombre de la sesión (por ej. Sesión 12: La cripta)')||'').trim();if(!n)return;
  const{error}=await sb.from('escenarios').insert({nombre:n});if(error){msg.textContent=error.message;return}
  msg.textContent='';await cargar();const e=ES.filter(x=>x.nombre==n).sort((a,b)=>b.id-a.id)[0];if(e)abrir(e.id)}
-function abrir(id){sel=id;vista=0;LUG=null;recalc();const p=EST.mostrando?SC.findIndex(s=>s.id==EST.escena_id):-1;if(p>=0)vista=p;pintar()}
+function abrir(id){sel=id;vista=0;LUG=null;DFU=null;DSIG=null;recalc();const p=EST.mostrando?SC.findIndex(s=>s.id==EST.escena_id):-1;if(p>=0)vista=p;pintar()}
 async function renombrarEsc(){const n=(prompt('Nuevo nombre',nomEsc(sel))||'').trim();if(!n)return;
  const{error}=await sb.from('escenarios').update({nombre:n}).eq('id',sel);if(error){msg.textContent=error.message;return}await cargar()}
 async function borrarEsc(){
@@ -977,5 +1030,6 @@ async function kB(id,v){editB(id,b=>{if(v)b.k=v;else delete b.k;if(v==='nota')b.
 (async()=>{const p=await cabecera('Escenarios DM');if(!p)return;DIRIGE=!!p.dirige;if(!p.master){location.href='main.html';return}
  YO=p;rtIniciar('escenario',()=>refrescar(true));setInterval(()=>{if(rtTocaPoll(3))refrescar()},8000);await cargarNombresDM();await cargar();
  const pr=ALL.find(s=>s.id==EST.escena_id);if(EST.mostrando&&pr){sel=pr.escenario_id;recalc();vista=Math.max(0,SC.findIndex(s=>s.id==pr.id));pintar()}
- if(DIR&&ES.some(x=>x.id==DIR)&&sel!=DIR){sel=DIR;LUG=null;recalc();const i=SC.findIndex(s=>s.id==EST.escena_id);vista=i>=0?i:0;pintar()}})();
+ if(DIR&&ES.some(x=>x.id==DIR)&&sel!=DIR){sel=DIR;vista=0}
+ if(DIR&&sel==DIR){dirSeguir();pintar()}})();
 </script></body></html>
