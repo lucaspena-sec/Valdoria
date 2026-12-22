@@ -102,6 +102,8 @@ const CLASES = (() => {
   const OTROS = { 'concentracion': 'concentracion monje', 'enfoque monje': 'concentracion monje', 'ki': 'concentracion monje', 'mano afliccion': 'mano dano', 'mano dolor': 'mano dano', 'mano curacion': 'mano sanacion', 'mano curativa': 'mano sanacion', 'implementos misericordia': 'instrumentos misericordia', 'toque medico': 'toque medico',
     'ataque extra': 'ataque adicional', 'recuperar aliento': 'segundo aliento', 'nuevas energias': 'segundo aliento', 'tomar aliento': 'segundo aliento', 'accion subita': 'oleada accion', 'impetu accion': 'oleada accion', 'ataque sneak': 'ataque furtivo', 'argot ladrones': 'jerga ladrones', 'maestria armas': 'maestria armas', 'dominio armas': 'maestria armas', 'expertise': 'pericia', 'experticia': 'pericia',
     'invocaciones sobrenaturales': 'invocaciones sobrenaturales', 'invocaciones misticas': 'invocaciones sobrenaturales', 'invocaciones arcanas': 'invocaciones sobrenaturales', 'bendicion senor oscuro': 'bendicion oscuro', 'bendicion ser oscuro': 'bendicion oscuro', 'lamentos ultratumba': 'lamentos tumba', 'florituras hoja': 'floritura hoja', 'floreo espada': 'floritura hoja', 'floreo hoja': 'floritura hoja', 'floritura espada': 'floritura hoja', 'aprendiz todo': 'aprendiz mucho', 'forma estelar': 'forma estrellada', 'fuente inspiracion': 'fuente inspiracion' };
-  const alt = t => { const s = nr(t).split(' ').filter(w => !/^(de|del|la|las|el|los|al|con)$/.test(w)).join(' '); return OTROS[s] || s; };
-  return { L, nr, de, lanza, espacios, subDe, toca, alt };
+  // nombre sin lo que se le agrega a mano: "NIVEL 3: CRÍTICO MEJORADO.-", "Alerta (criminal)", "Druídico (lv1)"
+  const limpio = t => String(t || '').replace(/\([^)]*\)/g, ' ').replace(/^\s*(?:nivel|nv|lv)\.?\s*\d+\s*[:.\-–—]*/i, '').replace(/^[\s:.\-–—]+|[\s:.\-–—!]+$/g, '') || String(t || '');
+  const alt = t => { const s = nr(limpio(t)).split(' ').filter(w => !/^(de|del|la|las|el|los|al|con)$/.test(w)).join(' '); return OTROS[s] || s; };
+  return { L, nr, de, lanza, espacios, subDe, toca, alt, limpio };
 })();

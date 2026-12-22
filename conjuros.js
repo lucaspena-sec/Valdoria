@@ -156,7 +156,7 @@ function dado(e,nvL,nivel,mod,cual){const R=lee(e),g=cual==='C'?R.ap&&R.ap.g:cua
   if(k>0){const q=ty.length?C.filter(c=>ty.includes(c.t)):[C[0]];q.forEach(c=>{if(+m[2]===c.c)c.n+=k*m[1];else C.push({n:k*m[1],c:+m[2],t:c.t})})}}
  else if(cual==='C'&&nvL>nv&&g.cura&&!R.ap.tot&&(m=src.match(/(?<![\dd])(\d+)(?: (?:puntos de golpe|pg|hit points))?(?: temporales)?(?: adicionales)? (?:por cada|for each)/)))fijo+=(nvL-nv)*m[1];
  if(R.ray&&!R.at&&cual!=='C'){const n=rayos(e,nvL,nivel);C.forEach(c=>c.n*=n);fijo*=n}   // los dardos que aciertan solos se suman
- return{x:C.length?C.map(c=>c.n+'d'+c.c).join('+')+(fijo>0?'+'+fijo:fijo<0?fijo:''):String(fijo),cura:g.cura,tipo:g.cura||!C.length?'':C[0].t||'',extra:!!g.extra}}
+ return{x:C.length?C.map(c=>c.n+'d'+c.c).join('+')+(fijo>0?'+'+fijo:fijo<0?fijo:''):String(fijo),cura:g.cura,tipo:g.cura||!C.length?'':C[0].t||'',tipos:!g.cura&&new Set(C.map(c=>c.t).filter(Boolean)).size>1&&C.every(c=>c.t)?C.map(c=>c.n+'d'+c.c+' '+c.t).join(' y '):'',extra:!!g.extra}}
 function rayos(e,nvL,nivel){const r=lee(e).ray;if(!r)return 1;return r.tr?1+(nivel>=5)+(nivel>=11)+(nivel>=17):r.n+(r.ad?Math.max(0,nvL-(+e.nv||0)):0)}
 // área al nivel con que se lanza ("el radio aumenta en 20 pies por cada nivel…")
 function area(e,nvL){const R=lee(e),a=R&&R.ar;if(!a)return null;const k=(nvL||0)-(+e.nv||0),m=k>0&&R.sup.match(/(?:radio|cubo|esfera|tamano|radius|size)[^.]{0,60}?(?:aumenta|increases)[^.]{0,20}?(\d+) pies[^.]{0,10}por cada/);return m?{...a,L:a.L+k*m[1]}:a}

@@ -200,7 +200,7 @@ function cjCarta(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
 // Cómo se lanza un conjuro de criatura: 'a' acción · 'b' acción adicional · 'r' reacción.
 // Manda e.ac (lo elige el DM o sale de la ficha pegada); si no está, se deduce del tiempo de lanzamiento.
 const CJAC={a:'Acción',b:'Acción adicional',r:'Reacción'};
-const cjAc=e=>{e=e||{};if(CJAC[e.ac])return e.ac;const t=String(e.tc||'');return /reacci|reaction/i.test(t)?'r':/adicional|bonus|bonificad/i.test(t)?'b':'a'};
+const cjAc=e=>{e=e||{};if(CJAC[e.ac])return e.ac;const t=String(e.tc||'');return /reacci|reaction/i.test(t)?'r':/adic+ional|bonus|bonificad/i.test(t)?'b':'a'};
 const cjAcTag=e=>{const a=cjAc(e);return a=='r'?' <small class="cjac" title="Se lanza como reacción">⚡ Reacción</small>':a=='b'?' <small class="cjac" title="Se lanza como acción adicional">⏩ Adicional</small>':''};
 // ¿Es el rasgo o acción "Lanzamiento de conjuros" de una ficha? (se marca con ✨)
 const cjLz=n=>/^(?:Spellcasting|Innate Spellcasting|Lanzamiento (?:innato )?de conjuros|Conjuros innatos)/i.test(String(n||''));
@@ -286,8 +286,9 @@ function itLuz(n,d){const l=(d||{}).luz;if(l==='no')return null;
  if(l&&typeof l==='object'){const c=v=>Math.max(0,Math.min(120,parseInt(v)||0)),b=c(l.b),t=c(l.t);if(b+t<1)return null;
   const r={b,t};if(l.m===true)r.m=true;if(l.s===true)r.s=true;return r}
  const s=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- if(/antorcha|torch/.test(s))return {b:20,t:20};if(/linterna sorda|bullseye/.test(s))return {b:60,t:60};
- if(/linterna|farol|lantern/.test(s))return {b:30,t:30};if(/lampara|lamp/.test(s))return {b:15,t:30};if(/vela|candle/.test(s))return {b:5,t:5};
+ // la palabra tiene que empezar así: "relámpago" no es una lámpara
+ if(/(^|[^a-z])(antorcha|torch)/.test(s))return {b:20,t:20};if(/linterna sorda|bullseye/.test(s))return {b:60,t:60};
+ if(/(^|[^a-z])(linterna|farol|lantern)/.test(s))return {b:30,t:30};if(/(^|[^a-z])(lampara|lamp)/.test(s))return {b:15,t:30};if(/(^|[^a-z])(vela|candle)/.test(s))return {b:5,t:5};
  return null}
 const itLuzTxt=x=>x.b+' pies de luz brillante'+(x.t?' y '+x.t+' pies más de luz tenue':'')+(x.m?' · no se gasta':'')+(x.s?' · siempre encendida al equiparla':'');
 function itLuzForm(px,d){const l=(d||{}).luz,o=!!(l&&typeof l==='object'),k=l==='no'?'no':o?'si':'',x=(o&&itLuz('',d))||{b:20,t:20};

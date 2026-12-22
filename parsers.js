@@ -277,7 +277,7 @@ function leerLanzamiento(txt){
   const fin=i+1<ms.length?ms[i+1].index:t.length,cuerpo=t.slice(m.index+m[0].length,fin);
   const lvl=+(m[3]||m[4]||0),slots=m[5]!=null?+m[5]:null,dia=m[2]!=null?+m[2]:null,esTr=/^(?:trucos?|cantrips?)/i.test(m[1]);
   if(lvl&&slots!=null&&!esTr)esp[lvl]=slots;
-  cuerpo.replace(/\.\s*$/,'').split(/[,;]/).map(x=>{const p=(x.match(/\([^)]*\)/g)||[]).join(' '),ac=/reacci|reaction/i.test(p)?'r':/adicional|bonus|bonificad/i.test(p)?'b':'';
+  cuerpo.replace(/\.\s*$/,'').split(/[,;]/).map(x=>{const p=(x.match(/\([^)]*\)/g)||[]).join(' '),ac=/reacci|reaction/i.test(p)?'r':/adic+ional|bonus|bonificad/i.test(p)?'b':'';
    return{n:x.replace(/\([^)]*\)/g,'').replace(/^\s*(?:y|and)\s+/i,'').replace(/[.*_]+/g,'').trim(),ac}}).filter(x=>x.n&&x.n.length<=80).forEach(({n,ac})=>{
    const o=lvl&&slots!=null&&!esTr?{n,fr:'e',nv:lvl}:dia!=null?{n,fr:'d',mx:Math.max(1,dia)}:{n,fr:'v'};
    if(ac)o.ac=ac;items.push(o)})});
@@ -643,10 +643,12 @@ function leerBonos(txt,arma){
  const rv2=/\+\s?(\d+(?:,\d+)?)\s*(pies|ft|feet|metros?|m)\s+(?:a|to)\s+(?:tu\s+|your\s+)?(?:velocidad|speed)/g;
  while((m=rv2.exec(t)))add('vel',ru(m[1],m[2]));
  t.split(/[.\n;]+/).forEach(s=>{
+  // lo que vale solo a veces no se suma: un ejemplo, un bono que se reparte, "a la CA contra ataques a distancia"
+  if(/por ejemplo|for example|puedes (?:reducir|transferir)|\b(?:ca|clase de armadura|ac|armor class) (?:contra|against)\b/.test(s))return;
   const x=/bonificador\s+(?:de\s+)?([+-]?)\s?(\d{1,2})\b(?!\s*d)/.exec(s)||/([+-])\s?(\d{1,2})\b(?!\s*d\s*\d)\s*(?:de\s+)?(?:bonificador|bonus|a\b|al\b|en\b|to\b|on\b)/.exec(s)||/(penalizador|penalty)\s+(?:de\s+|of\s+)?-?\s?(\d{1,2})\b/.exec(s);
   if(!x)return;const v=(x[1]==='-'||/^pen/.test(x[1])?-1:1)*+x[2];if(!v)return;
   let r=s,hit=false;const on=(k,re)=>{if(re.test(r)){add(k,v);hit=true;return true}return false};
-  if(on('cd',/\bcd\s+de\s+(?:salvacion\s+de\s+)?(?:(?:tus|los|sus)\s+)?conjuros|spell\s+save\s+dcs?|saving\s+throw\s+dcs?\s+(?:of|for)\s+your[^,]*spells/))r=r.replace(/\bcd\s+de\s+(?:salvacion\s+de\s+)?(?:(?:tus|los|sus)\s+)?conjuros|spell\s+save\s+dcs?|saving\s+throw\s+dcs?\s+(?:of|for)\s+your[^,]*spells/g,' ');
+  if(on('cd',/\bcd\s+de\s+(?:(?:las\s+)?(?:tiradas\s+de\s+)?salvacion\s+(?:de|contra|para)\s+)?(?:(?:tus|los|sus)\s+)?conjuros|spell\s+save\s+dcs?|saving\s+throw\s+dcs?\s+(?:of|for)\s+your[^,]*spells/))r=r.replace(/\bcd\s+de\s+(?:(?:las\s+)?(?:tiradas\s+de\s+)?salvacion\s+(?:de|contra|para)\s+)?(?:(?:tus|los|sus)\s+)?conjuros|spell\s+save\s+dcs?|saving\s+throw\s+dcs?\s+(?:of|for)\s+your[^,]*spells/g,' ');
   if(on('catk',/(?:tiradas?\s+de\s+)?ataques?\s+(?:de|con)\s+conjuros?|spell\s+attack/))r=r.replace(/(?:tiradas?\s+de\s+)?ataques?\s+(?:de|con)\s+conjuros?|spell\s+attack(?:\s+rolls?)?/g,' ');
   on('ca',/\b(?:ca|clase\s+de\s+armadura|ac|armor\s+class)\b/);
   const atq=/tiradas?\s+de\s+ataque|attack\s+rolls?|\bataques?\b/.test(r);

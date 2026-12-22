@@ -4491,9 +4491,14 @@ function atAlc(txt,pr,dist){const m=/(\d+)\s*(?:\/\s*(\d+))?/.exec(aPies(String(
  if(dist)return n?{n,l,me:0}:null;
  return pr.includes('Arrojadiza')&&n?{n,l,me}:{n:Math.max(me,/\//.test(m&&m[0]||'')?0:Math.min(n,30)),l:0,me}}
 // acciones escritas en la ficha de la criatura: "Mordisco: … +5 … alcance 5 pies … Impacto: 10 (2d6 + 3) de daño perforante"
-function atAccion(e){const t=aPies(String(e.t||'')).replace(/[−–]/g,'-'),a=/(?:ataque|attack)[^.]{0,60}?([+-]\s*\d+)|([+-]\s*\d+)\s*(?:al ataque|para golpear|para impactar|a impactar|to hit)/i.exec(t);if(!a)return null;
+// dados mal copiados de un libro escaneado: "14 (2410 + 3)" es 2d10 + 3; se corrige solo si el promedio escrito lo confirma
+const atOcr=t=>t.replace(/(\d+)\s*\(\s*(\d{1,2}?)[4a](4|6|8|10|12|20)\s*([+-]\s*\d+)?\s*\)/g,(z,p,n,c,k)=>Math.floor(n*(+c+1)/2)+(k?+k.replace(/\s+/g,''):0)===+p?p+' ('+n+'d'+c+(k?' '+k:'')+')':z);
+const RXO=/(?<!\p{L})(?:o|or|u)(?!\p{L})/iu,RXY=/(?<!\p{L})(?:más|mas|plus|y|and)(?!\p{L})/iu;   // con \b la "ñ" de "daño" cortaba la palabra y la "o" contaba como "o"
+function atAccion(e){const t=atOcr(aPies(String(e.t||'')).replace(/[−–]/g,'-')),a=/(?:ataque|attack)[^.]{0,60}?([+-]\s*\d+)|([+-]\s*\d+)\s*(?:al ataque|para golpear|para impactar|a impactar|to hit)/i.exec(t);if(!a)return null;
  const ih=/(?:impacto|acierto|al impactar|si impacta|hit)\s*:?/i.exec(t.slice(a.index)),hit=ih?t.slice(a.index+ih.index+ih[0].length):t.slice(a.index+a[0].length),rx=/(\d*d\d+)((?:\s*[+-]\s*\d+(?!\s*d))?)/gi;let m,x='',fin=0,ti='';
- while((m=rx.exec(hit))){if(x){const en=hit.slice(fin,m.index);if(/[.;]/.test(en.replace(/\d\.\d/g,''))||/\b(?:o|or|u)\b/i.test(en)||!/\b(?:más|mas|plus|y|and)\b/i.test(en))break}
+ while((m=rx.exec(hit))){if(x){const en=hit.slice(fin,m.index);if(/[.;]/.test(en.replace(/\d\.\d/g,''))||RXO.test(en)||!RXY.test(en)||/salvaci|saving/i.test(en))break;
+   if(!/da[ñn]o|damage|veneno|fuego|fr[ií]o|[aá]cido|rel[aá]mpago|trueno|necr[oó]tico|radiante|ps[ií]quico/i.test(hit.slice(m.index+m[0].length).split(/[.;,]/)[0].slice(0,40)))break;   // "y su Fuerza baja 1d4" no es daño
+   if(/(?<!\p{L})(?:si|if)(?!\p{L})/iu.test(en+hit.slice(m.index).split(/[.;]/)[0]))break}   // "más 1d4 si atacó con ventaja": no va siempre
   x+=(x?' + ':'')+m[1]+m[2].replace(/\s+/g,'');fin=m.index+m[0].length;if(!ti){const q=/(contundente|cortante|perforante|fuego|fr[ií]o|[aá]cido|veneno|rel[aá]mpago|trueno|necr[oó]tico|radiante|ps[ií]quico|fuerza)/i.exec(hit.slice(fin,fin+50));ti=q?q[1].toLowerCase():''}}
  if(!x){const q=/(\d+)\s*(?:puntos? )?de da[ñn]o/i.exec(hit);x=q?q[1]:''}
  const al=/(?:alcance|reach|rango|range|distancia)\s*(?:de\s*)?:?\s*(\d+(?:\s*\/\s*\d+)?)/gi,as=[];let z;while((z=al.exec(t)))as.push(z[1]);
@@ -4504,8 +4509,10 @@ function atArmas(f){if(!f)return [];
    return{n:e.u?'Desarmado':e.n,u:!!e.u,a:parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,d:String(e.d||''),t:e.t||'',mun:!!e.mun,al:e.u?{n:5,l:0,me:5}:atAlc(tx,ch,['A distancia','Distancia','Munición'].some(k=>ch.includes(k)))}})
    .filter((e,i,L)=>!e.u||L.findIndex(x=>x.u)===i)}
  const d=f.cid!=null&&CJT.CR[f.cid]&&CJT.CR[f.cid].d;if(!d)return [];
- const L=crEqCalc(d).armas.map(a=>{const q=(d.equipo[a.i]||{}).d||{},pr=q.props||[];return{n:a.n,a:a.atk,d:a.dmg,t:a.t,al:atAlc(q.alcance,pr,q.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición'))}});
- ['acciones','adicionales','reacciones','legendarias'].forEach(k=>(d[k]||[]).forEach(e=>{const x=e&&atAccion(e);if(x&&!L.some(y=>sinTil(y.n)===sinTil(x.n)))L.push(x)}));return L}
+ const L=crEqCalc(d).armas.map(a=>{const q=(d.equipo[a.i]||{}).d||{},pr=q.props||[],bo=q.bon||{};return{eq:!(+bo.atk||+bo.dmg),n:a.n,a:a.atk,d:a.dmg,t:a.t,al:atAlc(q.alcance,pr,q.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición'))}});
+ // con el mismo nombre manda lo escrito en la ficha (trae el veneno, los dados de más…), salvo que el objeto sea mágico
+ ['acciones','adicionales','reacciones','legendarias','rasgos'].forEach(k=>(d[k]||[]).forEach(e=>{if(!e||cjLz(e.n)||k==='rasgos'&&!/(?:tirada de )?ataque[^.]{0,20}(?:cuerpo a cuerpo|a distancia)[^.]{0,12}[+]\s*\d/i.test(e.t||''))return;
+  const x=atAccion(e),i=x?L.findIndex(y=>sinTil(y.n)===sinTil(x.n)):-1;if(!x)return;if(i<0)L.push(x);else if(L[i].eq&&x.d){const y=L[i].al;if(y&&y.l&&!(x.al&&x.al.l))x.al=y;L[i]=x}}));return L}   // el alcance de tiro del objeto se conserva
 const atPies=(f,o)=>Math.max(mnDist(f,o)*FT,Math.abs((f.al|0)-(o.al|0)));
 // distancia, aviso de alcance y ventaja/desventaja que corresponde: {d, av aviso, md modo, por motivos, cr crítico si pega}
 function atMira(f,o,w){const d=w.cerca||w.op?5:atPies(f,o),v=[],x=[],al=w.al,ks=L=>(L||[]).map(e=>typeof e==='string'?e:e&&e.k),mi=ks(estF(f)),su=ks(estF(o)),N=k=>(ETK[k]||{}).n||k;let av='';
@@ -4770,7 +4777,7 @@ function atIniciar(){if(TV||modo==='local')return;hpbPintar();geCargar();if(modo
 /* ---------- 🛡 conjuros que se resuelven solos (setup_tablero23.sql) ---------- */
 // Al lanzar un conjuro con salvación desde ✨: el servidor tira el daño una vez, calcula a quién alcanza y abre una salvación por ficha.
 // Cada jugador tira la de su PJ; quien dirige, las de criaturas y NPC, y con ✔ Aplicar se descuenta la vida y se ponen los estados.
-var CS_OK=null,CSL=[],CSV=new Set(),CSPL=false,CSMX=0,CSSIG='',CS_YA=false,CSM={},CSF={},CSE={};
+var CS_OK=null,CSL=[],CSV=new Set(),CSPL=false,CSMX=0,CSSIG='',CS_YA=false,CSM={},CSF={},CSE={},CSFR=null;
 try{CSV=new Set(JSON.parse(localStorage.getItem('valdoriaCsV')||'[]'))}catch(e){}
 // ¿se puede resolver solo? (si lleva ataque y no tiene área, se resuelve con 🎲 Ataque como siempre)
 const csVa=(F,e)=>CS_OK===true&&!!F.f&&F.cd!=null&&!!cjSalva(e)&&!(cjLlevaAtq(e)&&!cjArea(e));
@@ -4861,7 +4868,7 @@ function csArmar(F,e){if(!csOn(F,e))return null;const da=cjDado(F,e,'S'),x=csDat
   tx=String(CJT.dmg!=null?CJT.dmg:da&&!da.cura?da.x:'').trim(),p=tx?cjExpr(tx):null;
  if(tx&&!p)return{mal:'El daño no se entiende: escribilo como 8d6 o 2d8+3 (o dejalo vacío).'};
  if(p&&(Math.max(...Object.values(p.d))>40||Object.values(p.d).reduce((a,n)=>a+n,0)>60||p.m<-20||p.m>200))return{mal:'Son demasiados dados: hasta 40 de un tipo.'};
- return{fa:F.f.id,n:String(e.n).slice(0,40),sc:cjSalva(e),cd:F.cd,dd:p?p.d:{},dm:p?p.m:0,dt:p&&da&&!da.cura?da.tipo||'':'',mi:!!x.mi,es:x.es||null,er:x.er||null,rp:x.rp,cn:false,x:cjArea(e)?[...new Set([...CJT.sx,...S.fichas.filter(g=>auFuera(F,e,g)).map(g=>g.id)])]:[]}}
+ return{fa:F.f.id,n:String(e.n).slice(0,40),sc:cjSalva(e),cd:F.cd,dd:p?p.d:{},dm:p?p.m:0,dt:p&&da&&!da.cura?da.tipos||da.tipo||'':'',mi:!!x.mi,es:x.es||null,er:x.er||null,rp:x.rp,cn:false,x:cjArea(e)?[...new Set([...CJT.sx,...S.fichas.filter(g=>auFuera(F,e,g)).map(g=>g.id)])]:[]}}
 // la caja dentro de la carta del conjuro
 function csChips(e){const a=cjArea(e),L=S.fichas.filter(f=>(a?AFEC:CJT.ob).has(f.id)&&!fichaTapada(f)&&!esMuerta(f)&&!(a&&auFuera(cjFuente(),e,f)));
  if(!L.length)return a?'':'<b class="csob">👆 Tocá en el mapa a quién le lanzás (uno o más).</b>';
@@ -4900,17 +4907,25 @@ const csTirT=o=>{const s=o.sv||{};if(s.auto)return '🎲 falla sola por su estad
 const csNomE=(k,er)=>ETK[k]?ETK[k].ic+' '+ETK[k].n+(er?' ('+er+' ronda'+(er>1?'s':'')+')':''):'';
 // resistencias, inmunidades y vulnerabilidades del bestiario → 0 · 0.5 · 1 · 2 (se puede cambiar en cada fila)
 function csCrD(o){const f=ficha(o.f);return f&&f.cid!=null&&CJT.CR[f.cid]?CJT.CR[f.cid].d:null}
-function csFacAuto(o,v){const d=csCrD(o),t=sinTil(v.dt).trim();if(!d||!t)return 1;const en=k=>sinTil(d[k]).includes(t);return en('inmD')?0:en('res')&&en('vul')?1:en('res')?.5:en('vul')?2:1}
+function csFacAuto(o,v){const d=csCrD(o),t=sinTil(v.dt).trim();if(!d||!t)return 1;
+ const f1=t=>{const en=k=>sinTil(d[k]).includes(t);return en('inmD')?0:en('res')&&en('vul')?1:en('res')?.5:en('vul')?2:1};
+ // dos tipos ("5d6 fuego y 5d6 radiante"): cada parte con lo suyo, según lo que salió en sus dados
+ const P=[...t.matchAll(/(\d+)d(\d+) ([a-z]+)/g)];if(P.length<2)return f1(t);if(!(v.tot>0))return 1;
+ const B={};(v.tir||[]).forEach(g=>B[g.c]=(B[g.c]||[]).concat(g.v||[]));
+ let s=0,r=0;P.forEach(p=>{const q=(B[p[2]]||[]).splice(0,+p[1]).reduce((a,n)=>a+(+n||0),0);s+=q;r+=q*f1(p[3])});r+=(v.tot-s)*f1(P[0][3]);
+ const x=r/v.tot;if([0,.5,1,2].includes(x))return x;
+ if(CSFR===null){CSFR=false;sb.rpc('conjuro_parcial').then(z=>{CSFR=!!z&&!z.error&&z.data===true;if(CSFR)pintarCs(true)},()=>{})}
+ return CSFR?x:1}
 const csFac=(o,v)=>CSF[o.id]!=null?CSF[o.id]:csFacAuto(o,v);
 function csEstV(o,v){if(CSE[o.id]!=null)return CSE[o.id];const d=csCrD(o),r=CSRX.find(x=>x[0]===v.es);return!(d&&r&&r[1].test(sinTil(d.inmE)))}
-const csPG=(o,v)=>Math.floor((o.ok?(v.mi?Math.floor(v.tot/2):0):v.tot)*csFac(o,v));
+const csPG=(o,v)=>Math.floor((o.ok?(v.mi?Math.floor(v.tot/2):0):v.tot)*csFac(o,v)+1e-6);
 function csFila(o,v){const f=ficha(o.f),hp=f&&hpDe(f),dis=CS_YA?' disabled':'',q=' data-id="'+o.id+'"'+dis,nom='<span class="csn"><b>'+(f&&f.vis===false?'🙈 ':'')+esc(o.n)+'</b>'+(hp&&hp.hp!=null?' <small>'+hpTxt(hp)+'</small>':'')+'</span>';
  if(o.ap)return '<div class="csf hecho">'+nom+'<small>✔ '+(o.ap.sinc?'no está en el combate: anotalo a mano':o.ap.d?'−'+o.ap.d+' PG':'sin daño')+(o.ap.e?' · '+csNomE(v.es):'')+'</small></div>';
  const sacar='<button type="button" data-cs="sacar"'+q+' title="Sacarlo: no le afecta">🗑</button>';
  if(o.ok==null)return '<div class="csf">'+nom+'<button type="button" data-cs="tirar"'+q+' title="'+(o.pj?'Tirarla por el jugador':'Tirar su salvación')+'">🎲 '+cjSg(o.m|0)+(o.md==='v'?' ⬆':o.md==='d'?' ⬇':'')+'</button><button type="button" data-cs="ok"'+q+' title="Salvó">✔</button><button type="button" data-cs="mal"'+q+' title="Falló">✖</button>'+sacar+(o.pj?'<small class="csx">⏳ la tira el jugador</small>':'')+abTxt(o.f)+'</div>';
  const fx=csFac(o,v);
  return '<div class="csf">'+nom+'<button type="button" data-cs="'+(o.ok?'mal':'ok')+'"'+q+' class="'+(o.ok?'ok':'no')+'" title="Tocá para cambiarlo">'+(o.ok?'✅ salvó':'❌ falló')+'</button>'+
-  (v.tot?'<select data-csx="'+o.id+'" aria-label="Cuánto daño recibe"'+dis+'>'+[[1,'normal'],[.5,'½ resiste'],[0,'nada'],[2,'×2 vulnerable']].map(([n,t])=>'<option value="'+n+'"'+(n===fx?' selected':'')+'>'+t+'</option>').join('')+'</select><b class="csd">'+(csPG(o,v)?'−'+csPG(o,v):'0')+'</b>':'')+
+  (v.tot?'<select data-csx="'+o.id+'" aria-label="Cuánto daño recibe"'+dis+'>'+[...([0,.5,1,2].includes(fx)?[]:[[fx,'solo una parte']]),[1,'normal'],[.5,'½ resiste'],[0,'nada'],[2,'×2 vulnerable']].map(([n,t])=>'<option value="'+n+'"'+(n===fx?' selected':'')+'>'+t+'</option>').join('')+'</select><b class="csd">'+(csPG(o,v)?'−'+csPG(o,v):'0')+'</b>':'')+
   (!o.ok&&v.es?'<button type="button" data-cs="est"'+q+' class="'+(csEstV(o,v)?'on':'off')+'" title="'+esc(ETK[v.es].n)+(csEstV(o,v)?': tocá para no ponérselo':': no se le pone')+'">'+ETK[v.es].ic+'</button>':'')+sacar+'<small class="csx">'+csTirT(o)+'</small></div>'}
 function csCartaD(v){const P=v.l.filter(o=>o.ok==null&&!o.ap),N=P.filter(o=>!o.pj),J=P.filter(o=>o.pj),R=v.l.filter(o=>o.ok!=null&&!o.ap),q=' data-ev="'+v.id+'"'+(CS_YA?' disabled':'');
  return '<div class="trE"><div>'+(v.mo?'🔥 '+(v.mo==='e'?'Entró en':(v.mo==='i'?'Empezó':'Terminó')+' su turno en'):'✨')+' <b>'+esc(v.n)+'</b> de <b>'+esc(v.q)+'</b> <small>· '+CJNOM[v.sc]+' CD '+v.cd+'</small></div><div>'+

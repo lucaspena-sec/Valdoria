@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=31"></script><script src="parsers.js?v=8"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=4"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=32"></script><script src="parsers.js?v=9"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -369,18 +369,19 @@ function fedGuardar(k){
  if(i>=0&&a[i]){a[i].n=n;a[i].t=t;ab=i}else{a.push({n,t});ab=a.length-1}
  fedCerrar(k);if(DTL.includes(k)){dtEmparejar();calc()}pintarFeat(k,ab);guardarD();if(k!=='dotes')rcSugPintar()}
 // ---- Dotes del catálogo (setup_dotes.sql): copias con did/dv; ef.k = efecto automático (bonTot y calc) ----
-const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra',diestro:'Destreza en vez de Fuerza (desarmado, armas de monje, CD de agarre)',crit19:'crítico con 19 o 20 en ataques',crit18:'crítico con 18, 19 o 20 en ataques'};
+const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra',defensa:'+1 a la CA con armadura',granarma:'+ competencia al daño con armas pesadas',diestro:'Destreza en vez de Fuerza (desarmado, armas de monje, CD de agarre)',crit19:'crítico con 19 o 20 en ataques',crit18:'crítico con 18, 19 o 20 en ataques'};
 const DTTIPO={origen:'🌱 Origen',general:'📘 General',estilo:'⚔ Estilo de combate',epica:'🌟 Épica',clase:'🧙 Rasgo de clase',subclase:'🔰 Rasgo de subclase'};
 // rasgos de clase (setup_rasgos.sql): mismo catálogo, tipo clase/subclase; van en rasgosClase/rasgosSub con los mismos efectos
 const DTL=['dotes','rasgosClase','rasgosSub'];
 let DCAT=null,DT_OK=true,DTMODO='dotes',RCSIG='';
 const dtNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const dtK=e=>e&&e.ef&&DTEF[e.ef.k]?e.ef.k:'';
+const DTNOM={'defensa':'defensa','maestro en armas pesadas':'granarma','maestro de armas pesadas':'granarma'};   // efectos que se reconocen por el nombre, aunque el catálogo no los tenga marcados
+const dtK=e=>e&&e.ef&&DTEF[e.ef.k]?e.ef.k:e&&DTNOM[dtNorm(CLASES.limpio(e.n))]||'';
 const dtTodos=()=>DTL.flatMap(k=>S.datos[k]||[]);
 const dtTiene=k=>dtTodos().some(e=>dtK(e)===k);
 const dtRasgo=c=>c&&(c.tipo==='clase'||c.tipo==='subclase');
 const dtMia=c=>dtRasgo(c)&&CLASES.toca((c.ef||{}).cl,S.datos.clase,S.datos.sub);   // ¿es de su clase o subclase?
-const dtIg=(c,n)=>dtRasgo(c)?CLASES.alt(n):dtNorm(n);   // los rasgos se comparan también por sus otras traducciones
+const dtIg=(c,n)=>dtRasgo(c)?CLASES.alt(n):dtNorm(CLASES.limpio(n));   // los rasgos se comparan también por sus otras traducciones
 const dtDe=c=>dtRasgo(c)&&(c.ef||{}).cl?' · '+esc(c.ef.cl)+' '+(+c.ef.nv||1):'';
 const dtVaEn=(c,k)=>k==='dotes'?!dtRasgo(c):dtRasgo(c);   // las dotes no se emparejan con rasgos ni al revés
 // Ataques diestros: el mejor entre Fuerza y Destreza para desarmado, armas de monje y la CD de agarre
@@ -419,7 +420,7 @@ function dtAbrir(L){if(RO)return;L=L||'dotes';const otro=DTMODO!==L;DTMODO=L;doc
 function dtPintar(){const L=document.getElementById('dtL');if(!L)return;
  if(!DCAT){L.innerHTML='<small><i>Cargando…</i></small>';return}
  if(!DT_OK){L.innerHTML='<small>El catálogo de dotes todavía no está (el DM tiene que correr setup_dotes.sql).</small>';return}
- const q=dtNorm(dtQ.value),t=dtT.value,ya=new Set((S.datos[DTMODO]||[]).flatMap(e=>[dtNorm(e.n),CLASES.alt(e.n)]));
+ const q=dtNorm(dtQ.value),t=dtT.value,ya=new Set((S.datos[DTMODO]||[]).flatMap(e=>[dtNorm(CLASES.limpio(e.n)),CLASES.alt(e.n)]));
  const l=DCAT.filter(c=>dtVaEn(c,DTMODO)&&(!q||dtNorm(c.nombre+' '+c.texto+' '+((c.ef||{}).cl||'')).includes(q))&&(!t||c.tipo==t)).map(c=>[dtMia(c)?0:1,c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,60);
  L.innerHTML=l.map(c=>'<details><summary><b>'+esc(c.nombre)+'</b> <small>'+(DTTIPO[c.tipo]||'')+dtDe(c)+(c.req?' · '+esc(c.req):'')+((c.ef||{}).k&&DTEF[c.ef.k]?' · ✨':'')+'</small></summary><p style="white-space:pre-wrap">'+esc(c.texto||'')+'</p>'+
   ((c.ef||{}).k&&DTEF[c.ef.k]?'<p><small>✨ En tu ficha: '+DTEF[c.ef.k]+'</small></p>':'')+(ya.has(dtIg(c,c.nombre))?'<small>✔ Ya lo tenés</small>':'<button onclick="dtAgregar('+c.id+')">＋ Agregar a mi ficha</button>')+'</details>').join('')||
@@ -618,13 +619,16 @@ function bonPor(it){const d=eqD(it),o=eqOv(it.id);   // '' = se aplica; si no, e
  if(esArm(it)&&it.pos!==1)return 'la armadura cuenta solo en Cuerpo';if(esEsc(it)&&eqEsc()!==it)return 'solo cuenta un escudo';return ''}
 let BT=null,BTK='';
 function bonTot(){const k=EQSIG+'|'+JSON.stringify(S.datos.equipo||{})+'|'+S.datos.nivel+'|'+JSON.stringify(DTL.map(L=>(S.datos[L]||[]).map(e=>[dtK(e),e.car||''])));if(BT&&k===BTK)return BT;
- const t={ca:0,atk:0,dmg:0,cd:0,catk:0,ini:0,vel:0,pg:0,st:0,sv:{},svc:{},car:{},cf:{},hb:{},src:[]};
+ const t={ca:0,atk:0,dmg:0,cd:0,catk:0,ini:0,vel:0,pg:0,st:0,sv:{},svc:{},car:{},cf:{},hb:{},src:[]},vistos=new Set();
  DTL.forEach(L=>(S.datos[L]||[]).forEach(e=>{const x=dtK(e),pb=pbf(),an=k=>(AB.find(a=>a[0]==k)||[0,k])[1],de=L==='dotes'?' (dote)':' (rasgo)';   // efectos de dotes y rasgos (ver dtCargar)
+  if(x&&x!=='resiliente'){if(vistos.has(x))return;vistos.add(x)}   // la misma dote anotada dos veces suma una sola
   if(x==='alerta'){t.ini+=pb;t.src.push({n:e.n+de,l:[sgn(pb)+' iniciativa']})}
   else if(x==='duro'){t.pg+=2*dgNiv();t.src.push({n:e.n+de,l:['+'+2*dgNiv()+' vida máxima']})}
   else if(x==='veloz'){t.vel+=10;t.src.push({n:e.n+de,l:[uni('+10 pies')+' de velocidad']})}
   else if(x==='resiliente'&&e.car){t.svc[e.car]=1;t.src.push({n:e.n+de,l:['competencia en salv. de '+an(e.car)]})}
   else if(x==='lanzador')t.src.push({n:e.n+de,l:['ventaja para mantener la concentración']});
+  else if(x==='defensa')t.src.push({n:e.n+de,l:['+1 a la CA con armadura']});
+  else if(x==='granarma')t.src.push({n:e.n+de,l:['armas pesadas: '+sgn(pb)+' al daño']});
   else if(x==='armpes')t.src.push({n:e.n+de,l:['con armadura pesada: −'+pb+' al daño contundente, perforante y cortante']});
   else if(x==='diestro')t.src.push({n:e.n+de,l:['desarmado, armas de monje y CD de agarre con el mejor entre Fuerza y Destreza']});
   else if(x==='crit19'||x==='crit18')t.src.push({n:e.n+de,l:['crítico con '+(x==='crit18'?'18':'19')+' o más natural en ataques']})}));
@@ -649,6 +653,7 @@ const escCA=it=>{const m=/\d+/.exec(String(eqD(it).armCA||''));return m?+m[0]:2}
 function eqCA(){const body=eqAt(1),ar=body&&esArm(body)?eqCAarm(body):null,e=eqEsc(),p=[];
  let tot;if(ar!=null){tot=ar;p.push(ar+' '+body.nombre)}else{tot=10+mc('des');p.push('10 + Des '+sgn(mc('des')))}
  if(e){tot+=escCA(e);p.push('+'+escCA(e)+' '+e.nombre)}
+ if(ar!=null&&dtTiene('defensa')){tot++;p.push('+1 Defensa')}
  (EQ||[]).forEach(it=>{const v=BV(bonDe(it),'ca');if(v&&!bonPor(it)){tot+=v;p.push(sgn(v)+' '+it.nombre)}});
  return{tot,sinArm:ar==null,esc:!!e,det:p.join(' ')}}
 const fmtF=f=>f>0?'+'+f:f<0?'-'+(-f):'';
@@ -678,7 +683,7 @@ function eqArma(it,pos){
  const m=mc(k),comp=o.comp!==false,atkA=m+(comp?pb:0)+ba;
  const mano=pos===3||pos===4,otro=mano?eqAt(pos===3?4:3):null,libre=mano&&!otro;   // fuera de las manos (cuernos, garras…) no hay reglas de manos
  const sec=pos===4&&otro&&esArma(otro)&&(eqD(otro).props||[]).includes('Ligera')&&pr.includes('Ligera');
- const flat=(sec&&!o.dos?0:m)+bd;
+ const gr=pr.includes('Pesada')&&dtTiene('granarma')?pb:0,flat=(sec&&!o.dos?0:m)+bd+gr;   // Maestro en armas pesadas
  const vers=d.versatil&&libre?d.versatil:null,dice=vers||d.dano||'';
  const dmgA=dmgTxt(dice,flat),atk=o.atk!=null?o.atk:sgn(atkA),dmg=o.dmg!=null?o.dmg:dmgA;
  const tipo=d.tipoDano||'';
@@ -694,7 +699,7 @@ function eqArma(it,pos){
  const l2=[];
  if(/\d+\s*d\s*\d+/.test(dmg))l2.push('Crítico: <b>'+esc(crit(dmg))+'</b>');
  if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(d.dano,flat))+'</b>');
- l2.push('Usa '+(k==='fue'?'Fuerza':'Destreza')+' '+sgn(m)+(comp?' + comp. '+sgn(pb):' (sin competencia)')+(ba?' '+sgn(ba)+' de objetos':'')+(bd?' · daño '+sgn(bd)+' de objetos':''));
+ l2.push('Usa '+(k==='fue'?'Fuerza':'Destreza')+' '+sgn(m)+(comp?' + comp. '+sgn(pb):' (sin competencia)')+(ba?' '+sgn(ba)+' de objetos':'')+(bd?' · daño '+sgn(bd)+' de objetos':'')+(gr?' · daño '+sgn(gr)+' de Maestro en armas pesadas':''));
  h+='<div class="eqv">'+l2.join(' · ')+'</div>';
  const opt='<label>Característica <select data-id="'+id+'" data-f="car"><option value="auto">Auto</option><option value="fue"'+(o.car==='fue'?' selected':'')+'>Fuerza</option><option value="des"'+(o.car==='des'?' selected':'')+'>Destreza</option></select></label>'+
   '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
@@ -738,13 +743,16 @@ function pintarEq(forzar){
    if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(fx+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+(1+fx)+'</b> contundente'+dx+'</div>';
    else vac.push(SLOTN[p]);return}
   h+=esArma(it)?eqArma(it,p):eqGen(it,p)});   // un arma cuenta como arma en cualquier casillero
+ if(!EQR.some(e=>e.u)){const fx=fueAt();   // con las dos manos ocupadas igual se puede pegar una patada o un cabezazo
+  EQR.push({p:3,sl:'Sin manos',u:1,n:'Desarmado',a:sgn(fx+pb),d:String(Math.max(0,1+fx)),t:'contundente'});
+  h+='<div class="eqc" style="--rc:#bbb"><b>Sin manos</b> · 🖐 Desarmado <b>'+sgn(fx+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+Math.max(0,1+fx)+'</b> contundente</div>'}
  if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
  box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box);eqResGuardar(ca)}
 /* resumen del equipo para Combate ("Mi personaje"): mismos números que la ficha, sin repetir las reglas allá */
 var EQR=[];   // var a propósito: eqArma/eqGen lo usan y pintarEq podría correr antes de esta línea
 function eqFirma(a){return (a||[]).slice().sort((x,y)=>x.pos-y.pos||x.id-y.id).map(x=>x.pos+':'+x.id+':'+x.nombre+':'+JSON.stringify(x.datos||{}).length).join('|')}
 function eqResGuardar(ca){if(RO||!Array.isArray(EQ))return;
- const l=EQR.map(e=>{const it=e.u?null:eqAt(e.p),o={...e,sl:SLOTN[e.p]};
+ const l=EQR.map(e=>{const it=e.u?null:eqAt(e.p),o={sl:SLOTN[e.p],...e};
   if(it){const d=eqD(it),bl=bonLista(bonDe(it)),por=bonPor(it);o.n=it.nombre;o.r=it.rareza||'comun';
    if(bl.length)o.b=bl.join(' · ')+(por?' ('+por+')':'');
    if(it.descripcion)o.ds=String(it.descripcion).slice(0,300);
