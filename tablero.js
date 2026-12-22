@@ -1284,7 +1284,7 @@ function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
    if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
   else{
   const h=(fs?'<button type="button" id="cmbMinB" data-min="1" style="float:right;padding:0 6px;margin:0 0 0 6px" title="Achicar el cartel">➖</button>':'')+'⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   pasB+((modo==='dm'||mio)&&!TV?turnoChips():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+vencHtmlT():'');
+   pasB+((modo==='dm'||mio)&&!TV?turnoChips():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+legAvisoT()+vencHtmlT():'');
   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}}
  else if(t._h!==''){t._h='';t.innerHTML=''}
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();pintarAg();
@@ -2986,8 +2986,12 @@ function vidaCargar(forzar){if(modo!=='dm'||!S.cmb||!VIDA)return Promise.resolve
  if(!forzar&&(Date.now()-VIDA.t<4000||document.hidden))return VIDAP||Promise.resolve();
  VIDA.t=Date.now();
  VIDAP=Promise.all([sb.from('combatientes').select('*'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp')]).then(([c,f])=>{
-  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira();pintarRevB();pintarCmb()},()=>{});
+  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;legCargar(VIDA.cb.map(c=>c.criatura_id)).then(n=>{if(n){VIDASIG='';pintarCmb()}},()=>{});estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira();pintarRevB();pintarCmb()},()=>{});
  return VIDAP}
+// 👑 acciones legendarias (comun.js): recordatorio en el cartel del turno y contador en ❤ Vida
+function legAvisoT(){return VIDA&&S.cmb?legAviso(VIDA.cb,S.cmb.id,S.cmb.ronda):''}
+function legVida(c){const s=S.cmb?legSt(c,VIDA.cb,S.cmb.id,S.cmb.ronda):null;return s?'<div class="trow" style="align-items:center">'+legBtns(c,s)+legGua(c,s)+'</div>':''}
+document.addEventListener('valdoria-leg',e=>{if(modo!=='dm')return;if(e.detail)avisoMapa(e.detail);vidaCargar(true)});
 function combDe(f){if(!VIDA)return null;return VIDA.cb.find(c=>(c.ficha&&c.ficha===f.id)||(c.tipo==='pj'&&f.tipo==='pj'&&!!f.jugador&&c.jugador===f.jugador))||null}
 function hpDe(f){const c=combDe(f);if(!c)return null;
  if(c.tipo==='pj'){const p=VIDA.pj[c.jugador];return p?{hp:p.hp,max:p.hp_max,tmp:p.hp_temp||0,c}:{hp:null,max:null,tmp:0,c}}
@@ -2996,14 +3000,14 @@ const hpTxt=v=>v&&v.hp!=null?(v.hp<=0?'💀 ':'')+'❤ '+v.hp+'/'+v.max+(v.tmp?'
 function pintarVida(){caerMira();pintarEst();const b=$('vidaBox');if(!b||!VIDA)return;const f=ficha(sel);
  if(modo!=='dm'||TV||!f||!S.cmb){b.hidden=true;return}
  b.hidden=false;vidaCargar();
- const v=hpDe(f),sig=f.id+'|'+(v?[v.c.id,v.hp,v.max,v.tmp].join(','):'-')+'|'+VIDA.t;
+ const v=hpDe(f),sig=f.id+'|'+(v?[v.c.id,v.hp,v.max,v.tmp,legVida(v.c)].join(','):'-')+'|'+VIDA.t;
  $('vidaRes').textContent=v?hpTxt(v):VIDA.t?'(no está en el combate)':'';
  const k=sig.slice(0,sig.lastIndexOf('|'));if(k===VIDASIG)return;VIDASIG=k;
  $('vidaIn').innerHTML=!v?'<div class="trow" style="align-items:center"><small style="flex:1 1 160px">'+esc(f.nombre)+' no está en el combate.</small><button type="button" data-v="sumar">⚔ Sumarla al combate</button></div>':
-  '<div class="trow"><input type="number" id="vidaN" min="1" max="999" placeholder="PG" style="width:76px;margin:0"><button type="button" data-v="dano">🗡 Daño</button><button type="button" data-v="cura">💚 Curar</button></div>'+
+  legVida(v.c)+'<div class="trow"><input type="number" id="vidaN" min="1" max="999" placeholder="PG" style="width:76px;margin:0"><button type="button" data-v="dano">🗡 Daño</button><button type="button" data-v="cura">💚 Curar</button></div>'+
   '<div class="trow">'+[-1,-5,-10,5].map(n=>'<button type="button" data-q="'+n+'" style="padding:2px 12px">'+(n>0?'+':'−')+Math.abs(n)+'</button>').join('')+'</div>'+
   (v.c.tipo==='pj'?'<small>Gasta primero los PG temporales y queda en el Registro, como en el panel DM.</small>':'<small>Al llegar a 0 aparece 💀 en el tablero. Combate se actualiza solo.</small>')}
-$('vidaIn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const f=ficha(sel);if(!f)return;
+$('vidaIn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.closest('.legc'))return;const f=ficha(sel);if(!f)return;
  if(t.dataset.v==='sumar'){abrirCmb(new Set([f.id]));return}
  let n;if(t.dataset.q)n=+t.dataset.q;else{const x=parseInt($('vidaN').value);if(!(x>0)){aviso('Escribí cuántos PG.');return}n=t.dataset.v==='cura'?x:-x}
  aviso('',true);vidaAplicar([{f,d:n}]).then(()=>{const i=$('vidaN');if(i)i.value=''})});

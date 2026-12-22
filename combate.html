@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="rt.js?v=2"></script><script src="comun.js?v=29"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="rt.js?v=2"></script><script src="comun.js?v=30"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -92,7 +92,10 @@ async function cargarDM(){
  const[e,c,f,p]=await Promise.all([sb.from('combate_estado').select('*').eq('id',1).maybeSingle(),sb.from('combatientes').select('*'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp,datos'),sb.from('profiles').select('id,username,nombre,is_dm,es_actual,borrado_en').order('username')]);
  if(e.error||c.error){aviso(e.error||c.error);return false}
  ES=e.data||{activo:false,ronda:1,turno:null};CB=c.data||[];PF={};(f.data||[]).forEach(x=>PF[x.user_id]=x);PERF=(p.data||[]).filter(x=>x.es_actual!==false&&!x.borrado_en);
- LISTA=CB.map(cDM).sort(ord);return true}
+ LISTA=CB.map(cDM).sort(ord);await legCargar(CB.map(c=>c.criatura_id));return true}
+const legDe=id=>{const c=ES.activo&&CB.find(x=>x.id==id);return c?[c,legSt(c,CB,ES.turno,ES.ronda)]:[null,null]};
+function legCarta(it){const[c,s]=legDe(it.id);return s&&c.hp>0?'<div style="margin-top:3px;font-size:13px;text-align:center">'+legBtns(c,s)+legGua(c,s)+'</div>':''}   // 👑 comun.js
+document.addEventListener('valdoria-leg',e=>{cargar().then(()=>{if(e.detail)aviso({message:e.detail})})});
 async function cargarJug(){
  if(V2){
   let r=await sb.rpc(CVN);
@@ -131,7 +134,7 @@ function pintarTurno(){
  if(!ES.activo){turnoEl.innerHTML=DM?'Combate sin iniciar. Armalo en la preparación y tocá "Iniciar combate".':'No hay un combate en curso.';return}
  const t=LISTA.find(x=>x.id==ES.turno),mio=!DM&&t&&t.jugador==ME.id;
  const lst=t?estLista(t.est):[],et=(lst.length&&(DM||mio))?'<div class="turnoEst">'+lst.map(e=>ESTK[e.k].ic+' <b>'+esc(ESTK[e.k].n)+(e.k=='agotado'?' '+e.n:'')+(e.k=='conc'&&e.x?' ('+esc(e.x)+')':'')+'</b>: '+esc(uni(estResumen(e)))+(e.d?' <small>'+esc(durTxt(e.d,t.id))+'</small>':'')).join('<br>')+'</div>':'';
- turnoEl.innerHTML='<b>Ronda '+ES.ronda+'</b> · Turno de: <b>'+esc(t?t.nombre:'—')+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+et+(DM&&t?(()=>{const r=CB.find(x=>x.id==t.id);return r&&r.acc&&typeof r.acc=='object'?acxHtml(t.id,r.acc):''})():'')+(DM?vencHtml():'')+(mio?'<div class="pasar"><button id="pasarBtn" onclick="pasarTurno()">➡ Pasar turno</button></div>':'');
+ turnoEl.innerHTML='<b>Ronda '+ES.ronda+'</b> · Turno de: <b>'+esc(t?t.nombre:'—')+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+et+(DM&&t?(()=>{const r=CB.find(x=>x.id==t.id);return r&&r.acc&&typeof r.acc=='object'?acxHtml(t.id,r.acc):''})():'')+(DM&&t?legAviso(CB,ES.turno,ES.ronda):'')+(DM?vencHtml():'')+(mio?'<div class="pasar"><button id="pasarBtn" onclick="pasarTurno()">➡ Pasar turno</button></div>':'');
  if(mio&&ES.turno!=ultTurno&&navigator.vibrate)navigator.vibrate([200,100,200]);
  ultTurno=ES.turno}
 function pintarBar(){if(!DM)return;
@@ -153,7 +156,7 @@ function carta(it,dm){
   (img?'<img src="'+esc(img)+'" alt="" onerror="this.style.display=\'none\'">':'')+
   '<svg viewBox="0 0 100 120" preserveAspectRatio="none">'+sangreSvg(st)+'</svg>'+ec.fx+'<span class="cini">'+it.ini+'</span>'+(tir?'<div class="cdado">'+dadoHtml(tir,18)+'</div>':'')+
    (dm?(V3?vis3(it):(pj?'':'<button class="ojoC" title="Mostrar u ocultar su vida a los jugadores" onclick="verC('+it.id+')">'+(it.oculto?OJOC:OJOA)+'</button>')):'')+
-  '</div>'+ec.row+'<div class="cnombre'+nc+'"><span>'+(turno?'▶ ':'')+esc(it.nombre)+'</span></div>'+bar+(dm&&!pj&&it.esc?'<button class="cfbtn rev" onclick="revelarC(['+it.id+'])" title="Los jugadores la ven en Combate y en el Tablero">👁 Revelar</button>':'')+(dm?ctlDM(it):'')+(dm&&!pj?'<button class="cfbtn" onclick="verFicha('+it.id+')">📜 Ficha</button>':'')+(!dm&&!pj&&it.bes?'<button class="cfbtn" onclick="verBes('+it.bes+')">📖 Ficha</button>':'')+(pj&&(dm||(it.jugador!=ME.id&&COMP.has(it.jugador)))?'<button class="cfbtn" onclick="verFichaPJ(\''+it.jugador+'\')">📜 Ficha</button>':'')+'</div>'}
+  '</div>'+ec.row+'<div class="cnombre'+nc+'"><span>'+(turno?'▶ ':'')+esc(it.nombre)+'</span></div>'+bar+(dm&&!pj&&it.esc?'<button class="cfbtn rev" onclick="revelarC(['+it.id+'])" title="Los jugadores la ven en Combate y en el Tablero">👁 Revelar</button>':'')+(dm&&!pj?legCarta(it):'')+(dm?ctlDM(it):'')+(dm&&!pj?'<button class="cfbtn" onclick="verFicha('+it.id+')">📜 Ficha</button>':'')+(!dm&&!pj&&it.bes?'<button class="cfbtn" onclick="verBes('+it.bes+')">📖 Ficha</button>':'')+(pj&&(dm||(it.jugador!=ME.id&&COMP.has(it.jugador)))?'<button class="cfbtn" onclick="verFichaPJ(\''+it.jugador+'\')">📜 Ficha</button>':'')+'</div>'}
 function ctlDM(it){const id=it.id,pj=it.tipo=='pj';
  return '<details class="cdm" id="d'+id+'"><summary>⚙ Controles</summary>'+
   'Iniciativa <input type="number" id="in'+id+'" value="'+it.ini+'" style="width:60px" onchange="setIni('+id+',this.value)"><br>'+

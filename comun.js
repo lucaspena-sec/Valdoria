@@ -410,3 +410,34 @@ function crEqHtml(dat,o){o=o||{};dat=dat||{};const all=dat.equipo||[],cb=o.cb||(
    tarjetaItem({nombre:e.n,descripcion:e.ds||'',rareza:e.r||'comun',imagen:e.img||'',datos:e.d||{},precio:null}).replace(/<p><b>(?:Ocupa|Mochila):<\/b>[^<]*<\/p>/g,'')+'</details></div>'});   // los lugares de mochila no aplican a criaturas
  if(o.oc)h+='<p>'+Q+(o.oc>1?' <small>(+'+(o.oc-1)+' más)</small>':'')+'</p>';
  return h}
+
+/* ---- 👑 acciones legendarias en combate (Combate y Tablero, solo quien dirige). Sin SQL nuevo ----
+   Lo gastado vive en combatientes.conj_usos: "leg" = {n: gastadas, e: vuelta en la que se gastaron}, "legg" = 1 si pelea en su guarida.
+   La vuelta (legVta) sube sola cuando empieza el turno de la criatura: lo gastado en una vuelta anterior ya no cuenta. */
+const LEGD={};   // id de criatura → {n, g, t: nombres de sus acciones} (se pide una vez por página; se renueva a los 60 s)
+async function legCargar(cids){const l=[...new Set(cids)].filter(i=>i!=null&&!(LEGD[i]&&Date.now()-LEGD[i].ts<60000));if(!l.length)return false;
+ const{data,error}=await sb.from('criaturas').select('id,leg:datos->leg,l:datos->legendarias').in('id',l);if(error)return false;
+ l.forEach(i=>{LEGD[i]={ts:Date.now(),n:0,g:0,t:''}});
+ (data||[]).forEach(x=>{const g=x.leg||{},a=Array.isArray(x.l)?x.l:[],n=+g.n||(a.length?3:0);LEGD[x.id]={ts:Date.now(),n,g:+g.g||0,t:a.map(e=>e&&e.n).filter(Boolean).join(' · ')}});return true}
+const legOrd=(a,b)=>((b.ini||0)-(a.ini||0))||((b.dex||0)-(a.dex||0))||((a.tipo=='pj'?0:1)-(b.tipo=='pj'?0:1))||(a.id-b.id);   // el mismo orden que pasar_turno
+function legVta(c,L,turno,ronda){const t=L.find(x=>x.id==turno);return !t||t.id==c.id||legOrd(c,t)<0?ronda:ronda-1}
+// {mx, q: las que quedan, gua: en su guarida, puede: tiene usos de guarida} o null si no es legendaria
+function legSt(c,L,turno,ronda){const d=c&&c.tipo!='pj'&&c.criatura_id!=null&&LEGD[c.criatura_id];if(!d||!d.n)return null;
+ const u=c.conj_usos||{},gua=!!(u.legg&&d.g),mx=gua?d.g:d.n,g=u.leg&&u.leg.e===legVta(c,L,turno,ronda)?+u.leg.n||0:0;return{mx,q:Math.max(0,mx-g),gua,puede:!!d.g,t:d.t}}
+const legBtns=(c,s)=>'<span class="legc" title="'+esc('Acciones legendarias'+(s.t?': '+s.t:'')+'. Se recuperan solas al empezar su turno.')+'"><span style="white-space:nowrap">👑 <b>'+s.q+'/'+s.mx+'</b></span> <span style="white-space:nowrap"><button type="button" style="padding:2px 9px;margin:0" onclick="legMover('+c.id+',1)"'+(s.q?'':' disabled')+' title="Gastar una">−</button><button type="button" style="padding:2px 9px;margin:0 0 0 3px" onclick="legMover('+c.id+',-1)"'+(s.q<s.mx?'':' disabled')+' title="Devolver una">+</button></span></span>';
+const legGua=(c,s)=>s.puede?' <label style="font-size:12px"><input type="checkbox"'+(s.gua?' checked':'')+' onchange="legMover('+c.id+',0,this.checked)"> 🏰 En su guarida</label>':'';
+// recordatorio en el cartel del turno: las que todavía pueden usar una cuando termine este turno (de otro)
+function legAviso(L,turno,ronda){const l=L.filter(c=>c.id!=turno&&c.hp>0&&!(Array.isArray(c.estados)?c.estados:[]).some(e=>e&&(e.k=='incapacitado'||(ESTINC[e.k]||[]).includes('incapacitado')))).map(c=>[c,legSt(c,L,turno,ronda)]).filter(x=>x[1]&&x[1].q);
+ return l.length?'<div class="legav" style="margin-top:4px;font-size:13px">Al terminar este turno: '+l.map(([c,s])=>'<b>'+esc(c.alias||c.nombre)+'</b> '+legBtns(c,s)).join(' · ')+'</div>':''}
+let LEG_YA=false;
+// dl = 1 gasta, -1 devuelve; gua (opcional) = pelea o no en su guarida. Relee antes de escribir. Avisa con el evento valdoria-leg
+async function legMover(id,dl,gua){if(LEG_YA)return;LEG_YA=true;let err=null;
+ try{const[a,b]=await Promise.all([sb.from('combatientes').select('id,tipo,ini,dex,criatura_id,conj_usos'),sb.from('combate_estado').select('turno,ronda').eq('id',1).single()]);err=a.error||b.error;
+  if(!err){const c=a.data.find(x=>x.id==id);if(!c)err={message:'Esa criatura ya no está en el combate.'};
+   else{const u={...(c.conj_usos||{})};if(gua!==undefined){if(gua)u.legg=1;else delete u.legg}
+    const s=legSt({...c,conj_usos:u},a.data,b.data.turno,b.data.ronda);
+    if(s){const n=Math.max(0,Math.min(s.mx,s.mx-s.q+dl));if(n)u.leg={n,e:legVta(c,a.data,b.data.turno,b.data.ronda)};else delete u.leg;
+     err=(await sb.from('combatientes').update({conj_usos:u}).eq('id',id)).error}}}
+  if(!err)rtPing('combate')}
+ catch(e){err=e}finally{LEG_YA=false}
+ document.dispatchEvent(new CustomEvent('valdoria-leg',{detail:err?err.message:''}))}
