@@ -315,10 +315,11 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
  const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
  if(sombraOn()){const V=visibles(),ver=[],M=memSet();memAnotar(V);
   // una sola capa negra que tapa TODO (también los bordes del mapa) con huecos donde se ve: no asoma la foto por ningún lado
-  const mf=S.memf!==false,jg=modo==='jug'||NB_PREV,sop=sopN(),ck=[sop,VISC.k,M?M.size:0,MEMK,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
-  if(NIEBC.k===ck){g.innerHTML=NIEBC.h;return}
-  if(VS_ON&&vsUsar(VISC.X)){try{h=vsDibujar(VISC.X,V,M,mf,jg?sop:.8,jg?.62*sop:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('visión suave:',e);h=''}}
-  else if(VS_ON&&CANV_OK){try{h=vsCeldasDib(VISC.X,V,M,mf,jg?sop:.8,jg?.62*sop:.45,jg);NIEBC={k:ck,h};g.innerHTML=h;return}catch(e){console.warn('sombra en imagen:',e);h=''}}
+  const mf=S.memf!==false,jg=modo==='jug'||NB_PREV,sop=sopN(),ck=[sop,VISC.k,M?M.size:0,MEMV,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
+  if(NIEBC.k===ck){if(g._k!==ck){g._k=ck;g.innerHTML=NIEBC.h}return}
+  g._k=null;
+  if(VS_ON&&vsUsar(VISC.X)){try{h=vsDibujar(VISC.X,V,M,mf,jg?sop:.8,jg?.62*sop:.45,jg);NIEBC={k:ck,h};g._k=ck;g.innerHTML=h;return}catch(e){console.warn('visión suave:',e);h=''}}
+  else if(VS_ON&&CANV_OK){try{h=vsCeldasDib(VISC.X,V,M,mf,jg?sop:.8,jg?.62*sop:.45,jg);NIEBC={k:ck,h};g._k=ck;g.innerHTML=h;return}catch(e){console.warn('sombra en imagen:',e);h=''}}
   const hue=[],gris=[],key=k=>{const q=k.split(',');return{a:+q[0],b:+q[1]}};
   V.forEach(k=>hue.push(cel(key(k))));
   if(M)M.forEach(k=>{if(!V.has(k)){const p=cel(key(k));gris.push(p);if(mf)hue.push(p)}});
@@ -337,8 +338,8 @@ function dibujarNiebla(){const g=$('nieb');if(!g)return;
   {const pe=[],ov=[];(VISC.nv||new Map()).forEach((n,k)=>{const q=k.split(',');(n===2?pe:ov).push(cel({a:+q[0],b:+q[1]}))});   // penumbra y lo que se ve solo con visión en la oscuridad
    if(pe.length)h+='<path d="'+pe.join('')+'" fill="#05070a" fill-opacity="'+(modo==='jug'?.34:.25)+'" stroke="none"/>';
    if(ov.length)h+='<path d="'+ov.join('')+'" fill="#0b1a2c" fill-opacity="'+(modo==='jug'?.55:.4)+'" stroke="none"/>'}
-  NIEBC={k:ck,h};g.innerHTML=h;return}
- NIEBC.k=null;
+  NIEBC={k:ck,h};g._k=ck;g.innerHTML=h;return}
+ NIEBC.k=null;g._k=null;
  const lzH=luzDM();
  if(!S.nb.length){g.innerHTML=lzH;return}
  const RC=culR(),NB=RC?S.nb.filter(c=>culCel(RC,c.a,c.b)):S.nb;
@@ -366,7 +367,7 @@ function luzDM(){if(modo==='jug'||!S.som)return '';
   if(o.length)h+='<path d="'+o.join('')+'" fill="#05070a" fill-opacity=".42" stroke="none"/>';
   if(m.length)h+='<path d="'+m.join('')+'" fill="#2a0a3a" fill-opacity=".6" stroke="none"/>'}
  LUZC={k,h};return h}
-async function cargarNiebla(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
+async function cargarNiebla(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla')}finally{CARGAS--}if(r.error||!Array.isArray(r.data)){NBK=null;ULT='';return}
  setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
 // Mapas gigantes: con más de GRANDE_N celdas la vista se calcula solo cerca de cada PJ (60 celdas en hex, 50 en cuadrado) y la
 // sombra se dibuja solo en esa zona (y en lo explorado). Una ficha más lejos igual se mira de a una (como el servidor).
@@ -429,7 +430,7 @@ function losCtx(obs){const W=new Set(),WN=new Set(),O=new Map(),E=new Map();
 // ¿la vista pasa de la celda p a la vecina c? (en diagonal, alcanza con uno de los dos caminos en L)
 // ¿la celda tapa la vista a la altura hh? (sin alturas: solo los objetos que tapan del todo) — igual que tablero_tapa
 function tapa(X,a,b,hh){if(hh==null)return X.ON.size>0&&X.ON.has(cN(a,b));const k=cN(a,b),e=X.EN.get(k)||0;return e>hh||(X.ON.has(k)&&e+X.ON.get(k)>hh)}
-// lo mismo que ladoK pero con un nÃºmero (sin armar textos: el rayo lo pregunta miles de veces)
+// lo mismo que ladoK pero con un número (sin armar textos: el rayo lo pregunta miles de veces)
 const wNum=(a,b,l)=>((a+4096)*8192+(b+4096))*8+l;
 function wHay(X,a,b,l){if(!X.WN.size)return false;if(X.hex){if(l>=3){a+=HED[l][0];b+=HED[l][1];l-=3}}else if(l===0){b-=1;l=2}else if(l===3){a-=1;l=1}return X.WN.has(wNum(a,b,l))}
 function pasoV(X,pa,pb,ca,cb,oa,ob,nl,hh){const da=ca-pa,db=cb-pb,w=(a,b,l)=>wHay(X,a,b,l);
@@ -698,7 +699,7 @@ function puertaPuede(m){if(modo!=='jug')return true;
  if(!pega){estado('🚪 Para abrirla o cerrarla, tu personaje tiene que estar pegado a la puerta.');return false}
  if(S.cmb&&!(S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo)){estado('⚔ Todavía no es tu turno.');return false}
  return true}
-async function cargarMuros(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_muros_tv':'tablero_muros')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;MULISTO=true;
+async function cargarMuros(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_muros_tv':'tablero_muros')}finally{CARGAS--}if(r.error||!Array.isArray(r.data)){MUK=null;ULT='';return}MULISTO=true;
  const ant=MUM,nv=r.data.map(normMu);setMu(nv);
  if(!MUPRI){const nuevas=nv.filter(m=>{const o=ant.get(m.a+','+m.b+','+m.l);return o&&(modo==='jug'?(o.t==='muro'&&m.t==='puerta'):(m.s&&m.h&&!o.h))});
   if(nuevas.length){estado('🔍 ¡'+(modo==='jug'?'Encontraron':'Los jugadores encontraron')+' '+(nuevas.length>1?nuevas.length+' puertas secretas':'una puerta secreta')+'!');if(modo==='jug'&&navigator.vibrate)navigator.vibrate([120,60,120])}}
@@ -726,18 +727,22 @@ function memAnotar(V){if(S.mem===false)return;
  if(CARGAS>0||(MU_OK&&!MULISTO)){if(!tmMem)tmMem=setTimeout(()=>{tmMem=null;dibujarNiebla()},700);return}   // recién con paredes, objetos y niebla al día
  V.forEach(k=>{if(!MEMJ.has(k)){MEMJ.add(k);MEMQ.add(k)}});
  if(MEMQ.size&&!tmMem)tmMem=setTimeout(memEnviar,900)}
-function memEnviar(){tmMem=null;if(!MEMQ.size)return;const arr=celdasArr(MEMQ);MEMQ=new Set();
- for(let i=0;i<arr.length;i+=3000)sb.rpc('tablero_explorar',{p_cells:arr.slice(i,i+3000)}).then(r=>{if(!r.error)rtPing('tablero')},()=>{})}
+var MEMF=new Set();   // lo que ya se mandó y la base todavía no confirmó
+function memEnviar(){tmMem=null;if(!MEMQ.size)return;const Q=MEMQ,arr=celdasArr(Q);MEMQ=new Set();Q.forEach(k=>MEMF.add(k));
+ const p=[];for(let i=0;i<arr.length;i+=3000)p.push(sb.rpc('tablero_explorar',{p_cells:arr.slice(i,i+3000)}).then(r=>{if(!r.error)rtPing('tablero')},()=>{}));
+ Promise.all(p).then(()=>setTimeout(()=>Q.forEach(k=>MEMF.delete(k)),3000))}
 // el DM, al mover un PJ, anota lo que ese PJ ve desde su nuevo lugar (así queda explorado aunque el jugador no tenga el tablero abierto)
 function memDesdeDM(f){if(modo!=='dm'||!MEM_OK||!S.som||S.mem===false||f.tipo!=='pj'||!f.jugador||f.vis===false)return;
  const X=losCtx([{a:f.a,b:f.b,vo:voDe(f)}]),s=MEMP.get(f.jugador)||new Set(),nu=[];MEMP.set(f.jugador,s);
  (vistaCalc()?celdasCerca([{a:f.a,b:f.b}],vistaCalc()/FT):celdasMundo()).forEach(c=>{const k=c.a+','+c.b;if(!s.has(k)&&veCelda(X,c.a,c.b)){s.add(k);nu.push([c.a,c.b])}});
  for(let i=0;i<nu.length;i+=3000)op(sb.rpc('tablero_explorar',{p_cells:nu.slice(i,i+3000),p_pj:f.jugador}))}
-async function cargarMem(){const r=await sb.rpc(TV?'tablero_memoria_tv':'tablero_memoria');if(r.error||!r.data)return;const d=r.data,k=c=>c[0]+','+c[1];
+var MEMV=0;   // sube solo si lo explorado que llega es distinto de lo que ya se ve
+const mismoSet=(a,b)=>{if(a.size!==b.size)return false;for(const k of a)if(!b.has(k))return false;return true};
+async function cargarMem(){const r=await sb.rpc(TV?'tablero_memoria_tv':'tablero_memoria');if(r.error||!r.data){MEMK=null;ULT='';return}const d=r.data,k=c=>c[0]+','+c[1],ant=memSet()||new Set();
  MEMR=new Set((d.rev||[]).map(k));
  if(d.d){MEMP=new Map(Object.entries(d.pj||{}).map(([p,cs])=>[p,new Set(cs.map(k))]))}
- else{const s=new Set((d.c||[]).map(k));MEMQ.forEach(x=>s.add(x));MEMJ=s}
- dibujarNiebla();pintarSom()}
+ else{const s=new Set((d.c||[]).map(k));MEMQ.forEach(x=>s.add(x));MEMF.forEach(x=>s.add(x));MEMJ=s}
+ if(!mismoSet(ant,memSet()||new Set()))MEMV++;dibujarNiebla();pintarSom()}
 // pincel del DM (revelar u olvidar celdas)
 function memPintar(c,g){const k=c.a+','+c.b;
  if(g.mode==='mem_rev'){if(MEMR.has(k))return;MEMR.add(k)}
@@ -1316,7 +1321,7 @@ async function cargarMapas(){if(modo!=='dm')return;
  if(!SESS.length&&!ESCS.length)await cargarEscenas();
  if(MCARP==null){const m=MAPS.find(x=>x.id===MAPA);MCARP=m&&m.s!=null?String(m.s):'todas'}
  pintarMapas();
- const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniLuego();mapaPedido()}
+ const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniSubeLuego();mapaPedido()}
 // tablero.html?mapa=ID (desde el kit de la escena en Escenarios): ofrece abrir ese mapa
 let MPED=(()=>{const v=+new URLSearchParams(location.search).get('mapa');return v>0?v:null})();
 function mapaPedido(){if(MPED==null)return;const id=MPED;MPED=null;try{const u=new URL(location.href);u.searchParams.delete('mapa');history.replaceState(null,'',u)}catch(e){}
@@ -1371,12 +1376,12 @@ function pintarMapas(){
 const nomMapa=id=>(MAPS.find(x=>x.id===+id)||{}).n||'';
 // escritura de mapas: devuelve la respuesta (o null si falló, con el aviso a la vista)
 async function mres(p){pend++;let r=null;try{if(MOSP)await MOSP.catch(()=>{});r=await p;if(r&&r.error){aviso(r.error.message);r=null}}catch(e){aviso(String(e.message||e));r=null}finally{pend--}if(r)rtPing('tablero');return r}
-async function mapaOp(p,msg,recargarTablero){const r=await mres(p);if(recargarTablero)undoLimpiar();await cargarMapas();if(recargarTablero)await ver(true);if(msg&&r)estado(msg);return r}
+async function mapaOp(p,msg,recargarTablero){const r=await mres(p);if(recargarTablero)undoLimpiar();await cargarMapas();if(recargarTablero)await ver('todo');if(msg&&r)estado(msg);return r}
 // carpeta elegida arriba para lo que se guarda nuevo
 async function aCarpeta(id){if(!MAPV2||!id)return '';
  if(MCARP==null||MCARP==='todas'||MCARP==='pl')return ' en 🧩 Plantillas';
  const r=await mres(sb.rpc('tablero_mapa_carpeta',{p_id:id,p_sesion:+MCARP}));return r?' en «'+sesNom(MCARP)+'»':''}
-async function abrirMapa(id){await miniSubir();await mapaOp(sb.rpc('tablero_mapa_abrir',{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.',true);miniLuego()}
+async function abrirMapa(id){await miniSubir();await mapaOp(sb.rpc('tablero_mapa_abrir',{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.',true);miniSubeLuego()}
 $('mapLista').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS')return;const c=d.closest('.mcard');if(!c)return;if(d.open)MOPEN.add(+c.dataset.id);else MOPEN.delete(+c.dataset.id)},true);
 $('mapLista').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.mcard');if(!c)return;const id=+c.dataset.id,a=b.dataset.a,x=MAPS.find(m=>m.id===id);if(!x)return;
  if(a==='abrir'){if(!confirm('Se guardan los cambios del mapa en pantalla y se abre «'+x.n+'». Los jugadores ven el cambio al instante. ¿Seguir?'))return;abrirMapa(id)}
@@ -1408,7 +1413,7 @@ $('bMapVacio').onclick=async()=>{
  const n=prompt('Nombre del mapa vacío (se guarda el actual y se abre este)');if(!n||!n.trim())return;
  await miniSubir();
  const r=await mres(sb.rpc('tablero_mapa_nuevo',{p_nombre:n.trim().slice(0,40)}));if(!r)return;
- const donde=await aCarpeta(r.data);await cargarMapas();await ver(true);miniLuego();estado('Mapa vacío abierto'+donde+'.')};
+ const donde=await aCarpeta(r.data);await cargarMapas();await ver('todo');miniSubeLuego();estado('Mapa vacío abierto'+donde+'.')};
 // miniatura: dibujo chico del mapa en pantalla (fondo, objetos y fichas). Si el fondo no deja copiarse, va sin fondo.
 async function miniHacer(sinBg){try{
  const W=S.W||WD,H=S.H||HD,k=Math.min(240/W,170/H),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
@@ -1428,7 +1433,7 @@ async function miniHacer(sinBg){try{
 async function miniSubir(){if(!MAPV2||MAPA==null||modo!=='dm')return;const u=await miniHacer();if(!u)return;
  const r=await sb.rpc('tablero_mapa_mini',{p_id:MAPA,p_mini:u});
  if(!r.error){const m=MAPS.find(x=>x.id===MAPA);if(m){m.mini=u;pintarMapas()}}}
-function miniLuego(){clearTimeout(tmMini);tmMini=setTimeout(miniSubir,3500)}
+function miniSubeLuego(){clearTimeout(tmMini);tmMini=setTimeout(miniSubir,3500)}
 /* ---------- áreas de efecto: radio, cubo, cono y línea (solo en tu pantalla, como la regla) ---------- */
 const AMODOS=[['medir','📏','Medir'],['radio','⚪','Radio'],['cubo','▢','Cubo'],['cono','🔺','Cono'],['linea','➖','Línea']];
 const ADEF={radio:20,cubo:30,cono:15,linea:30};
@@ -1981,6 +1986,9 @@ function esTurno(f){const c=S.cmb;return !!c&&((!!c.f&&f.id===c.f)||(c.tipo==='p
 function esMuerta(f){const c=S.cmb;return !!c&&f.tipo!=='pj'&&Array.isArray(c.m)&&c.m.includes(f.id)}
 function esCaido(f){const c=S.cmb;return !!c&&f.tipo==='pj'&&Array.isArray(c.k)&&c.k.includes(f.jugador)}
 function esSangra(f){const c=S.cmb;if(!c||esMuerta(f)||esCaido(f))return false;return f.tipo==='pj'?Array.isArray(c.sk)&&c.sk.includes(f.jugador):Array.isArray(c.sg)&&c.sg.includes(f.id)}   // setup_tablero21: con la mitad de la vida o menos
+// escriben solo si cambió (y no cierran un desplegable abierto)
+function poneT(el,t){if(el.textContent!==t)el.textContent=t}
+function poneH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function pintarFichas(){
  const box=$('fichasEl'),vivas=new Set();
  S.fichas.forEach(f=>{vivas.add(f.id);let el=elF(f.id);
@@ -1990,8 +1998,8 @@ function pintarFichas(){
   const c=posFicha(f),w=anchoFicha(f);
   el.style.left=c.x+'px';el.style.top=c.y+'px';el.style.width=w+'px';el.style.height=w+'px';
   el.style.setProperty('--c',COL[f.tipo]||'#888');
-  const em=el.firstChild,nm=el.lastChild;em.textContent=f.em;em.style.fontSize=(w*.55)+'px';
-  nm.textContent=(esMuerta(f)?'💀 ':esCaido(f)?'💔 ':esSangra(f)?'🩸 ':'')+marcaVis(f)+f.nombre;el.classList.toggle('turnoF',esTurno(f));el.classList.toggle('muerta',esMuerta(f));el.classList.toggle('caido',esCaido(f));el.classList.toggle('sangra',esSangra(f));el.style.setProperty('--w',w+'px');nm.style.fontSize=Math.max(9,S.size*.22)+'px';
+  const em=el.firstChild,nm=el.lastChild;poneT(em,f.em);em.style.fontSize=(w*.55)+'px';
+  poneT(nm,(esMuerta(f)?'💀 ':esCaido(f)?'💔 ':esSangra(f)?'🩸 ':'')+marcaVis(f)+f.nombre);el.classList.toggle('turnoF',esTurno(f));el.classList.toggle('muerta',esMuerta(f));el.classList.toggle('caido',esCaido(f));el.classList.toggle('sangra',esSangra(f));el.style.setProperty('--w',w+'px');nm.style.fontSize=Math.max(9,S.size*.22)+'px';
   el.classList.toggle('sel',f.id===sel);el.style.visibility=fichaTapada(f)?'hidden':'';el.classList.toggle('afec',AFEC.has(f.id));el.classList.toggle('oculta',f.vis===false);el.classList.toggle('parcial',f.vis!==false&&!!(f.oc&&f.oc.length));el.classList.toggle('mia',modo==='jug'&&puedeMover(f));estIcoEl(el,f);hpbEl(el,f);
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
@@ -2042,7 +2050,7 @@ $('bHistBorrar').onclick=()=>{
 async function op(p,resync){pend++;let rs=!!resync;
  try{const r=await p;if(r&&r.error){aviso(r.error.message);rs=true}}catch(e){aviso(String(e.message||e));rs=true}
  finally{pend--}
- if(rs)ver(true);else rtPing('tablero')}
+ if(rs)ver('todo');else rtPing('tablero')}
 function flushCfg(){tmC=null;
  op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
@@ -2440,9 +2448,10 @@ function aplicar(d){
  XP_OK=d.xp!==undefined;S.xp=d.xp!==false;S.xp1=!!d.xp1;VU_OK=d.vu!==undefined;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
- if(AG_OK&&d.ag!==AGK){AGK=d.ag;cargarAgr()}
+ let pideAgr=false;   // una sola vez por refresco, al final
+ if(AG_OK&&d.ag!==AGK){AGK=d.ag;pideAgr=true}
  NB_OK=d.nb!==undefined;
- if(NB_OK&&d.nb!==NBK){NBK=d.nb;cargarNiebla();if(modo==='jug')cargarAgr()}
+ if(NB_OK&&d.nb!==NBK){NBK=d.nb;cargarNiebla();if(modo==='jug')pideAgr=true}
  if(modo==='dm'){pintarDeleg();if(d.tvc!==undefined)S.tvc=d.tvc||null;pintarTV()}
  S.tvv=d.tvv||null;
  HIST_OK=d.lg!==undefined;
@@ -2461,17 +2470,25 @@ function aplicar(d){
  VST_OK=d.vista!==undefined;if(VST_OK){const v=d.vista==null?null:+d.vista||null,f=d.memf!==false;if(v!==(S.vista||null)||f!==(S.memf!==false)){S.vista=v;S.memf=f;VISC.k=null;LUZC.k=null}}
  MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
- if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||f.jugador===S.yo)).map(f=>f.a+','+f.b).join(';');if(k!==PJSIG){PJSIG=k;cargarAgr()}}
+ if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
+ if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
  if(sel&&!ficha(sel))sel=null;setEf(d.ef);if(modo==='jug')concCargar();else concEfMira();
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
- else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}todo(false)}
+ else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}refrescar()}
  primera=false;camTV()}
+// después de un refresco: si no cambió nada de la cuadrícula ni de la visión, solo se tocan las fichas (rehacer el mapa entero era lo que trababa)
+var REFK=null;
+function refK(){return [S.W,S.H,OX(),OY(),S.size,S.forma,S.orient,S.ver,S.color,S.alpha,S.som,S.luz,S.vista,S.memf,S.sop,S.mem,S.mg,S.vg,S.yo,S.deleg,NB_PREV,PREV_J,conBg(),S.fit,
+ S.nb.length&&NB_PREV?S.fichas.filter(f=>f.tipo==='pj').map(f=>f.id+f.a+','+f.b+f.vis).join():''].join('|')}
+function refrescar(){const k=refK(),s=$('svg');
+ if(primera||k!==REFK||!$('gridP')||s._k!==k){REFK=k;todo(false);s._k=k;return}
+ pintarCapas();pintarSel();const f=ficha(sel);setHl('hs',f?huella(f):null);if(REG_ON)cjPintar();pintarFichas();syncUI()}
 async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
- const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar){AGK=-1;NBK=null;MUK=null;MEMK=null}
+ const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar==='todo'){AGK=-1;NBK=null;MUK=null;MEMK=null}   // solo 'todo' (falló algo o cambió el mapa) vuelve a bajar lo que no cambió de versión
  const antes=$('vista').style.display==='none';aplicar(r.data);
  if(antes&&$('vista').style.display!=='none'){encajar();CAMK='';camTV(true)}}
 
@@ -3247,7 +3264,9 @@ function flushAg(g){
  if(g.mode==='trampa'&&modo==='dm'&&TR_OK){const tr=trLeer();trCfgMandar(arr,tr===undefined?null:tr);
   if(tr)estado(arr.length+' trampa'+(arr.length>1?'s':'')+': '+trTxt(tr)+'.')}
  if(modo==='dm')pintarTrLst()}
-async function cargarAgr(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados')}finally{CARGAS--}if(r.error||!Array.isArray(r.data))return;
+var AGJ=null;
+async function cargarAgr(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados')}finally{CARGAS--}if(r.error||!Array.isArray(r.data)){AGK=-1;ULT='';return}
+ if(modo==='jug'&&!S.deleg){const j=JSON.stringify(r.data);if(j===AGJ)return;AGJ=j}   // el jugador los pide al moverse su PJ (por las trampas): casi siempre llegan iguales
  S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0,h:x.h==null?null:x.h|0}));dibujarAgr();dibujarAlcance();if(modo==='dm'){pintarTrLst();trCfgCargar()}}
 /* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
 const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -3557,7 +3576,7 @@ async function cargarCuentas(){
  const m={};(r.data||[]).filter(p=>!p.is_dm&&!p.borrado_en).forEach(p=>{if(!m[p.cuenta_id])m[p.cuenta_id]=p.username});
  ACUENTAS=Object.entries(m).sort((a,b)=>a[1].localeCompare(b[1],'es'));pintarDeleg();pintarTV()}
 function pintarDeleg(){const v=S.delegado||'';
- $('delSel').innerHTML='<option value="">(nadie: solo yo)</option>'+ACUENTAS.map(([c,n])=>'<option value="'+esc(c)+'">'+esc(n)+'</option>').join('');
+ poneH($("delSel"),'<option value="">(nadie: solo yo)</option>'+ACUENTAS.map(([c,n])=>'<option value="'+esc(c)+'">'+esc(n)+'</option>').join(''));
  $('delSel').value=ACUENTAS.some(([c])=>c===v)?v:''}
 $('delSel').onchange=e=>{S.delegado=e.target.value||null;persistirCfg();
  const n=(ACUENTAS.find(([c])=>c===S.delegado)||[])[1];estado(S.delegado?n+' puede mover todas las fichas visibles y usar Agregados mientras el tablero esté activo.':'Solo vos manejás el tablero.')};
@@ -3619,7 +3638,7 @@ if(TV){
 async function despierto(){try{if(TV&&navigator.wakeLock&&!document.hidden)await navigator.wakeLock.request('screen')}catch(e){}}
 // controles del DM: qué cuenta puede abrir el modo TV y qué encuadre ve la TV
 function pintarTV(){if(!$('tvSel'))return;const v=S.tvc||'';
- $('tvSel').innerHTML='<option value="">(ninguna: solo yo)</option>'+ACUENTAS.map(([c,n])=>'<option value="'+esc(c)+'">'+esc(n)+'</option>').join('');
+ poneH($("tvSel"),'<option value="">(ninguna: solo yo)</option>'+ACUENTAS.map(([c,n])=>'<option value="'+esc(c)+'">'+esc(n)+'</option>').join(''));
  $('tvSel').value=ACUENTAS.some(([c])=>c===v)?v:'';
  const n=(ACUENTAS.find(([c])=>c===S.tvc)||[])[1];
  $('tvInfo').innerHTML=!TV_OK?'Para usar el modo TV corré setup_tablero14.sql en Supabase.':
