@@ -46,7 +46,7 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span>⚔ ${titulo}</span><span>👤 ${p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?' · 🧙 '+p.nombre.replace(/[<>&"]/g,''):''} · 💰 <span id="oro">${p.gold}</span> po</span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p);
+  bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p);
   return p;
 }
 
@@ -372,3 +372,50 @@ function bnPunto(href, on) { const a = document.querySelector('#bnav a[href="' +
   setInterval(() => { if (w && Date.now() - ult > 1800000) w.release().catch(() => {}); }, 60000);
   pedir();
 })();
+// ===== Cartel 🎲: el DM te pide una tirada (setup_pedidos.sql; sin el SQL no hace nada) =====
+// Sale en cualquier página. Pide pedido_mio() cada 8 s (24 s con Realtime) y con el ping 'pedido'. Tira el servidor; nunca llega la dificultad.
+const PDJ = { ok: true, d: null, r: null, modo: 'n', id: 0, n: 0, err: '', hace: false, box: null, tm: 0 };
+function pdIniciar(p) {
+  if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;
+  pdVer(); setInterval(() => { if (!PDJ.ok || document.hidden || ++PDJ.n % (typeof RT != 'undefined' && RT.ok ? 3 : 1)) return; pdVer(); }, 8000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pdVer(); });
+  document.addEventListener('fullscreenchange', () => { if (PDJ.box) pdPintar(); });
+  if (typeof rtIniciar == 'function') rtIniciar('pedido', pdVer);
+}
+async function pdVer() {
+  if (!PDJ.ok || PDJ.hace) return;
+  let r; try { r = await sb.rpc('pedido_mio'); } catch (e) { return; }
+  if (PDJ.hace) return;
+  if (r.error) { if (r.error.code == 'PGRST202' || /pedido_mio|schema cache/i.test(r.error.message || '')) PDJ.ok = false; return; }
+  const d = r.data || null;
+  if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
+  const k = JSON.stringify(d); if (k === PDJ.k && PDJ.box) return; PDJ.k = k; PDJ.d = d; pdPintar();
+}
+function pdPintar() {
+  const d = PDJ.d, r = PDJ.r, padre = document.fullscreenElement || document.body;
+  if (!d && !r) { if (PDJ.box) { PDJ.box.remove(); PDJ.box = null; } return; }
+  if (!PDJ.box) {
+    PDJ.box = document.createElement('div'); PDJ.box.id = 'pdBox'; PDJ.box.setAttribute('role', 'alertdialog'); PDJ.box.setAttribute('aria-label', 'El DM te pide una tirada');
+    PDJ.box.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);width:min(340px,calc(100vw - 20px));box-sizing:border-box;z-index:85;background:#fff3cd;color:#3d2e00;border:3px solid #c9a227;box-shadow:0 4px 20px #000b;padding:10px 12px;text-align:center;font:15px Tahoma,Verdana,sans-serif';
+    ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => PDJ.box.addEventListener(v, e => e.stopPropagation(), { passive: true }));   // en el Tablero el toque no llega al mapa
+  }
+  if (PDJ.box.parentNode !== padre) padre.appendChild(PDJ.box);
+  const sg = n => n < 0 ? '− ' + -n : '+ ' + n, err = PDJ.err ? '<div style="color:#b00">⚠ ' + esc(PDJ.err) + '</div>' : '';
+  if (r) {
+    const g = (r.d || [])[0] || {}, v = g.v || [], n = v[v.length > 1 ? (g.e | 0) : 0];
+    PDJ.box.innerHTML = '<div>' + esc(g.l || '') + '</div><div style="font-size:44px;font-weight:bold;line-height:1.1">' + r.t + '</div><small>🎲 ' + v.join(' / ') + (g.k == 'v' ? ' ⬆' : g.k == 'd' ? ' ⬇' : '') + ' ' + sg(g.m || 0) + (g.x ? ' − ' + -g.x + ' agot.' : '') + (n == 20 ? ' · ✨ 20 natural' : n == 1 ? ' · 💀 1 natural' : '') + '</small><div><button onclick="pdOk()">OK</button></div>';
+    return;
+  }
+  PDJ.box.innerHTML = '<b style="font-size:17px">🎲 El DM te pide una tirada</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
+    (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('');
+}
+async function pdTirar(i) {
+  if (PDJ.hace || !PDJ.d) return; PDJ.hace = true; PDJ.err = ''; pdPintar();
+  let r; try { r = await sb.rpc('pedido_tirar', { p_id: PDJ.d.id, p_op: i, p_modo: PDJ.modo }); } catch (e) { r = { error: e }; }
+  PDJ.hace = false;
+  if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
+  PDJ.r = r.data; PDJ.d = null; PDJ.k = 'null'; pdPintar(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+  try { if (typeof rtPing == 'function') { rtPing('pedido'); rtPing('dados'); rtPing('combate'); } } catch (e) {}
+  clearTimeout(PDJ.tm); PDJ.tm = setTimeout(pdOk, 12000);
+}
+function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }

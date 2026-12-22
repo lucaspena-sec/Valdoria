@@ -227,14 +227,14 @@ var TELON = (function () {
         return '<div class="tpC"><div><b>' + esc(c.n || 'Contador') + '</b> ' + c.v + ' de ' + c.mx + (a ? '<br><b>' + a.en + ':</b> ' + esc(a.x) : '') + (q ? '<small>Al llegar a ' + q.en + ': ' + esc(q.x) + '</small>' : '') + '</div>' + b('ct-', '−') + b('ct+', '＋') + b('ctv', c.ver ? '👁' : '🙈') + '</div>' }).join('');
       if (bq.length) h += '<div class="tpTit">📝 Textos <small>(👁 revela al instante)</small></div>' + bq.map(b => '<details class="tpB' + (b.k === 'leer' ? ' leer' : b.k === 'nota' ? ' nota' : '') + '"><summary>' +
         (b.k === 'nota' ? '<span class="tpOjo" title="Nota del DM: nunca la ven">🔒</span>' : '<button type="button" class="tpOjo' + (b.v ? ' on' : '') + '" data-tp="ojo" data-b="' + esc(String(b.id)) + '">' + (b.v ? '👁' : '🙈') + '</button>') +
-        ' ' + (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' : '') + '</summary><div class="tpX">' + esc(b.x || '') + '</div></details>').join('');
+        ' ' + (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' : '') + '</summary><div class="tpX">' + (b.k === 'nota' && typeof PEDIR !== 'undefined' ? PEDIR.marcar(b.x) : esc(b.x || '')) + '</div></details>').join('');
       else h += '<p><small><i>Esta escena no tiene textos.</i></small></p>';
       const C = (s.lleva || []).map(c => ({ c, d: escDe(c.e) })).filter(x => x.d);
       if (C.length) h += '<div class="tpTit">➡ ¿A dónde van?</div>' + C.map(({ c, d }) => '<button type="button" class="tpCam" data-tp="mos" data-id="' + d.id + '">▶ ' + esc(titE(d)) + (d.escenario_id != P.ses ? ' <small>(' + esc((sesDe(d.escenario_id) || {}).nombre || '') + ')</small>' : '') + (J.has(d.id) ? ' ✔' : '') + (c.t ? '<small>' + esc(c.t) + '</small>' : '') + '</button>').join('');
     }
     if (L.length) h += '<div class="tpTit">🧭 Escenas de la sesión <small>(tocá una para verla acá)</small></div><div class="tpList">' + L.map(x => '<button type="button" data-tp="ver" data-id="' + x.id + '" class="' + (x.id == P.vista ? 'cur ' : '') + (live(x) ? 'live ' : '') + (J.has(x.id) ? 'jug' : '') + '">' + (live(x) ? '📺 ' : '') + esc(titE(x)) + (J.has(x.id) ? ' ✔' : '') + '</button>').join('') + '</div>';
     else h += '<p><small><i>Esta sesión no tiene escenas.</i></small></p>';
-    return h + '<p class="tpPie"><a href="dm-escenarios.html" target="_blank">✏ Editar escenas y 📖 Narrador</a></p>';
+    return h + '<p class="tpPie"><a href="dm-escenarios.html" target="_blank">✏ Editar escenas y 📖 Narrador</a></p>' + (typeof PEDIR !== 'undefined' ? '<button type="button" data-tp="ped">🎲 Pedir una tirada</button>' : '');
   }
   function pPintar() {
     if (!P.el) return; const h = pHtml(); if (P.el._h === h) return; P.el._h = h;
@@ -289,7 +289,8 @@ var TELON = (function () {
     const b = e.target.closest('[data-tp]'); if (!b || b.disabled || b.tagName === 'SELECT') return; const a = b.dataset.tp;
     if (a === 'x') { panelCerrar(); return }
     if (b.tagName === 'BUTTON' && b.closest('summary')) e.preventDefault();
-    if (a === 'ver') { P.vista = +b.dataset.id; const s = escDe(P.vista); if (s) P.ses = s.escenario_id; pPintar(); if (P.el) (P.el.closest('#sdrwIn') || P.el).scrollTop = 0 }
+    if (a === 'ped') PEDIR.abrir();
+    else if (a === 'ver') { P.vista = +b.dataset.id; const s = escDe(P.vista); if (s) P.ses = s.escenario_id; pPintar(); if (P.el) (P.el.closest('#sdrwIn') || P.el).scrollTop = 0 }
     else if (a === 'mos') pMostrar(+b.dataset.id);
     else if (a === 'mapa') fijar(false).then(pPintar);
     else if (a === 'prev') { T.prev = true; T.solo = false; T.k = ''; pintar() }
@@ -312,6 +313,7 @@ var TELON = (function () {
       }
       host().appendChild(P.flot); P.flot.classList.add('ab'); el = P.flot.querySelector('.tpIn');
     } else { if (P.flot) P.flot.classList.remove('ab'); enganchar(el) }
+    if (typeof PEDIR !== 'undefined') PEDIR.conts = () => { const s = escDe(P.vista); return s ? contsDe(s).map(c => ({ n: c.n || 'Contador', sumar: n => pCont(c.id, x => { x.v = (x.v || 0) + n }) })) : [] };
     P.el = el; el._h = ''; el.classList.add('tpPanel'); pPintar(); pRefrescar(true); pintarPill();
   }
   function panelCerrar() {

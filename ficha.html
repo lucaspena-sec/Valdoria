@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=32"></script><script src="parsers.js?v=9"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=22"></script><script src="comun.js?v=32"></script><script src="parsers.js?v=9"></script><script src="rt.js?v=2"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=5"></script><script src="nivel.js?v=5"></script><script src="crear.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -271,6 +271,7 @@ async function usarIns(her){if(RO||INSU||!confirm(her?'¿Usar tu inspiración he
  if(her){S.her=false;msg.textContent='🦸 Usaste tu inspiración heroica: volvé a tirar el dado.'}
  else{S.insp=data;msg.textContent='✦ Usaste tu inspiración sagrada.'+(data?' Te quedan '+data+'.':'')}pintarIns()}
 
+const igualPrb=(a,b)=>!!a&&!!a.c&&!!a.h&&AB.every(([k])=>a.c[k]===b.c[k])&&HAB.every((x,i)=>a.h[i]===b.h[i]);   // la base puede devolver las claves en otro orden
 function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ = lo cambia un objeto equipado
  AB.forEach(([k])=>{const e=carE(k);set('m_'+k,sgn(md(e))+(e!==carB(k)?' ('+e+')✨':''));set('sv_'+k,sgn(vSal(k))+ob(t.st||t.sv[k]||(t.svc[k]&&!d.salv[k])||e!==carB(k)))});
  HAB.forEach(([n,a],i)=>{const v=d.hab[i]||0;set('hb'+i,SIM[v]);set('hv'+i,sgn(vHab(i))+ob(t.hb[i]||carE(a)!==carB(a)))});
@@ -280,6 +281,8 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  {const sc=vSal('con');if(!RO&&UID&&d.scon!==sc){d.scon=sc;guardarD()}}   // salvación de Constitución con bonos: Combate la usa para la concentración
  {const g={car:vSal('car'),con:vSal('con'),des:vSal('des'),fue:vSal('fue'),int:vSal('int'),sab:vSal('sab')};   // las seis salvaciones con bonos: conjuros que se resuelven solos en el Tablero
   if(!RO&&UID&&JSON.stringify(d.svs||null)!==JSON.stringify(g)){d.svs=g;guardarD()}}
+ {const g={c:Object.fromEntries(AB.map(([k])=>[k,mc(k)])),h:HAB.map((x,i)=>vHab(i))};   // habilidades y características con bonos: tiradas que pide el DM
+  if(!RO&&UID&&JSON.stringify(d.prb||null)!==JSON.stringify(g)&&!igualPrb(d.prb,g)){d.prb=g;guardarD()}}
  {const g=d.conj?{k:d.conj,cd:vCd(),atk:vCatk(),m:mc(d.conj)}:null;   // CD, ataque y modificador de conjuros con bonos: ✨ Conjuros del Tablero
   if(!RO&&UID&&JSON.stringify(d.cjs||null)!==JSON.stringify(g)){if(g)d.cjs=g;else delete d.cjs;guardarD()}}
  {const x=dgAuto(d.clase);if(!RO&&UID&&(d.dgx??null)!==x){d.dgx=x;guardarD()}}   // dado de golpe por la clase y mod. de Con con bonos: los usa descanso_corto
