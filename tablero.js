@@ -1137,7 +1137,8 @@ async function mnEmpujar(fa,fo){const A=ficha(fa),O=ficha(fo);if(!O){aviso('No e
   if(huella(g).some(c=>otros.has(c.a+','+c.b)))return;
   const p=centroFicha(g),q=centroFicha(O),ux=q.x-(ca?ca.x:q.x),uy=q.y-(ca?ca.y:q.y),vx=p.x-q.x,vy=p.y-q.y,s=ca?(ux*vx+uy*vy)/((Math.hypot(ux,uy)||1)*(Math.hypot(vx,vy)||1)):0;if(s>bs){bs=s;best=g}});
  if(!best){aviso('🫸 No hay lugar para alejar a '+O.nombre+' (paredes u otras fichas): queda donde está.');return}
- O.a=best.a;O.b=best.b;persistirF([O]);pintarFichas();pintarHl();try{rtPing('tablero')}catch(e){}}
+ O.a=best.a;O.b=best.b;op(sb.rpc('tablero_mover',{p_id:O.id,p_a:O.a,p_b:O.b})).then(()=>{if(HIST_OK)cargarLog();ver(true)});   // por el servidor: cuenta como entrar a un área 🔥
+ pintarFichas();pintarHl();try{rtPing('tablero')}catch(e){}}
 function mnIniciar(){if(TV||modo==='local')return;
  sb.rpc('maniobras_ev').then(r=>{if(r.error){if(faltaFn(r.error))MN_OK=false;AGRSIG='';pintarAg();return}
   MEV=Array.isArray(r.data)?r.data:[];MNMX=Math.max(0,...MEV.map(e=>+e.id));pintarMn()},()=>{});
@@ -1587,7 +1588,7 @@ async function lanzarHab(){
  if(r.error){const t=r.error.message||String(r.error);aviso(/tablero_efecto|PGRST202|could not find/i.test(t)?'Para compartir habilidades corré setup_tablero9.sql en Supabase.':t);ver(true);return}
  AREA=null;recalcArea();rtPing('tablero');avisoMapa('📣 '+nom+' lanzada.');ver();
  const t=cj?await cjTrasLanzar(cj.F,cj.e):'';if(t)avisoMapa('📣 '+nom+' lanzada.'+t);
- if(cs){cs.area=g;cs.cn=!!conc;const va=await csMandar(cs);if(sg&&va){const z=await sb.rpc('area_sigue',{p_ef:r.data,p_ini:!!sg.i,p_fin:!!sg.f,p_x:cs.x});if(z.error)avisoMapa('⚠ El área no va a seguir haciendo efecto: '+z.error.message);else{rtPing('tablero');ver()}}}
+ if(cs){cs.area=g;cs.cn=!!conc;const va=await csMandar(cs);if(sg&&va){const z=await sb.rpc('area_sigue',{p_ef:r.data,p_ini:!!sg.i,p_fin:!!sg.f,p_x:cs.x,...(sg.e?{p_ent:true}:{})});if(z.error)avisoMapa('⚠ El área no va a seguir haciendo efecto: '+z.error.message);else{rtPing('tablero');ver()}}}
  if(conc)await habConcFijar(nom,cj,t)}
 $('bHabLanzar').onclick=lanzarHab;
 $('habNom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lanzarHab()}};
@@ -1680,7 +1681,7 @@ async function habConcFijar(nom,cj,ex){const w=habQuien(cj);
 /* ---------- ✨ conjuros en la regla 📏 (jugador: los preparados y trucos de su ficha; quien dirige: los de una criatura del tablero) ---------- */
 // Usa de comun.js: cjCarta, cjAcTag, cjStats, cjGrupos, areaConjuro, estModoAtq. Sin SQL nuevo.
 // Elegir un conjuro con área la deja preparada (como una 📣 Habilidad) y se lanza con lanzarHab(); al lanzar se gasta el espacio o uso y queda la 🧠.
-var CJT={F:null,t:0,carg:false,CR:{},who:null,x:null,q:'',cost:null,dmg:null,man:null,res:'',cr:false,arm:null,ocu:false,lz:false,fich:true,otras:false,dev:null,rs:true,ob:new Set(),sx:new Set(),mi:null,es:null,er:null,rp:null,si:null,sf:null};   // rs, ob (objetivos), sx (no afectados), mi, es, er: 🛡 resolver salvaciones
+var CJT={F:null,t:0,carg:false,CR:{},who:null,x:null,q:'',cost:null,dmg:null,man:null,res:'',cr:false,arm:null,ocu:false,lz:false,fich:true,otras:false,dev:null,rs:true,ob:new Set(),sx:new Set(),mi:null,es:null,er:null,rp:null,si:null,sf:null,se:null};   // rs, ob (objetivos), sx (no afectados), mi, es, er: 🛡 resolver salvaciones
 var CJNOM={int:'Inteligencia',sab:'Sabiduría',car:'Carisma',fue:'Fuerza',des:'Destreza',con:'Constitución'},CJAR=new WeakMap();
 const cjSg=n=>(n>=0?'+':'−')+Math.abs(n);
 const cjArea=e=>{if(!CJAR.has(e)){let a=null;try{a=areaConjuro(e)}catch(x){}CJAR.set(e,a)}return CJAR.get(e)};
@@ -1829,7 +1830,7 @@ function cjPintar(forzar){const b=$('cjDet');if(!b)return;
  const h=(F.otros?x?'<small>🧙 '+esc(F.nom)+'</small>':'<label class="cjpag">🧙 Lanza <select data-cjs="who">'+F.otros.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===F.id?' selected':'')+'>'+esc(f.nombre)+'</option>').join('')+'</select></label>':'')+
   (F.av?'<small class="cjnot">'+F.av+'</small>':'')+cjConcH(F)+(x?cjCartaT(F,x):cjLista(F));
  if(IN._h!==h){IN._h=h;IN.innerHTML=h}}
-function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=CJT.mi=CJT.es=CJT.er=CJT.rp=CJT.si=CJT.sf=null;CJT.cr=false;CJT.rs=true;CJT.sx.clear();if(CJT.ob.size){CJT.ob.clear();marcarAfec()}
+function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=CJT.mi=CJT.es=CJT.er=CJT.rp=CJT.si=CJT.sf=CJT.se=null;CJT.cr=false;CJT.rs=true;CJT.sx.clear();if(CJT.ob.size){CJT.ob.clear();marcarAfec()}
  if(a){HAB_ON=false;$('habConc').checked=false;$('habNom').value='';if(AREA_M!=='medir'){AREA_M='medir';AREA=null;recalcArea();pintarAreaUI()}}
  if(!callado)cjPintar(true)}
 function cjAbrir(k){const F=cjFuente(),x=F&&F.lista.find(z=>z.k===k);if(!x)return;cjCerrar(true);const e=x.e,a=cjArea(e);CJT.x={f:F.id,k,area:!!a};
@@ -2464,7 +2465,7 @@ function aplicar(d){
  $('vista').style.display=mostrar?'':'none';$('estado').style.display=mostrar?'':'none';$('histBox').style.display=mostrar?'':'none';$('cmbBar').style.display=mostrar?'':'none';$('vacio').style.display=mostrar?'none':'block';
  if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length){EF=[];recalcEf()}return}
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
- S.cmb=d.cmb||null;{const k=S.cmb?S.cmb.ronda+'|'+S.cmb.id:'';if(k!==CSTU){CSTU=k;if(k&&CS_OK===true)setTimeout(csCargar,50)}}if(modo==='dm'&&S.cmb&&S.cmb.m!==undefined)setTimeout(cmbVincular,300);CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
+ S.cmb=d.cmb||null;{const k=S.cmb?S.cmb.ronda+'|'+S.cmb.id+'|'+(d.efe||0):'';if(k!==CSTU){CSTU=k;if(k&&CS_OK===true)setTimeout(csCargar,50)}}if(modo==='dm'&&S.cmb&&S.cmb.m!==undefined)setTimeout(cmbVincular,300);CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
  XP_OK=d.xp!==undefined;S.xp=d.xp!==false;S.xp1=!!d.xp1;VU_OK=d.vu!==undefined;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
@@ -2495,7 +2496,7 @@ function aplicar(d){
  else if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
- if(sel&&!ficha(sel))sel=null;EFS_OK=d.efs!==undefined;setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();
+ if(sel&&!ficha(sel))sel=null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}refrescar()}
  primera=false;camTV()}
@@ -4540,11 +4541,11 @@ const csMitad=e=>/\bmitad\b|\bhalf\b/i.test(String(e.desc||''));
 // 🔁 ¿vuelve a salvar al final de cada turno? (setup_salvas.sql)
 const csRepite=e=>{const t=sinTil(e.desc);return /(?:final|terminar|finalizar|acabar) (?:de )?(?:cada (?:uno de sus|una? de sus|turno)|(?:cada|todos) sus turnos)|end of each of (?:its|their|his|her) turns|end of each turn|(?:repite|repetir|repita)[^.]{0,30}salvacion|repeats? (?:the|this) sav/.test(t)},CSNR=['derribado','agotado'];
 // 🔥 ¿el área sigue haciendo efecto al empezar o terminar el turno adentro? (setup_areas.sql)
-var EFS_OK=false,CSTU='';
-const csSigue=e=>{const t=sinTil(e.desc),ad='[^.;]{0,60}\\b(?:dentro|alli|ahi|area|zona|there|inside|en (?:el|la|los|las|su|ese|esa|dicho|dicha) (?!turno))';
- return{i:new RegExp('(?:empie|empez|comien|comenz|inici|starts?)[^.;]{0,25}\\bturno?'+ad).test(t),f:new RegExp('(?:termin|acab|finali|final de|ends?)[^.;]{0,25}\\bturno?'+ad).test(t)}};
-const csSg=e=>{if(!EFS_OK||!cjArea(e))return null;const a=csSigue(e),x={i:CJT.si!=null?CJT.si:a.i,f:CJT.sf!=null?CJT.sf:a.f};return x.i||x.f?x:null};
-const efCu=g=>g?'🔥 al '+[g.i?'empezar':'',g.f?'terminar':''].filter(Boolean).join(' y al ')+' el turno adentro':'';
+var EFS_OK=false,EFE_OK=false,CSTU='';   // EFE_OK: setup_areas2.sql (al entrar)
+const csSigue=e=>{const t=sinTil(e.desc),ad='[^.;]{0,60}\\b(?:dentro|alli|ahi|area|zona|there|inside|en ell[ao]s?\\b|en el(?=[.,;]|$)|en (?:el|la|los|las|su|ese|esa|dicho|dicha) (?!turno))';
+ return{e:EFE_OK&&new RegExp('\\b(?:entran?|entrar|que entren?|enters?|ingresan?|ingrese)\\b'+ad).test(t),i:new RegExp('(?:empie|empez|comien|comenz|inici|starts?)[^.;]{0,25}\\bturno?'+ad).test(t),f:new RegExp('(?:termin|acab|finali|final de|ends?)[^.;]{0,25}\\bturno?'+ad).test(t)}};
+const csSg=e=>{if(!EFS_OK||!cjArea(e))return null;const a=csSigue(e),x={i:CJT.si!=null?CJT.si:a.i,f:CJT.sf!=null?CJT.sf:a.f,e:EFE_OK&&(CJT.se!=null?CJT.se:a.e)};return x.i||x.f||x.e?x:null};
+const efCu=g=>g?'🔥 '+[g.e?'al entrar':'',g.i||g.f?'al '+[g.i?'empezar':'',g.f?'terminar':''].filter(Boolean).join(' y al ')+' el turno adentro':''].filter(Boolean).join(' y '):'';
 function csDatos(e){const es=CJT.es!=null?CJT.es:csEstado(e);return{rp:!!es&&SALVA.ok===true&&!CSNR.includes(es)&&(CJT.rp!=null?CJT.rp:csRepite(e)),mi:CJT.mi!=null?CJT.mi:csMitad(e),es,er:!es?null:CJT.er!=null?CJT.er||null:['derribado','agotado'].includes(es)?null:cjRondas(e.du)}}
 // lo que se manda al lanzar: null = no se resuelve solo · {mal} = falta corregir algo
 function csArmar(F,e){if(!csOn(F,e))return null;const c=cjCosto(F,e),da=cjDado(e,c&&c.nv?c.nv:+e.nv||0,F.niv,F.mod),x=csDatos(e),
@@ -4561,7 +4562,7 @@ function csCaja(F,e,da){if(!cjSalva(e))return '';if(!csVa(F,e))return CS_OK===fa
  if(CJT.rs)h+='<div class="csr">Si falla: 💥 <input type="text" data-cjs="dmg" maxlength="24" placeholder="sin daño" value="'+esc(CJT.dmg!=null?CJT.dmg:da&&!da.cura?da.x:'')+'" aria-label="Dados de daño" title="Los leí de la descripción: corregilos si hace falta">'+(da&&da.tipo?'<small>'+esc(da.tipo)+'</small>':'')+
    '<label><input type="checkbox" data-css="mi"'+(x.mi?' checked':'')+'> ½ si salva</label></div>'+
   '<div class="csr">🩹 <select data-css="es" aria-label="Estado si falla"><option value="">ningún estado</option>'+ETS.filter(s=>!['conc','ventaja','desventaja','invisible'].includes(s[0])).map(s=>'<option value="'+s[0]+'"'+(x.es===s[0]?' selected':'')+'>'+s[2]+' '+s[1]+'</option>').join('')+'</select>'+
-   (x.es?'<label>⏳ <input type="number" data-css="er" min="0" max="100" placeholder="—" value="'+(x.er||'')+'" aria-label="Rondas"> rondas</label>':'')+'</div>'+(x.es&&!CSNR.includes(x.es)?SALVA.ok===true?'<label class="csr"><input type="checkbox" data-css="rp"'+(x.rp?' checked':'')+'> 🔁 Repite la salvación al final de cada turno</label>':SALVA.ok===false&&modo==='dm'?'<small class="cjnot">Para que la salvación se repita sola corré setup_salvas.sql.</small>':'':'')+(cjArea(e)&&EFS_OK?'<div class="csr">🔥 <b>Sigue haciendo efecto</b> <label><input type="checkbox" data-css="si"'+((csSg(e)||{}).i?' checked':'')+'> al empezar el turno adentro</label><label><input type="checkbox" data-css="sf"'+((csSg(e)||{}).f?' checked':'')+'> al terminarlo adentro</label></div>':cjArea(e)&&modo==='dm'&&!EFS_OK?'<small class="cjnot">Para las áreas que siguen haciendo efecto corré setup_areas.sql.</small>':'')+'<div id="csAl">'+csChips(e)+'</div>';
+   (x.es?'<label>⏳ <input type="number" data-css="er" min="0" max="100" placeholder="—" value="'+(x.er||'')+'" aria-label="Rondas"> rondas</label>':'')+'</div>'+(x.es&&!CSNR.includes(x.es)?SALVA.ok===true?'<label class="csr"><input type="checkbox" data-css="rp"'+(x.rp?' checked':'')+'> 🔁 Repite la salvación al final de cada turno</label>':SALVA.ok===false&&modo==='dm'?'<small class="cjnot">Para que la salvación se repita sola corré setup_salvas.sql.</small>':'':'')+(cjArea(e)&&EFS_OK?'<div class="csr">🔥 <b>Sigue haciendo efecto</b> '+(EFE_OK?'<label><input type="checkbox" data-css="se"'+((csSg(e)||{}).e?' checked':'')+'> al entrar</label>':modo==='dm'?'<small class="cjnot">(para “al entrar” corré setup_areas2.sql)</small>':'')+'<label><input type="checkbox" data-css="si"'+((csSg(e)||{}).i?' checked':'')+'> al empezar el turno adentro</label><label><input type="checkbox" data-css="sf"'+((csSg(e)||{}).f?' checked':'')+'> al terminarlo adentro</label></div>':cjArea(e)&&modo==='dm'&&!EFS_OK?'<small class="cjnot">Para las áreas que siguen haciendo efecto corré setup_areas.sql.</small>':'')+'<div id="csAl">'+csChips(e)+'</div>';
  return h+'</div>'}
 function csAlcance(){const b=$('csAl');if(!b)return;const x=cjAbierto(cjFuente());if(x)b.innerHTML=csChips(x.e)}
 // toque en el mapa con un conjuro sin área abierto: elige objetivos
@@ -4569,7 +4570,7 @@ function csTap(c){const F=cjFuente(),x=cjAbierto(F);if(!x||cjArea(x.e)||!csOn(F,
  const f=S.fichas.slice().reverse().find(f=>!fichaTapada(f)&&!esMuerta(f)&&huella(f).some(h=>h.a===c.a&&h.b===c.b));if(!f)return false;
  if(!CJT.ob.delete(f.id))CJT.ob.add(f.id);marcarAfec();cjPintar(true);estado(CJT.ob.size?'🎯 '+[...CJT.ob].map(i=>(ficha(i)||{}).nombre).filter(Boolean).join(', '):'Sin objetivos.');return true}
 $('cjIn').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.css;if(!k)return;
- if(k==='rs'){CJT.rs=e.target.checked;if(!CJT.rs){CJT.ob.clear();marcarAfec()}}else if(k==='mi')CJT.mi=e.target.checked;else if(k==='rp')CJT.rp=e.target.checked;else if(k==='si'||k==='sf')CJT[k]=e.target.checked;else if(k==='es'){CJT.es=e.target.value;CJT.er=CJT.rp=null}
+ if(k==='rs'){CJT.rs=e.target.checked;if(!CJT.rs){CJT.ob.clear();marcarAfec()}}else if(k==='mi')CJT.mi=e.target.checked;else if(k==='rp')CJT.rp=e.target.checked;else if(k==='si'||k==='sf'||k==='se')CJT[k]=e.target.checked;else if(k==='es'){CJT.es=e.target.value;CJT.er=CJT.rp=null}
  else if(k==='er')CJT.er=clamp(parseInt(e.target.value)||0,0,100);
  e.target.blur();cjPintar(true)});
 $('cjIn').addEventListener('click',e=>{const b=e.target.closest('[data-cst]');if(!b)return;const x=cjAbierto(cjFuente());if(!x)return;const id=b.dataset.cst;
@@ -4603,14 +4604,14 @@ function csFila(o,v){const f=ficha(o.f),hp=f&&hpDe(f),dis=CS_YA?' disabled':'',q
   (v.tot?'<select data-csx="'+o.id+'" aria-label="Cuánto daño recibe"'+dis+'>'+[[1,'normal'],[.5,'½ resiste'],[0,'nada'],[2,'×2 vulnerable']].map(([n,t])=>'<option value="'+n+'"'+(n===fx?' selected':'')+'>'+t+'</option>').join('')+'</select><b class="csd">'+(csPG(o,v)?'−'+csPG(o,v):'0')+'</b>':'')+
   (!o.ok&&v.es?'<button type="button" data-cs="est"'+q+' class="'+(csEstV(o,v)?'on':'off')+'" title="'+esc(ETK[v.es].n)+(csEstV(o,v)?': tocá para no ponérselo':': no se le pone')+'">'+ETK[v.es].ic+'</button>':'')+sacar+'<small class="csx">'+csTirT(o)+'</small></div>'}
 function csCartaD(v){const P=v.l.filter(o=>o.ok==null&&!o.ap),N=P.filter(o=>!o.pj),J=P.filter(o=>o.pj),R=v.l.filter(o=>o.ok!=null&&!o.ap),q=' data-ev="'+v.id+'"'+(CS_YA?' disabled':'');
- return '<div class="trE"><div>'+(v.mo?'🔥 '+(v.mo==='i'?'Empezó':'Terminó')+' su turno en':'✨')+' <b>'+esc(v.n)+'</b> de <b>'+esc(v.q)+'</b> <small>· '+CJNOM[v.sc]+' CD '+v.cd+'</small></div><div>'+
+ return '<div class="trE"><div>'+(v.mo?'🔥 '+(v.mo==='e'?'Entró en':(v.mo==='i'?'Empezó':'Terminó')+' su turno en'):'✨')+' <b>'+esc(v.n)+'</b> de <b>'+esc(v.q)+'</b> <small>· '+CJNOM[v.sc]+' CD '+v.cd+'</small></div><div>'+
   [v.tot?'💥 <b>'+v.tot+'</b> '+esc(v.dt||'')+(v.mi?' (½ si salva)':'')+' <small>'+csDet(v.tir,v.dm)+'</small>':'',v.es?'si falla: '+csNomE(v.es,v.er)+(SALVA.rep(v.id)?' 🔁':''):''].filter(Boolean).join(' · ')+'</div>'+
   (N.length?'<div class="atM"><button type="button" data-cs="todas"'+q+' class="atT">🎲 Tirar todas ('+N.length+')</button></div>':'')+v.l.map(o=>csFila(o,v)).join('')+
   (J.length?'<small>⏳ Falta que tire: '+esc(J.map(o=>o.n).join(', '))+'.</small>':'')+
   '<div class="atM"><button type="button" data-cs="aplicar"'+(R.length?q:' disabled')+' class="'+(P.length?'':'atT')+'">✔ Aplicar '+(P.length&&R.length?R.length>1?'a los '+R.length+' que ya tiraron':'al que ya tiró':'a todos')+'</button><button type="button" data-cs="nada"'+q+'>Ignorar</button></div></div>'}
 function csCartaJ(e){
  if(e.t==='yo')return '<div class="trE"><div>✨ <b>'+esc(e.n)+'</b>'+(e.tot?' · 💥 '+e.tot:'')+'</div>'+e.l.map(o=>'<div>'+(o.r==='s'?'✅ ':o.r==='f'?'❌ ':'➖ ')+'<b>'+esc(o.n)+'</b> '+(o.r==='s'?'salvó':o.r==='f'?'falló':'no le afectó')+'</div>').join('')+'</div>';
- let h='<div class="trE"><div class="trH">'+(e.mo?'🔥 '+esc(e.n):'✨ ¡'+esc(e.n)+'!')+'</div><div>'+(e.mo?(e.mo==='i'?'Empezaste':'Terminaste')+' tu turno adentro. ':'')+(e.q?'La lanzó <b>'+esc(e.q)+'</b>.':'No sabés de dónde vino.')+'</div>';
+ let h='<div class="trE"><div class="trH">'+(e.mo?'🔥 '+esc(e.n):'✨ ¡'+esc(e.n)+'!')+'</div><div>'+(e.mo?(e.mo==='e'?'Entraste al área. ':(e.mo==='i'?'Empezaste':'Terminaste')+' tu turno adentro. '):'')+(e.q?'La lanzó <b>'+esc(e.q)+'</b>.':'No sabés de dónde vino.')+'</div>';
  if(e.ok==null){const md=CSM[e.id]||e.md||'n';return h+'<div class="atN">🛡 Salvación de <b>'+CJNOM[e.sc]+'</b>'+(e.cd!=null?' · CD <b>'+e.cd+'</b>':'')+'</div><div class="atM">'+
   [['n','Normal'],['v','⬆ Ventaja'],['d','⬇ Desventaja']].map(([k,t])=>'<button type="button" data-csm="'+k+'" data-id="'+e.id+'" class="'+(md===k?'on':'')+'">'+t+'</button>').join('')+'</div><button type="button" data-cs="tirar" data-id="'+e.id+'" class="atT csg"'+(CS_YA?' disabled':'')+'>🎲 Tirar salvación '+cjSg(e.m|0)+'</button></div>'}
  h+='<div class="atN">'+(e.ok?'✅ <b>¡Salvaste!</b>':'❌ <b>Fallaste</b>')+' <small>'+csTirT(e)+'</small></div>';
