@@ -1397,6 +1397,9 @@ const nomMapa=id=>(MAPS.find(x=>x.id===+id)||{}).n||'';
 // escritura de mapas: devuelve la respuesta (o null si falló, con el aviso a la vista)
 async function mres(p){pend++;let r=null;try{if(MOSP)await MOSP.catch(()=>{});r=await p;if(r&&r.error){aviso(r.error.message);r=null}}catch(e){aviso(String(e.message||e));r=null}finally{pend--}if(r)rtPing('tablero');return r}
 async function mapaOp(p,msg,recargarTablero){const r=await mres(p);if(recargarTablero)undoLimpiar();await cargarMapas();if(recargarTablero)await ver('todo');if(msg&&r)estado(msg);return r}
+// 🗺 Al mapa (telon.js): abre el mapa atado a esa escena. Con un combate en curso no cambia de mapa. Devuelve un aviso o ''
+async function mapaTelon(id){await cargarMapas();const m=MAPS.find(x=>x.e===id);if(!m||m.id===MAPA)return '';
+ if(S.cmb)return 'Hay un combate en curso: quedó el mapa que estaba.';await abrirMapa(m.id);return ''}
 // carpeta elegida arriba para lo que se guarda nuevo
 async function aCarpeta(id){if(!MAPV2||!id)return '';
  if(MCARP==null||MCARP==='todas'||MCARP==='pl')return ' en 🧩 Plantillas';
@@ -5109,7 +5112,7 @@ function menuFino(){const t=document.querySelector('#cab .tb'),n=document.queryS
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
  insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
- if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
+ if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)
  setInterval(()=>{if(rtTocaPoll(8))ver()},4000);
  setInterval(()=>{if(modo==='jug'&&S.cmb&&CONC_OK&&concMioT()&&rtTocaPoll(4))concCargar()},4000);   // 🧠 salvaciones pendientes (el daño desde otra página no cambia tablero_ver)

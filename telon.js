@@ -69,7 +69,7 @@ var TELON = (function () {
     const tx = ov.querySelector('.tlTx'), hay = d.titulo || (d.bloques || []).length;
     tx.style.display = hay ? '' : 'none';
     tx.innerHTML = (d.titulo ? '<h2>' + esc(d.titulo) + '</h2>' : '') + bloques(d);
-    if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60) }
+    if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[T.tv ? 0 : L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: T.tv ? 'start' : 'nearest', behavior: 'smooth' }), 60) }
     ov.querySelector('.tlBar').innerHTML = T.prev
       ? '<button type="button" data-tl="cprev">✖ Cerrar la vista previa</button>'
       : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
@@ -136,8 +136,10 @@ var TELON = (function () {
 
   /* ---------- acciones del DM ---------- */
   async function fijar(mostrando) {
-    T.err = ''; T.hace = true; pintarPill();
+    if (T.hace) return; T.err = ''; T.hace = true; pintarPill(); let av = '';
     try {
+      // al levantar el telón se abre el mapa de esa escena (si tiene, y no hay un combate en curso)
+      if (!mostrando && T.mapa && T.est && T.est.escena_id) try { av = await T.mapa(T.est.escena_id) || '' } catch (e) { }
       const u = await sb.from('escenario_estado').update({ mostrando, actualizado: new Date().toISOString() }).eq('id', 1);
       if (u.error) { T.err = u.error.message; return }
       if (!mostrando && T.activo && !T.activo()) {   // al levantar el telón, que los jugadores vean el tablero
@@ -146,7 +148,7 @@ var TELON = (function () {
         else try { rtPing('tablero') } catch (e) { }
       }
       try { rtPing('escenario') } catch (e) { }
-      if (T.est) T.est.mostrando = mostrando; T.prev = false;
+      if (T.est) T.est.mostrando = mostrando; T.prev = false; if (av && !T.err) T.err = av;
     } finally { T.hace = false; T.k = ''; await ver(); if (T.refrescar) T.refrescar() }
   }
 
@@ -225,14 +227,21 @@ var TELON = (function () {
     try { rtPing('escenario') } catch (e) { }
     T.est = Object.assign(T.est || {}, { escena_id: s.id, mostrando: true }); T.titId = s.id; T.tit = titE(s); P.vista = s.id; P.ses = s.escenario_id; P.est0 = String(s.id);
     const E = sesDe(s.escenario_id);   // diario de la sesión (si existe la columna)
-    if (E && 'diario' in E) { E.diario = (E.diario || []).concat({ ts: new Date().toISOString(), k: 'esc', x: titE(s), e: s.id }).slice(-300); sb.from('escenarios').update({ diario: E.diario }).eq('id', E.id).then(() => { }) }
+    if (E && 'diario' in E) try {   // se parte de cómo está ahora: la página de Escenarios también anota
+      const r = await sb.from('escenarios').select('diario').eq('id', E.id).maybeSingle();
+      if (!r.error && r.data) { E.diario = (r.data.diario || []).concat({ ts: new Date().toISOString(), k: 'esc', x: titE(s), e: s.id }).slice(-300); await sb.from('escenarios').update({ diario: E.diario }).eq('id', E.id); rtPing('escenario') }
+    } catch (e) { }
     T.k = ''; await ver(); if (T.refrescar) T.refrescar(); pPintar();
   }
   async function pOjo(bid) {
     const s = escDe(P.vista); if (!s) return; const b = (s.bloques || []).find(x => x.id == bid); if (!b || b.k === 'nota') return; const v = !b.v;
     const L = P.SC.filter(x => x.escenario_id == s.escenario_id && (x.bloques || []).some(y => y.id == bid));
-    for (const x of L) { x.bloques.forEach(y => { if (y.id == bid) y.v = v }); const u = await sb.from('escenas').update({ bloques: x.bloques }).eq('id', x.id); if (u.error) { P.err = u.error.message; break } }
-    if (T.est && T.est.mostrando && L.some(x => x.id == T.est.escena_id)) try { rtPing('escenario') } catch (e) { }
+    for (const x of L) {   // se parte de los textos como están ahora, para no pisar lo que se esté escribiendo en Escenarios
+      const r = await sb.from('escenas').select('bloques').eq('id', x.id).maybeSingle(); if (r.error) { P.err = r.error.message; break } if (!r.data) continue;
+      const bq = r.data.bloques || []; bq.forEach(y => { if (y.id == bid && y.k !== 'nota') y.v = v });
+      const u = await sb.from('escenas').update({ bloques: bq }).eq('id', x.id); if (u.error) { P.err = u.error.message; break } x.bloques = bq
+    }
+    try { rtPing('escenario') } catch (e) { }
     pPintar();
   }
   function pClic(e) {
@@ -269,7 +278,7 @@ var TELON = (function () {
 
   function iniciar(o) {
     if (T.on || !o || (o.modo !== 'dm' && o.modo !== 'jug') || typeof sb === 'undefined') return;
-    T.on = true; T.modo = o.modo; T.tv = !!o.tv; T.activo = o.activo || null; T.refrescar = o.refrescar || null; T.pleg = ls('telPleg') === '1';
+    T.on = true; T.modo = o.modo; T.tv = !!o.tv; T.activo = o.activo || null; T.refrescar = o.refrescar || null; T.mapa = o.mapa || null; T.pleg = ls('telPleg') === '1';
     estilos();
     ov = document.createElement('div'); ov.id = 'telon';
     ov.innerHTML = '<div class="tlPrev">👁 Vista previa: así lo ven los jugadores</div><div class="tlImg"><img alt="Escena"></div><div class="tlTx"></div><div class="tlBar"></div>';
