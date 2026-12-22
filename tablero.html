@@ -223,7 +223,7 @@ body.fsx{overflow:hidden}
 #turnoT button{margin:0}#turnoT button *{pointer-events:none}
 #turnoT .cmbL button{flex:none;padding:4px 10px;min-height:34px}
 #cmbPasB{margin-left:auto!important;font-weight:bold}#cmbPasB.arm{background:#ffcdd2;color:#000}
-#cmbPasB~#cmbMinB{margin-left:0}#cmbMinB{margin-left:auto}
+#cmbPasB~#cmbMinB{margin-left:0}#turnoT #cmbMinB:only-of-type{margin-left:auto}
 .cmbX{display:none;border-top:1px solid #c9a22788;padding:5px 0;max-height:50vh;overflow-y:auto}
 #turnoT.ab .cmbX{display:block}.cmbX .trow{margin:4px 0}.cmbX button{padding:3px 9px}
 @media (max-width:700px){.lg{display:none}
@@ -438,6 +438,35 @@ body.tv #iniTira{left:6px;right:6px}
 .fmB{display:flex;gap:4px;justify-content:center;margin-top:3px}
 .fmB button{min-width:50px;min-height:46px;padding:2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:2px}.fmB button{min-width:39px;padding:2px 0}.fmB small{font-size:10px!important}body:has(#vista.conmenu)>#telPill{display:none!important}}
+/* ⚔ barra "mi turno" del jugador, pegada abajo del mapa; su alto queda en --mt */
+#mtBar{position:absolute;left:0;right:0;bottom:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:4px;max-height:calc(100% - var(--tt,64px));pointer-events:none;cursor:auto;font-size:14px}
+#mtBar[hidden],#mtPan[hidden]{display:none}#mtBar>*{pointer-events:auto;box-sizing:border-box}#mtBar button{margin:0}
+#mtFi{flex:none;width:min(860px,calc(100% - 12px));margin-bottom:6px;background:#14110bee;color:#fff;border:2px solid #6b5a2e;border-radius:10px;padding:5px 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#mtBar.mio #mtFi{border-color:#ffd54a;box-shadow:0 0 8px #ffd54a88}
+.mtE{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;flex:1 1 390px}.mtM,.mtO{color:#ffd54a}.mtO{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mtFi .mtA{background:none;color:#fff;border:1px solid #c9a227;border-radius:14px;padding:2px 9px;min-height:28px;font-size:13px}
+#mtFi .mtA.us{color:#a59d89;border-color:#6b6455;text-decoration:line-through}
+.mtQ{margin-left:auto;color:#c9c2ae;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtB{display:flex;gap:5px;flex:2 1 300px}#mtBar:not(.mio) .mtB,#mtBar:not(.mio) .mtE{flex:0 1 auto}@media (min-width:601px){#mtBar:not(.mio) #mtFi{width:auto}}
+.mtB button{flex:1 1 0;min-width:46px;min-height:46px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.mtB button>*{pointer-events:none}.mtB span{font-size:19px}.mtB small{font-size:11px}
+.mtB .gas{background:#4a4436;color:#c9c2ae;border-color:#6b6455}.mtB .on{background:#ffd54a;border-style:inset}.mtB .luz{box-shadow:0 0 0 2px #ffd54a}
+.mtB .fin{background:#2f7d3b;color:#fff}.mtB .arm{background:#ffcdd2;color:#000}
+#mtPan{flex:0 1 auto;min-height:0;max-height:min(420px,46vh);width:min(460px,calc(100% - 12px));display:flex;flex-direction:column;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:10px;padding:4px 6px;box-shadow:0 3px 12px #000a;touch-action:auto;user-select:text;-webkit-user-select:text}
+#mtPan>.fmT{flex:none}#mtPan>.fmT[hidden]{display:none}#mtCu{overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}#mtNo:empty{display:none}
+#mtPan .box{margin:2px 0;border:0;padding:2px;box-shadow:none;background:none}#mtBox>#cmbBar{display:block}#mtBox>details>summary{display:none}
+#mtBox>#areaBar>:not(#cjDet){display:none!important}#mtBox #cjDet>summary{list-style:none}
+/* conjuro abierto: Lanzar siempre a la vista; si hay que ubicar un área, el cuadro deja más mapa libre */
+#mtPan.carta #cjDet>summary,#mtPan.carta .cjcon,#mtPan.carta #cjIn>.cjnot:first-child{display:none}#mtPan.carta #cjIn>.cjbs{position:sticky;bottom:0;background:#fff;padding:4px 0;z-index:1}#mtPan.area{max-height:min(420px,34vh)}
+#mtBox>#agBox .corW,#mtPan.novu #vueBox{display:none}
+#mtCu>#ficMenu{position:static;transform:none;width:100%!important;max-width:none;max-height:none;display:block}#mtCu>#ficMenu[hidden]{display:none}#mtCu>#ficMenu #fmTog{display:none}
+#mtCu>#ficMenu #fmIn{border:0;padding:0;box-shadow:none;background:none;overflow:visible}
+#vista.mt>#estado{bottom:calc(var(--mt,90px) + 12px)}#vista.mt #mini{bottom:calc(var(--mt,90px) + 14px)}#vista.mt.mtp>#estado,#vista.mt.mtp #mini{display:none}
+#vista.mt #sbar{bottom:calc(var(--mt,90px) + 10px)}#vista.mt>#telPill{bottom:calc(var(--mt,90px) + 12px)!important}
+body #vista.mt #sMsg{position:absolute;bottom:calc(var(--mt,90px) + 14px)!important}body #vista.mt.mtp #sMsg{top:var(--tt,64px);bottom:auto!important}
+@media (min-width:601px){#vista.mt #sdrw{max-height:calc(100% - var(--tt,64px) - var(--mt,60px) - 14px)}}
+@media (max-width:600px){#vista.mt:has(#sdrw.ab) #mtBar{display:none}#mtFi{padding:4px 5px}.mtB{gap:3px}.mtE{gap:4px 6px;font-size:13px}#mtFi .mtA{padding:2px 7px}.mtB{flex-basis:100%}#mtBar:not(.mio) .mtB{flex-basis:auto}#mtBar.mio .mtO{display:none}}
+body:has(#vista.mt)>#tuBox.tumin,#vista.mt>#tuBox.tumin{display:none!important}
 /* 📜 ficha completa (los estilos base están en style.css, los usa también Combate) */
 #fichaOv{z-index:79;cursor:auto;color:#222;user-select:text;-webkit-user-select:text}#fichaOv .fcuerpo{touch-action:pan-y;overscroll-behavior:contain}#fichaOv .fcab button{margin:0;min-height:32px;padding:2px 12px}.fivE{background:#fff3c4;border:1px solid #c9a227;padding:3px 6px}
 .fmB span{font-size:20px}.fmB small{font-size:11px}
@@ -683,6 +712,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
  <div id="ficMenu" class="pleg" hidden><button type="button" id="fmTog">▲</button><div id="fmIn"></div></div>
+ <div id="mtBar" hidden><div id="mtPan" hidden><div class="fmT"><b id="mtT"></b><button type="button" data-mt="x" title="Cerrar">✖</button></div><div id="mtCu"><div id="mtBox"></div><small id="mtNo"></small><div id="mtMp"></div></div></div><div id="mtFi"></div></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
@@ -748,4 +778,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=30"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=11"></script><script src="telon.js?v=4"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=95"></script></body></html>
+<script src="comun.js?v=30"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="telon.js?v=4"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=96"></script></body></html>

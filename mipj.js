@@ -97,14 +97,15 @@ async function d20(){if(M.roll)return;const modo=modoEf();M.modo='n';M.man=false
  resultado({d:[{c:20,v,e,l:'d20',m:0,k:modo}],t:v[e]},'','',true)}
 
 /* ---------- cinturón y usos ---------- */
+const uso=()=>{try{document.dispatchEvent(new Event('valdoria-usar'))}catch(x){}};
 async function cinUsar(p){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
- if(c.cu&&typeof curaAbrir==='function'&&curaAbrir(c,()=>cargar()))return;   // poción que cura (comun.js, setup_pociones.sql)
+ if(c.cu&&typeof curaAbrir==='function'&&curaAbrir(c,()=>{cargar();uso()}))return;   // poción que cura (comun.js, setup_pociones.sql)
  const cq='¿Usar 1 '+c.n+'? (te quedan '+c.c+')';
  if(document.fullscreenElement||document.querySelector('.fsx')){if(!(M.cinOk&&M.cinOk.p==p&&Date.now()-M.cinOk.t<5000)){M.cinOk={p,t:Date.now()};msg(cq+' Tocá Usar de nuevo para confirmar.');return}M.cinOk=null}
  else if(!confirm(cq))return;
  M.roll=true;const{data,error}=await sb.rpc('cinturon_usar',{p_pos:p});M.roll=false;
  if(error){msg(error.message);await cargarCin();pintar();return}
- msg('Usaste '+c.n+'. Te quedan '+data.q+'.',true);c.c=data.q;pintar();if(data.cmb)ping('combate')}
+ msg('Usaste '+c.n+'. Te quedan '+data.q+'.',true);c.c=data.q;pintar();uso();if(data.cmb)ping('combate')}
 // 🔥 luces del cinturón (setup_luces.sql): prender/apagar en la ficha del tablero y "se gastó" (descarta 1, primero la equipada)
 async function luzPrender(p,on){const c=(M.CIN||[]).find(x=>x.p==p);if(!c||M.roll)return;
  M.roll=true;const{data,error}=await sb.rpc('luz_prender',{p_pos:p,p_on:on});M.roll=false;
@@ -166,6 +167,14 @@ function htmlDados(){const L=armas(),m=modoEf();
   '<small>'+(mesa()?(enCmb()?'En combate, lo que mandás a la mesa también se ve en tu carta. ':'')+'Hasta 20 dados de cada tipo.':enCmb()?'Con combate en curso la tirada se ve en tu carta de Combate.':'Fuera de combate la tirada queda solo en tu pantalla.')+' Podés tirar aunque no sea tu turno.</small></details>';
  if(typeof DMESA!=='undefined')h+='<details id="mpM" class="mdet" open><summary><b>📜 Tiradas de la mesa</b></summary>'+DMESA.lista(15)+'</details>';
  return h}
+// 🎒 Usar: solo el cinturón y los usos (el Tablero, en la barra del turno)
+function htmlUsar(){const F=M.F;if(!F)return '<i>'+(M.yo?'Cargando…':'Sin personaje.')+'</i>';const c=htmlCin(true),u=htmlUsos((F.datos||{}).cmb,true);
+ return (c||'<p><i>No tenés nada en el cinturón: se arma en <a href="equipo.html" target="_blank" rel="noopener">Equipamiento</a>.</i></p>')+u}
+function htmlCin(ab){if(!M.CIN||!M.CIN.length)return '';return '<details id="mpCin'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🎒 Cinturón</b> <small>'+M.CIN.map(c=>cinIc(c)+'×'+c.c).join(' · ')+'</small></summary>'+
+  M.CIN.map(c=>'<div class="mprow"><b>'+cinIc(c)+' '+e_(c.n)+' <span'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</span></b><span>'+(c.lz&&c.c?'<button data-a="luz" data-p="'+c.p+'" data-on="'+(c.on?0:1)+'"'+(c.eq||c.on?'':' title="Tiene que estar equipada"')+'>'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button>'+(c.lz.m?'':' <button data-a="luzg" data-p="'+c.p+'" title="Se gastó, se perdió o se rompió">🗑</button>'):c.c?'<button data-a="cin" data-p="'+c.p+'">Usar</button>':'')+'</span></div>').join('')+'</details>'}
+function htmlUsos(cmb,ab){const us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());if(!us.length)return '';
+ return '<details id="mpUs'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
+  us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span><button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+'</details>'}
 function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,pct=F.hp_max>0?F.hp/F.hp_max*100:100,r=d.cmbEq;
  let h='<p style="margin:2px 0"><b>'+e_(d.nombre||'Mi personaje')+'</b> '+e_([d.clase,d.sub].filter(Boolean).join(' · '))+(d.nivel?' · nivel '+e_(d.nivel):'')+'</p>'+
@@ -173,12 +182,7 @@ function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés fi
   '<p style="margin:4px 0">'+(r&&r.ca!=null?'🛡 CA <b>'+e_(r.ca)+'</b> · ':d.ca?'🛡 CA <b>'+e_(d.ca)+'</b> · ':'')+(d.vel?'🏃 '+e_(uni(d.vel))+' · ':'')+(d.vuelo?'🪽 '+e_(uni(d.vuelo))+' · ':'')+'Percepción pasiva '+(d.pp||'—')+'</p>'+
   '<p style="margin:4px 0"><b>Salvaciones:</b> '+AB.map(([k,t])=>t+' '+sgn(md(car[k]??10)+(salv[k]?pb:0))+(salv[k]?'●':'')).join(' · ')+'</p>'+
   '<p style="margin:4px 0"><small>'+AB.map(([k,t])=>t+' '+(car[k]??10)+' ('+sgn(md(car[k]??10))+')').join(' · ')+'</small></p>';
- if(M.CIN&&M.CIN.length)h+='<details id="mpCin" class="mdet"><summary><b>🎒 Cinturón</b> <small>'+M.CIN.map(c=>cinIc(c)+'×'+c.c).join(' · ')+'</small></summary>'+
-  M.CIN.map(c=>'<div class="mprow"><b>'+cinIc(c)+' '+e_(c.n)+' <span'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</span></b><span>'+(c.lz&&c.c?'<button data-a="luz" data-p="'+c.p+'" data-on="'+(c.on?0:1)+'"'+(c.eq||c.on?'':' title="Tiene que estar equipada"')+'>'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button>'+(c.lz.m?'':' <button data-a="luzg" data-p="'+c.p+'" title="Se gastó, se perdió o se rompió">🗑</button>'):c.c?'<button data-a="cin" data-p="'+c.p+'">Usar</button>':'')+'</span></div>').join('')+'</details>';
- const us=(d.cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());
- if(us.length)h+='<details id="mpUs" class="mdet"><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
-  us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span><button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+'</details>';
- h+=htmlDesc(d);
+ h+=htmlCin()+htmlUsos(d.cmb)+htmlDesc(d);
  if(r&&Array.isArray(r.l)&&r.l.length)h+='<details id="mpEq" class="mdet"><summary><b>⚔ Equipo</b> <small>CA '+e_(r.ca)+'</small></summary>'+(r.cad?'<small>CA: '+e_(r.cad)+'</small>':'')+
   r.l.map(e=>'<details id="mpE'+e.p+(e.u?'u':'')+'" class="mdslot r-'+e_(e.r||'comun')+'"><summary><b>'+e_(e.sl||'')+'</b> · '+e_(e.n||'')+(e.a!=null?' · <b>'+e_(e.a)+'</b>'+(e.d?' · '+e_(e.d)+(e.t?' '+e_(e.t):''):''):(e.x?' · <small>'+e_(e.x)+'</small>':''))+'</summary>'+
    (e.ch?'<div class="mdch">'+e.ch.map(c=>'<span>'+e_(c)+'</span>').join('')+'</div>':'')+(e.w?'<div class="mdw">'+e_(e.w)+'</div>':'')+(e.cr?'<div><small>Crítico: '+e_(e.cr)+'</small></div>':'')+(e.b?'<div><small>✨ '+e_(e.b)+'</small></div>':'')+
@@ -194,8 +198,8 @@ function pintar(){const el=M.el;if(!el)return;
  const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='INPUT')return;
  const ab=new Set([...el.querySelectorAll('details[id]')].filter(x=>x.open).map(x=>x.id)),ce=new Set([...el.querySelectorAll('details[id]')].filter(x=>!x.open).map(x=>x.id));
  const sc=el.scrollTop,cuerpo=el.querySelector('.mpcuerpo'),sc2=cuerpo?cuerpo.scrollTop:0;
- el.innerHTML='<div class="mptabs"><button data-a="tab" data-t="dados" class="'+(M.tab=='dados'?'on':'')+'">🎲 Mis dados</button><button data-a="tab" data-t="ficha" class="'+(M.tab=='ficha'?'on':'')+'">👤 Mi ficha</button>'+(M.ov?'<button data-a="x" title="Cerrar" class="mpx">✖</button>':'')+'</div>'+
-  '<div class="mpmsg"></div><div class="mpcuerpo">'+(M.tab=='dados'?htmlDados():htmlFicha())+'</div>';
+ el.innerHTML=(M.tab=='usar'?'':'<div class="mptabs"><button data-a="tab" data-t="dados" class="'+(M.tab=='dados'?'on':'')+'">🎲 Mis dados</button><button data-a="tab" data-t="ficha" class="'+(M.tab=='ficha'?'on':'')+'">👤 Mi ficha</button>'+(M.ov?'<button data-a="x" title="Cerrar" class="mpx">✖</button>':'')+'</div>')+
+  '<div class="mpmsg"></div><div class="mpcuerpo">'+(M.tab=='dados'?htmlDados():M.tab=='usar'?htmlUsar():htmlFicha())+'</div>';
  el.querySelectorAll('details[id]').forEach(x=>{if(ab.has(x.id))x.open=true;else if(ce.has(x.id))x.open=false});
  el.scrollTop=sc;const c2=el.querySelector('.mpcuerpo');if(c2)c2.scrollTop=sc2}
 function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.contains(b))return;const A=b.dataset.a;
