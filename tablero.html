@@ -136,7 +136,7 @@ body.tv #vista{position:fixed;inset:0;height:100vh;height:100dvh;min-height:0;bo
 body.tv #mundo{transition:transform .9s ease}body.tv.tvsigo #mundo{transition:transform .3s ease-out}
 body.tv #cmbBar{position:fixed;left:50%;top:2vh;transform:translateX(-50%);z-index:5;margin:0;background:#000c;color:#fff;border:2px solid #c9a227;border-radius:10px;font-size:max(18px,2.3vw);padding:.5vw 2vw;white-space:nowrap}
 body.tv #cmbBar b{color:#ffd54a}
-body.tv #efBox{position:fixed;left:1vw;bottom:1.5vh;z-index:5;margin:0;background:#000c;color:#fff;border:2px solid #e91e63;border-radius:10px;font-size:max(14px,1.5vw);max-width:45vw}
+body.tv #efBox{position:fixed;right:1.5vw;bottom:2vh;z-index:5;margin:0;background:#000c;color:#fff;border:2px solid #e91e63;border-radius:10px;font-size:2.2vh;max-width:28vw}
 body.tv #efBox button{display:none}
 body.tv #msg{position:fixed;left:2vw;right:2vw;top:2vh;z-index:6;font-size:max(16px,2vw)}
 body.tv #vacio{position:relative;z-index:2}
@@ -385,7 +385,25 @@ body.tv #tlMenu{display:none!important}
 #iniTira .ic u s.us{background:transparent;border:1px solid #999}
 #vista.contira #sdrw{top:var(--tt,64px);max-height:calc(100% - var(--tt,64px) - 6px)}
 @media (max-width:600px){#vista.contira #sdrw{top:auto;max-height:52%}}
-body.tv #iniTira{left:6px;right:6px}
+body.tv #vista #iniTira{left:0;right:auto;top:0;bottom:0;width:min(27vw,44vh);box-sizing:border-box;flex-direction:column;justify-content:center;gap:.7vh;padding:1.5vh 1.2vh;overflow:hidden;background:#0b0906;border-right:.3vh solid #c9a227;touch-action:none;--h:min(9.4vh,calc(82vh / var(--n,8)))}
+body.tv .tvRo{flex:none;color:#ffd54a;font:bold 3.2vh Georgia,serif;text-align:center;padding-bottom:.6vh}.tvRo b{font-size:1.25em}
+body.tv #iniTira .ic{width:auto;height:var(--h);box-sizing:border-box;flex-direction:row;gap:1.2vh;padding:.5vh 1vh;border-width:.3vh;border-radius:1.4vh;border-color:#4a7ab8;font-size:calc(var(--h) * .3);line-height:1.15;overflow:hidden}
+body.tv #iniTira .ic.cri{border-color:#8d3b2e}
+body.tv #iniTira .ic i{width:calc(var(--h) - 1.9vh);height:calc(var(--h) - 1.9vh);font-size:calc(var(--h) * .5)}
+body.tv #iniTira .ic span{min-width:0;flex:1;display:flex;flex-direction:column}
+body.tv #iniTira .ic b{max-width:100%;font-weight:bold}
+body.tv #iniTira .ic em{font-style:normal;font-size:.78em;color:#cfd8e3}
+body.tv #iniTira .ic.tu{border-color:#ffd54a;background:#5a4210;box-shadow:0 0 2vh #ffd54a99}body.tv #iniTira .ic.tu em{color:#ffe9a8}
+body.tv #iniTira .ic.sig{border-style:dashed;border-color:#ffd54a99}
+body.tv #vista.contira~#cmbBar{display:none!important}
+body.tv:has(#vista.contira) #dmToast{left:calc(50% + min(13.5vw,22vh))!important}
+body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-direction:row!important;align-items:flex-end!important;gap:1.5vh!important}
+.tvD{background:#14100bf2;color:#fff;border:.4vh solid #c9a227;border-radius:2vh;padding:1.2vh 2.6vh;text-align:center;display:flex;flex-direction:column;align-items:center;box-shadow:0 1vh 4vh #000c;font:bold 2.8vh/1.2 Tahoma,Verdana,sans-serif;max-width:40vh;animation:tvDi .35s ease-out;transition:opacity .5s}
+.tvD span,.tvD small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvD small{font-weight:normal;font-size:.75em;opacity:.85}.tvD b{font:bold 10vh/1.05 Georgia,serif;color:#ffd54a}.tvD em{font-style:normal;font-size:1.05em}
+.tvD.n20{background:#3d2e05f5;border-color:#ffd54a;box-shadow:0 0 7vh #ffd54a}.tvD.n20 b{font-size:15vh}.tvD.n20 em{color:#ffe082}
+.tvD.n1{background:#3b0a0af5;border-color:#ff5a4a;box-shadow:0 0 6vh #d2221a}.tvD.n1 b{font-size:15vh;color:#ff8a7a}.tvD.n1 em{color:#ffb3a8}.tvD.cu b{color:#8be08b;font-size:8vh}
+.tvD.va{opacity:0}@keyframes tvDi{from{transform:translateY(6vh) scale(.8);opacity:0}}@media(prefers-reduced-motion:reduce){.tvD{animation:none}}
+
 /* ✅ acción / adicional / reacción */
 #accBox .accr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
 #accBox .accr>span{flex:1 1 110px;font-weight:bold}
@@ -787,4 +805,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=32"></script><script src="conjuros.js?v=6"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=5"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="tiradas.js?v=1"></script><script src="telon.js?v=8"></script><script src="tv.js?v=1"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=3"></script><script src="tablero.js?v=112"></script></body></html>
+<script src="comun.js?v=32"></script><script src="conjuros.js?v=6"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=6"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="tiradas.js?v=1"></script><script src="telon.js?v=9"></script><script src="tv.js?v=2"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=3"></script><script src="tablero.js?v=113"></script></body></html>

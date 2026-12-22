@@ -8,7 +8,7 @@ var TELON = (function () {
   let ov = null, pill = null;
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v) } catch (e) { } };
 
-  function host() { return document.fullscreenElement || document.body }
+  function host() { const f = document.fullscreenElement; return !f || f === document.documentElement ? document.body : f }   // en la tele la pantalla completa es toda la página: adentro de <body> valen los estilos body.tv
   // la pastilla va en la línea del menú (#telHost); en pantalla completa, sobre el mapa
   function linea() { return !document.fullscreenElement && !document.body.classList.contains('fsx') && document.getElementById('telHost') }
   function meter() { const h = host(), hp = linea() || h; if (ov && ov.parentNode !== h) h.appendChild(ov); if (pill && pill.parentNode !== hp) { hp.appendChild(pill); pintarPill() } if (P.flot && P.flot.parentNode !== h) h.appendChild(P.flot) }
@@ -30,7 +30,7 @@ var TELON = (function () {
       '#telon .tlPrev{background:#5c6bc0;color:#fff;text-align:center;font-size:13px;padding:3px}' +
       '#telPill{position:fixed;left:8px;bottom:34px;z-index:57;display:none;align-items:center;gap:4px;flex-wrap:wrap;max-width:calc(100% - 16px);background:#1b1610ee;color:#fff;border:2px solid #c9a227;border-radius:18px;padding:3px 8px;font:13px Tahoma,Verdana,sans-serif;box-shadow:0 2px 10px #000a}' +
       '#telPill.ab{display:flex}#telPill button{font-size:13px;padding:2px 8px;margin:0}#telPill .tlErr{color:#ffb4b4;flex-basis:100%}' +
-      'body.tv #telon .tlBar{display:none}body.tv #telon .tlTx{font-size:22px}body.tv #telon h2{font-size:30px}' +
+      'body.tv #telon .tlBar{display:none}body.tv #telon .tlImg{position:absolute;inset:0;overflow:hidden;cursor:none}body.tv #telon .tlImg img{width:100%;height:100%;position:relative}body.tv #telon .tlFo{position:absolute;inset:-6vh;background:center/cover no-repeat;filter:blur(4vh) brightness(.45)}body.tv #telon .tlTx{position:absolute;left:0;right:0;bottom:0;max-height:none;box-sizing:border-box;overflow:hidden;border:0;padding:9vh 7vw 3.5vh;font:var(--tf,4vh)/1.4 Georgia,serif;background:linear-gradient(transparent,#000c 7vh,#000e);text-shadow:0 .2vh .6vh #000}body.tv #telon.lado .tlImg{right:42vw}body.tv #telon.lado .tlTx{left:58vw;top:0;padding:4vh 2.5vw;background:#14100b;border-left:.4vh solid #c9a227;display:flex;flex-direction:column;overflow:auto;scrollbar-width:none}body.tv #telon.lado .tlTx>:first-child{margin-top:auto}body.tv #telon.lado .tlTx>:last-child{margin-bottom:auto}body.tv #telon.sinft .tlTx{top:0;display:flex;flex-direction:column;overflow:auto;scrollbar-width:none;padding:6vh 12vw;background:radial-gradient(#2a2015,#0b0805)}body.tv #telon.sinft .tlTx>:first-child{margin-top:auto}body.tv #telon.sinft .tlTx>:last-child{margin-bottom:auto}body.tv #telon h2{font-size:1.5em;margin:0 0 .3em}body.tv #telon .tlB{margin:0 0 .6em}body.tv #telon .tlB>b{font-size:.75em}body.tv #telon .tlCt{position:fixed;right:2vw;top:2vh;z-index:3}body.tv #telon .telCt,body.tv #telCts .telCt{font-size:3vh;border-radius:2vh;padding:.6vh 1.6vh}' +
       '#tlEsc{position:fixed;right:8px;top:60px;bottom:60px;width:min(360px,calc(100% - 16px));z-index:59;display:none;flex-direction:column;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:8px;box-shadow:0 4px 16px #000a;font:14px Tahoma,Verdana,sans-serif}' +
       '#tlEsc.ab{display:flex}#tlEsc .tpHd{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#3a2c14;color:#ffd54a;border-radius:6px 6px 0 0}#tlEsc .tpHd b{flex:1}#tlEsc .tpHd button{margin:0;padding:2px 9px}' +
       '#tlEsc .tpIn{overflow-y:auto;padding:4px 6px;flex:1;min-height:0;overscroll-behavior:contain}' +
@@ -44,7 +44,7 @@ var TELON = (function () {
       '.tpList{display:flex;flex-wrap:wrap;gap:4px}.tpList button{font-size:13px;padding:3px 7px}.tpList .jug{opacity:.6}.tpList .cur{outline:3px solid #ffd54a}.tpList .live{outline:3px solid #d22}' +
       '.tpFuera{border:2px solid #d22;background:#fff3f3;padding:4px;margin:4px 0}.tpErr{color:#b00}.tpPie{margin:10px 0 2px;font-size:12px}' +
       '.telCt{display:inline-block;background:#1b1610e6;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:2px 10px;margin:2px 4px 2px 0;font:14px Tahoma,Verdana,sans-serif}.telCt b{color:#ffd54a}.telCt i{color:#ff8a65;font-style:normal;letter-spacing:1px}.telCt.cb{animation:tlNv 2s ease-out}' +
-      '#telCts{position:absolute;left:8px;top:calc(var(--tt,0px) + 6px);z-index:12;pointer-events:none;max-width:60%}body.tv #telCts{top:70px;zoom:1.6}' +
+      '#telCts{position:absolute;left:8px;top:calc(var(--tt,0px) + 6px);z-index:12;pointer-events:none;max-width:60%}body.tv #telCts{left:auto;right:2vw;top:2vh;text-align:right}' +
       '.tpFo{display:flex;gap:4px;overflow-x:auto;padding:3px}.tpFo button{flex:0 0 76px;padding:0;border:3px solid #777;background:#222;color:#fff;overflow:hidden}.tpFo .viva{border-color:#d22}.tpFo .sel{outline:3px solid #ffd54a}.tpFo img{display:block;width:100%;height:44px;object-fit:cover}.tpFo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.tpC{display:flex;gap:4px;align-items:flex-start;border:1px solid #a89f80;padding:3px 5px;margin:3px 0}.tpC>div{flex:1;min-width:0}.tpC button{min-width:36px}.tpC small{display:block;color:#555}' +
       '@media (prefers-reduced-motion:reduce){#telon .tlB.nv{animation:none}}';
@@ -81,11 +81,21 @@ var TELON = (function () {
     ov.querySelector('.tlPrev').style.display = T.prev ? '' : 'none';
     const tx = ov.querySelector('.tlTx'), ct = cts(d), hay = d.titulo || ct || (d.bloques || []).length;
     tx.style.display = hay ? '' : 'none';
-    tx.innerHTML = ct + (d.titulo ? '<h2>' + esc(d.titulo) + '</h2>' : '') + bloques(d);
+    tx.innerHTML = (T.tv && ct ? '<div class="tlCt">' + ct + '</div>' : ct) + (d.titulo ? '<h2>' + esc(d.titulo) + '</h2>' : '') + bloques(d);
+    if (T.tv) acomodar(tx, d);
     if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[T.tv ? 0 : L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: T.tv ? 'start' : 'nearest', behavior: 'smooth' }), 60) }
     ov.querySelector('.tlBar').innerHTML = T.prev
       ? '<button type="button" data-tl="cprev">✖ Cerrar la vista previa</button>'
       : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
+  }
+  // la tele: foto a toda la pantalla y el texto abajo, lo más grande que entre; si es largo, pasa a una columna al costado de la foto
+  function acomodar(tx, d) {
+    let fo = ov.querySelector('.tlFo'); if (!fo) { fo = document.createElement('div'); fo.className = 'tlFo'; ov.querySelector('.tlImg').prepend(fo) }
+    fo.style.backgroundImage = d.imagen ? 'url("' + String(d.imagen).replace(/["\\\n]/g, encodeURIComponent) + '")' : 'none';
+    const H = innerHeight, c = ov.classList, tam = v => tx.style.setProperty('--tf', v + 'vh');
+    c.remove('lado'); c.toggle('sinft', !d.imagen);
+    if (d.imagen) { for (const v of [4.4, 3.9, 3.4]) { tam(v); if (tx.offsetHeight <= H * .46) return } c.add('lado') }
+    for (const v of [4.6, 4, 3.5, 3, 2.6]) { tam(v); if (tx.scrollHeight <= tx.clientHeight + 2) return }
   }
   function pintarPill() {
     let h = '';
@@ -337,6 +347,7 @@ var TELON = (function () {
     ov.querySelector('.tlImg').addEventListener('click', () => ov.classList.toggle('x2'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('ab') && !T.tv) { if (T.prev) T.prev = false; else { T.min = true; ls('telMin', String(T.esc || '')) } T.k = ''; pintar() } });
     document.addEventListener('fullscreenchange', meter);
+    if (T.tv) window.addEventListener('resize', () => { if (T.d) pintarOv() });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ver() });
     try { rtIniciar('escenario', ver) } catch (e) { }
     setInterval(() => { try { if (rtTocaPoll(8)) ver() } catch (e) { ver() } }, 4000);

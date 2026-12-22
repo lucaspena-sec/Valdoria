@@ -1229,9 +1229,9 @@ function caerCartel(f,h,auto,t,v,ext){
  pintarCae();try{if(navigator.vibrate)navigator.vibrate([40,40,80])}catch(e){}}
 const caeDM=()=>modo==='dm'&&!TV;
 function caeCerrar(){const b=$('caeRes');if(b)b.hidden=true;CAEL=[]}
-function pintarCae(){const p=document.fullscreenElement||document.body;let b=$('caeRes');
+function pintarCae(){const p=!TV&&document.fullscreenElement||document.body;let b=$('caeRes');
  if(!b){b=document.createElement('div');b.id='caeRes';
-  b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;background:#2a1414f2;color:#fff;border:3px solid #e0533c;border-radius:12px;padding:10px 16px;font:15px Tahoma,Verdana,sans-serif;text-align:center;box-shadow:0 4px 16px #000a;cursor:pointer;width:min(92vw,420px);max-height:76vh;overflow:auto'}
+  b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;background:#2a1414f2;color:#fff;border:3px solid #e0533c;border-radius:12px;padding:10px 16px;font:15px Tahoma,Verdana,sans-serif;text-align:center;box-shadow:0 4px 16px #000a;cursor:pointer;width:min(92vw,420px);max-height:76vh;overflow:auto';if(TV)b.style.zoom=Math.max(1,innerHeight/560)}
  b.onclick=e=>{const x=e.target.closest('[data-cae]');
   if(x){e.stopPropagation();const it=CAEL.find(z=>z.k==x.dataset.i);if(x.dataset.cae==='x'){caeCerrar();return}if(!it||it.st!=='pend')return;
    if(x.dataset.cae==='no'){it.st='no';pintarCae()}else caerAplicar(it);return}
@@ -3844,24 +3844,34 @@ var ANCHO0=innerWidth;
 /* ---------- modo TV (tablero.html?tv=1) ---------- */
 // cámara: lo que mandó el DM; si no, la ficha del turno (PJ); si no, todos los PJ; si no, todas las fichas; si no, todo el mapa
 const camMk=()=>[S.W,S.H,S.bg.url||''].join('|');   // de qué mapa es un encuadre: si cambia el mapa, no sirve más
-function camVista(){const r=rect();if(!r.width||!V.k)return null;const a=aMundo(r.left,r.top),b=aMundo(r.right,r.bottom);return{x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y,mk:camMk()}}
+function camVista(){const r=rect();if(!r.width||!V.k)return null;const L=camLibre(),a=aMundo(r.left+L.x,r.top),b=aMundo(r.left+L.x+L.w,r.bottom);return{x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y,mk:camMk()}}
+// lugar libre para el mapa: en la tele, la columna de la iniciativa no tapa nada
+function camLibre(){const r=rect(),i=TV&&S.cmb?$('iniTira'):null,x=i&&i.children.length?i.offsetLeft+i.offsetWidth:0;return{x,y:0,w:Math.max(80,r.width-x),h:r.height}}
+var CAMR=null;   // último encuadre automático: si todos siguen adentro, la cámara no se mueve (marea menos)
+// encuadre automático: todos los que pelean y se ven (sin combate, los PJ). Si no entran sin que las fichas queden chiquitas, los más cercanos al del turno.
+function camAuto(L){let fs=[],c=null;
+ if(S.cmb){const ids=new Set();((INI.d&&INI.d.l)||[]).forEach(x=>{const f=iniFicha(x);if(f)ids.add(f.id)});
+  fs=S.fichas.filter(f=>(ids.has(f.id)||f.tipo==='pj'||esTurno(f))&&!esMuerta(f)&&!fichaTapada(f));c=fs.find(esTurno)}
+ if(!fs.length)fs=S.fichas.filter(f=>f.tipo==='pj'&&!fichaTapada(f));if(!fs.length)fs=S.fichas.filter(f=>!fichaTapada(f));if(!fs.length)return null;
+ const P=fs.map(f=>({p:centroFicha(f),pj:f.tipo==='pj'})),B=P.some(z=>z.pj)?P.filter(z=>z.pj):P,o=c?centroFicha(c):{x:B.reduce((a,z)=>a+z.p.x,0)/B.length,y:B.reduce((a,z)=>a+z.p.y,0)/B.length};
+ P.sort((a,b)=>Math.hypot(a.p.x-o.x,a.p.y-o.y)-Math.hypot(b.p.x-o.x,b.p.y-o.y));
+ const m=S.size*2,mw=S.size*13;let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0,R=null;
+ for(const{p}of P){const a=Math.min(x0,p.x-m),b=Math.max(x1,p.x+m),d=Math.min(y0,p.y-m),e=Math.max(y1,p.y+m);
+  if(R&&S.size*Math.min(L.w/(b-a),L.h/(e-d))<L.h*.055)break;   // casilla más chica que esto: de lejos no se distingue
+  x0=a;x1=b;y0=d;y1=e;const w=Math.max(x1-x0,mw),h=Math.max(y1-y0,mw*L.h/L.w);R={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w,h,q:[x0,y0,x1,y1]}}
+ return R}
 function camTV(forzar){if(!TV||$('vista').style.display==='none')return;
  if(!forzar&&Date.now()<CAMP)return;
- const r=rect();if(!r.width)return;let R=null;const C=window.TVR?TVR.cam():null,v=C?(C.v&&C.v.mk===camMk()?C.v:null):S.tvv;   // C = la maneja el 📺 control de esta compu; si no, lo guardado en la base
- if(C&&C.k==='todo'){if(forzar||CAMK!=='entero'){CAMK='entero';encajar()}return}
- if(v&&+v.w>0&&+v.h>0)R={x:+v.x,y:+v.y,w:+v.w,h:+v.h};
- else{let fs=[],turno=false;
-  if(S.cmb){fs=S.fichas.filter(f=>esTurno(f)&&!fichaTapada(f));turno=fs.length>0}
-  if(!fs.length)fs=S.fichas.filter(f=>f.tipo==='pj');
-  if(!fs.length)fs=S.fichas;
-  if(fs.length){const ps=fs.map(centroFicha),xs=ps.map(p=>p.x),ys=ps.map(p=>p.y),m=S.size*(turno?5:3),
-    x0=Math.min(...xs)-m,x1=Math.max(...xs)+m,y0=Math.min(...ys)-m,y1=Math.max(...ys)+m,mw=S.size*(turno?14:12),
-    w=Math.max(x1-x0,mw),h=Math.max(y1-y0,mw*r.height/r.width);
-   R={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w,h}}}
- const q=S.size/2,k=R?[R.x,R.y,R.w,R.h].map(n=>Math.round(n/q)).join(','):'todo';
+ const r=rect();if(!r.width)return;const L=camLibre();let R=null;const C=window.TVR?TVR.cam():null,v=C?(C.v&&C.v.mk===camMk()?C.v:null):S.tvv;   // C = la maneja el 📺 control de esta compu; si no, lo guardado en la base
+ if(C&&C.k==='todo')R={x:0,y:0,w:S.W,h:S.H};
+ else if(v&&+v.w>0&&+v.h>0)R={x:+v.x,y:+v.y,w:+v.w,h:+v.h};
+ else{R=camAuto(L);const z=CAMR,k=camMk()+'|'+L.w+'|'+L.h;
+  if(R){const q=R.q;if(!forzar&&z&&z.k===k&&q[0]>=z.x&&q[1]>=z.y&&q[2]<=z.x+z.w&&q[3]<=z.y+z.h&&Math.max(R.w/z.w,R.h/z.h)>.62)return;R.k=k}
+  CAMR=R}
+ if(!R)R={x:0,y:0,w:S.W,h:S.H};if(R!==CAMR)CAMR=null;
+ const q=S.size/2,k=[R.x,R.y,R.w,R.h].map(n=>Math.round(n/q)).join(',')+'|'+L.x+','+L.w+','+L.h;
  if(!forzar&&k===CAMK)return;CAMK=k;
- if(!R){encajar();return}
- V.k=clamp(Math.min(r.width/R.w,r.height/R.h),MIN_K,MAX_K);V.x=r.width/2-(R.x+R.w/2)*V.k;V.y=r.height/2-(R.y+R.h/2)*V.k;aplicarV()}
+ V.k=clamp(Math.min(L.w/R.w,L.h/R.h),MIN_K,MAX_K);V.x=L.x+L.w/2-(R.x+R.w/2)*V.k;V.y=L.h/2-(R.y+R.h/2)*V.k;aplicarV()}
 if(TV){
  // si alguien toca la TV, la cámara automática espera 30 segundos
  ['pointerdown','wheel'].forEach(ev=>$('vista').addEventListener(ev,()=>{CAMP=Date.now()+30000},{passive:true}));
@@ -4384,7 +4394,12 @@ function iniImg(x){const f=iniFicha(x);
  return '👹'}
 function pintarIni(){const el=$('iniTira');if(!el)return;const d=INI.d,ver=!!(d&&S.cmb&&d.l&&d.l.length);
  if(TV)vista.classList.toggle('contira',ver);
- if(!ver){if(el._h!==''){el._h='';el.innerHTML=''}pintarAcc();return}
+ if(!ver){if(el._h!==''){el._h='';el.innerHTML='';if(TV)camTV()}pintarAcc();return}
+ if(TV){   // en la tele: columna grande a la izquierda, con quién juega y quién sigue (los caídos que se saltean no cuentan)
+  const n=d.l.length,i=d.l.findIndex(x=>x.c===d.t);let sg=-1;if(i>=0)for(let j=1;j<n;j++){const x=d.l[(i+j)%n];if(!(x.m&&x.t!=='pj')){sg=(i+j)%n;break}}
+  const h='<div class="tvRo">⚔ Ronda <b>'+S.cmb.ronda+'</b></div>'+d.l.map((x,j)=>'<div class="ic'+(j===i?' tu':j===sg?' sig':'')+(x.m?' caido':'')+(x.t==='pj'?'':' cri')+'"><i>'+iniImg(x)+'</i><span><b>'+(x.m?'💀 ':'')+esc(x.n)+'</b>'+(j===i?'<em>Juega ahora</em>':j===sg?'<em>Sigue</em>':'')+'</span></div>').join('');
+  if(el._h!==h){el._h=h;el.style.setProperty('--n',Math.max(8,n));el.innerHTML=h;const t=el.querySelector('.tu');if(t&&el.scrollHeight>el.clientHeight)el.scrollTop=t.offsetTop-el.clientHeight/2}
+  camTV();return}
  const h=d.l.map(x=>{const tu=x.c===d.t,acc=x.acc;
   return '<button type="button" class="ic'+(tu?' tu':'')+(x.m?' caido':'')+(x.x?' esc':'')+(modo==='jug'&&x.t==='pj'&&x.j===S.yo?' mio':'')+'" data-ic="'+x.c+'" title="'+
    esc(x.n+(x.ini!=null?' · iniciativa '+x.ini:'')+(x.m?' · caído':'')+(x.x?' · escondida (los jugadores no la ven)':'')+' · tocá para centrar')+'"><i>'+iniImg(x)+'</i><b>'+(x.m?'💀':'')+esc(x.n)+'</b>'+

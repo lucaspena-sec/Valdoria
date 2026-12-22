@@ -35,12 +35,16 @@ function lista(n){if(D.ok===false)return '<i>Para ver las tiradas de toda la mes
  return '<div class="dmlist">'+l.map(x=>'<div class="dmrow'+(x.yo?' yo':'')+(x.p?' priv':'')+'">'+texto(x)+' <small class="dmts">'+hace(x.ts)+'</small></div>').join('')+'</div>'}
 
 /* cartelitos */
-function caja(){let b=document.getElementById('dmToast');const p=document.fullscreenElement||document.body;
+function caja(){let b=document.getElementById('dmToast');const f=document.fullscreenElement,p=!f||f===document.documentElement?document.body:f;
  if(!b){b=document.createElement('div');b.id='dmToast';
   b.style.cssText='position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;width:min(94vw,520px)'}
  if(b.parentNode!==p)p.appendChild(b);return b}
 function cartel(x){if(document.body&&document.body.classList.contains('tv')&&x.p)return;
  const b=caja(),t=document.createElement('div');
+ if(document.body.classList.contains('tv')){   /* la tele: tarjeta grande con el número bien a la vista (estilos en tablero.html) */
+  const n=nat(x),cu=(((x.d||[])[0])||{}).cu;t.className='tvD'+(n==20?' n20':n==1?' n1':cu?' cu':'');
+  t.innerHTML='<span>'+e_(x.n||'¿?')+'</span>'+(etq(x)?'<small>'+e_(etq(x))+'</small>':'')+'<b>'+(cu?'❤ +':'')+e_(x.t)+'</b>'+(n==20?'<em>¡20 natural!</em>':n==1?'<em>¡1 natural!</em>':'')+'<small>🎲 '+e_(detalle(x))+'</small>';
+  b.appendChild(t);while(b.children.length>3)b.firstChild.remove();setTimeout(()=>{t.classList.add('va');setTimeout(()=>t.remove(),550)},n==20||n==1?12000:9000);return}
  t.style.cssText='background:#1d1830f0;color:#fff;border:2px solid '+(x.p?'#9c6ade':'#c9a227')+';border-radius:10px;padding:4px 10px;font:14px Tahoma,Verdana,sans-serif;box-shadow:0 3px 10px #0008;pointer-events:auto;cursor:pointer;max-width:100%';
  t.innerHTML='🎲 '+texto(x);t.querySelectorAll('b.dmt').forEach(z=>z.style.color='#ffd54a');t.querySelectorAll('small').forEach(z=>z.style.opacity='.8');
  t.onclick=()=>t.remove();b.appendChild(t);while(b.children.length>3)b.firstChild.remove();
