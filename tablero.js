@@ -3036,14 +3036,14 @@ function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):''
  $('cmbBox').innerHTML='<h3>⚔ '+(X.pre?'Sumar al combate':'Iniciar combate')+'</h3>'+(X.pre?'<p style="margin:4px 0">Quedaron tildadas las fichas que acabás de poner.</p>':'')+
   (X.act?'<p class="err" style="margin:4px 0">Ya hay un combate en curso (ronda '+X.ronda+'). Podés sumar lo tildado o reemplazarlo todo.</p>':n?'<p style="margin:4px 0">En Combate ya hay '+n+' combatiente'+(n>1?'s':'')+' preparado'+(n>1?'s':'')+' sin empezar.</p>':'')+
   (hay('cr')?'<div class="trow"><label style="margin:0">PG de las criaturas: <select id="cmbPgM" style="width:auto;margin:0"><option value="prom">promedio</option><option value="tirar">tirar los dados</option><option value="max">máximo</option></select></label></div>':'')+
-  (hay('pj')?'<div class="cgr">🧙 Personajes <button type="button" data-hoy hidden></button></div>'+g('pj'):'')+
+  (hay('pj')?'<div class="cgr">🧙 Personajes <button type="button" data-hoy hidden></button></div>'+(window.TINI?TINI.casillas():'')+g('pj'):'')+
   (hay('cr')?'<div class="cgr">👹 Criaturas</div>'+g('cr'):'')+
   (hay('npc')?'<div class="cgr">🧑 NPC: ¿los sumás al combate?</div><small>Tildá los que pelean y poneles los PG.</small>'+g('npc'):'')+
   '<div class="trow"><button type="button" id="cmbRe">🎲 Volver a tirar todas</button></div>'+
   '<div class="trow">'+(X.act?'<button type="button" id="cmbSumar">➕ Sumar al combate</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar de nuevo</button>':
    n?'<button type="button" id="cmbGo">⚔ Empezar (con los '+n+' que ya estaban)</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar</button>':'<button type="button" id="cmbGo">⚔ Empezar el combate</button>')+
   '<button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
- const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}if(window.HOY)HOY.pintar()}
+ const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}if(window.HOY)HOY.pintar();cmbIniVer()}
 $('cmbIni').onclick=()=>abrirCmb();$('botBtn').onclick=()=>abrirBotin(false);
 $('cmbOv').addEventListener('click',e=>{const t=e.target;
  if(t.id==='cmbOv'||t.id==='cmbNo'){$('cmbOv').hidden=true;return}
@@ -3056,7 +3056,10 @@ function cmbHost(){const h=document.fullscreenElement||document.body,o=$('cmbOv'
 document.addEventListener('fullscreenchange',cmbHost);
 ['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('cmbOv').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 $('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked)}
- if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}});
+ if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}
+ if(t.dataset&&t.dataset.ini==='on')cmbIniVer()});
+// 📱 si la tiran los jugadores (iniciativa.js), su casillero de iniciativa no se usa
+function cmbIniVer(){const j=!!(window.TINI&&TINI.on());CMBF.forEach((r,i)=>{if(r.k==='pj'){const c=$('ci'+i);if(c)c.closest('.cfk').hidden=j}})}
 $('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off')}}});
 let CMB_HACIENDO=false;
 async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cmbMsg').textContent=t||''};msg('');
@@ -3078,9 +3081,15 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
  CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
  try{
   if(modoC==='reemplazar'){const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar')}
+  const jug=window.TINI&&TINI.on()?sel.filter(x=>x.r.k==='pj').map(x=>x.r.f.jugador):[];
+  if(modoC==='reemplazar'&&jug.length){const p=await sb.from('combate_estado').update({activo:false,ronda:1,turno:null,actualizado:new Date().toISOString()}).eq('id',1);if(p.error)throw p.error}
   const ins=await sb.from('combatientes').insert(filas);if(ins.error)throw ins.error;
-  let turnoN='';
-  if(modoC!=='sumar'){
+  let turnoN='',esp=false;
+  if(jug.length){   // 📱 la tiran los jugadores: el combate empieza solo cuando tiró el último (los que ya estaban armados también la tiran)
+   let ids=null;if(modoC==='sumar'){const t=await sb.from('combatientes').select('id,jugador').eq('tipo','pj');if(t.error)throw t.error;ids=(t.data||[]).filter(x=>jug.includes(x.jugador)).map(x=>x.id)}
+   if(modoC==='empezar')await sb.rpc('tiradas_limpiar');
+   const p=await TINI.pedir(ids);if(p.error)throw p.error;esp=true}
+  if(modoC!=='sumar'&&!esp){
    const t=await sb.from('combatientes').select('id,tipo,jugador,nombre,alias,ini,dex,hp');if(t.error)throw t.error;
    const vivos=(t.data||[]).filter(x=>!(x.tipo==='criatura'&&x.hp<=0)).sort((a,b)=>(b.ini-a.ini)||((b.dex||0)-(a.dex||0))||((a.tipo==='pj'?0:1)-(b.tipo==='pj'?0:1))||(a.id-b.id));
    if(!vivos.length)throw{message:'No quedó ningún combatiente con vida.'};
@@ -3089,7 +3098,7 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
    const v=vivos[0],p=v.tipo==='pj'?PJS.find(x=>x.id===v.jugador):null;turnoN=p?p.nombre:(v.alias||v.nombre)}
   $('cmbOv').hidden=true;if(X.pre)sumCerrar();
   try{rtPing('combate');rtPing('tablero')}catch(e){}
-  aviso('',true);estado(modoC==='sumar'?(filas.length>1?'➕ Se sumaron '+filas.length+' combatientes':'➕ Se sumó '+filas[0].nombre)+' al combate.':'⚔ ¡Combate iniciado! Ronda 1, turno de '+turnoN+'. La vida, los estados y los turnos los manejás desde acá.');
+  aviso('',true);estado(esp&&modoC!=='sumar'?'🎲 Les llegó el cartel para tirar la iniciativa. Cuando tiren todos, el combate empieza solo.':modoC==='sumar'?(filas.length>1?'➕ Se sumaron '+filas.length+' combatientes':'➕ Se sumó '+filas[0].nombre)+' al combate.':'⚔ ¡Combate iniciado! Ronda 1, turno de '+turnoN+'. La vida, los estados y los turnos los manejás desde acá.');
   ver(true)}
  catch(e){$('cmbMsg').className='err';$('cmbMsg').textContent='No se pudo: '+((e&&e.message)||e)}
  finally{CMB_HACIENDO=false}}
@@ -5150,7 +5159,7 @@ function menuFino(){const t=document.querySelector('#cab .tb'),n=document.queryS
  insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
  if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon});
  if(window.TVR){if(TV)TVR.tele({vista:camVista,camara:()=>{CAMK='';camTV(true)},telon:on=>TELON.permitir(on),estado:()=>{const p=TVR.cam()&&document.getElementById('tvPausa'),e=window.TELON&&TELON.abierto();return p&&p.style.display!=='none'?{que:'pausa'}:e?{que:'escena',tit:TELON.titulo()}:{que:$('vista').style.display!=='none'?'mapa':'nada',cmb:!!S.cmb}}});
-  else if(modo==='dm')TVR.iniciar({boton:$('tvAbrir'),vista:camVista})}if(modo==='dm'&&window.HOY){HOY.oyentes.push(()=>{ultPJ=0;cargarPJs();if(!$('cmbOv').hidden)CMBF.forEach((r,i)=>{const c=$('cf'+i);if(c&&r.k==='pj'&&!r.ya&&c.checked!==hoySi(r.f.jugador)){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}})});HOY.iniciar()}   // 🎭 la escena del DM tapa el mapa (telon.js)
+  else if(modo==='dm')TVR.iniciar({boton:$('tvAbrir'),vista:camVista})}if(modo==='dm'&&window.HOY){HOY.oyentes.push(()=>{ultPJ=0;cargarPJs();if(!$('cmbOv').hidden)CMBF.forEach((r,i)=>{const c=$('cf'+i);if(c&&r.k==='pj'&&!r.ya&&c.checked!==hoySi(r.f.jugador)){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}})});HOY.iniciar()}if(modo==='dm'&&!TV&&window.TINI)TINI.iniciar(()=>{ver(true);iniCargar(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)
  setInterval(()=>{if(rtTocaPoll(4,'tablero'))ver()},4000);   // respaldo por si se pierde un aviso: cada 16 s con el tiempo real conectado
  setInterval(()=>{if(modo==='jug'&&S.cmb&&CONC_OK&&concMioT()&&rtTocaPoll(4,'conc'))concCargar()},4000);   // 🧠 salvaciones pendientes (el daño desde otra página no cambia tablero_ver)
