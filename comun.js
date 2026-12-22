@@ -220,16 +220,6 @@ function cjHtml(lst,st,o){o=o||{};lst=lst||[];const cb=o.cb||(()=>''),Q='<span c
  cjGrupos(lst,st&&st.esp).forEach(g=>h+='<p><b>'+esc(g.t)+'</b></p>'+g.l.map(sp).join(''));
  if(o.oc)h+='<p><b>'+Q+'</b> '+Q+(o.oc>1?' <small>(+'+(o.oc-1)+' más)</small>':'')+'</p>';
  return h}
-// Área de un conjuro (radio, cubo, cono o línea) leída de su descripción, en pies. Devuelve {m,L,W} o null.
-function areaConjuro(e){
- const raw=(String(e.desc||'')+' '+String(e.al||'')).replace(/\s+/g,' '),t=aPies(raw),N='(\\d+(?:[.,]\\d+)?)',v=s=>Math.round(parseFloat(String(s).replace(',','.')));
- let r;
- if(r=t.match(new RegExp('l[ií]nea de '+N+' pies(?: de largo)?(?:,? (?:y|por) '+N+' pies de ancho)?','i')))return{m:'linea',L:v(r[1]),W:r[2]?v(r[2]):5};
- if(r=raw.match(new RegExp(N+'[- ]f(?:oo|ee)t(?:-long)? line(?:[^.]{0,30}?'+N+'[- ]f(?:oo|ee)t wide)?','i'))||t.match(new RegExp(N+' pies de largo y '+N+' pies de ancho','i')))return{m:'linea',L:v(r[1]),W:r[2]?v(r[2]):5};
- if(r=t.match(new RegExp('cono de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t cone','i')))return{m:'cono',L:v(r[1]),W:5};
- if(r=t.match(new RegExp('cubo de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t cube','i')))return{m:'cubo',L:v(r[1]),W:5};
- if(r=t.match(new RegExp(N+' pies de radio','i'))||t.match(new RegExp('radio de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t[- ]radius','i'))||raw.match(new RegExp('radius of '+N+' f(?:oo|ee)t','i'))||t.match(new RegExp('emanaci[oó]n de '+N+' pies','i'))||raw.match(new RegExp(N+'[- ]f(?:oo|ee)t emanation','i')))return{m:'radio',L:v(r[1]),W:5};
- return null}
 
 // ---- Bonos de objetos (datos.bon): {ca, atk, dmg, cd, catk, ini, st, vel (pies), pg, car:{fue:2}, cf:{fue:19}, sv:{sab:1}, hb:{"11":2}}
 // En un arma, atk y dmg valen solo para esa arma; en otro objeto valen para todas las armas. cf = puntuación fija (si es mayor).

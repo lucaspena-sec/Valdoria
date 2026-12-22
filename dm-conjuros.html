@@ -1,9 +1,12 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Conjuros DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=30"></script><script src="parsers.js?v=8"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Conjuros DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=23"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=21"></script><script src="comun.js?v=31"></script><script src="conjuros.js?v=1"></script><script src="parsers.js?v=8"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .cjtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .cjtop input,.cjtop select{width:auto;flex:1 1 140px;min-width:0;margin:0}
 .cjtop label{white-space:nowrap}
 #lista h4{margin:12px 0 4px;border-bottom:2px solid #9a8f6a;color:#7a1f1f}
 .cjof{color:#b8860b}
+.tbl{display:block;color:#1f4d7a}.tbr{display:block;color:#a04000}
+#e_tb .fg select,#e_tb .fg input{width:100%;box-sizing:border-box}
+#e_tb .fg label.on{background:#fff3c4;outline:1px solid #b8860b}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>📜 Conjuros</h2>
@@ -32,12 +35,17 @@
  </div>
  <textarea id="e_desc" rows="6" placeholder="Descripción"></textarea>
  <textarea id="e_sup" rows="3" placeholder="A niveles superiores (opcional)"></textarea>
+ <details id="e_tb" style="margin:6px 0"><summary><b>⚙ Cómo funciona en el Tablero</b></summary>
+  <small>Lo leo solo de la descripción. Si algo está mal, corregilo acá una vez: vale para todos, también para quienes ya lo tienen en su ficha. Lo que dejás en «Automático» se sigue leyendo solo.</small>
+  <div id="tb_res" class="box"></div><div class="fg" id="tb_cs"></div>
+  <label><input type="checkbox" id="tb_ok" style="width:auto"> ✔ Ya lo revisé (no lo marques más para revisar)</label> <button type="button" onclick="tbPoner(null);tbVer()">↺ Todo automático</button>
+ </details>
  <button onclick="guardar()">Guardar</button> <button onclick="cerrarEd()">Cancelar</button>
 </div>
 
 <div class="box">
  <div class="cjtop"><input id="fb" placeholder="Buscar por nombre o clase" oninput="pintar()"><select id="fnv" onchange="pintar()"></select><select id="fes" onchange="pintar()"></select><select id="fcl" onchange="pintar()"></select></div>
- <div class="cjtop"><select id="fty" onchange="pintar()"><option value="">Todos</option><option value="of">⭐ Oficiales</option><option value="mios">🙋 Los que creé yo</option><option value="jug">🧑 De jugadores (sin adoptar)</option></select>
+ <div class="cjtop"><select id="fty" onchange="pintar()"><option value="">Todos</option><option value="of">⭐ Oficiales</option><option value="mios">🙋 Los que creé yo</option><option value="jug">🧑 De jugadores (sin adoptar)</option><option value="rev">🔎 Para revisar (el Tablero duda)</option><option value="tb">⚙ Corregidos a mano</option></select>
   <label><input type="checkbox" id="fco" style="width:auto" onchange="pintar()"> Concentración</label><label><input type="checkbox" id="fri" style="width:auto" onchange="pintar()"> Ritual</label></div>
  <small id="cnt"></small>
 </div>
@@ -51,7 +59,7 @@ const NVP=n=>n==0?'Trucos':'Nivel '+n;
 const CJK=['n','nv','esc','tc','al','cm','du','conc','rit','desc','sup','cl'];
 const opts=a=>a.map(v=>'<option>'+v+'</option>').join('');
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const libDatos=c=>{const d={};CJK.forEach(k=>d[k]=c[k]??(k=='nv'?1:(k=='conc'||k=='rit')?false:''));d.nv=+d.nv||0;return d};
+const libDatos=c=>{const d={};CJK.forEach(k=>d[k]=c[k]??(k=='nv'?1:(k=='conc'||k=='rit')?false:''));d.nv=+d.nv||0;if(c.tb)d.tb=c.tb;return d};
 let BIB=[],CUE=null,PFL=[],OF_OK=true,EDIT=null;
 const ofK=()=>OF_OK?{oficial:true}:{};
 const esOf=b=>!!b.oficial;
@@ -72,8 +80,10 @@ async function cargar(){
  const{data,error}=await sb.from('conjuros_biblioteca').select('*').order('nombre');
  if(error){aviso(error.message+' — ¿corriste setup_conjuros.sql?');lista.innerHTML='';return}
  BIB=data||[];pintar()}
+// el conjuro como lo lee el Tablero, y sus dudas
+const LB=new WeakMap(),lb=b=>{if(!LB.has(b))LB.set(b,{...(b.datos||{}),n:b.nombre});return LB.get(b)},rv=b=>LECTOR.lee(lb(b)).rev;
 function filaCj(b){const d=b.datos||{},of=esOf(b),pu=cjPuede(b);
- let h='<details id="cj'+b.id+'"><summary>'+(of?'<span class="cjof">⭐</span> ':'')+'<b>'+esc(b.nombre)+'</b> <small>'+NVN(d.nv)+(d.esc?' · '+esc(d.esc):'')+(d.conc?' · C':'')+(d.rit?' · R':'')+' · por '+(b.creador===CUE?'vos':esc(b.autor||'?'))+(of?'':' · 🧑 jugador')+'</small></summary>'+cartaCj(d);
+ let h='<details id="cj'+b.id+'"><summary>'+(of?'<span class="cjof">⭐</span> ':'')+'<b>'+esc(b.nombre)+'</b> <small>'+NVN(d.nv)+(d.esc?' · '+esc(d.esc):'')+(d.conc?' · C':'')+(d.rit?' · R':'')+' · por '+(b.creador===CUE?'vos':esc(b.autor||'?'))+(of?'':' · 🧑 jugador')+'</small></summary>'+'<small class="tbl">⚙ En el Tablero: '+esc(uni(LECTOR.resumen(lb(b)))||'solo se anuncia (sin área, ataque ni salvación)')+(d.tb&&Object.keys(d.tb).length?' <b>(corregido)</b>':'')+'</small>'+rv(b).map(x=>'<small class="tbr">🔎 Revisar: '+esc(x)+'</small>').join('')+cartaCj(d);
  if(pu)h+='<button onclick="editar('+b.id+')">✏ Editar</button> ';
  h+='<button onclick="dup('+b.id+')">📄 Duplicar</button> ';
  if(OF_OK&&!of)h+='<button onclick="oficial('+b.id+',true)" title="Pasa a ser oficial: los jugadores ya no la pueden editar">⭐ Adoptar como oficial</button> ';
@@ -97,9 +107,11 @@ function pintar(){
   if(ty=='of'&&!esOf(b))return false;
   if(ty=='mios'&&b.creador!==CUE)return false;
   if(ty=='jug'&&esOf(b))return false;
+  if(ty=='rev'&&!rv(b).length)return false;
+  if(ty=='tb'&&!(d.tb&&Object.keys(d.tb).length))return false;
   return true}).sort((a,b)=>((a.datos||{}).nv||0)-((b.datos||{}).nv||0)||a.nombre.localeCompare(b.nombre,'es'));
  const nof=BIB.filter(esOf).length;
- cnt.textContent='Mostrando '+l.length+' de '+BIB.length+(OF_OK?' · ⭐ '+nof+' oficial'+(nof==1?'':'es')+' · 🧑 '+(BIB.length-nof)+' de jugadores':'');
+ cnt.textContent='Mostrando '+l.length+' de '+BIB.length+(OF_OK?' · ⭐ '+nof+' oficial'+(nof==1?'':'es')+' · 🧑 '+(BIB.length-nof)+' de jugadores':'')+(n=>n?' · 🔎 '+n+' para revisar':'')(BIB.filter(b=>rv(b).length).length);
  lista.innerHTML=[...new Set(l.map(b=>(b.datos||{}).nv||0))].map(n=>'<h4>'+NVP(n)+'</h4>'+l.filter(b=>((b.datos||{}).nv||0)==n).map(filaCj).join('')).join('')||'<i>'+(BIB.length?'No hay conjuros con esos filtros.':'Todavía no hay conjuros. Creá el primero con “+ Nuevo conjuro” o pegá uno.')+'</i>';
  ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true})}
 
@@ -112,14 +124,34 @@ function editar(id,pre){
  EDIT=(!pre&&id)?id:null;
  e_modo.textContent=EDIT?'✏ Editando «'+c.n+'»':'Conjuro nuevo'+(OF_OK?' (se guarda ⭐ oficial)':'');
  ed.style.display='block';e_n.value=c.n||'';e_nv.value=c.nv??1;e_esc.value=c.esc||'';e_tc.value=c.tc||'';e_al.value=c.al||'';e_cm.value=c.cm||'';e_du.value=c.du||'';e_cl.value=c.cl||'';
- e_conc.checked=!!c.conc;e_rit.checked=!!c.rit;e_desc.value=c.desc||'';e_sup.value=c.sup||'';ed.scrollIntoView()}
+ e_conc.checked=!!c.conc;e_rit.checked=!!c.rit;e_desc.value=c.desc||'';e_sup.value=c.sup||'';tbPoner(c.tb||null);e_tb.open=!!(c.tb&&Object.keys(c.tb).length);tbVer();ed.scrollIntoView()}
+/* ---------- ⚙ cómo funciona en el Tablero (datos.tb, lo usa conjuros.js) ---------- */
+const TBS=[['at','⚔ Tirada de ataque'],['mi','½ Mitad del daño si salva'],['rp','🔁 Repite la salvación cada turno'],['e','🔥 Actúa al entrar al área'],['i','🔥 Al empezar el turno adentro'],['f','🔥 Al terminar el turno adentro']];
+const EN={encantado:'hechizado'},op=(v,t)=>'<option value="'+v+'">'+t+'</option>',SN=op('','Automático')+op('1','Sí')+op('0','No');
+tb_cs.innerHTML='<label>📐 Área<select id="tb_ar">'+op('','Automático')+op('no','Sin área')+op('radio','Radio')+op('cubo','Cubo')+op('cono','Cono')+op('linea','Línea o muro')+'</select></label><label>Tamaño (pies)<input id="tb_L" type="number" min="5" max="300"></label><label>Ancho de la línea (pies)<input id="tb_W" type="number" min="5" max="300"></label>'+
+ '<label>🛡 Salvación<select id="tb_sc">'+op('','Automático')+op('no','No pide')+Object.entries(LECTOR.CARS).map(([k,t])=>op(k,t)).join('')+'</select></label><label>💥 Dados al nivel base<input id="tb_dd" maxlength="24"></label><label>Tipo de daño<select id="tb_dt">'+op('','Automático')+LECTOR.TIPOS.map(t=>op(t,t)).join('')+'</select></label>'+
+ '<label>🩹 Estado si falla<select id="tb_es">'+op('','Automático')+op('no','Ninguno')+LECTOR.ESTADOS.map(k=>op(k,EN[k]||k)).join('')+'</select></label>'+TBS.map(([k,t])=>'<label>'+t+'<select id="tb_'+k+'">'+SN+'</select></label>').join('');
+const T=k=>document.getElementById('tb_'+k);
+function tbPoner(tb){const c=tb||{},no=(k,v)=>v===undefined?'':v===''?'no':v;T('ar').value=c.ar===undefined?'':c.ar&&c.ar.m?c.ar.m:'no';T('L').value=c.ar&&c.ar.L||'';T('W').value=c.ar&&c.ar.m==='linea'&&c.ar.W||'';
+ T('sc').value=no('sc',c.sc);T('es').value=no('es',c.es);T('dd').value=c.dd===''?'0':c.dd||'';T('dt').value=c.dt||'';TBS.forEach(([k])=>T(k).value=c[k]===undefined?'':c[k]?'1':'0');T('ok').checked=!!tb}
+function tbLeer(){const c={},a=T('ar').value,n=(k,m)=>Math.max(5,Math.min(300,parseInt(T(k).value)||m));if(a==='no')c.ar='no';else if(a)c.ar={m:a,L:n('L',20),W:n('W',5)};
+ ['sc','es'].forEach(k=>{const v=T(k).value;if(v)c[k]=v==='no'?'':v});const d=T('dd').value.trim();if(d)c.dd=/^0+$/.test(d)?'':d;if(T('dt').value)c.dt=T('dt').value;
+ TBS.forEach(([k])=>{const v=T(k).value;if(v)c[k]=+v});return Object.keys(c).length||T('ok').checked?c:null}
+function tbConj(){return{n:g('e_n'),nv:+g('e_nv'),desc:g('e_desc'),sup:g('e_sup'),al:g('e_al'),du:g('e_du'),conc:e_conc.checked}}
+function tbVer(){const e=tbConj(),A=LECTOR.lee({...e}),tb=tbLeer(),R=LECTOR.lee({...e,tb}),si=v=>v?'Sí':'No',au=(k,t)=>{const o=T(k).options[0];o.textContent='Automático ('+t+')'};
+ tb_res.innerHTML='<b>Así lo usa:</b> '+(esc(uni(LECTOR.resumen({...e,tb})))||'solo se anuncia (sin área, ataque ni salvación)')+R.nota.map(x=>'<br><small>ℹ '+esc(x)+'</small>').join('')+(tb?'':A.rev.map(x=>'<br><small class="tbr">🔎 Revisar: '+esc(x)+'</small>').join(''));
+ au('ar',A.ar?A.ar.m+' '+A.ar.L:'sin área');au('sc',A.sc?LECTOR.CARS[A.sc]:'no pide');au('es',A.es?EN[A.es]||A.es:'ninguno');const d=LECTOR.dado(e,e.nv,1,0);au('dt',d&&d.tipo||'no dice');T('dd').placeholder=d?d.x:'sin daño (0 = ninguno)';
+ TBS.forEach(([k])=>au(k,si(A[k])));T('L').disabled=T('W').disabled=!T('ar').value||T('ar').value==='no';if(T('ar').value!=='linea')T('W').disabled=true;
+ tb_cs.querySelectorAll('label').forEach(l=>{const x=l.querySelector('select,input');l.classList.toggle('on',!x.disabled&&!!x.value)})}
+['input','change'].forEach(v=>ed.addEventListener(v,()=>{if(e_tb.open)tbVer()}));e_tb.addEventListener('toggle',()=>{if(e_tb.open)tbVer()});
 function cerrarEd(){ed.style.display='none';EDIT=null}
 async function guardar(){
  const n=g('e_n').trim().slice(0,80);if(!n){aviso('Falta el nombre del conjuro.');return}
  const o={n,nv:+g('e_nv'),esc:g('e_esc'),tc:g('e_tc').trim(),al:g('e_al').trim(),cm:g('e_cm').trim(),du:g('e_du').trim(),conc:e_conc.checked,rit:e_rit.checked,desc:g('e_desc'),sup:g('e_sup'),cl:g('e_cl').trim()};
  const ex=BIB.find(b=>norm(b.nombre)==norm(n)&&b.id!=EDIT);
  if(ex&&!confirm('Ya hay un conjuro llamado «'+ex.nombre+'» (por '+(ex.creador===CUE?'vos':(ex.autor||'?'))+').\n\n¿Guardar este igual, como otro conjuro?'))return;
- const datos=libDatos(o);
+ const tb=tbLeer();if(tb&&tb.dd&&!LECTOR.grupo(tb.dd)){aviso('No entiendo los dados «'+tb.dd+'»: escribilos como 8d6 o 2d8+3.');return}
+ if(tb)o.tb=tb;const datos=libDatos(o);
  const r=EDIT?await sb.from('conjuros_biblioteca').update({nombre:n,datos}).eq('id',EDIT).select('id'):await sb.from('conjuros_biblioteca').insert({nombre:n,datos,...ofK()}).select('id');
  if(r.error){aviso(r.error.message);return}
  if(!r.data||!r.data.length){aviso('No se pudo guardar (¿ya no existe o no tenés permiso?).');return}
@@ -174,7 +206,7 @@ async function aplicarPFL(){
  for(const x of upd){
   const ex=BIB.find(b=>b.id==x.ex);if(!ex)continue;
   if(OF_OK&&!cjPuede(ex)){const a=await sb.rpc('conjuro_oficial',{p_id:ex.id,p_on:true});if(a.error){errs.push('«'+x.n+'»: '+a.error.message);continue}}
-  const r=await sb.from('conjuros_biblioteca').update({nombre:x.n.slice(0,80),datos:libDatos(x),...ofK()}).eq('id',ex.id).select('id');
+  const r=await sb.from('conjuros_biblioteca').update({nombre:x.n.slice(0,80),datos:libDatos({...x,tb:(ex.datos||{}).tb}),...ofK()}).eq('id',ex.id).select('id');
   if(r.error)errs.push('«'+x.n+'»: '+r.error.message);
   else if(!r.data||!r.data.length)errs.push('«'+x.n+'»: sin permiso para actualizarlo');
   else nA++}
