@@ -738,7 +738,19 @@ function memDesdeDM(f){if(modo!=='dm'||!MEM_OK||!S.som||S.mem===false||f.tipo!==
  for(let i=0;i<nu.length;i+=3000)op(sb.rpc('tablero_explorar',{p_cells:nu.slice(i,i+3000),p_pj:f.jugador}))}
 var MEMV=0;   // sube solo si lo explorado que llega es distinto de lo que ya se ve
 const mismoSet=(a,b)=>{if(a.size!==b.size)return false;for(const k of a)if(!b.has(k))return false;return true};
-async function cargarMem(){const r=await sb.rpc(TV?'tablero_memoria_tv':'tablero_memoria');if(r.error||!r.data){MEMK=null;ULT='';return}const d=r.data,k=c=>c[0]+','+c[1],ant=memSet()||new Set();
+var MEMN=null,MEMD=true,MEMQK='',MEMCO=Promise.resolve();   // hasta dónde bajé lo explorado {n,b} · ¿la base sabe mandar solo lo nuevo? (setup_vision_rapida.sql) · de a una por vez
+function cargarMem(){return MEMCO=MEMCO.then(memBajar,memBajar)}
+async function memBajar(){const N=MEMN,tv=TV?'_tv':'';let r=MEMD?await sb.rpc('tablero_memoria_desde'+tv,{p_n:N?N.n:null,p_b:N?N.b:null}):null;
+ if(r&&r.error&&r.error.code==='PGRST202'){MEMD=false;r=null}
+ if(!r)r=await sb.rpc('tablero_memoria'+tv);
+ if(r.error||!r.data){MEMK=null;MEMN=null;ULT='';return}const d=r.data,k=c=>c[0]+','+c[1];
+ if(N===MEMN)MEMN=d.n!==undefined?{n:d.n,b:d.b}:null;   // si mientras tanto se pidió empezar de cero, la próxima baja todo
+ if(MEMD&&!d.todo){   // solo lo nuevo: se suma a lo que ya tengo
+  const vi=memSet()||new Set();let nu=false;const L=[],suma=(s,cs)=>(cs||[]).forEach(c=>{const x=k(c);if(!s.has(x))L.push([s,x])});
+  suma(MEMR,d.rev);if(d.d)Object.entries(d.pj||{}).forEach(([p,cs])=>{if(!MEMP.has(p))MEMP.set(p,new Set());suma(MEMP.get(p),cs)});else suma(MEMJ,d.c);
+  L.forEach(([s,x])=>{if(!vi.has(x))nu=true;s.add(x)});
+  if(nu){MEMV++;dibujarNiebla()}if(L.length)pintarSom();return}
+ const ant=memSet()||new Set();
  MEMR=new Set((d.rev||[]).map(k));
  if(d.d){MEMP=new Map(Object.entries(d.pj||{}).map(([p,cs])=>[p,new Set(cs.map(k))]))}
  else{const s=new Set((d.c||[]).map(k));MEMQ.forEach(x=>s.add(x));MEMF.forEach(x=>s.add(x));MEMJ=s}
@@ -2468,9 +2480,11 @@ function aplicar(d){
  if(d.bgc!==undefined){BGC_OK=true;if(!(G&&G.t==='mos')&&!MOSP)S.bgc=(Array.isArray(d.bgc)?d.bgc:[]).filter(c=>c&&c.u).slice(0,40).map(mosNorm)}   // 🧩 fotos del mosaico (setup_mosaico.sql)
  SOP_OK=d.sop!==undefined;if(SOP_OK){const o=Math.min(100,Math.max(60,+d.sop||100));if(o!==(S.sop||100)){S.sop=o;NIEBC.k=null}}
  VST_OK=d.vista!==undefined;if(VST_OK){const v=d.vista==null?null:+d.vista||null,f=d.memf!==false;if(v!==(S.vista||null)||f!==(S.memf!==false)){S.vista=v;S.memf=f;VISC.k=null;LUZC.k=null}}
- MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
+ MEM_OK=d.ex!==undefined;if(MEM_OK){S.mem=d.mem!==false;S.mg=d.mg!==false;const q=S.mem+'|'+S.mg;if(q!==MEMQK){MEMQK=q;MEMN=null;MEMK=null}   // cambió qué se recuerda o si se comparte: todo de nuevo
+  if(d.ex!==MEMK){MEMK=d.ex;cargarMem()}}
  // con sombras, las trampas le llegan al jugador según lo que ve: si se movió su PJ o cambiaron paredes/puertas, se vuelven a pedir
- if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
+ if(modo==='jug'&&AG_OK&&d.trv!==undefined){const k='t'+d.trv;if(k!==PJSIG){PJSIG=k;pideAgr=true}}   // la base avisa si cambió qué trampas ve (setup_vision_rapida.sql)
+ else if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
  if(sel&&!ficha(sel))sel=null;setEf(d.ef);if(modo==='jug')concCargar();else concEfMira();
@@ -2488,7 +2502,7 @@ async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
- const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar==='todo'){AGK=-1;NBK=null;MUK=null;MEMK=null}   // solo 'todo' (falló algo o cambió el mapa) vuelve a bajar lo que no cambió de versión
+ const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar==='todo'){AGK=-1;NBK=null;MUK=null;MEMK=null;MEMN=null}   // solo 'todo' (falló algo o cambió el mapa) vuelve a bajar lo que no cambió de versión
  const antes=$('vista').style.display==='none';aplicar(r.data);
  if(antes&&$('vista').style.display!=='none'){encajar();CAMK='';camTV(true)}}
 
