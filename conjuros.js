@@ -107,6 +107,12 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
  // varios rayos o dardos
  let ray=null;{const w='(rayos?|dardos?|proyectil(?:es)?|haces|rays?|darts?|beams?)',b=t.match(new RegExp('\\b(dos|tres|cuatro|cinco|two|three|four|five|\\d)\\s+(?:\\w+ )?'+w+'\\b')),ex=sup.match(new RegExp('\\b(?:un|una|one)\\s+(?:additional )?'+w+'(?: adicional)?[^.]{0,20}(?:por cada|for each)')),tr=/\b(?:dos|two) (?:rayos|haces|beams)[^.]*\b5/.test(sup);
   if(b||ex||tr)ray={n:b?NUM[b[1]]||+b[1]||1:1,ad:!!ex,tr,w:/dard|dart/.test((b||ex||[])[0]||'')?'dardos':'rayos'};if(ray&&!dA)ray=null}
+ // ⚔ desde dónde llega el ataque {n, l, me: pies como atAlc, cerca: sale de algo conjurado (no se mide desde quien lanza)}, si se puede repetir en otros turnos y el estado que deja al pegar
+ let aq=null,ot='',ea='',eu='';if(at){const cc=/ataque de (?:conjuro|hechizo) cuerpo a cuerpo|melee spell attack/.test(t),toq=/toque|touch/.test(al),d=texto(e.al).t.match(/(\d+) ?(?:pies|feet|ft)/)||t.match(/a (\d+) pies o menos de ti|within (\d+) feet of you/),n=toq?5:d?+(d[1]||d[2]):cc?5:0;
+  aq=/\d+ pies o menos de (?:ella|el|ello)\b(?! punto)/.test(t)&&cc?{cerca:true}:n?{n,l:0,me:cc?n:0}:null;
+  const fo=F.find(({s})=>/repetir el ataque|(?:realizar|hacer) (?:el|este|otro) ataque|make (?:the|this) attack again|repeat the attack/.test(s)&&/turno|turn/.test(s));if(fo)ot=/accion (?:adicional|bonus|bonificada)|bonus action/.test(fo.s)?'b':'a';
+  const fa=F.find(({s})=>/aciert|on a hit|impacta/.test(s)&&/estado|condition/.test(s));if(fa){const x=ESTADOS.find(([k,r])=>new RegExp('estado (?:de )?(?:'+r.source+')|(?:'+r.source+')[a-z]* condition').test(fa.s));if(x){ea=x[0];eu=/(?:principio|comienzo|inicio) de tu|start of your/.test(fa.s)?'ini':'fin'}}
+  if(/recupera[a-z]* [^.]*mitad del dano/.test(t))nota.push('Si pega, quien lo lanza recupera la mitad del daño: sumalo a mano.')}
  let mi=!!dS&&/mitad(?: de(?:l| ese)?)? dano|la mitad si|half (?:as much|damage|the damage)|half on/.test(t);
  // dudas para revisar en el catálogo
  if(o)rev.push('un dado estaba mal copiado (lo leí como '+[dS,dA].filter(Boolean).map(g=>g.c.map(c=>c.n+'d'+c.c).join('+')).join(' y ')+')');
@@ -114,7 +120,7 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
  if(!dn.length&&/(?:sufr|recib)[a-z]* [^.]{0,15}\d[^.]{0,15}dano/.test(t)&&(sv||at))rev.push('habla de daño y no encontré los dados');
  if(!e.conc&&/concentra/i.test(e.du||''))rev.push('la duración dice Concentración y la casilla está apagada');
  if(at&&sv&&!ar)rev.push('lleva ataque y también salvación');
- const R={ar:ar?{m:ar.m,L:ar.L,W:ar.W,em:!!ar.em}:null,at,sc:sv?sv.k:null,dS,dA:dA||cu,mi,es,er,rp:rp&&(!!es||!!sv),...sg,mv,ld,ray,nota,rev,sup,t,auto:true};
+ const R={ar:ar?{m:ar.m,L:ar.L,W:ar.W,em:!!ar.em}:null,at,sc:sv?sv.k:null,dS,dA:dA||cu,mi,es,er,rp:rp&&(!!es||!!sv),...sg,mv,ld,ray,aq,ot,ea,eu,nota,rev,sup,t,auto:true};
  // lo corregido en el catálogo
  const c=corr(e);if(c&&typeof c==='object'){R.auto=false;R.rev=[];
   if(c.ar!==undefined)R.ar=c.ar&&c.ar.m?{m:c.ar.m,L:+c.ar.L||20,W:+c.ar.W||5,em:!!(R.ar&&R.ar.em&&c.ar.m==='radio')}:null;if(!R.ar){R.mv=false;R.e=R.i=R.f=false}
@@ -122,7 +128,7 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
   if(c.sc&&!dS&&R.dA&&!R.dA.cura&&!R.dA.extra&&!R.at){R.dS=R.dA;R.dA=null}else if(!R.sc&&R.dS){R.dA=R.dA||R.dS;R.dS=null}
   if(c.dd!==undefined){const g=c.dd?grupo(c.dd,c.dt):null,k=R.sc&&!(R.at&&!R.ar)?'dS':'dA';if(g){g.cura=!!(R[k]&&R[k].cura);if(c.dt===undefined&&R[k])g.c.forEach((x,i)=>x.t=(R[k].c[i]||R[k].c[0]).t)}R[k]=g}
   else if(c.dt!==undefined)[R.dS||R.dA].forEach(g=>g&&g.c.forEach(x=>x.t=c.dt));
-  ['mi','rp','e','i','f'].forEach(k=>{if(c[k]!==undefined)R[k]=!!c[k]});if(c.es!==undefined){R.es=c.es;R.er=null}}
+  ['mi','rp','e','i','f'].forEach(k=>{if(c[k]!==undefined)R[k]=!!c[k]});if(c.es!==undefined){if(R.at&&!R.sc){R.ea=c.es;R.eu=R.eu||'fin'}else{R.es=c.es;R.er=null}}}
  return R}
 function grupo(s,t){const g={c:[],fijo:0,mod:false,cura:false};String(s).replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{if(c&&DADOS.includes(+c))g.c.push({n:a?+a:1,c:+c,t:t||''});else if(f)g.fijo+=(sg==='-'?-1:1)*f;return ''});return g.c.length?g:null}
 
@@ -148,5 +154,5 @@ async function correcciones(){const r=await sb.from('conjuros_biblioteca').selec
 // en una línea, para el catálogo
 const FO={radio:'radio',cubo:'cubo',cono:'cono',linea:'línea'},CN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 function resumen(e){const R=lee(e),nv=+e.nv||0,g=k=>{const d=dado(e,nv,1,0,k);return d?(d.cura?'💚 ':'💥 ')+d.x+(R[k==='S'?'dS':'dA'].mod?' + mod.':'')+(d.tipo?' '+d.tipo:'')+(d.extra?' (se suma al ataque)':''):''},r=rayos(e,nv,1);
- return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.es?'🩹 '+R.es:'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
+ return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.es||R.ea?'🩹 '+(R.es||R.ea):'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
 return{lee,dado,area,rayos,ordena,correcciones,grupo,resumen,ESTADOS:ESTADOS.map(x=>x[0]),TIPOS:[...new Set(Object.values(TIPOS))],CARS:CN}})();
