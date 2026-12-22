@@ -9,7 +9,9 @@ var TELON = (function () {
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v) } catch (e) { } };
 
   function host() { return document.fullscreenElement || document.body }
-  function meter() { const h = host(); if (ov && ov.parentNode !== h) h.appendChild(ov); if (pill && pill.parentNode !== h) h.appendChild(pill); if (P.flot && P.flot.parentNode !== h) h.appendChild(P.flot) }
+  // la pastilla va en la línea del menú (#telHost); en pantalla completa, sobre el mapa
+  function linea() { return !document.fullscreenElement && !document.body.classList.contains('fsx') && document.getElementById('telHost') }
+  function meter() { const h = host(), hp = linea() || h; if (ov && ov.parentNode !== h) h.appendChild(ov); if (pill && pill.parentNode !== hp) { hp.appendChild(pill); pintarPill() } if (P.flot && P.flot.parentNode !== h) h.appendChild(P.flot) }
   function estilos() {
     const s = document.createElement('style');
     s.textContent = '#telon{position:fixed;inset:0;z-index:58;background:#000;color:#fff;display:none;flex-direction:column}' +
@@ -74,7 +76,12 @@ var TELON = (function () {
   }
   function pintarPill() {
     let h = '';
-    if (T.modo === 'dm') {
+    if (T.modo === 'dm' && linea()) {   // en la línea del menú: corto (las escenas están en 🎬, en la barra de la izquierda)
+      const e = T.est, tit = '«' + esc(T.tit || 'escena') + '»';
+      if (e && e.escena_id) h = e.mostrando
+        ? '<span class="lg">🎭 <b>Telón abajo:</b> ' + tit + '</span><button type="button" data-tl="levantar" title="Levanta el telón: los jugadores ven el mapa">🗺 Al mapa</button><button type="button" data-tl="prev" title="Ver lo que ven los jugadores">👁</button>'
+        : '<button type="button" data-tl="bajar" title="Vuelve a tapar el mapa con la escena">🎭 Volver<span class="lg"> a ' + tit + '</span></button>';
+    } else if (T.modo === 'dm') {
       const e = T.est;
       if (e && e.escena_id) {
         const tit = '«' + esc(T.tit || 'escena') + '»';
@@ -280,5 +287,5 @@ var TELON = (function () {
     ver();
   }
 
-  return { iniciar, ver, abierto: () => !!(ov && ov.classList.contains('ab')), panel, panelCerrar, panelAbierto };
+  return { iniciar, ver, ubicar: meter, abierto: () => !!(ov && ov.classList.contains('ab')), panel, panelCerrar, panelAbierto };
 })();

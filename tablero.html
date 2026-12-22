@@ -39,12 +39,12 @@
 #zctl{position:absolute;right:6px;top:6px;z-index:10;display:flex;flex-direction:column;gap:4px}
 #zctl button{margin:0;width:38px;height:38px;padding:0;font-size:18px}
 #zctl button.on{background:#ffd54a;border-style:inset}
-#zctl #bIns{background:linear-gradient(#fff4c2,#e6c555);border:1px solid #c9a227;color:#6b4a00;font-size:15px;font-weight:bold;white-space:nowrap}#zctl #bIns.ok{box-shadow:0 0 0 3px #c9a227}#zctl #bHer{background:linear-gradient(#e3edff,#9dbcf0);border:1px solid #2f5fb3}#zctl #bHer.ok{box-shadow:0 0 0 3px #2f5fb3}
+
 #mini{position:absolute;right:50px;bottom:46px;z-index:12;border:2px solid #c9a227;background:#14110b;box-shadow:0 2px 8px #000a;touch-action:none;line-height:0}
 #mini[hidden]{display:none}
 #mini canvas{display:block;cursor:crosshair;touch-action:none}
 #mini #miniX{position:absolute;top:-11px;right:-11px;width:22px;height:22px;min-height:0;padding:0;margin:0;font-size:11px;line-height:18px;border-radius:50%}
-#vista.tlab #mini{right:auto;left:8px}
+#vista.tlab #mini{right:auto;left:8px}#vista.tlab.sbab #mini{left:56px}
 body.tv #mini{display:none!important}
 #vista.reg{cursor:crosshair}
 .hl{padding:3px 0;border-bottom:1px dotted #9a8f6a;font-size:12px}
@@ -179,7 +179,7 @@ body.fsx{overflow:hidden}
  #vista:not(:fullscreen):not(.fsx) #sdrw{position:fixed;z-index:56;top:auto;max-height:54vh}
  #vista:not(:fullscreen):not(.fsx) #sMsg{position:fixed;z-index:57;bottom:calc(54vh + 12px);width:max-content}}
 .cmbchip{display:inline-block;margin:0 0 0 6px;padding:0 4px;cursor:pointer;white-space:nowrap;font-weight:bold;color:#1565c0;border-bottom:1px dotted}
-#vista>#cmbTurno .cmbchip{color:#9fd3ff}
+#turnoT .cmbchip{color:#9fd3ff}
 #agTu .trow{margin:5px 0}
 /* ✨ conjuros dentro de la regla */
 #cjDet{border:2px solid #6a4fa3;border-radius:6px;padding:4px 6px;margin:0 0 6px;background:#fbf8ff;color:#222}
@@ -206,9 +206,43 @@ body.fsx{overflow:hidden}
 #agTu button{margin:0;padding:4px 9px}
 #agTu .corOn{background:#c9a227;color:#000}
 .fotoR{flex-basis:100%;font-size:13px}
-#vista>#cmbTurno{position:absolute;top:6px;right:52px;z-index:10;max-width:calc(100% - 120px);background:#000c;color:#fff;border:2px solid #c9a227;border-radius:8px;padding:2px 8px;font-size:14px;cursor:auto;text-align:center}
-#vista>#cmbTurno:empty{display:none}
-#vista>#cmbTurno b{color:#ffd54a}
+/* tira de arriba: iniciativa + turno en un solo renglón; ▾ despliega lo demás */
+.lg{font:inherit;color:inherit}
+#turnoT{position:absolute;left:6px;right:52px;top:6px;z-index:10;display:flex;gap:4px;align-items:flex-start;pointer-events:none}
+#turnoT.ab{z-index:13}
+#vista.sbab #turnoT{left:52px}
+#turnoT>*{pointer-events:auto}
+#turnoT>#iniTira{position:static;flex:0 1 auto;min-width:0}
+#turnoT>#cmbTurno{flex:0 1 auto;min-width:min(300px,100%);max-width:620px;box-sizing:border-box;background:#000c;color:#fff;border:2px solid #c9a227;border-radius:8px;padding:0 6px;font-size:14px;cursor:auto}
+#turnoT.mio>#cmbTurno{background:#3a2c14ee;box-shadow:0 0 8px #ffd54a}
+#turnoT>#cmbTurno:empty{display:none}
+#turnoT>#cmbTurno b{color:#ffd54a}
+.cmbL{display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;white-space:nowrap}
+.cmbQ{flex:0 1 auto;min-width:40px;overflow:hidden;text-overflow:ellipsis}
+.cmbC{flex:0 10 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.cmbC .cmbchip{margin:0 6px 0 0}
+#turnoT button{margin:0}#turnoT button *{pointer-events:none}
+#turnoT .cmbL button{flex:none;padding:4px 10px;min-height:34px}
+#cmbPasB{margin-left:auto!important;font-weight:bold}#cmbPasB.arm{background:#ffcdd2;color:#000}
+#cmbPasB~#cmbMinB{margin-left:0}#cmbMinB{margin-left:auto}
+.cmbX{display:none;border-top:1px solid #c9a22788;padding:5px 0;max-height:50vh;overflow-y:auto}
+#turnoT.ab .cmbX{display:block}.cmbX .trow{margin:4px 0}.cmbX button{padding:3px 9px}
+@media (max-width:700px){.lg{display:none}
+ #turnoT{flex-direction:column}#turnoT>#cmbTurno{order:-1;width:100%;max-width:none}.cmbL{min-height:38px;gap:6px}#turnoT .cmbL button{min-height:32px}
+ #turnoT:not(.ab)>#iniTira{display:none}#turnoT>#iniTira{max-width:100%}
+ #turnoT:not(.ab) .cmbC .cmbchip:not(:first-child){display:none}}
+/* botones: izquierda = jugar, en grupos con su título · derecha = mirar el mapa */
+.sbg{flex:none;width:40px;text-align:center;font-size:10px;line-height:1;color:#ffd54a;text-shadow:0 0 3px #000,0 0 3px #000;padding-top:5px;border-top:1px solid #c9a22799}
+.sbg:first-child{border-top:0;padding-top:0}
+#sbBtns button.arm{box-shadow:0 0 0 3px #c9a227}
+#zctl #bTal{margin-top:10px}
+@media (max-width:600px){#zMas,#zMenos{display:none}}
+/* 🎭 telón en la línea del menú */
+#telHost{flex:0 1 auto;min-width:0;display:flex;overflow:hidden}
+#telHost>#telPill{position:static;flex-wrap:nowrap;max-width:none;min-width:0;background:none;border:0;border-radius:0;box-shadow:none;padding:0;z-index:auto;white-space:nowrap}
+@media (min-width:701px){.cmbN,.solocel{display:none}body:not(.m-dm) .cmbX{display:none!important}}
+@media (max-width:700px){body.gr #cab .tb{gap:8px}#telHost{flex:none}body.m-dm #cab .oroT{display:none}}
+#telHost>#telPill .lg{overflow:hidden;text-overflow:ellipsis}
+#telHost>#telPill button{flex:none;min-height:0;padding:2px 8px;background:#ffd54a;color:#221a08;font-weight:bold}
 #sMsg{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:13;max-width:80%;background:#000d;color:#ffb4b4;border:2px solid #c62828;border-radius:8px;padding:4px 10px;font-size:14px}
 /* el mapa ocupa toda la pantalla (todo menos el modo TV): menú en una línea arriba, el mapa hasta abajo y lo demás en el cajón */
 body.gr,body.gr.conbn{padding:0;overflow:hidden}
@@ -228,20 +262,19 @@ body.gr #cab .tb a{color:#fff;font-weight:normal;padding:4px 0}
 body.gr #cab .nav{display:none;position:absolute;left:0;right:0;top:100%;box-shadow:0 6px 14px #000a;font-size:15px;gap:10px 18px;padding:10px;max-height:70vh;overflow-y:auto}
 body.gr #cab .nav.ab{display:flex}
 body.gr #cab .mesabar{padding-top:1px;padding-bottom:1px;font-size:12px}
-body:has(#vista.sbab) #telPill{left:54px}
-#vista>#estado{position:absolute;left:8px;bottom:68px;z-index:9;margin:0;max-width:min(560px,calc(50% - 50px));padding:3px 8px;background:#000c;color:#fff;border:1px solid #c9a22788;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .4s}
+#vista>#estado{position:absolute;left:8px;bottom:6px;z-index:9;margin:0;max-width:min(560px,calc(50% - 50px));padding:3px 8px;background:#000c;color:#fff;border:1px solid #c9a22788;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .4s}
 #vista>#estado.ver{opacity:1}
 #vista.sbab>#estado{left:54px}
 #vista>#sumBar{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:12;margin:0;width:min(420px,calc(100% - 20px));box-sizing:border-box;cursor:auto}
 #sdrwBox>#cmbBar{display:block}
-.legc input[type=checkbox]{width:auto;margin:0}
-@media (max-width:600px){#vista>#estado{max-width:calc(100% - 70px)}#vista:has(#mini:not([hidden]))>#estado{max-width:calc(100% - 180px)}
+.legc input[type=checkbox]{width:auto!important;margin:0}.legc label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none}
+@media (max-width:600px){#vista>#estado{max-width:calc(100% - 70px)}#vista:has(#mini:not([hidden]))>#estado{right:172px;max-width:none}
  body.gr #vista:not(:has(#sdrw.ab)) #sMsg{position:absolute;bottom:26px!important}
- body:has(#sdrw.ab) #telPill{display:none!important}}
+ #vista>#estado{bottom:22px}
+ body:has(#sdrw.ab)>#telPill{display:none!important}}
 @media (prefers-reduced-motion:reduce){#vista>#estado{transition:none}}
 #sMsg.ok{color:#c8f5c8;border-color:#2e7d32}
-#vista:fullscreen #bDad,#vista.fsx #bDad,#vista:fullscreen #bUndo,#vista.fsx #bUndo{display:none}
-body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
+body.tv #sbar,body.tv #sdrw,body.tv #sMsg{display:none!important}
 /* 🛠 Taller (derecha): herramientas para armar el mapa sin salir del tablero */
 #zctl #bTal.sucio{box-shadow:0 0 0 3px #e65100}
 #tdrw{display:none;position:absolute;right:52px;top:6px;max-height:calc(100% - 12px);width:min(390px,calc(100% - 64px));z-index:12;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:8px;flex-direction:column;box-shadow:0 4px 16px #000a;touch-action:auto;user-select:text;-webkit-user-select:text;cursor:auto}
@@ -266,15 +299,14 @@ body.tv #sbar,body.tv #sdrw,body.tv #sMsg,body.tv #bDad{display:none!important}
 @media (min-width:601px){#vista.tlab #tlChip{left:56px;transform:none;max-width:max(170px,calc(100% - 510px))}}
 #tlChip .tcn{padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #tlChip button{margin:0;padding:2px 8px;min-height:30px}
-#vista.contira #tlChip{top:64px}
-#vista.contira #tdrw{top:64px;max-height:calc(100% - 70px)}
-@media (min-width:900px){#vista.tlab>#cmbTurno{right:450px;max-width:calc(100% - 520px)}}
+#vista.contira #tlChip{top:var(--tt,64px)}
+#vista.contira #tdrw{top:var(--tt,64px);max-height:calc(100% - var(--tt,64px) - 6px)}
 @media (max-width:600px){#tdrw{left:6px;right:6px;top:auto;bottom:6px;max-height:56%;width:auto}
  #vista.contira #tdrw{top:auto;max-height:56%}
  #vista:not(:fullscreen):not(.fsx) #tdrw{position:fixed;z-index:56;top:auto;max-height:58vh}
  #tlChip{font-size:13px;max-width:calc(100% - 110px)}
  #vista.tlab #tlChip{max-width:calc(100% - 20px)}
- body:has(#vista.tlab) #telPill{display:none!important}}
+ body:has(#vista.tlab)>#telPill{display:none!important}}
 body.tv #tdrw,body.tv #tlChip,body.tv #bTal{display:none!important}
 #tlRec{display:flex;gap:3px;align-items:center;padding:3px 6px;overflow-x:auto;scrollbar-width:thin;background:#f9f1dc;border-bottom:1px solid #e0cf9f}
 #tlRec[hidden]{display:none}
@@ -346,8 +378,7 @@ body.tv #tlMenu{display:none!important}
 #iniTira .ic u{display:flex;gap:3px;text-decoration:none;height:7px}
 #iniTira .ic u s{width:7px;height:7px;border-radius:50%;background:#4caf50;text-decoration:none;box-sizing:border-box}
 #iniTira .ic u s.us{background:transparent;border:1px solid #999}
-#vista.contira>#cmbTurno{top:64px}
-#vista.contira #sdrw{top:64px;max-height:calc(100% - 70px)}
+#vista.contira #sdrw{top:var(--tt,64px);max-height:calc(100% - var(--tt,64px) - 6px)}
 @media (max-width:600px){#vista.contira #sdrw{top:auto;max-height:52%}}
 body.tv #iniTira{left:6px;right:6px}
 /* ✅ acción / adicional / reacción */
@@ -406,7 +437,7 @@ body.tv #iniTira{left:6px;right:6px}
 .fmT button{flex:none;padding:2px 10px!important;min-height:30px}
 .fmB{display:flex;gap:4px;justify-content:center;margin-top:3px}
 .fmB button{min-width:50px;min-height:46px;padding:2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:2px}.fmB button{min-width:39px;padding:2px 0}.fmB small{font-size:10px!important}body:has(#vista.conmenu) #telPill{display:none!important}}
+.fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:2px}.fmB button{min-width:39px;padding:2px 0}.fmB small{font-size:10px!important}body:has(#vista.conmenu)>#telPill{display:none!important}}
 /* 📜 ficha completa (los estilos base están en style.css, los usa también Combate) */
 #fichaOv{z-index:79;cursor:auto;color:#222;user-select:text;-webkit-user-select:text}#fichaOv .fcuerpo{touch-action:pan-y;overscroll-behavior:contain}#fichaOv .fcab button{margin:0;min-height:32px;padding:2px 12px}.fivE{background:#fff3c4;border:1px solid #c9a227;padding:3px 6px}
 .fmB span{font-size:20px}.fmB small{font-size:11px}
@@ -640,7 +671,8 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 </details>
 <div id="vista">
  <div id="mundo"><div id="bgBox"></div><div id="bgCap"></div><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="fichasEl"></div><div id="mosUI"></div></div>
- <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="bReg" title="Regla: cada celda son 5 pies">📏</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bTal" title="Taller: armar el mapa" style="display:none">🛠</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bUndo" class="sfog" title="Deshacer" disabled>↶</button><button id="bDad" title="Mis dados y mi ficha">🎲</button><button id="bIns" title="Usar mi inspiración sagrada" style="display:none"></button><button id="bHer" title="Usar mi inspiración heroica" style="display:none">🦸</button><button id="bSeg" title="Seguir a mi personaje" style="display:none">🎯</button><button id="bMini" title="Minimapa" style="display:none">🗺</button></div>
+ <div id="zctl"><button id="zMas" title="Acercar">＋</button><button id="zMenos" title="Alejar">−</button><button id="zFit" title="Ver todo el tablero">⤢</button><button id="bSeg" title="Centrar">🎯</button><button id="bMini" title="Minimapa" style="display:none">🗺</button><button id="bFs" title="Pantalla completa">⛶</button><button id="bTal" title="Taller: armar el mapa" style="display:none">🛠</button></div>
+ <div hidden><button id="bReg"></button><button id="bUndo"></button></div>
  <div id="mini" hidden><canvas id="miniC"></canvas><button type="button" id="miniX" title="Esconder el minimapa">✖</button></div>
  <div id="sbar" class="pleg"><button type="button" id="sbTog" title="Mostrar u ocultar las herramientas" aria-label="Mostrar u ocultar las herramientas">❯</button><div id="sbBtns"></div></div>
  <div id="sdrw"><div id="sdrwH"><b id="sdrwT"></b><button type="button" id="sdrwX" title="Cerrar">✖</button></div><div id="sdrwIn"><div id="sdrwNo"></div><div id="sdrwBox"></div><div id="sdrwMp"></div></div></div>
@@ -716,4 +748,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=30"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=11"></script><script src="telon.js?v=3"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=94"></script></body></html>
+<script src="comun.js?v=30"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=11"></script><script src="telon.js?v=4"></script><script src="botin.js?v=1"></script><script src="tablero.js?v=95"></script></body></html>

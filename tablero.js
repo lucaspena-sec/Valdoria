@@ -313,7 +313,7 @@ const fogOcultaFicha=f=>sombraOn()?!fichaALaVista(f):huella(f).every(h=>{const c
 function dibujarNiebla(){const g=$('nieb');if(!g)return;
  {let s=S.nb.length;S.nb.forEach(c=>{s=(s*31+c.a*7+c.b*13+(c.v|0)+(c.ok===false?5:0))%1000000007});NBSIG=String(s)}
  const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
- if(sombraOn()){const V=visibles(),ver=[],M=memSet();memAnotar(V);
+ if(sombraOn()){const V=visibles(),ver=[];memAnotar(V);const M=memSet();   // primero se anota lo que se está viendo: si no, el borde de lo nuevo quedaba negro hasta el próximo dibujo
   // una sola capa negra que tapa TODO (también los bordes del mapa) con huecos donde se ve: no asoma la foto por ningún lado
   const mf=S.memf!==false,jg=modo==='jug'||NB_PREV,sop=sopN(),ck=[sop,VISC.k,M?M.size:0,MEMV,mf,modo,MUV,S.mu.length,S.fichas.map(f=>f.a+','+f.b+','+(f.talla|0)).join(';')].join('#');
   if(NIEBC.k===ck){if(g._k!==ck){g._k=ck;g.innerHTML=NIEBC.h}return}
@@ -1290,20 +1290,24 @@ $('vueIn').addEventListener('click',e=>{if(e.target.closest('[data-caer]')){cons
 $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=ficha(sel);if(!f)return;const v=e.target.value.trim();
  f.vux=v===''?null:clamp(parseInt(v)||0,0,600);VUESIG='';if(modo==='local')guardarLocal();else persistirF([f]);pintarVue();pintarHl();
  estado('🪽 '+f.nombre+': '+(f.vux==null?'velocidad de vuelo automática.':'vuela '+valTxt(f.vux)+'.'))});
-// cartel del turno achicado en pantalla completa (se recuerda en este dispositivo)
-var CMBMIN=false;try{CMBMIN=localStorage.getItem('valdoriaCmbMin')==='1'}catch(e){}
+// tira de arriba: iniciativa + turno. CMBAB = desplegada (se recuerda en este dispositivo)
+var CMBAB=false;try{CMBAB=localStorage.getItem('valdoriaCmbAb')==='1'}catch(e){}
+var turnoT=document.createElement('div');turnoT.id='turnoT';
 function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
- if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo,fs=!TV;
-  const pasB=(modo==='dm'&&!TV?' <button type="button" id="cmbAtrB" style="padding:1px 8px;margin:0 0 0 6px" title="Volver al turno anterior">⏮</button>':'')+((modo==='dm'||mio)&&!TV?' <button type="button" id="cmbPasB" style="padding:1px 8px;margin:0 0 0 6px'+(pasArm()?';background:#ffcdd2;color:#000;font-weight:bold':'')+'" title="Pasa al siguiente en la iniciativa">'+(pasArm()?'✔ ¿Seguro? Tocá otra vez':'⏭ '+(mio?'Terminar mi turno':'Pasar turno'))+'</button>':'');
-  if(fs&&CMBMIN){   // 📌 achicado: solo ronda, de quién es el turno y ⏭
-   const h='<span class="cmbMin">⚔ R'+S.cmb.ronda+' · <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡TU TURNO!</span>':'')+'</span>'+pasB.replace('Terminar mi turno','Terminar')+
-    ' <button type="button" id="cmbMinB" data-min="0" style="padding:1px 7px;margin:0 0 0 4px" title="Agrandar el cartel">▢</button>';
-   if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}
-  else{
-  const h=(fs?'<button type="button" id="cmbMinB" data-min="1" style="float:right;padding:0 6px;margin:0 0 0 6px" title="Achicar el cartel">➖</button>':'')+'⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</b>'+(mio?' <span class="miturno">¡ES TU TURNO!</span>':'')+
-   pasB+((modo==='dm'||mio)&&!TV?turnoChips():'')+(modo==='dm'&&!TV?' <span id="cmbRevS"></span> <button type="button" id="cmbFinB" style="padding:1px 8px;margin:0 0 0 6px">🏁 Terminar</button>'+(S.cmb.m===undefined?' <small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+legAvisoT()+vencHtmlT():'');
-  if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB()}}
+ if(S.cmb){const mio=modo==='jug'&&!S.deleg&&S.cmb.tipo==='pj'&&S.cmb.jugador===S.yo;
+  const quien=esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'));let h;
+  if(TV)h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+quien+'</b>';
+  else{   // un renglón: ronda, de quién es y ⏭ · lo demás se despliega con ▾ (queda armado aunque esté cerrado)
+   const leg=modo==='dm'?legAvisoT():'',ven=modo==='dm'?vencHtmlT():'',av=(leg?'👑':'')+(ven?'⏳':'');
+   h='<div class="cmbL"><b class="cmbR">R'+S.cmb.ronda+'</b> <span class="cmbQ" title="Turno de '+quien+'">'+(mio?'<span class="miturno">¡Tu turno!</span>':'<span class="lg">Turno de </span><b>'+quien+'</b>')+'</span>'+
+    (modo==='dm'||mio?'<span class="cmbC">'+turnoChips()+'</span>':'')+
+    (modo==='dm'||mio?'<button type="button" id="cmbPasB"'+(pasArm()?' class="arm"':'')+' title="'+(mio?'Terminar mi turno':'Pasa al siguiente en la iniciativa')+'">'+(pasArm()?'✔ ¿Seguro?<span class="lg"> Tocá otra vez</span>':'⏭<span class="lg"> '+(mio?'Terminar mi turno':'Pasar turno')+'</span>')+'</button>':'')+
+    (av?'<span class="cmbAv" title="Hay avisos: tocá para verlos">'+av+'</span>':'')+'<button type="button" id="cmbMinB"'+(modo==='dm'?'':' class="solocel"')+' title="'+(CMBAB?'Achicar':'Ver más del turno')+'" aria-expanded="'+CMBAB+'">'+(CMBAB?'▴':'▾')+'</button></div>'+
+    '<div class="cmbX"><div class="cmbN">⚔ Combate · Ronda '+S.cmb.ronda+' · Turno de <b>'+quien+'</b></div>'+(modo==='dm'?'<div class="trow"><button type="button" id="cmbAtrB" title="Volver al turno anterior">⏮ Turno anterior</button><button type="button" id="cmbFinB">🏁 Terminar el combate</button><span id="cmbRevS"></span></div>'+
+     (S.cmb.m===undefined?'<small>(corré setup_tablero19.sql para ver 💀 y el turno de las criaturas)</small>':'')+leg+ven:'')+'</div>'}
+  if(t._h!==h){t._h=h;t.innerHTML=h}pintarRevB();if(!TV){turnoT.classList.toggle('ab',CMBAB);turnoT.classList.toggle('mio',mio)}}
  else if(t._h!==''){t._h='';t.innerHTML=''}
+ if(!TV)vista.classList.toggle('contira',!!S.cmb);
  if(SUMP&&SUMP.size&&!S.cmb)sumCerrar();if(modo==='dm'&&!TV&&S.cmb)vidaCargar();pintarVida();pintarDmg();iniCargar();pintarAg();
  if(TV)cmbBar.style.visibility=S.cmb?'':'hidden';
  const f=ficha(sel);
@@ -3009,7 +3013,7 @@ $('agTu').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.clo
  else if(b=q('[data-cor]'))correr(b.dataset.cor)});
 $('cmbTurno').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.abag)sbMostrar('agr')});
 $('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-abag]')){sbMostrar('agr');return}
- if(e.target&&e.target.id==='cmbMinB'){CMBMIN=e.target.dataset.min==='1';try{localStorage.setItem('valdoriaCmbMin',CMBMIN?'1':'0')}catch(x){}pintarCmb()}
+ if(!TV&&(e.target.id==='cmbMinB'||(e.target.closest('.cmbL')&&!e.target.closest('button')))){CMBAB=!CMBAB;try{localStorage.setItem('valdoriaCmbAb',CMBAB?'1':'0')}catch(x){}pintarCmb();return}
  if(e.target&&e.target.id==='cmbAtrB')atrasT();
  if(e.target&&e.target.id==='cmbFinB')abrirFin();if(e.target&&e.target.id==='cmbPasB')pasarT();if(e.target&&e.target.id==='cmbRevB')revelarEsc();
  if(e.target&&e.target.id==='vencOk'){const m=Math.max(0,...((S.cmb&&S.cmb.v)||[]).map(v=>+v.ts||0));try{localStorage.setItem('valdoriaVenc',String(m))}catch(x){}pintarCmb()}});
@@ -3023,7 +3027,7 @@ function vidaCargar(forzar){if(modo!=='dm'||!S.cmb||!VIDA)return Promise.resolve
  return VIDAP}
 // 👑 acciones legendarias (comun.js): recordatorio en el cartel del turno y contador en ❤ Vida
 function legAvisoT(){return VIDA&&S.cmb?legAviso(VIDA.cb,S.cmb.id,S.cmb.ronda):''}
-function legVida(c){const s=S.cmb?legSt(c,VIDA.cb,S.cmb.id,S.cmb.ronda):null;return s?'<div class="trow" style="align-items:center">'+legBtns(c,s)+legGua(c,s)+'</div>':''}
+function legVida(c){const s=S.cmb?legSt(c,VIDA.cb,S.cmb.id,S.cmb.ronda):null;return s?'<div class="trow" style="align-items:center">'+legBtns(c,s)+'<span class="legc">'+legGua(c,s)+'</span>'+'</div>':''}
 document.addEventListener('valdoria-leg',e=>{if(modo!=='dm')return;if(e.detail)avisoMapa(e.detail);vidaCargar(true)});
 function combDe(f){if(!VIDA)return null;return VIDA.cb.find(c=>(c.ficha&&c.ficha===f.id)||(c.tipo==='pj'&&f.tipo==='pj'&&!!f.jugador&&c.jugador===f.jugador))||null}
 function hpDe(f){const c=combDe(f);if(!c)return null;
@@ -3679,11 +3683,11 @@ function snapU(){return{f:JSON.stringify(S.fichas),a:JSON.stringify(S.agr),
 const difU=(x,y)=>x.f!==y.f||x.a!==y.a||x.m!==y.m||x.n!==y.n;
 function pintarUndo(){const b=$('bUndo');if(!b)return;b.disabled=!UNDO.length;b.title=UNDO.length?'Deshacer ('+UNDO.length+')':'Deshacer: todavía no hay nada'}
 function undoLimpiar(){UNDO=[];UBASE=null;pintarUndo()}
-function undoPre(e){if(!undoOk()||(e&&e.target&&e.target.closest&&e.target.closest('#bUndo')))return;UTMS.forEach(clearTimeout);UTMS=[];if(!UBASE)UBASE=snapU()}
+function undoPre(e){if(!undoOk()||(e&&e.target&&e.target.closest&&e.target.closest('[data-sb="und"]')))return;UTMS.forEach(clearTimeout);UTMS=[];if(!UBASE)UBASE=snapU()}
 function undoMira(fin){if(!UBASE)return;if(G)return;const c=snapU();
  if(difU(UBASE,c)){UNDO.push(UBASE);if(UNDO.length>30)UNDO.shift();UBASE=null;pintarUndo()}else if(fin)UBASE=null}
 // se mira enseguida y otra vez al rato (algunas cosas se agregan después de pedir datos, como las criaturas)
-function undoPost(e){if(!undoOk()||(e&&e.target&&e.target.closest&&e.target.closest('#bUndo')))return;UTMS.forEach(clearTimeout);
+function undoPost(e){if(!undoOk()||(e&&e.target&&e.target.closest&&e.target.closest('[data-sb="und"]')))return;UTMS.forEach(clearTimeout);
  UTMS=[setTimeout(()=>undoMira(false),80),setTimeout(()=>undoMira(false),1500),setTimeout(()=>undoMira(true),3000)]}
 ['pointerdown','keydown','click','change'].forEach(t=>document.addEventListener(t,undoPre,true));
 ['pointerup','pointercancel','keyup','click','change'].forEach(t=>document.addEventListener(t,undoPost,true));
@@ -3766,7 +3770,10 @@ pintarUndo();
 /* ---------- barra lateral (dentro y fuera de pantalla completa): se abre con la flechita ❯ del borde ---------- */
 // Los cuadros que ya existen (regla, vida, estados, visibilidad…) se MUDAN al cajón mientras está abierto y vuelven a su lugar al cerrarlo.
 // En el iPhone (sin pantalla completa de verdad) el mapa ocupa toda la pantalla con la clase fsx.
-const SBI=[['pas','⏭','Pasar turno'],['cen','🎯','Centrar en el turno (o en tu PJ)'],['esc','🎬','Escenas y telón'],['vue','🪽','Volar y altura'],['acc','✅','Acción, adicional y reacción'],['agr','✊','Moverse y agarrar'],['reg','📏','Regla, áreas y 📣 Lanzar'],['agd','🧱','Agregados'],['dad','🎲','Mis dados'],['fic','👤','Mi ficha'],['fot','📷','Foto temporal y nombre'],['vid','❤','Vida'],['est','🩹','Estados'],['vis','👁','Visibilidad y revelar'],['tam','📐','Tamaño y velocidad'],['luz','💡','Luz y altura'],['his','📜','Historial'],['bot','🎁','Repartir botín'],['und','↶','Deshacer']];
+const SBI=[['acc','✅','Acción, adicional y reacción','Turno'],['agr','✊','Moverse y agarrar','Turno'],['vue','🪽','Volar y altura','Turno'],
+ ['reg','📏','Regla, conjuros, áreas y 📣 Lanzar','Tirar'],['dad','🎲','Mis dados','Tirar'],['fic','👤','Mi ficha','Tirar'],['ins','✦','Usar mi inspiración sagrada','Tirar'],['her','🦸','Usar mi inspiración heroica','Tirar'],
+ ['vid','❤','Vida','Ficha'],['est','🩹','Estados','Ficha'],['vis','👁','Visibilidad y revelar','Ficha'],['tam','📐','Tamaño y velocidad','Ficha'],['luz','💡','Luz y altura','Ficha'],['fot','📷','Foto temporal y nombre','Ficha'],
+ ['esc','🎬','Escenas y telón','Mesa'],['bot','🎁','Repartir botín','Mesa'],['agd','🧱','Agregados','Mesa'],['his','📜','Historial','Mesa'],['und','↶','Deshacer','Mesa']];
 const SBOX={fot:['selBar'],vue:['vueBox'],acc:['accBox'],agr:['cmbBar','agBox'],agd:['agrDet'],tam:['selBar','ftamDet'],luz:['selBar','luzBox'],his:['histBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
@@ -3802,7 +3809,10 @@ function sbCentrar(){let f=null;
  centrarEn(f,'🎯 '+f.nombre)}
 function sbAviso(t,ok){const m=$('sMsg');if(!m)return;m.textContent=t||'';m.className=ok?'ok':'';m.style.display=t?'block':'none';clearTimeout(SBMT);if(t)SBMT=setTimeout(()=>{m.style.display='none'},5000)}
 function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'&&c.jugador===S.yo;
- if(k==='pas')return {ver:!!c&&modo!=='local',ok:modo==='dm'||mio,tu:mio};
+ // los de la ficha: solo con una elegida (o con su cuadro abierto)
+ if(modo!=='jug'&&SBK!==k&&['vid','est','vis','tam','luz'].includes(k)&&!ficha(sel))return {ver:false,ok:true};
+ if(k==='ins')return {ver:modo==='jug'&&INSN>0,ok:true};
+ if(k==='her')return {ver:modo==='jug'&&!!INSH,ok:true};
  if(k==='acc')return {ver:!!S.cmb&&!TV&&accLista().length>0,ok:true};
  if(k==='agr')return {ver:true,ok:true,tu:!!S.cmb&&modo!=='local'&&AGLUZ};   // también tiene 🏃 Mostrar alcance
  if(k==='agd')return {ver:modo==='jug'&&!!S.deleg,ok:true};
@@ -3818,11 +3828,13 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&c.tipo==='pj'
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
  return {ver:true,ok:true}}
 function sbPintar(){pintarMenu();const b=$('sbBtns');if(!b)return;let luz=false;
- if(!b.children.length)b.innerHTML=SBI.map(([k,i,t])=>'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('');
+ if(!b.children.length){let g='';b.innerHTML=SBI.map(([k,i,t,gr])=>(gr!==g?'<small class="sbg" data-g="'+(g=gr)+'">'+gr+'</small>':'')+'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('')}
  b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);if(p.ver&&p.tu)luz=true;x.style.display=p.ver?'':'none';x.disabled=!p.ok;
   const on=k==='reg'?REG_ON:(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
   x.classList.toggle('on',!!on);x.classList.toggle('tu',!!p.tu);
-  if(k==='pas'){x.title=p.tu?'Terminar mi turno':modo==='dm'?'Pasar turno':'Pasar turno (solo en tu turno)';const a=pasArm(),t=a?'✔':'⏭';if(x.textContent!==t)x.textContent=t;x.style.background=a?'#ffcdd2':''}});
+  if(k==='ins'){const t='✦'+(INSN>1?INSN:'');if(x.textContent!==t)x.textContent=t;x.classList.toggle('arm',INSN>0&&insArm('s'))}
+  if(k==='her')x.classList.toggle('arm',!!INSH&&insArm('h'))});
+ b.querySelectorAll('.sbg').forEach(x=>{x.style.display=SBI.some(y=>y[3]===x.dataset.g&&sbPuede(y[0]).ver)?'':'none'});
  const tg=$('sbTog'),pl=$('sbar').classList.contains('pleg');tg.textContent=pl?'❯':'❮';tg.classList.toggle('av',pl&&luz);
  // aviso dentro del cajón: lo que necesita una ficha elegida
  const no=$('sdrwNo');if(!no)return;let h='';
@@ -3837,16 +3849,18 @@ function fsCambio(){const fs=esFs(),ct=$('cmbTurno');
  if(fs){if(ct&&ct.parentNode!==vista){ct._ph=ct._ph||document.createComment('ct');ct.replaceWith(ct._ph);vista.appendChild(ct)}
   SBMSG=$('msg').textContent}
  else{if(ct&&ct._ph&&ct._ph.parentNode)ct._ph.replaceWith(ct);sbAviso('')}
- sbRecordar();sbPintar();pintarCmb();if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
+ if(window.TELON&&TELON.ubicar)TELON.ubicar();sbRecordar();sbPintar();pintarCmb();if(window.MPJ&&MPJ.abierto()&&!SBK)MPJ.refrescar()}
 $('sbBtns').addEventListener('click',e=>{const b=e.target.closest('[data-sb]');if(!b||b.disabled)return;const k=b.dataset.sb;
- if(k==='pas'){pasarT();return}
- if(k==='cen'){sbCentrar();return}
+ if(k==='ins'||k==='her'){insUsar(k==='ins'?'s':'h');return}
  if(k==='bot'){abrirBotin(false);return}
  if(k==='und'){deshacer();setTimeout(sbPintar,300);return}
+ if(k==='reg'&&REG_ON&&SBK==='reg'){$('bReg').click();return}   // con su cuadro abierto, 📏 la apaga
  sbAbrir(k)});
 $('sbTog').onclick=()=>sbVer($('sbar').classList.contains('pleg'));
 // lo que antes iba debajo del mapa y hay que ver siempre: el cartel del turno, el renglón de ayuda y “sumar al combate”
-if(!TV)['cmbTurno','estado','sumBar'].forEach(id=>vista.appendChild($(id)));
+if(!TV){turnoT.append($('iniTira'),$('cmbTurno'));vista.append(turnoT);
+ const alto=()=>vista.style.setProperty('--tt',(turnoT.offsetHeight?turnoT.offsetHeight+10:64)+'px');if(window.ResizeObserver)new ResizeObserver(alto).observe(turnoT);   // el cajón, el Taller y los cartelitos arrancan debajo de la tira
+ ['estado','sumBar'].forEach(id=>vista.appendChild($(id)))}
 sbRecordar();SBTM=setInterval(sbTick,500);
 $('sdrwX').onclick=sbCerrar;
 $('sdrw').addEventListener('click',e=>{if(e.target&&e.target.id==='sbRevE')revelarEsc()});
@@ -3861,7 +3875,7 @@ let TLK=null,TLPH=[],TLB={m:undefined,f:'',t:0},TLSUC=false,TLFT=0,TLNOM=false;
 try{TLK=localStorage.getItem('valdoriaTlTab')||'fic'}catch(e){TLK='fic'}
 const tlEdita=()=>(modo==='dm'||modo==='local')&&!TV;
 const tlAbierto=()=>$('tdrw').classList.contains('ab');
-const tlAngosto=()=>window.matchMedia('(max-width:600px)').matches;
+const tlAngosto=()=>innerWidth<1000;   // el cajón y el Taller no entran juntos: abrir uno cierra el otro
 function tlPuede(k){return k==='bib'||k==='enc'||k==='mes'?modo==='dm':true}
 function tlDevolver(){TLPH.forEach(([ph,el,o])=>{if(ph.parentNode){ph.replaceWith(el);if(el.tagName==='DETAILS')el.open=o}});TLPH=[]}
 function tlMudar(k){tlDevolver();const it=TLI.find(x=>x[0]===k);if(!it)return;const box=$('tlBox');
@@ -3900,6 +3914,7 @@ function tlChip(){const c=$('tlChip');if(!c)return;let h='';
   h='<span class="tcn" style="border-left:6px solid '+T[2]+'">'+esc(n)+'</span>'+tlFormaBtns()+(tlEdita()?(gp?'<button type="button" data-tc="g" title="Volver a '+esc(gp[1])+'">↩ '+esc((AICO[TLGP]||'')+' '+gp[1]).trim()+'</button>':eg?'':'<button type="button" data-tc="g" title="Goma de lo mismo (tecla G)">🧽</button>')+'<button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button>':'')+'<button type="button" data-tc="x" title="Soltar la herramienta">✖</button>'}}
  else if(!TV&&CRSM&&tlEdita()){const c0=CRSELLO&&crDe(CRSELLO);h='<span class="tcn" style="border-left:6px solid #b71c1c">📌 '+esc(c0?'Poner: '+c0.nombre:'Elegí una criatura ⭐')+'</span><button type="button" data-tc="cfg" title="Ver las criaturas">⚙</button><button type="button" data-tc="x" title="Dejar de poner criaturas">✖</button>'}
  else if(!TV&&MOS&&tlEdita()){const c0=mosSel();h='<span class="tcn" style="border-left:6px solid #00acc1">📐 '+esc('Acomodando: '+((c0&&c0.n)||'foto'))+'</span><button type="button" data-tc="cfg" title="Ver sus opciones en el Taller">⚙</button><button type="button" data-tc="x" title="Terminar de acomodar">✖</button>'}
+ else if(!TV&&REG_ON&&SBK!=='reg')h='<span class="tcn" style="border-left:6px solid #c9a227">📏 Regla</span><button type="button" data-tc="reg" title="Áreas y conjuros">⚙</button><button type="button" data-tc="regx" title="Apagar la regla">✖</button>';
  if(c._h!==h){c._h=h;c.innerHTML=h;c.hidden=!h}}
 function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
  bt.style.display=ed?'':'none';if(!ed){if(tlAbierto())tlCerrar();tlChip();return}
@@ -3921,7 +3936,8 @@ $('tlGoma').onclick=()=>{if(AG_TOOL==='todo_x'){AG_TOOL=null;TLGP=null;pintarAgr
 $('tlNomOk').onclick=()=>{const n=($('tlNom').value||'').trim().slice(0,40);if(!n){$('tlNom').focus();return}tlGuardar(n)};
 $('tlNom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tlNomOk').click()}else if(e.key==='Escape'){TLNOM=false;tlPintar(true)}});
 $('tlNomNo').onclick=()=>{TLNOM=false;tlPintar(true)};
-$('tlChip').addEventListener('click',e=>{const bf=e.target.closest('[data-tf]');if(bf){tlFormaPoner(bf.dataset.tf);return}const b=e.target.closest('[data-tc]');if(!b)return;
+$('tlChip').addEventListener('click',e=>{const bf=e.target.closest('[data-tf]');if(bf){tlFormaPoner(bf.dataset.tf);return}const b=e.target.closest('[data-tc]');if(!b)return;if(b.dataset.tc==='reg'){menuCajon('reg');tlChip();return}if(b.dataset.tc==='regx'){$('bReg').click();return}
+ 
  if(b.dataset.tc==='x'){if(TLMOV){TLMOV=null;estado(ayuda())}else if(AG_TOOL){AG_TOOL=null;TLGP=null;pintarAgr();estado(ayuda())}else if(CRSM)$('crSello').click();else if(MOS)mosElegir(null);tlChip();return}
  if(b.dataset.tc==='g'){tlGomaCtx();return}
  if(b.dataset.tc==='cfg'){if(!AG_TOOL&&!CRSM&&MOS){tlAbrir('map');const d=$('gMos');if(d)d.open=true;return}tlAbrir(AG_TOOL?tlTabDe(AG_TOOL):'fic')}});
@@ -4129,8 +4145,6 @@ $('bFs').onclick=()=>{
  else{vista.classList.add('fsx');fsCambio();setTimeout(encajar,60)}};
 document.addEventListener('fullscreenchange',fsCambio);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&vista.classList.contains('fsx')){vista.classList.remove('fsx');fsCambio();setTimeout(encajar,60)}});
-// fuera de la pantalla completa: 🎲 abre "Mis dados / Mi ficha" en una ventanita
-$('bDad').onclick=()=>{if(!window.MPJ)return;if(MPJ.abierto()&&!SBK){MPJ.cerrar();return}MPJ.abrir()};
 /* ---------- 📋 tira de iniciativa y ✅ acción / adicional / reacción (setup_dados.sql) ---------- */
 var INI={ok:null,d:null,k:'',t:0,carg:false,otra:false};
 const ACCK=[['a','⚔','Acción'],['b','⏩','Adicional'],['r','↩','Reacción']];
@@ -4152,7 +4166,7 @@ function iniImg(x){const f=iniFicha(x);
  if(x.img)return '<img src="'+esc(x.img)+'" alt="">';
  return '👹'}
 function pintarIni(){const el=$('iniTira');if(!el)return;const d=INI.d,ver=!!(d&&S.cmb&&d.l&&d.l.length);
- vista.classList.toggle('contira',ver);
+ if(TV)vista.classList.toggle('contira',ver);
  if(!ver){if(el._h!==''){el._h='';el.innerHTML=''}pintarAcc();return}
  const h=d.l.map(x=>{const tu=x.c===d.t,acc=x.acc;
   return '<button type="button" class="ic'+(tu?' tu':'')+(x.m?' caido':'')+(x.x?' esc':'')+(modo==='jug'&&x.t==='pj'&&x.j===S.yo?' mio':'')+'" data-ic="'+x.c+'" title="'+
@@ -4212,8 +4226,8 @@ function miniTam(){const m=window.innerWidth<=600?110:150,e=Math.max(S.W,S.H),k=
 // botones y cuadro: se muestran o esconden según el tamaño del mapa
 function miniBtns(){const g=mapaGrande(),sf=g&&!!segFicha(),v=g+'|'+MINI_ON+'|'+sf+'|'+SEG+'|'+modo;if(v===MINIV)return g;MINIV=v;
  $('bMini').style.display=g?'':'none';$('bMini').classList.toggle('on',g&&MINI_ON);
- $('bSeg').style.display=sf?'':'none';$('bSeg').classList.toggle('on',sf&&SEG);
- $('bSeg').title=modo==='jug'?'Seguir a mi personaje':'Seguir a quien tiene el turno';
+ $('bSeg').style.display='';$('bSeg').classList.toggle('on',sf&&SEG);
+ $('bSeg').title=(modo==='jug'?'Centrar en mi personaje':'Centrar en quien tiene el turno (o en la ficha elegida)')+(g?' y seguirlo':'');
  $('mini').hidden=!(g&&MINI_ON);return g}
 // fondo del minimapa (fotos, o lo explorado si hay sombras): se rehace solo si cambió algo
 function miniBase(T){const sb=sombraOn(),M=sb?memSet():null,V0=sb?(VISC.v||new Set()):null;let car=0;MOS_EL.forEach(el=>{if(el.complete&&el.naturalWidth)car++});
@@ -4253,7 +4267,8 @@ $('bMini').onclick=()=>{MINI_ON=!MINI_ON;try{localStorage.setItem('valdoriaMini'
 function segOff(){SEG=false;SEGK='';miniBtns();estado('🎯 Dejaste de seguir.')}
 function segMira(){if(!SEG||G)return;const f=segFicha();if(!f||!mapaGrande())return;const k=f.id+'|'+f.a+','+f.b;if(k===SEGK)return;SEGK=k;
  const r=rect(),p=centroFicha(f);V.x=r.width/2-p.x*V.k;V.y=r.height/2-p.y*V.k;aplicarV()}
-$('bSeg').onclick=()=>{const f=segFicha();if(!f)return;if(SEG){segOff();return}SEG=true;SEGK=f.id+'|'+f.a+','+f.b;centrarEn(f);miniBtns();
+// 🎯 uno solo: centra y, si el mapa es grande, además lo sigue
+$('bSeg').onclick=()=>{if(SEG){segOff();return}const f=segFicha();if(!f){sbCentrar();return}if(!mapaGrande()){centrarEn(f,'🎯 '+f.nombre);return}SEG=true;SEGK=f.id+'|'+f.a+','+f.b;centrarEn(f);miniBtns();
  estado('🎯 Siguiendo a '+(f.nombre||'la ficha')+'. Si arrastrás el mapa deja de seguirla.')};
 window.addEventListener('resize',()=>{MINIV='';miniLuego()});
 function menuDe(f){if(!f||TV||fichaTapada(f))return [];const L=[],dm=modo==='dm',c=!!S.cmb,mio=f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo;
@@ -4581,7 +4596,7 @@ function csIniciar(){if(TV||modo==='local')return;csCargar();rtIniciar('conjuro'
 /* ---------- ✦ inspiración sagrada (contador; setup_inspiracion.sql) y 🦸 heroica (una sola; setup_heroica.sql): botones si al jugador le queda ---------- */
 var INSN=0,INSH=false,INSA={},INSU=false;
 function insArm(k){return Date.now()-(INSA[k]||0)<5000}
-function insPintar(){const b=$('bIns'),h=$('bHer');b.style.display=INSN>0?'':'none';b.textContent='✦'+(INSN>1?INSN:'');b.classList.toggle('ok',insArm('s'));h.style.display=INSH?'':'none';h.classList.toggle('ok',insArm('h'))}
+function insPintar(){sbPintar()}
 async function insCargar(){if(INSU||document.hidden||!YO)return;const{data}=await sb.from('profiles').select('*').eq('id',YO.id).maybeSingle();if(!data||INSU)return;const n=data.inspiracion||0,h=!!data.heroica;if(n!==INSN||h!==INSH){INSN=n;INSH=h;insPintar()}}
 async function insUsar(k){if(INSU)return;const her=k==='h';
  if(!insArm(k)){INSA={[k]:Date.now()};insPintar();avisoMapa(her?'🦸 ¿Usar tu inspiración heroica? Tocá 🦸 de nuevo para confirmar.':'✦ ¿Usar 1 inspiración sagrada? Tocá ✦ de nuevo para confirmar.');setTimeout(insPintar,5050);return}
@@ -4590,7 +4605,7 @@ async function insUsar(k){if(INSU)return;const her=k==='h';
  else if(her){INSH=false;avisoMapa('🦸 Usaste tu inspiración heroica: volvé a tirar el dado.')}
  else{INSN=data;avisoMapa('✦ Usaste tu inspiración sagrada.'+(data?' Te quedan '+data+'.':''))}
  insPintar();if(error)insCargar()}
-function insIniciar(){if(TV||modo!=='jug')return;$('bIns').onclick=()=>insUsar('s');$('bHer').onclick=()=>insUsar('h');insCargar();setInterval(insCargar,15000);document.addEventListener('visibilitychange',insCargar)}
+function insIniciar(){if(TV||modo!=='jug')return;insCargar();setInterval(insCargar,15000);document.addEventListener('visibilitychange',insCargar)}
 
 /* ---------- arranque ---------- */
 
@@ -4600,7 +4615,7 @@ function menuFino(){const t=document.querySelector('#cab .tb'),n=document.queryS
  const ab=on=>{n.classList.toggle('ab',on);b.setAttribute('aria-expanded',on?'true':'false')};
  b.onclick=e=>{e.stopPropagation();ab(!n.classList.contains('ab'))};
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav')&&e.target!==b)ab(false)},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')ab(false)});
- t.firstElementChild.replaceWith(b);b.after($('volverE'),$('tvAbrir'));
+ t.firstElementChild.replaceWith(b);$('volverE').innerHTML='←<span class="lg"> Escenario</span>';$('tvAbrir').innerHTML='📺<span class="lg"> TV</span>';const th=document.createElement('div');th.id='telHost';b.after($('volverE'),$('tvAbrir'),th);
  const o=$('oro'),a=o&&o.previousSibling;if(a&&a.nodeType===3){a.data=a.data.replace(/\s*·?\s*💰\s*$/u,'');const g=document.createElement('span');g.className='oroT';const po=o.nextSibling;g.append('💰 ',o,po||'');t.appendChild(g)}}   // el oro aparte: si el nombre es largo se corta el nombre
 (async()=>{
  const p=await cabecera('Tablero');if(!p)return;menuFino();if(window.MPJ)MPJ.yo=p.id;YO=p;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);if(DMESA.oyentes)DMESA.oyentes.push(()=>pintarHist());DMESA.iniciar()}
