@@ -206,7 +206,7 @@ body.fsx{overflow:hidden}
 .cjr1{display:flex;align-items:center;gap:10px}.cjtot{font-size:28px;color:#ffd54a;min-width:34px;text-align:center}
 .cjtx>summary,.cjot>summary{cursor:pointer;margin:4px 0;color:#4a2f86}
 #agTu button{margin:0;padding:4px 9px}
-#agTu .corOn{background:#c9a227;color:#000}
+#opOv{position:absolute;left:50%;bottom:calc(var(--mt,0px) + 8px);transform:translateX(-50%);z-index:13;width:min(420px,calc(100% - 16px));max-height:44%;overflow:auto;background:#fffdf3;color:#222;border:3px solid #c77700;border-radius:10px;box-shadow:0 4px 18px #0008;padding:6px 10px;font-size:14px;box-sizing:border-box;cursor:auto;touch-action:pan-y}#opOv[hidden],body.tv #opOv{display:none}#opOv button{margin:0}.opF+.opF{border-top:1px dotted #999;padding-top:4px}.opW{color:#8a3b00;font-weight:bold;font-size:13px}#mtBox #agTu .trow{gap:4px}#mtBox #agTu .trow button{padding:5px 6px;font-size:12.5px;min-height:32px}#agTu .corOn{background:#c9a227;color:#000}
 .fotoR{flex-basis:100%;font-size:13px}
 /* tira de arriba: iniciativa + turno en un solo renglón; ▾ despliega lo demás */
 .lg{font:inherit;color:inherit}
@@ -512,6 +512,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <details id="gMesa" class="smap box rec"><summary><b>📺 Mesa</b> <small>(qué ven los jugadores, delegar, TV)</small></summary>
   <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
   <div class="trow sdm" id="xpRow" style="display:none"><label title="Fuera de combate la ficha camina sola de a una casilla: no atraviesa paredes ni objetos y se frena si encuentra una puerta secreta. En combate siempre caminan con el movimiento del turno."><input type="checkbox" id="xpOn" style="width:auto;margin:0"> 🚶 Exploración: caminan casilla por casilla</label><label id="xp1L" style="display:none" title="Para niebla o un campo minado: el jugador solo puede tocar una celda vecina por vez (también se frenan al pisar una trampa)"><input type="checkbox" id="xp1On" style="width:auto;margin:0"> 👣 De a una casilla por toque</label></div>
+  <div class="trow sdm" id="opRow" hidden><label title="En combate, cuando la ficha del turno se aleja caminando o volando de un enemigo que todavía tiene su Reacción"><input type="checkbox" id="opOn" style="width:auto;margin:0"> ⚡ Avisar ataques de oportunidad</label></div>
   <div class="trow sdm"><small id="live"></small></div>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
   <details id="tvDet" class="box rec"><summary><b>📺 Modo TV</b> <small>(para la tele de la mesa)</small></summary>
@@ -716,7 +717,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
  <div id="ficMenu" class="pleg" hidden><button type="button" id="fmTog">▲</button><div id="fmIn"></div></div>
- <div id="mtBar" hidden><div id="mtPan" hidden><div class="fmT"><b id="mtT"></b><button type="button" data-mt="x" title="Cerrar">✖</button></div><div id="mtCu"><div id="mtBox"></div><small id="mtNo"></small><div id="mtMp"></div></div></div><div id="mtFi"></div></div>
+ <div id="opOv" hidden></div><div id="mtBar" hidden><div id="mtPan" hidden><div class="fmT"><b id="mtT"></b><button type="button" data-mt="x" title="Cerrar">✖</button></div><div id="mtCu"><div id="mtBox"></div><small id="mtNo"></small><div id="mtMp"></div></div></div><div id="mtFi"></div></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
@@ -783,4 +784,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=31"></script><script src="conjuros.js?v=3"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="telon.js?v=4"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=2"></script><script src="tablero.js?v=105"></script></body></html>
+<script src="comun.js?v=31"></script><script src="conjuros.js?v=3"></script><script src="dados.js?v=4"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=12"></script><script src="telon.js?v=4"></script><script src="botin.js?v=1"></script><script src="salvas.js?v=2"></script><script src="tablero.js?v=106"></script></body></html>

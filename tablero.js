@@ -855,7 +855,7 @@ function turnoChips(){let h='';const f=turnoF();if(!f)return '';const ch=(t,ti)=
 // 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
 function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',ds=CORRIENDO?' disabled':'';
  const b=(k,t)=>'<button type="button" data-cor="'+k+'"'+(r.includes(k)?' class="corOn"':'')+ds+'>'+(r.includes(k)?'↩ Deshacer '+t:t)+'</button>';
- return '<div class="corW"><div>👣 A <b>'+esc(f.nombre)+'</b> le quedan <b>'+valTxt(R.w)+'</b></div><div class="trow"><b>🏃 Correr</b> '+corModoHtml(f)+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div></div>'}
+ return '<div class="corW"><div>👣 A <b>'+esc(f.nombre)+'</b> le quedan <b>'+valTxt(R.w)+'</b></div><div class="trow"><b>🏃 Correr</b> '+corModoHtml(f)+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div>'+retHtml(f)+'</div>'}
 
 // 🏃🪽 Correr (2024): suma tu Velocidad, o una velocidad especial (vuelo) si elegís esa. CORM: null = automático (volando si está en el aire)
 var CORM=null,COR2=true;
@@ -1179,6 +1179,7 @@ async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;co
   if(r.error){aviso(r.error.message||String(r.error));VUESIG='';pintarVue();return}
   const d=r.data||{};f.al=d.al!=null?d.al:n;if(m&&d.g!=null)m.g=d.g;
   if(Array.isArray(d.lv))LV=d.lv.map(ficha).filter(Boolean);LV.forEach(x=>{x.al=f.al});if(Array.isArray(d.su))SU=d.su;
+  if(d.op&&d.op.length)setTimeout(()=>avisoMapa(f.nombre+':'+opTxt(d)),50);
   if(modo==='dm'&&!VUE3&&AG.length&&lleva){LV=AG;LV.forEach(x=>{x.al=f.al});persistirF(LV)}
   if(SU.length){AGMIO={};AGRSIG=''}
   try{rtPing('tablero');if(SU.length)rtPing('combate')}catch(e){}ver(true)}
@@ -2096,7 +2097,7 @@ function syncUI(){
  $('oxR').value=S.ox;$('oyR').value=S.oy;$('sizeL').textContent=S.size+' px = 5 pies';
  $('bAct').textContent=S.activo?'⬛ Ocultar a los jugadores':'📺 Mostrar a los jugadores';
  $('live').textContent=S.activo?'📺 Los jugadores están viendo el tablero.':'⬛ Los jugadores NO ven el tablero todavía.';
- $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1}
+ $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1;$('opRow').hidden=!OPO;$('opOn').checked=S.oport!==false}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
 let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,bgc:(S.bgc||[]).filter(c=>/^https?:/.test(c.u||'')),fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,sop:S.sop||100,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
@@ -2133,7 +2134,7 @@ async function op(p,resync){pend++;let rs=!!resync;
  finally{pend--}
  if(rs)ver('todo');else rtPing('tablero')}
 function flushCfg(){tmC=null;
- op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
+ op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),...(OPO?{oport:S.oport!==false}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
 const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{}),...(VU_OK?{vuela:f.vux==null?null:f.vux}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
@@ -2224,7 +2225,8 @@ async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMI
  const su=Array.isArray(x.su)?x.su:[],ok=(t)=>/[.!?…]$/.test(t)?t:t+'.';if(x.m&&/^⚠/.test(x.m))try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  const m=mvDe(f);if(m&&x.g!=null)m.g=x.g;
  pintarHl();pintarCmb();dibujarAlcance();
- const p=x.p|0;estado(f.nombre+(f.al>0?' voló ':' caminó ')+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+ok(x.m):'')+(x.ar?' 🔗 Arrastró a '+AR.map(o=>o.nombre).join(', ')+'.':'')+(su.length?' ✋ Soltó a '+su.join(', ')+' (ya no está Agarrado).':'')+choqueTxt(f));
+ const p=x.p|0;estado(f.nombre+(f.al>0?' voló ':' caminó ')+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+ok(x.m):'')+(x.ar?' 🔗 Arrastró a '+AR.map(o=>o.nombre).join(', ')+'.':'')+(su.length?' ✋ Soltó a '+su.join(', ')+' (ya no está Agarrado).':'')+opTxt(x)+choqueTxt(f));
+ if(x.op&&x.op.length)avisoMapa(f.nombre+':'+opTxt(x));
  if(su.length){if(modo==='dm')vidaCargar(true);try{rtPing('combate')}catch(e){}}
  if(modo==='dm')memDesdeDM(f);
  if(HIST_OK)cargarLog();try{rtPing('tablero')}catch(e){}ver(true);if(p>0)trPaso(f)}
@@ -2558,7 +2560,7 @@ function aplicar(d){
  else if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
- if(sel&&!ficha(sel))sel=null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;AUB=Array.isArray(d.aub)?d.aub:[];setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();
+ if(sel&&!ficha(sel))sel=null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarOp();AUB=Array.isArray(d.aub)?d.aub:[];setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encajar()}refrescar()}
  primera=false;camTV()}
@@ -2633,6 +2635,7 @@ $('bQuitarBg').onclick=()=>{aviso('',true);const viejo=S.bg.url;ponerBg('','',{s
 $('bAct').onclick=()=>{S.activo=!S.activo;syncUI();persistirCfg();estado(S.activo?'Los jugadores ya ven el tablero.':'Tablero oculto para los jugadores.')};
 $('jugMueve').onchange=e=>{S.mover=e.target.checked;persistirCfg();estado(S.mover?'Cada jugador puede mover su propia ficha.':'Solo vos movés las fichas.')};
 $('xp1On').onchange=e=>{S.xp1=e.target.checked;persistirCfg();estado(S.xp1?'👣 Exploración de a una casilla: fuera de combate cada jugador toca una celda vecina por vez (útil en niebla o en un campo minado).':'Exploración: los jugadores vuelven a elegir el destino y la ficha camina sola.')};
+$('opOn').onchange=e=>{S.oport=e.target.checked;persistirCfg();pintarOp();pintarAg();estado(S.oport?'⚡ Se avisa cuando alguien se aleja de un enemigo que puede pegarle.':'Aviso de ataque de oportunidad apagado.')};
 $('xpOn').onchange=e=>{S.xp=e.target.checked;$('xp1L').style.display=VU_OK&&S.xp?'':'none';persistirCfg();estado(S.xp?'🚶 Exploración: fuera de combate las fichas de los jugadores caminan casilla por casilla (no atraviesan paredes y se frenan si encuentran algo).':'Exploración apagada: fuera de combate los jugadores mueven su ficha de un salto.')};
 
 function centroVista(){const r=rect(),w=aMundo(r.left+r.width/2,r.top+r.height/2),c=celdaEn(w.x,w.y);return{a:clamp(c.a,-400,400),b:clamp(c.b,-400,400)}}
@@ -3075,7 +3078,8 @@ $('agTu').addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.clo
  else if(b=q('[data-agsol]'))agSoltar(b.dataset.agsol);
  else if(q('#cmbArrB')){ARR_ON=!ARR_ON;pintarCmb();dibujarAlcance();avisoMapa(ARR_ON?'🔗 Al moverte arrastrás a quien agarrás.':'✋ Al moverte lo soltás: deja de estar Agarrado.')}
  else if(b=q('[data-corm]')){CORM=b.dataset.corm;pintarCmb()}
- else if(b=q('[data-cor]'))correr(b.dataset.cor)});
+ else if(b=q('[data-cor]'))correr(b.dataset.cor);
+ else if(b=q('[data-ret]'))opRetirar(b.dataset.ret)});
 $('cmbTurno').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.abag)sbMostrar('agr')});
 $('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-abag]')){sbMostrar('agr');return}
  if(!TV&&(e.target.id==='cmbMinB'||(e.target.closest('.cmbL')&&!e.target.closest('button')))){CMBAB=!CMBAB;try{localStorage.setItem('valdoriaCmbAb',CMBAB?'1':'0')}catch(x){}pintarCmb();return}
@@ -4423,7 +4427,7 @@ function atArmas(f){if(!f)return [];
  ['acciones','adicionales','reacciones','legendarias'].forEach(k=>(d[k]||[]).forEach(e=>{const x=e&&atAccion(e);if(x&&!L.some(y=>sinTil(y.n)===sinTil(x.n)))L.push(x)}));return L}
 const atPies=(f,o)=>Math.max(mnDist(f,o)*FT,Math.abs((f.al|0)-(o.al|0)));
 // distancia, aviso de alcance y ventaja/desventaja que corresponde: {d, av aviso, md modo, por motivos, cr crítico si pega}
-function atMira(f,o,w){const d=w.cerca?5:atPies(f,o),v=[],x=[],al=w.al,ks=L=>(L||[]).map(e=>typeof e==='string'?e:e&&e.k),mi=ks(estF(f)),su=ks(estF(o)),N=k=>(ETK[k]||{}).n||k;let av='';
+function atMira(f,o,w){const d=w.cerca||w.op?5:atPies(f,o),v=[],x=[],al=w.al,ks=L=>(L||[]).map(e=>typeof e==='string'?e:e&&e.k),mi=ks(estF(f)),su=ks(estF(o)),N=k=>(ETK[k]||{}).n||k;let av='';
  if(al){const mx=Math.max(al.n,al.l,al.me);if(d>mx)av='⚠ Fuera de alcance: está a '+valTxt(d)+' y llega a '+valTxt(mx);
   else if(d>al.me&&al.l>al.n&&d>al.n)x.push('a distancia larga');
   if(d>al.me||!al.me){if(d<=5)x.push('a distancia con el enemigo pegado')}}
@@ -4470,7 +4474,7 @@ function cobCalc(f,o){const s=S.size,A=huella(f),B=huella(o),kA=new Set(A.map(c=
    n=c3===N?3:Math.max(c3>N/2?2:c3?1:0,c2&&c2+c3>=N/2?2:c2?1:0,c1>=N/2?1:0);
   if(!mj||n<mj.n){const w=n?L.filter(Boolean).sort((a,b)=>b.n-a.n)[0]:null;mj={n,q:w?w.q:''};if(!n)return base}}
  return mj.n>=base.n?mj:base}
-const cobDe=(f,o,w)=>{if(!f||!o||f.id===o.id||w&&w.cerca)return{n:0,q:''};try{return cobCalc(f,o)}catch(e){console.warn('cobertura',e);return{n:0,q:''}}};
+const cobDe=(f,o,w)=>{if(!f||!o||f.id===o.id||w&&(w.cerca||w.op))return{n:0,q:''};try{return cobCalc(f,o)}catch(e){console.warn('cobertura',e);return{n:0,q:''}}};
 const cobCA=(ca,n)=>ca==null?null:n===3?Infinity:ca+COBB[n|0];
 const cobCAt=(ca,n)=>ca==null?'¿?':n===3?ca+' · cobertura total':n?(ca+COBB[n])+' ('+ca+' + '+COBB[n]+')':String(ca);
 const cobTxt=c=>!c||!c.n?'':'🛡 '+COBT[c.n]+(c.n===3?': no se le puede apuntar':' (+'+COBB[c.n]+' a su CA)')+(c.q?' · '+esc(c.q):'');
@@ -4480,19 +4484,19 @@ function atCA(f){if(!f)return null;let v=null;if(f.tipo==='pj'){const p=ATPJ[f.j
  const m=/\d+/.exec(String(v??''));return m?+m[0]:null}
 const atPega=(x,ca)=>x.nat===1||ca===Infinity?false:x.nat>=(x.cm||20)?true:ca==null?null:x.t>=ca;
 const atVeo=(x,ca)=>{const p=atPega(x,ca);return p==null?'❔ sin CA cargada':p?'<b class="ok">✅ pega</b>':'<b class="no">❌ falla</b>'};
-async function atAbrir(fid,oid){const f=ficha(fid);if(!f||!S.cmb)return;if(GIR){GIR=null;dibujarAlcance()}
- AT={f:fid,o:oid||null,i:null,man:null,cob:null,res:null,carg:true};if(sel!==fid&&(modo!=='jug'||puedeMover(f))){sel=fid;pintarFichas();pintarHl()}
+async function atAbrir(fid,oid,op){const f=ficha(fid);if(!f||!S.cmb)return;if(GIR){GIR=null;dibujarAlcance()}
+ AT={f:fid,o:oid||null,i:null,man:null,cob:null,op:op||null,res:null,carg:true};if(sel!==fid&&(modo!=='jug'||puedeMover(f))){sel=fid;pintarFichas();pintarHl()}
  pintarMenu();const o=ficha(oid);await Promise.all([f.tipo==='pj'?atCargarPJ([f.jugador],true):0,atCargar([f,o])]);
- if(!AT||AT.f!==fid)return;AT.carg=false;const L=atArmas(f);let u=null;try{u=JSON.parse(localStorage.getItem('valdoriaAtArma')||'{}')[f.tipo==='pj'?f.jugador:f.cid]}catch(e){}
+ if(!AT||AT.f!==fid)return;AT.carg=false;const L=atLista(f);let u=null;try{u=JSON.parse(localStorage.getItem('valdoriaAtArma')||'{}')[f.tipo==='pj'?f.jugador:f.cid]}catch(e){}
  const k=L.findIndex(x=>x.n===u);AT.i=L.length?(k>=0?k:0):null;pintarMenu()}
-function atCerrar(){AT=null;pintarMenu();mtPintar();estado(ayuda())}
+function atCerrar(){AT=null;pintarOp();pintarMenu();mtPintar();estado(ayuda())}
 // toque en el mapa con ⚔ abierto: una ficha = objetivo; el piso no mueve nada hasta cerrar (salvo que ya haya tirado)
 function atTap(fid){if(!AT)return false;const o=fid&&ficha(fid);
- if(o&&o.id!==AT.f&&!fichaTapada(o)){if(AT.ocu)return true;AT.o=o.id;AT.res=null;AT.man=AT.cob=null;MEPL=false;pintarMenu();atCargar([o]).then(pintarMenu);return true}
+ if(o&&o.id!==AT.f&&!fichaTapada(o)){if(AT.ocu)return true;AT.o=o.id;AT.op=null;AT.res=null;AT.man=AT.cob=null;pintarOp();MEPL=false;pintarMenu();atCargar([o]).then(pintarMenu);return true}
  if(AT.res&&!AT.ocu){AT=null;pintarMenu();return false}
  avisoMapa(AT.o?'⚔ Tocá 🎲 Tirar ataque, otro objetivo, o ✖ para cerrar.':'⚔ Tocá la ficha del objetivo, o ✖ para cerrar.');return true}
-function atHtml(){const f=ficha(AT.f),o=ficha(AT.o),L=atArmas(f),w=L[AT.i],dm=modo==='dm',R=AT.res;
- let h='<div class="fmT"><b>⚔ '+esc(f.nombre)+(o?' → '+esc(o.nombre):'')+'</b><button type="button" data-at="x" title="Cerrar">✖</button></div>';
+function atHtml(){const f=ficha(AT.f),o=ficha(AT.o),L=atLista(f),w=L[AT.i],dm=modo==='dm',R=AT.res;
+ let h='<div class="fmT"><b>'+(AT.op?'⚡':'⚔')+' '+esc(f.nombre)+(o?' → '+esc(o.nombre):'')+'</b><button type="button" data-at="x" title="Cerrar">✖</button></div>'+(AT.op&&!R?'<small>Ataque de oportunidad: gasta la Reacción.</small>':'');
  if(AT.carg)return h+'<i>Cargando…</i>';
  if(!L.length)return h+'<small>'+(f.tipo==='pj'?(dm?'Ese personaje no tiene ataques guardados: que abra su Ficha PJ una vez.':'Abrí tu <a href="ficha.html" target="_blank" rel="noopener">Ficha PJ</a> una vez para ver acá tus ataques.'):'No tiene ataques cargados: ponele equipo o una acción con tirada de ataque en el bestiario.')+'</small>';
  if(!R)h+='<div class="atL">'+L.map((e,i)=>'<button type="button" data-at="w" data-i="'+i+'" class="'+(i===AT.i?'on':'')+'"><b>'+(e.u?'🖐 ':'')+esc(e.n)+'</b> <small>'+cjSg(e.a)+(e.d?' · '+esc(e.d):'')+(e.al?' · '+(e.al.l>e.al.n?valTxt(e.al.n)+'/'+valTxt(e.al.l):valTxt(Math.max(e.al.n,e.al.me))):'')+'</small></button>').join('')+'</div>';
@@ -4529,14 +4533,14 @@ async function atDados(txt,tipo,cr,ev,nom){const p=cjExpr(txt),fijo=p?0:Math.max
  return{t,det:(mx?mx+' (máx.) + ':'')+d.map(g=>g.v.length+'d'+g.c+' ('+g.v.join(', ')+')').join(' + ')+(p&&p.m?' '+cjSg(p.m):p?'':'fijo')}}
 // estado que deja un ataque: dura hasta el principio o el final del próximo turno de quien atacó
 const atEstado=(o,k,eu,f)=>{const c=f?cmbIdDe(f):null;return estPoner([o],k,null,c!=null&&durOk()?{t:eu==='ini'?'ini':'fin',o:c}:null)};
-async function atTirar(){const f=ficha(AT.f),o=ficha(AT.o),w=atArmas(f)[AT.i],A=AT;if(!f||!o||!w||A.ocu)return;const M=atMira(f,o,w),md=A.man||M.md;A.ocu=true;pintarMenu();
+async function atTirar(){const f=ficha(AT.f),o=ficha(AT.o),w=atLista(f)[AT.i],A=AT;if(!f||!o||!w||A.ocu)return;const M=atMira(f,o,w),md=A.man||M.md;A.ocu=true;pintarMenu();
  try{const K=f.tipo==='pj'?f.jugador:f.cid,u=JSON.parse(localStorage.getItem('valdoriaAtArma')||'{}');u[K]=w.n;localStorage.setItem('valdoriaAtArma',JSON.stringify(u))}catch(e){}
- const cb=cobDe(f,o,w),R={w,o:o.id,cob:A.cob??cb.n,cobq:A.cob==null||A.cob===cb.n?cb.q:'',cm:f.tipo==='pj'?(ATPJ[f.jugador]||{}).cm||20:20,ev:null,dano:null,mun:''},z=await atRoll(f,o,w.n,w.a,md,R.cm,M.cr,M.av),err=z.err;
+ const cb=cobDe(f,o,w),R={w,o:o.id,cob:A.cob??cb.n,cobq:A.cob==null||A.cob===cb.n?cb.q:'',cm:f.tipo==='pj'?(ATPJ[f.jugador]||{}).cm||20:20,ev:null,dano:null,mun:''},z=await atRoll(f,o,w.n,w.a,md,R.cm,M.cr,[A.op?'⚡ Ataque de oportunidad':'',M.av].filter(Boolean).join(' · ')),err=z.err;
  if(!err){R.t=z.t;R.ev=z.ev;R.nat=z.nat;R.det=atDet(z.g);R.cr=R.nat>=R.cm||(M.cr&&R.nat!==1);
   if(modo==='jug'&&w.mun&&window.MPJ&&MPJ.gastarMun)try{R.mun=await MPJ.gastarMun(w.n)}catch(e){}
   A.res=R;A.man=A.cob=null;try{navigator.vibrate&&navigator.vibrate(R.cr?[80,40,80]:40)}catch(e){}
   const x=INI.d&&S.cmb&&INI.d.l.find(z=>z.c===S.cmb.id);if(modo==='dm'&&x&&x.acc&&!x.acc.a&&String(cmbIdDe(f))===String(x.c))accMarcar(x.c,'a');   // en su turno gasta la Acción (al jugador se la marca el servidor)
-  if(modo==='jug'){if(mtOn()&&!mtMio())await accUsar('r');atPing()}iniCargar(true)}   // fuera de su turno, atacar es la reacción
+  if(A.op){await opCerrar(A.op,true);A.op=null}else if(modo==='jug'&&mtOn()&&!mtMio())await accUsar('r');if(modo==='jug')atPing();iniCargar(true)}   // fuera de su turno, atacar es la reacción
  A.ocu=false;if(err)avisoAt(err);pintarMenu()}
 const avisoAt=t=>aviso(t);
 async function atDano(){const A=AT,R=A&&A.res;if(!R||R.dano!=null||A.ocu)return;A.ocu=true;pintarMenu();const d=await atDados(R.w.d,R.w.t,R.cr,R.ev,R.w.n);
@@ -4610,6 +4614,41 @@ document.addEventListener('valdoria-usar',()=>{iniCargar(true);ver(true)});   //
 {const alto=()=>vista.style.setProperty('--mt',$('mtFi').offsetHeight+'px');if(window.ResizeObserver)new ResizeObserver(alto).observe($('mtFi'))}   // lo que va pegado abajo del mapa se corre con --mt
 
 
+/* ---------- ⚡ ataques de oportunidad (setup_oportunidad.sql) ----------
+   El servidor anota quién puede pegarle a la ficha del turno cuando se aleja (tablero_caminar / tablero_volar) y manda la lista en tablero_ver (opo).
+   A cada jugador le llega lo de su PJ; a quien dirige, todo, y decide lo de criaturas y NPC. Pegarle abre ⚔ Atacar con AT.op = el aviso (a 5 pies, sin cobertura, gasta la Reacción). */
+var OPO=null,OPOMX=0,OPOSIG='',OP_YA=false;
+const opOn=()=>!!OPO&&S.oport!==false;
+// enemigos pegados a f que podrían pegarle si se aleja (solo los que se ven; el servidor hace la cuenta fina)
+function opCerca(f){if(!f||!opOn()||!S.cmb||OPO.r)return [];
+ return S.fichas.filter(x=>x.id!==f.id&&(x.tipo==='criatura')!==(f.tipo==='criatura')&&!fichaTapada(x)&&!esMuerta(x)&&!(typeof esCaido==='function'&&esCaido(x))&&cmbEsta(x)&&mnDist(x,f)<=1&&!(estF(x)||[]).some(e=>e&&ETINC_OP.includes(e.k)))}
+const ETINC_OP=['incapacitado','aturdido','inconsciente','paralizado','petrificado','cegado'];
+const cmbEsta=f=>{const L=INI.d&&INI.d.l;if(!Array.isArray(L))return true;const x=L.find(o=>(o.f&&o.f===f.id)||(f.tipo==='pj'&&!!f.jugador&&o.j===f.jugador));return !!x&&!x.m&&!(x.acc&&x.acc.r)};
+function retHtml(f){if(!opOn())return '';const r=OPO.r,ds=OP_YA?' disabled':'',L=opCerca(f),b=(k,t)=>!r||r===k?'<button type="button" data-ret="'+k+'"'+(r===k?' class="corOn"':'')+ds+'>'+(r===k?'↩ Deshacer':t)+'</button>':'';
+ return '<div class="trow"><b title="En este turno moverse no provoca ataques de oportunidad">🚪 '+(r?'Se retira':'Retirarse')+'</b> '+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div>'+
+  (r?'<small>En este turno moverse no provoca ataques.</small>':L.length?'<div class="opW">⚡ Si se aleja, puede'+(L.length>1?'n':'')+' pegarle: '+esc(L.map(x=>x.nombre).join(', '))+'</div>':'')}
+async function opRetirar(k){const f=MVI&&ficha(MVI.f);if(!f||OP_YA)return;const on=!OPO.r;OP_YA=true;pintarAg();let r;
+ try{r=await sb.rpc('tablero_retirar',{p_id:f.id,p_k:k,p_on:on})}catch(e){r={error:e}}OP_YA=false;
+ if(r.error){aviso(r.error.message||String(r.error));pintarAg();return}
+ if(OPO)OPO.r=r.data||null;pintarCmb();pintarAg();avisoMapa(on?'🚪 '+f.nombre+' se retira: en este turno puede alejarse sin que le peguen (usó su '+(k==='a'?'Acción':'Acción adicional')+').':'↩ Se deshizo la retirada.');
+ try{rtPing('combate');rtPing('tablero')}catch(e){}iniCargar(true)}
+const opTxt=(x,f)=>{const L=x&&Array.isArray(x.op)?x.op:[];return L.length?' ⚡ Al alejarse, '+L.join(', ')+' puede'+(L.length>1?'n':'')+' pegarle.':''};
+function pintarOp(){const o=$('opOv');if(!o)return;const dm=modo==='dm',L=opOn()&&S.cmb&&!TV&&!(AT&&AT.op)?OPO.l||[]:[],mio=x=>dm?!x.j:true,mx=Math.max(0,...L.filter(mio).map(x=>+x.id)),dis=OP_YA?' disabled':'',nm=(id,n)=>esc((ficha(id)||{}).nombre||n||'?'),n=L.filter(mio).length;
+ if(mx>OPOMX){OPOMX=mx;try{navigator.vibrate&&navigator.vibrate([90,50,90])}catch(e){}}
+ const h=L.length?'<div class="fmT"><b>⚡ Ataque de oportunidad</b>'+(dm&&n>1?'<button type="button" data-op="nadie"'+dis+'>Dejar ir a todos</button>':'')+'</div>'+L.map(x=>{const q=' data-id="'+x.id+'"'+dis;
+   return '<div class="opF"><div>'+(dm?'<b>'+nm(x.f,x.fn)+'</b> puede pegarle a <b>'+nm(x.m,x.mn)+'</b>, que se aleja.':'<b>'+nm(x.m,x.mn)+'</b> se aleja de vos.')+(dm&&x.j?' <small>⏳ Lo decide su jugador.</small>':'')+'</div><div class="atM">'+
+    (mio(x)?'<button type="button" class="atT" data-op="si"'+q+'>⚔ Pegarle'+(dm?'':' <small>(gasta tu Reacción)</small>')+'</button>':'')+'<button type="button" data-op="no"'+q+'>Dejarlo ir</button></div></div>'}).join(''):'';
+ if(h===OPOSIG)return;OPOSIG=h;o.innerHTML=h;o.hidden=!h}
+async function opCerrar(id,usa){let r;try{r=await sb.rpc('oport_cerrar',{p_id:id,p_usa:usa})}catch(e){r={error:e}}
+ if(r.error){aviso(r.error.message||String(r.error));return}if(OPO&&Array.isArray(OPO.l))OPO.l=OPO.l.filter(x=>id==null?x.j:+x.id!==+id);try{rtPing('tablero');if(usa)rtPing('combate')}catch(e){}iniCargar(true)}
+$('opOv').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b||OP_YA||!OPO)return;const k=b.dataset.op,x=(OPO.l||[]).find(z=>+z.id===+b.dataset.id);
+ if(k==='si'){if(!x)return;const f=ficha(x.f),o=ficha(x.m);if(!f||!o||fichaTapada(o)){avisoMapa('Ya no se ve a '+(x.mn||'quien se alejó')+' en el mapa: '+(modo==='dm'?'resolvelo a mano.':'pedile al DM que lo resuelva.'));return}
+  if(modo==='jug'){if(mtK())mtCerrar();if(SBK)sbCerrar()}if(REG_ON)$('bReg').click();MEPL=false;const p=atAbrir(f.id,o.id,x.id);pintarOp();mtPintar();await p;return}
+ OP_YA=true;pintarOp();try{await opCerrar(k==='nadie'?null:+b.dataset.id,false)}finally{OP_YA=false}pintarOp()});
+['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('opOv').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+// con un ataque de oportunidad solo sirven los golpes cuerpo a cuerpo, y se mide como si todavía estuviera al lado
+function atLista(f){const L=atArmas(f);if(!AT||!AT.op)return L;const C=L.filter(w=>!w.al||w.al.me>0);return (C.length?C:L).map(w=>({...w,op:1}))}
+
 /* cartel del DM: los ataques de los jugadores, con la CA y si pega (solo le llegan a quien dirige) */
 function atOvEl(){let o=$('atOv');const p=document.fullscreenElement||document.body;
  if(!o){o=document.createElement('div');o.id='atOv';o.hidden=true;['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>o.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));o.addEventListener('click',atOvClick)}
@@ -4621,7 +4660,7 @@ async function atEvCargar(){if(modo!=='dm'||!AT_OK||!S.cmb)return;let r;try{r=aw
 const atNota=e=>{const m=/^🩹 Si pega: ([^(·]+) \((fin|inicio)\)/.exec(e.nt||''),k=m&&Object.keys(ETK).find(k=>ETK[k].n===m[1]);return k?{k,eu:m[2]==='inicio'?'ini':'fin',r:e.nt.slice(m[0].length).replace(/^ · /,'')}:{r:e.nt||''}};
 // cobertura de cada ataque que llega: se calcula una sola vez, con las fichas donde estaban al atacar; el DM la cambia con un toque
 var ATCOB=new Map();
-function evCob(e){const k=+e.id,h=ATCOB.get(k);if(h)return h;const c=/🎯 Se mide desde otro punto/.test(e.nt||'')?{n:0,q:''}:cobDe(ficha(e.fa),ficha(e.fo));if(!CARGAS&&(!MU_OK||MULISTO)){if(ATCOB.size>80)ATCOB.clear();ATCOB.set(k,c)}return c}
+function evCob(e){const k=+e.id,h=ATCOB.get(k);if(h)return h;const c=/🎯 Se mide desde otro punto|⚡ Ataque de oportunidad/.test(e.nt||'')?{n:0,q:''}:cobDe(ficha(e.fa),ficha(e.fo));if(!CARGAS&&(!MU_OK||MULISTO)){if(ATCOB.size>80)ATCOB.clear();ATCOB.set(k,c)}return c}
 const evCA=e=>cobCA(atCA(ficha(e.fo)),evCob(e).n);
 function pintarAtOv(){if(modo!=='dm'||TV)return;const L=S.cmb?ATEV.filter(e=>+e.id>ATMIN):[],mx=Math.max(0,...L.map(e=>+e.id));
  const VI=L.slice(-10),li=VI.filter(e=>e.d!=null&&atPega(e,evCA(e))===true&&hpDe(ficha(e.fo)||{})),h=(li.length>1?'<div class="atM"><button type="button" class="atT" data-ao="t"'+(AT_YA?' disabled':'')+'>❤ Descontar los '+li.length+' que pegaron ('+li.reduce((a,e)=>a+(e.d|0),0)+')</button></div>':'')+VI.map(e=>{const nt=atNota(e),o=ficha(e.fo),cb=evCob(e),ca=evCA(e),p=atPega(e,ca),v=o&&hpDe(o),q=' data-id="'+e.id+'"'+(AT_YA?' disabled':'');
