@@ -1,11 +1,12 @@
 // 🔁 Salvaciones que se repiten al final del turno (setup_salvas.sql). Lo cargan tablero.html y combate.html DESPUÉS de comun.js y rt.js.
 // El servidor abre una por cada estado con salvación cuando su dueño termina el turno; si salva, el estado se va solo.
-// Un solo global: SALVA {ok, N, iniciar(), cargar(), rep(id de conjuro), ctl(combatiente, estado)} · evento 'valdoria-salva' cuando cambió algo.
+// Un solo global: SALVA {ok, N, iniciar(), cargar(), rep(id de conjuro), ctl(combatiente, estado), aura(combatiente, tu) = recordatorio de auras (lo pone tablero.js)} · evento 'valdoria-salva' cuando cambió algo.
 var SALVA=(()=>{
 const N={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'},Q=new URLSearchParams(location.search);
 let D=null,PLEG=false,YA=false,MD={},V=new Set(),SIG='',MX=0,ERR='',INI=false,n=0;
 try{V=new Set(JSON.parse(localStorage.getItem('valdoriaSvV')||'[]'))}catch(e){}
-const A={ok:null,N,iniciar,cargar,rep:id=>!!(D&&Array.isArray(D.ev)&&D.ev.includes(id)),ctl};
+const A={ok:null,N,iniciar,cargar,rep:id=>!!(D&&Array.isArray(D.ev)&&D.ev.includes(id)),ctl,aura:null};
+const aur=(z,tu)=>A.aura?A.aura(z.c,tu):'';
 const sg=x=>(x<0?'−':'+')+Math.abs(x|0),est=k=>typeof ESTK!='undefined'&&ESTK[k]?ESTK[k].ic+' '+esc(ESTK[k].n):esc(k),falta=e=>e&&(e.code==='PGRST202'||/could not find the function/i.test(e.message||''));
 const por=z=>z.x?' <small>('+esc(z.x)+')</small>':'',dis=()=>YA?' disabled':'';
 const tir=z=>{const s=z.sv||{};if(s.auto)return 'falla sola por su estado';if(s.man)return D.dir?'a mano':'lo marcó el DM';const v=Array.isArray(s.v)?s.v:[];
@@ -14,10 +15,10 @@ const lista=()=>D&&D.act?(D.l||[]).filter(z=>z.ok==null||!V.has(z.id)):[];
 function filaDM(z){const q=' data-id="'+z.id+'"'+dis();
  if(z.ok!=null)return '<div class="svf">'+(z.ok?'✅':'❌')+' <span><b>'+esc(z.n)+'</b> '+(z.ok?'salvó: ya no está ':'falló: sigue ')+est(z.k)+' <small>'+tir(z)+'</small></span></div>';
  return '<div class="svf"><span><b>'+esc(z.n)+'</b> · '+est(z.k)+por(z)+'<br><small>'+N[z.sc]+' CD '+z.cd+(z.pj?' · ⏳ la tira el jugador':'')+'</small></span><button type="button" data-sv="tirar"'+q+' title="'+(z.pj?'Tirarla por el jugador':'Tirar su salvación')+'">🎲 '+sg(z.m)+(z.md==='v'?' ⬆':z.md==='d'?' ⬇':'')+
-  '</button><button type="button" data-sv="ok"'+q+' title="Salvó">✔</button><button type="button" data-sv="mal"'+q+' title="Falló">✖</button><button type="button" data-sv="sacar"'+q+' title="Dejarla pasar: el estado sigue">🗑</button></div>'}
+  '</button><button type="button" data-sv="ok"'+q+' title="Salvó">✔</button><button type="button" data-sv="mal"'+q+' title="Falló">✖</button><button type="button" data-sv="sacar"'+q+' title="Dejarla pasar: el estado sigue">🗑</button>'+aur(z)+'</div>'}
 function cartaJ(z){if(z.ok!=null)return '<div class="svj"><div class="svg">'+(z.ok?'✅ <b>¡Te lo sacaste de encima!</b>':'❌ <b>Fallaste</b>')+'</div><div>'+(z.ok?'Ya no estás ':'Seguís ')+est(z.k)+por(z)+'. <small>'+tir(z)+'</small></div>'+(z.ok?'':'<small>Volvés a tirar al final de tu próximo turno.</small>')+'</div>';
  const md=MD[z.id]||z.md||'n';
- return '<div class="svj"><div>Terminó tu turno y seguís <b>'+est(z.k)+'</b>'+por(z)+'.</div><div class="svg">🛡 Salvación de <b>'+N[z.sc]+'</b>'+(z.cd!=null?' · CD <b>'+z.cd+'</b>':'')+'</div><div class="svm">'+
+ return '<div class="svj"><div>Terminó tu turno y seguís <b>'+est(z.k)+'</b>'+por(z)+'.</div><div class="svg">🛡 Salvación de <b>'+N[z.sc]+'</b>'+(z.cd!=null?' · CD <b>'+z.cd+'</b>':'')+'</div>'+aur(z,true)+'<div class="svm">'+
   [['n','Normal'],['v','⬆ Ventaja'],['d','⬇ Desventaja']].map(([k,t])=>'<button type="button" data-svm="'+k+'" data-id="'+z.id+'" class="'+(md===k?'on':'')+'">'+t+'</button>').join('')+'</div><button type="button" class="svt" data-sv="tirar" data-id="'+z.id+'"'+dis()+'>🎲 Tirar salvación '+sg(z.m)+'</button></div>'}
 function caja(){let o=document.getElementById('svOv');const p=document.fullscreenElement||document.body;
  if(!o){const s=document.createElement('style');s.textContent='#svOv{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:77;width:min(460px,calc(100% - 16px));max-height:60vh;overflow:auto;background:#f3fbff;color:#222;border:3px solid #1d6f8f;border-radius:10px;box-shadow:0 4px 18px #0008;padding:6px 10px;font:14px Tahoma,Verdana,sans-serif;box-sizing:border-box;cursor:auto;touch-action:pan-y;text-align:left}#svOv[hidden]{display:none}#svOv button{margin:0;padding:3px 9px;min-height:34px}#svOv button:disabled{opacity:.5}.svh{display:flex;align-items:center;gap:6px}.svh b{flex:1}.svf{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border-top:1px dotted #8bb;padding:5px 0}.svf span{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}.svj{border-top:1px dotted #8bb;padding:6px 0;overflow-wrap:anywhere}.svg{font-size:16px;margin:4px 0}.svm{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}#svOv .on{background:#ffd54a;border-color:#8a6a2a;color:#222;font-weight:bold}#svOv .svt{background:#1d6f8f;color:#fff;width:100%;min-height:44px;font-size:16px}.sve{color:#b00020}.svc{display:block;margin:3px 0}.svc select,.svc input{width:auto;max-width:100%;margin:1px 0;display:inline-block}.svc input{width:58px}';document.head.appendChild(s);
