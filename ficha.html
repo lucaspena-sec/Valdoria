@@ -928,11 +928,15 @@ async function tzTirar(t,k,dat){
 async function tzPing(){if(typeof rtIniciar!='function')return;
  try{rtIniciar('ficha',()=>{});for(let i=0;i<30&&!RT.ok;i++)await new Promise(z=>setTimeout(z,100));rtPing('combate')}catch(e){}}
 
+// ?calc=1 dentro de Equipamiento, sin mostrarse: calcula CA y ataques con el equipo nuevo, los guarda, avisa y termina. Sin carteles ni consultas repetidas
+const CALC=parent!==window&&new URLSearchParams(location.search).get('calc')=='1';
+if(CALC)avIniciar=tuIniciar=diIniciar=pdIniciar=bnIniciar=()=>{};
 (async()=>{
  const me=await cabecera('Ficha PJ');if(!me)return;
  const u=new URLSearchParams(location.search).get('u');
  RO=!!(u&&me.dirige&&u!=me.id);UID=RO?u:me.id;
  let{data:f}=await sb.from('fichas').select('*').eq('user_id',UID).maybeSingle();
+ if(CALC&&!f)return;
  if(!f){
   if(RO){msg.textContent='Ese jugador todavía no abrió su ficha.';return}
   const r=await sb.from('fichas').insert({user_id:UID,datos:DEF()}).select().single();
@@ -942,6 +946,7 @@ async function tzPing(){if(typeof rtIniciar!='function')return;
   S.insp=p?p.inspiracion:0;S.her=!!(p&&p.heroica);banner.innerHTML='<div class="box">👁 Viendo la ficha de <b>'+esc(p?p.username:'')+'</b> (solo lectura). <a href="dm.html">Volver al panel</a></div>'}
  else{S.insp=me.inspiracion||0;S.her=!!me.heroica;NIV.poner(me)}
  ret.style.display='block';let rv='';try{rv=localStorage.getItem('retV')||''}catch(e){}ret.src=sb.storage.from('retratos').getPublicUrl(UID+'.jpg').data.publicUrl+(rv?'?t='+rv:'');   // retV: cambia al subir una foto en Equipamiento
+ if(CALC){armar();await Promise.all([cargarEq(),dtCargar()]);calc();await dFlush();parent.postMessage('valdoria-calc',location.origin);return}
  armar();NIV.boton();cargarEq();if(!RO){tzCargarHist();tzModo('n');tzBar.style.display='flex';document.body.classList.add('tzon')}document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar();else if(tmr)dMandar()});YOU=me;CUE=me.cuenta_id||me.id;bibIniciar();dtCargar();CREA.iniciar();setInterval(refrescar,15000);
 })();
 </script></body></html>
