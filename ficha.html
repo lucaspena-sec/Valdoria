@@ -945,10 +945,10 @@ async function tzTirar(t,k,dat){
  if(modo!='n'||TZMAN)tzModo('n');   // la ventaja o desventaja vale para una sola tirada
  const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});
  TZHIST=TZHIST.slice(0,10);tzGuardarHist();
- if(res.cmb)tzPing()}
+ if(!res.local)tzPing(res.cmb?'combate':'dados')}
 // avisa al combate que hay tirada nueva (se conecta a Realtime recién la primera vez que tirás en combate)
-async function tzPing(){if(typeof rtIniciar!='function')return;
- try{rtIniciar('ficha',()=>{});for(let i=0;i<30&&!RT.ok;i++)await new Promise(z=>setTimeout(z,100));rtPing('combate')}catch(e){}}
+async function tzPing(c){if(typeof rtIniciar!='function')return;
+ try{rtIniciar('ficha',()=>{});for(let i=0;i<30&&!RT.ok;i++)await new Promise(z=>setTimeout(z,100));rtPing(c||'combate')}catch(e){}}
 
 // ?calc=1 dentro de Equipamiento, sin mostrarse: calcula CA y ataques con el equipo nuevo, los guarda, avisa y termina. Sin carteles ni consultas repetidas
 const CALC=parent!==window&&new URLSearchParams(location.search).get('calc')=='1';

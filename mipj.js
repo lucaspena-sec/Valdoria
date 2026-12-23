@@ -44,7 +44,7 @@ function dados(t,s){const g0=(t.d||[])[0];
 function resultado(data,txt,boton,local){
  M.res='<div class="mdres">'+dados({d:data.d,t:data.t},28)+(txt?'<div>'+e_(txt)+'</div>':'')+(boton||'')+
   (data.cmb?'<div><small>⚔ Se ve en tu carta de Combate</small></div>':local?'<div><small>📱 Solo en tu pantalla (fuera de combate)</small></div>':'')+'</div>';
- if(data.cmb)ping('combate');
+ if(data.cmb)ping('combate');else if(!local)ping('dados');
  if(document.activeElement&&M.el&&M.el.contains(document.activeElement))document.activeElement.blur();pintar();
  const r=M.el&&M.el.querySelector('.mpres');if(r&&r.scrollIntoView)try{r.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}
 

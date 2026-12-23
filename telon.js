@@ -86,7 +86,7 @@ var TELON = (function () {
     if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[T.tv ? 0 : L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: T.tv ? 'start' : 'nearest', behavior: 'smooth' }), 60) }
     ov.querySelector('.tlBar').innerHTML = T.prev
       ? '<button type="button" data-tl="cprev">✖ Cerrar la vista previa</button>'
-      : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
+      : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (T.dados ? '<button type="button" data-tl="tirar"><img src="img/ico-dados.svg" alt="" style="width:22px;height:22px;border-radius:4px;vertical-align:-6px"> <b>Tirar</b></button>' : '') + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
   }
   // la tele: foto a toda la pantalla y el texto abajo, lo más grande que entre; si es largo, pasa a una columna al costado de la foto
   function acomodar(tx, d) {
@@ -180,7 +180,8 @@ var TELON = (function () {
 
   function clic(e) {
     const b = e.target.closest('[data-tl]'); if (!b || b.disabled) return; const a = b.dataset.tl;
-    if (a === 'min') { T.min = true; T.prev = false; ls('telMin', String(T.esc || '')); }
+    if (a === 'tirar') { MESAD.abrir(); return }
+    if (a === 'min') { if (T.dados) MESAD.cerrar(); T.min = true; T.prev = false; ls('telMin', String(T.esc || '')); }
     else if (a === 'abrir') { T.min = false; ls('telMin', ''); }
     else if (a === 'solo') T.solo = !T.solo;
     else if (a === 'prev') { T.prev = true; T.solo = false }
@@ -244,7 +245,7 @@ var TELON = (function () {
     }
     if (L.length) h += '<div class="tpTit">🧭 Escenas de la sesión <small>(tocá una para verla acá)</small></div><div class="tpList">' + L.map(x => '<button type="button" data-tp="ver" data-id="' + x.id + '" class="' + (x.id == P.vista ? 'cur ' : '') + (live(x) ? 'live ' : '') + (J.has(x.id) ? 'jug' : '') + '">' + (live(x) ? '📺 ' : '') + esc(titE(x)) + (J.has(x.id) ? ' ✔' : '') + '</button>').join('') + '</div>';
     else h += '<p><small><i>Esta sesión no tiene escenas.</i></small></p>';
-    return h + '<p class="tpPie"><a href="dm-escenarios.html" target="_blank">✏ Editar escenas y 📖 Narrador</a></p>' + (typeof PEDIR !== 'undefined' ? '<button type="button" data-tp="ped">🎲 Pedir una tirada</button>' : '');
+    return h + '<p class="tpPie"><a href="dm-escenarios.html" target="_blank">✏ Editar escenas y 📖 Narrador</a></p>' + (typeof PEDIR !== 'undefined' ? '<button type="button" data-tp="ped">🎲 Pedir una tirada</button>' : '') + (T.dados ? '<button type="button" data-tp="tir">🎲 Tirar yo</button>' : '');
   }
   function pPintar() {
     if (!P.el) return; const h = pHtml(); if (P.el._h === h) return; P.el._h = h;
@@ -300,6 +301,7 @@ var TELON = (function () {
     if (a === 'x') { panelCerrar(); return }
     if (b.tagName === 'BUTTON' && b.closest('summary')) e.preventDefault();
     if (a === 'ped') PEDIR.abrir();
+    else if (a === 'tir') MESAD.abrir();
     else if (a === 'ver') { P.vista = +b.dataset.id; const s = escDe(P.vista); if (s) P.ses = s.escenario_id; pPintar(); if (P.el) (P.el.closest('#sdrwIn') || P.el).scrollTop = 0 }
     else if (a === 'mos') pMostrar(+b.dataset.id);
     else if (a === 'mapa') fijar(false).then(pPintar);
@@ -338,11 +340,12 @@ var TELON = (function () {
     T.on = true; T.modo = o.modo; T.tv = !!o.tv; T.activo = o.activo || null; T.refrescar = o.refrescar || null; T.mapa = o.mapa || null; T.pleg = ls('telPleg') === '1';
     estilos();
     ov = document.createElement('div'); ov.id = 'telon';
-    ov.innerHTML = '<div class="tlPrev">👁 Vista previa: así lo ven los jugadores</div><div class="tlImg"><img alt="Escena"></div><div class="tlTx"></div><div class="tlBar"></div>';
+    ov.innerHTML = '<div class="tlPrev">👁 Vista previa: así lo ven los jugadores</div><div class="tlImg"><img alt="Escena"></div><div class="tlTx"></div><div class="tlMe"></div><div class="tlBar"></div>';
     pill = document.createElement('div'); pill.id = 'telPill';
     document.body.appendChild(ov); document.body.appendChild(pill);
     // que los toques, la rueda y los gestos no lleguen al mapa (en pantalla completa viven dentro de #vista)
     [ov, pill].forEach(x => ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(ev => x.addEventListener(ev, e => e.stopPropagation(), { passive: true })));
+    if (!T.tv && typeof MESAD !== 'undefined') { T.dados = true; MESAD.iniciar({ dm: T.modo === 'dm' }); MESAD.tira(ov.querySelector('.tlMe'), 3, 10) }
     ov.addEventListener('click', clic); pill.addEventListener('click', clic);
     ov.querySelector('.tlImg').addEventListener('click', () => ov.classList.toggle('x2'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('ab') && !T.tv) { if (T.prev) T.prev = false; else { T.min = true; ls('telMin', String(T.esc || '')) } T.k = ''; pintar() } });
