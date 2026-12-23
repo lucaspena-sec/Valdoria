@@ -1,180 +1,302 @@
 <!doctype html><html lang="es"><head><title>Valdoria - Equipamiento</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=24"></script><script src="comun.js?v=33"></script><script src="rt.js?v=3"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
-/* objetos recién recibidos (aviso 🎁) */
-.celda.nuevo{box-shadow:0 0 0 3px #ffd54a,0 0 12px 4px #ffd54a;animation:nuevoP 1.2s ease-in-out 4}
-.celda.nuevo::after{content:'🎁';position:absolute;top:1px;left:1px;font-size:13px;line-height:1}
+.win{max-width:1180px}
+#msg{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:93;width:max-content;max-width:min(94vw,520px);padding:10px 14px;border:2px solid #0a6b1f;background:#e6f6df;box-shadow:0 4px 14px #0008;cursor:pointer;border-radius:6px}
+#msg.err{border-color:#b00020;background:#ffe9e9}#msg:empty{display:none}
+/* personaje y equipo */
+#rtBadge{display:none!important}
+.eq2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-items:start}
+.pan{background:linear-gradient(#2e2719,#1b160d);border:2px ridge #c9a227;padding:8px;color:#f3e3a6}
+.st{display:flex;gap:5px;margin-bottom:8px}
+.st>*{flex:1 1 0;min-width:0;background:#0006;border:1px solid #6b5a2c;text-align:center;font-size:11px;padding:3px 2px;color:#d6c48a;margin:0;text-decoration:none}
+.st b{display:block;font-size:15px;line-height:1.25;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .ar{flex:1.9 1 0}.st .ar span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st button{cursor:pointer;border:1px outset #c9a227;background:#4a3913}
+.vj{display:block;margin:-3px 0 8px;padding:5px 6px;background:#5a3b00;border:1px solid #c9a227;color:#ffe9a8;font-size:12px}
+.doll{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;grid-auto-rows:64px;gap:6px}
+.ret{grid-column:2;grid-row:1/4;border:2px solid #c9a227;background:#000;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:70px}
+.ret img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.ret .nom{position:absolute;left:0;right:0;bottom:0;padding:22px 4px 5px;background:linear-gradient(transparent,#000d);text-align:center;font:bold 15px Georgia,serif;color:#ffe9a8}.ret .nom small{display:block;font:11px Tahoma,sans-serif;color:#dccb93}
+.ret button{position:absolute;right:4px;top:4px;margin:0;padding:0;width:38px;height:38px;border:1px solid #c9a227;border-radius:6px;background:#000a;font-size:17px;line-height:1}
+.fx{display:grid;gap:5px;margin-top:6px}.fx .c{height:52px}.fx.e{grid-template-columns:repeat(4,minmax(0,1fr))}.fx.b{grid-template-columns:repeat(6,minmax(0,1fr));background:#4a3413;border:2px solid #8a6a2a;border-radius:8px;padding:4px;margin-top:2px}
+.ti{font-size:11px;color:#d6c48a;margin-top:7px}
+/* casilleros */
+.c{position:relative;background:#120f09 center/cover;border:1px solid #57492a;overflow:hidden;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ffeebc;-webkit-tap-highlight-color:transparent}
+.c:focus-visible{outline:2px solid #7ec3ff;outline-offset:-2px}
+.c.t{border:2px solid var(--rc,#9a9a9a);background-color:#2a2214;box-shadow:inset 0 0 10px color-mix(in srgb,var(--rc,#000) 45%,transparent)}
+.c.w{background-size:contain;background-repeat:no-repeat}
+.c .n{position:absolute;left:0;right:0;bottom:0;background:#000c;font-size:10px;line-height:1.1;text-align:center;padding:1px 2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word;hyphens:auto}.fx.b .c .n{font-size:9px;-webkit-line-clamp:1;white-space:normal}
+.c.si .n{position:static;background:none;-webkit-line-clamp:4;font-weight:bold}
+.c .g{font-size:21px;line-height:1;text-align:center;color:#a8996a}.c .g i{font-style:normal;opacity:.35;filter:grayscale(1)}.c .g small{display:block;font-size:10px;margin-top:3px}
+.c .q,.c .k{position:absolute;right:1px;top:1px;background:#000d;color:#ffd54a;font-size:11px;font-weight:bold;line-height:1.3;padding:0 3px;border-radius:3px}.c .k{right:auto;left:1px;color:#fff;background:#2a5a8ae0}
+.c.cero{background-image:none!important}.c.cero .n{opacity:.6}
+.c.s{outline:3px solid #ffd54a;outline-offset:-3px;z-index:1}
+.c.ext:not(.t){background:#17240f;border-color:#4f6a2a}
+.c.sobre{border:2px dashed #ff5050;background-color:#3a1010}
+.mv .c{opacity:.55}.mv .c.va,.mv .c.s{opacity:1}.mv .c.va:not(.t){background:#1e4a1c;border:2px solid #6fd36a}.mv .c.va.t{outline:2px dashed #6fd36a;outline-offset:-2px}
+.c.nuevo{box-shadow:0 0 0 3px #ffd54a,0 0 12px 4px #ffd54a;animation:nuevoP 1.2s ease-in-out 4}.c.nuevo::after{content:'🎁';position:absolute;top:1px;left:1px;font-size:13px;line-height:1}
 @keyframes nuevoP{50%{box-shadow:0 0 0 3px #ffd54a,0 0 2px 0 #ffd54a}}
-@media (prefers-reduced-motion:reduce){.celda.nuevo{animation:none}}
-/* espacios: objetos de varios lugares, filas extra de la mochila y sobrecarga */
-.slots{grid-template-areas:"e1 ca e2" "m1 cu m2" "e3 pi e4" ". es ."}
-.slots.cin{grid-template-areas:"e1 ca e2" "m1 cu m2" "e3 pi e4" "es ci ci"}
-.cint{grid-area:ci;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:3px;background:#2b2216;border:2px solid #8a6a2a;border-radius:6px;padding:3px;position:relative}
-.cint::before{content:'Cinturón';position:absolute;top:-9px;left:6px;font-size:9px;background:#8a6a2a;color:#fff;padding:0 4px;border-radius:3px}
-.cin1{background:#120f0a;border:1px solid #5a4a2a;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;line-height:1.1;color:#f3e2b3;text-align:center;overflow:hidden;cursor:pointer;background-size:cover;background-position:center;position:relative;min-height:0}
-.cin1 b{font-size:11px;color:#ffd54a;text-shadow:0 0 2px #000}.cin1.cero{background-image:none!important}.cin1.cero span,.cin1.cero b{opacity:.45}.cin1.sel{outline:2px solid #ffd54a}
-.cin1 .cinx{position:absolute;top:0;right:0;margin:0;padding:0 3px;min-height:0;font-size:9px;line-height:1.3;background:#5a1a1acc;color:#fff;border:0;border-radius:0 3px 0 3px;cursor:pointer;z-index:3;filter:none}
-.cin1 span{text-shadow:0 0 2px #000,0 0 2px #000;padding:0 1px;word-break:break-word}
-.celda.ext:not(.tiene){background:#17240f;border-color:#4f6a2a}
-.celda.sobre{background:#3a1010;border:2px dashed #d04040}
-.celda.sobre.tiene{border:2px dashed #ff5050;background-color:#5a1a1a;box-shadow:inset 0 0 0 2px #d04040}
-.celda.sobre:not(.tiene)::before{content:'⚠';color:#d04040;font-size:12px}
-.celda .tam{position:absolute;left:1px;bottom:1px;font-size:8px;color:#ffd54a;background:#000a;padding:0 2px;border-radius:2px;line-height:1.2;z-index:2}
-.celda.img .tam{bottom:auto;top:1px}
-.cnt{font-size:12px;font-weight:normal}.cnt.lleno{color:#b00020;font-weight:bold}
-.celda .bol{position:absolute;right:1px;bottom:1px;font-size:9px;color:#fff;background:#2a5a8acc;padding:0 2px;border-radius:2px;line-height:1.3;z-index:2}
-.bolbox{background:#ece4cf;border:2px solid #2a5a8a;padding:6px;margin:6px 0}
-.bolbox .grid{margin:4px 0}.bolt button{float:right;padding:0 6px}
+@media (prefers-reduced-motion:reduce){.c.nuevo{animation:none}}
+.gw{container-type:inline-size}.gr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:calc((100cqw - 34px)/6);gap:4px;background:#2a2418;border:2px solid #c9a227;padding:5px}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}
+/* mochila, cofre y bolsas */
+.sec h3{margin:8px 0 4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sec h3 small{font:12px Tahoma,sans-serif;color:#5a5030}.sec h3 small.lleno{color:#b00020;font-weight:bold}
+.sec h3 button{margin:0 0 0 auto;padding:6px 10px;font:13px Tahoma,sans-serif}
+.tb2{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tb2 button{margin:0;flex:1 0 auto;padding:10px 8px;font-size:13px;white-space:nowrap;border-bottom:0}.tb2 .on{background:#2a2418;color:#ffe08a;border-style:solid;border-color:#c9a227;font-weight:bold}
+#bus{margin:8px 0 0}.fila{display:flex;gap:8px;align-items:center;width:100%;margin:0 0 4px;padding:5px;text-align:left;min-height:48px}.fila .mi{flex:none;width:38px;height:38px;border:2px solid var(--rc);background:#2a2214 center/cover}.fila span{min-width:0}.fila small{display:block;color:#5a5030}
 .sobreav{background:#ffe3e3;border:2px solid #d04040;padding:4px 6px;font-size:13px;margin:4px 0}
+.nota2{font-size:12px;color:#4a4228;margin:4px 0}
+/* lo que se está moviendo */
+#mvB{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;background:#1e4a1c;color:#fff;border:2px solid #6fd36a;padding:6px 8px;margin-bottom:8px}#mvB span{flex:1;min-width:0}#mvB button{margin:0;padding:8px 12px}#mvB[hidden]{display:none}
+/* hoja del objeto elegido */
+#sh{background:#fffdf4;border:2px solid #c9a227;padding:10px;color:#1a1a1a;display:flex;flex-direction:column;gap:8px}
+#sh .h{display:flex;gap:10px}#sh .f{width:74px;height:74px;flex:none;background:#2a2214 center/cover;border:3px solid var(--rc,#9a9a9a);display:flex;align-items:center;justify-content:center;font-size:34px}#sh h3{margin:0;font-size:18px;overflow-wrap:anywhere}#sh .h>div:nth-child(2),#sh .h>div:first-child:not(.f){flex:1;min-width:0}#sh .m{font-size:12px;color:#5a5030}
+#sh .x{align-self:flex-start;margin:0;padding:0;width:40px;height:40px;flex:none}
+#sh .cmp{background:#eaf1fb;border-left:4px solid #2f6fd8;padding:4px 8px;font-size:13px}
+#sh .det{overflow-y:auto;min-height:0;overscroll-behavior:contain;border-top:1px solid #d9cfae;border-bottom:1px solid #d9cfae;font-size:13px}
+#sh .cu{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}#sh .cu button{margin:0;padding:6px 12px;min-width:40px}#sh .cu b{min-width:24px;text-align:center;font-size:16px}
+.ac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ac button,.ac a.btn{margin:0;padding:10px 3px;min-height:44px;font-size:13px;text-align:center}.ac .p{grid-column:1/-1;background:linear-gradient(#ffe99a,#d9a92c);font-weight:bold;font-size:15px}.ac .r{color:#a01515}
+#sh select,#sh input{width:100%;margin:0}#sh .lst{overflow-y:auto;min-height:0}
+.ocu #sh .ac,.ocu .gr{pointer-events:none;opacity:.75}
+@media(max-width:1059px){
+#sh{position:fixed;left:0;right:0;bottom:var(--bn,0px);z-index:44;max-width:560px;margin:0 auto;border-width:3px 0 0;border-radius:14px 14px 0 0;box-shadow:0 -8px 24px #000a;max-height:calc(100vh - 70px - var(--bn,0px))}
+#sh .det{max-height:26vh}#sh .lst{max-height:44vh}#sh.no{display:none}body.sh{scroll-padding-bottom:60vh}body.sh .body{padding-bottom:56vh}}
+@media(min-width:1060px){#sh{position:sticky;top:8px;max-height:calc(100vh - 16px)}#sh.no .x{display:none}}
+@media(max-width:759px){.body{padding:6px}.der2{display:flex;flex-direction:column}.sec{display:none}.sec h3{margin:6px 0}
+ .der2[data-tab=mochila] #sMo,.der2[data-tab=cofre] #sCo,.der2[data-tab=bolsa] #sBo{display:block}#bus{order:3}#res{order:4}#ay{order:5}
+ #sMo h3 b,#sCo h3 b,#sMo h3 small,#sCo h3 small{display:none}#sMo h3,#sCo h3{order:2}#sMo,#sCo{flex-direction:column}
+ .der2[data-tab=mochila] #sMo,.der2[data-tab=cofre] #sCo{display:flex}}
+@media(min-width:760px){.eq2{grid-template-columns:320px minmax(0,1fr)}.tb2{display:none}#bus{margin-top:0}}
+@media(min-width:1060px){.eq2{grid-template-columns:330px minmax(0,1fr) 300px}}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
-<div id="msg" class="err"></div>
-<div class="eq">
-<div class="izq">
- <div class="box pj"><div class="foto retrato">🧙<img id="ret" alt="" onerror="this.style.display='none'"></div>
-  <div>Foto del personaje:<br><input type="file" id="f" accept="image/*" onchange="subir()"></div></div>
- <h3>Equipo</h3><div id="slots" class="slots"></div>
-  <div class="box"><h3>Descartar o dar</h3>
-  <div class="celda zona" id="zonaEl" onclick="aZona()"></div>
-  <label id="zq" style="display:none">Cantidad: <input id="zcant" type="number" min="1" max="99" style="width:70px"> <small id="zmax"></small></label><br>
-  <button onclick="descartar()">Descartar</button><br>
-  <select id="para"><option value="">Cargando personajes…</option></select><select id="dest"><option value="cofre">Enviar a su cofre</option><option value="mochila">Enviar a su mochila</option></select> <button onclick="dar()">Dar</button></div>
- <div class="box"><h3>Oro</h3>
-  <select id="pj"><option value="">Cargando personajes…</option></select><input id="monto" type="number" min="1" placeholder="Monto">
-  <button onclick="oroDar()">Dar oro</button> <button onclick="oroTirar()">Tirar oro</button></div>
+<div id="msg" role="status" onclick="this.textContent=''"></div>
+<div id="mvB" hidden><span id="mvT"></span><button onclick="moverNo()">✖ Cancelar</button></div>
+<div class="eq2" id="eq2">
+<div class="pan" id="pan"><div class="st" id="st"></div><div id="vj"></div>
+ <div class="doll" id="doll"></div><div class="fx e" id="ext"></div>
+ <div class="ti">Cinturón · para usar rápido en combate</div><div class="fx b" id="cin"></div>
+ <input type="file" id="f" accept="image/*" onchange="subir()" hidden></div>
+<div class="der2" id="der" data-tab="mochila">
+ <div class="tb2" id="tabs"></div>
+ <input id="bus" type="search" placeholder="🔎 Buscar en todo lo tuyo" aria-label="Buscar en todo lo tuyo" oninput="buscar()">
+ <div id="res"></div>
+ <div class="sec" id="sMo"></div><div class="sec" id="sBo"></div><div class="sec" id="sCo"></div>
+ <details id="ay" class="nota2"><summary>¿Cómo funcionan los lugares?</summary>Cada objeto ocupa de 1 a 4 lugares seguidos de una fila (las armas grandes y las armaduras, más). Una mochila en la Espalda suma filas. En la mochila no se apila: cada unidad ocupa su lugar. En el cofre los iguales se juntan hasta 99. El cinturón es un atajo: el objeto sigue ocupando su lugar en la mochila.</details>
 </div>
-<div class="der"><h3>Mochila <span id="moCnt" class="cnt"></span></h3><div id="moAv"></div><div id="mo" class="grid"></div><div id="bolBox"></div><div class="box" id="desc">Tocá un objeto para ver su descripción. Después tocá el lugar donde querés ponerlo (si hay otro objeto, se intercambian). Cada objeto ocupa de 1 a 4 lugares de una fila (las armas grandes y las armaduras ocupan más). Una mochila en la Espalda te da filas extra. <span id="ayApila">En la mochila no se apila: cada unidad ocupa su lugar. En el cofre los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.</span></div><h3>Cofre <span id="coCnt" class="cnt"></span> <button onclick="apilar()" title="Junta los objetos iguales del cofre en pilas de hasta 99">📚 Apilar</button></h3><div id="coAv"></div><div id="co" class="grid"></div></div>
+<div id="sh" class="no"></div>
 </div></div></div>
 <script>
-let items=[],sel=null,selQ=1,zona=null,P=null;
-const cant=x=>x&&x.cantidad>1?x.cantidad:1;
+let items=[],P=null,FI=null,CIN=[],LISTO=false,EQ5=false;   // EQ5 = está setup_equipo2.sql (equipar guardando lo viejo, ordenar)
+let SEL=null,SQ=1,PASO='',MOV=null,BOL_ID=null,TAB='mochila',OCU=false,NC=0,ULT='';   // SEL {t:'it',id} | {t:'cin',p} | {t:'hueco',l,p} | {t:'oro'}
+const $=id=>document.getElementById(id),cant=x=>x&&x.cantidad>1?x.cantidad:1,porId=id=>items.find(x=>x.id==id);
 const en=(l,p)=>items.find(x=>x.lugar==l&&x.pos==p);
-const NOM=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4','Espalda (mochila)'];
-const AREA=['ca','cu','pi','m1','m2','e1','e2','e3','e4','es'];
-/* espacios (setup_espacios.sql): en mochila y cofre un objeto ocupa invTam lugares seguidos de su fila; en el equipo, 1 */
-let ESP_OK=true;   // false = el servidor todavía no tiene el SQL 57: todo ocupa 1 lugar, como antes
-let MO_BASE=18;    // mochila base: 18 con setup_mochila.sql (58, inv_espacios devuelve 2); 30 con el 57 solo
-const tamDe=x=>!ESP_OK||(x.lugar!='mochila'&&x.lugar!='cofre')?1:invTam(x.datos);
-/* bolsas (setup_bolsas.sql): lo de adentro tiene lugar 'bolsa' y dentro = id de la bolsa; BOL_ID = bolsa abierta */
-let BOL_OK=false,BOL_ID=null;
-const dentroDe=id=>items.filter(x=>x.lugar=='bolsa'&&x.dentro==id);
-const enB=p=>items.find(x=>x.lugar=='bolsa'&&x.dentro==BOL_ID&&x.pos==p);
-const esBolsa=x=>!!(BOL_OK&&x&&x.lugar!='bolsa'&&(invBolsa(x.datos)||dentroDe(x.id).length));
-function bolHtml(){const g=items.find(x=>x.id==BOL_ID);if(!g||!esBolsa(g))return '';
- const b=invBolsa(g.datos)||{c:1,x:1,cats:[],pal:'',g:false},de=dentroDe(g.id),fin=Math.max(b.c,...de.map(x=>x.pos+1));
- let h='';for(let p=0;p<fin;p++)h+=celda('bolsa',p,'',1,p>=b.c?' sobre':'');
- return '<div class="bolbox"><div class="bolt">🎒 <b>'+esc(g.nombre)+'</b> <button onclick="bolCerrar()" title="Cerrar">✖</button><br><small>'+esc(bolsaTxt(b))+'</small></div>'+
-  '<div class="grid">'+h+'</div><small>Para guardar: tocá un objeto y después un casillero de la bolsa (o tocá la bolsa). Para sacar: tocalo y después un lugar libre.</small></div>'}
-function bolCerrar(){BOL_ID=null;render()}
-/* cinturón (setup_cinturon.sql): 6 atajos por NOMBRE; cuenta lo que llevás encima (mochila, equipo y bolsas fuera del cofre) */
-let CIN_OK=false,CIN=[];
+const NOM=['Cabeza','Cuerpo','Pies','Mano 1','Mano 2','Extra 1','Extra 2','Extra 3','Extra 4','Espalda'],ICO=['🪖','🥋','👢','⚔','🛡','💍','💍','💍','💍','🎒'];
+const MO_BASE=18,LUG={mochila:'la mochila',cofre:'el cofre',equipo:'el equipo',bolsa:'una bolsa'};
+const tamDe=x=>x.lugar=='mochila'||x.lugar=='cofre'?invTam(x.datos):1;
+const capDe=l=>l=='cofre'?30:MO_BASE+invCapDe((en('equipo',9)||{}).datos);
+const dentroDe=id=>items.filter(x=>x.lugar=='bolsa'&&x.dentro==id),enB=p=>items.find(x=>x.lugar=='bolsa'&&x.dentro==BOL_ID&&x.pos==p);
+const esBolsa=x=>!!(x&&x.lugar!='bolsa'&&(invBolsa(x.datos)||dentroDe(x.id).length)),bolCas=x=>(invBolsa(x.datos)||{c:'?'}).c;
+const enlugar=(l,p)=>l=='bolsa'?enB(p):l=='equipo'?en(l,p):items.find(x=>x.lugar==l&&x.pos<=p&&p<x.pos+tamDe(x));
 const encima=x=>x.lugar=='mochila'||x.lugar=='equipo'||(x.lugar=='bolsa'&&items.some(g=>g.id==x.dentro&&(g.lugar=='mochila'||g.lugar=='equipo')));
-const cinCant=n=>items.filter(x=>x.nombre.toLowerCase()==n.toLowerCase()&&encima(x)).reduce((a,x)=>a+cant(x),0);
-function cinHtml(){if(!CIN_OK)return '';let h='';
- for(let p=0;p<6;p++){const c=CIN.find(x=>x.p==p);
-  if(!c){h+='<div class="cin1" onclick="clic(\'cin\','+p+')"></div>';continue}
-  const n=cinCant(c.n),it=items.find(x=>x.nombre.toLowerCase()==c.n.toLowerCase()),img=it&&it.imagen;
-  h+='<div class="cin1'+(n?'':' cero')+'" title="'+esc(c.n)+'" onclick="clic(\'cin\','+p+')"'+(img?' style="background-image:url(\''+esc(img.replace(/'/g,'%27'))+'\')"':'')+'><button class="cinx" title="Sacar del cinturón" onclick="event.stopPropagation();cinQuitar('+p+')">✖</button><span>'+(c.on?'🔥':'')+esc(c.n.length>14?c.n.slice(0,13)+'…':c.n)+'</span><b>×'+n+'</b></div>'}
- return '<div class="cint">'+h+'</div>'}
-async function cargarCin(){if(!CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(!error)CIN=data||[]}
-function cinCurar(p){const c=CIN.find(z=>z.p==p);if(c)curaAbrir({...c,c:cinCant(c.n)},()=>{desc.innerHTML='';cargar()})}   // poción que cura (setup_pociones.sql)
-// 🔥 luces del cinturón (setup_luces.sql): prenden/apagan la luz de tu ficha en el tablero; "se gastó" descarta 1 (primero la equipada)
-async function luzPrender(p,on){const c=CIN.find(z=>z.p==p);if(!c)return;const{data,error}=await sb.rpc('luz_prender',{p_pos:p,p_on:on});
- aviso(error,error?'':on?'🔥 '+c.n+' prendida: '+data.b+' pies de luz y '+data.t+' más de penumbra.':'🌑 Apagaste '+c.n+'.');if(!error&&typeof rtPing=='function')rtPing('tablero');desc.innerHTML='';await cargar()}
+const igN=(a,b)=>String(a).toLowerCase()==String(b).toLowerCase(),cinCant=n=>items.filter(x=>igN(x.nombre,n)&&encima(x)).reduce((a,x)=>a+cant(x),0);
+const cinDe=x=>CIN.find(c=>igN(c.n,x.nombre));
+/* lo mismo que acepta cinturon_poner en el servidor */
+const vaCin=x=>['consumibles','pergaminos','varios'].includes((x.datos||{}).cat)||/(flecha|virote|bala|aguja|dardo|arrow|bolt|bullet|needle)/.test(cjNorm(x.nombre))||!!itLuz(x.nombre,x.datos);
+const img=u=>u?"background-image:url('"+esc(String(u).replace(/'/g,'%27'))+"')":'';
+let tMsg;
+function aviso(error,ok){const m=$('msg');clearTimeout(tMsg);m.className=error?'err':'ok';m.textContent=error?(/fetch|network/i.test(error.message||'')?'Sin conexión: no se pudo hacer. Probá de nuevo.':error.message||'No se pudo.'):(ok||'');if(m.textContent)tMsg=setTimeout(()=>m.textContent='',error?9000:4500)}
+/* una operación por vez: un doble toque no la repite. Devuelve {data} o null si falló (ya avisado) */
+async function op(fn,args,ok){if(OCU)return null;OCU=true;document.body.classList.add('ocu');let r;
+ try{r=await sb.rpc(fn,args)}catch(e){r={error:e}}
+ OCU=false;document.body.classList.remove('ocu');
+ if(r.error){aviso(r.error);cargar();return null}
+ if(ok!=null)aviso(null,typeof ok=='function'?ok(r.data):ok);await cargar();return {data:r.data}}
+
+// ---- dibujo ----
+function celda(l,p,cls){const x=l=='bolsa'?enB(p):en(l,p),va=MOV&&(!x||x.id!=MOV.id)&&puedeIr(l,p)?' va':'',at=' data-l="'+l+'" data-p="'+p+'" role="button" tabindex="0"';
+ if(!x)return '<div class="c'+(cls||'')+va+'"'+at+' aria-label="'+(l=='equipo'?NOM[p]+': vacío':'Lugar libre')+'">'+(l=='equipo'?'<div class="g"><i>'+ICO[p]+'</i><small>'+NOM[p]+'</small></div>':'')+'</div>';
+ const t=Math.min(tamDe(x),6-p%6),s=MOV?MOV.id==x.id:SEL&&SEL.t=='it'&&SEL.id==x.id;
+ return '<div class="c t r-'+esc(x.rareza||'comun')+(x.imagen?'':' si')+(t>1?' w c'+t:'')+(s?' s':'')+(NUEVOS.has(String(x.id))?' nuevo':'')+va+(cls||'')+'" style="'+img(x.imagen)+'"'+at+' title="'+esc(x.nombre)+'" aria-label="'+esc(x.nombre)+(cant(x)>1?', '+cant(x)+' unidades':'')+'">'+
+  (cant(x)>1?'<span class="q">×'+cant(x)+'</span>':'')+(esBolsa(x)?'<span class="k">👜'+dentroDe(x.id).length+'/'+bolCas(x)+'</span>':'')+'<span class="n">'+esc(x.nombre)+'</span></div>'}
+function grilla(l){const cap=capDe(l),de=items.filter(x=>x.lugar==l),fin=Math.max(cap,...de.map(x=>x.pos+tamDe(x))),filas=Math.ceil(fin/6);
+ let h='',hasta=0,enc='';const cls=p=>p>=cap?' sobre':l=='mochila'&&p>=MO_BASE?' ext':'';
+ for(let p=0;p<filas*6;p++){const x=en(l,p);if(p<hasta){if(x)enc+=celda(l,p,' sobre');continue}   // encimado (por ejemplo, tras restaurar una copia): se muestra aparte
+  h+=celda(l,p,x&&p+tamDe(x)>cap?' sobre':cls(p));if(x)hasta=p+Math.min(tamDe(x),6-p%6)}
+ const usado=de.filter(x=>x.pos<cap).reduce((a,x)=>a+Math.min(tamDe(x),cap-x.pos),0),sob=de.filter(x=>x.pos+tamDe(x)>cap).length;
+ return {usado,cap,h:(sob||enc?'<div class="sobreav">⚠ <b>Sobrecarga:</b> hay objetos que no entran (en rojo). Pasalos al cofre o a un lugar libre.</div>':'')+'<div class="gw"><div class="gr">'+h+enc+'</div></div>'}}
+function bolHtml(){const g=porId(BOL_ID);if(!g||!esBolsa(g))return '';
+ const b=invBolsa(g.datos)||{c:1,x:1,cats:[],pal:'',g:false},fin=Math.max(b.c,...dentroDe(g.id).map(x=>x.pos+1));let h='';
+ for(let p=0;p<fin;p++)h+=celda('bolsa',p,p>=b.c?' sobre':'');
+ return '<h3><b>👜 '+esc(g.nombre)+'</b><button onclick="bolCerrar()" aria-label="Cerrar la bolsa">✖ Cerrar</button></h3><div class="gw"><div class="gr">'+h+'</div></div><p class="nota2">'+esc(bolsaTxt(b))+'</p>'}
+function bolCerrar(){BOL_ID=null;if(TAB=='bolsa')TAB='mochila';render()}
+function bolAbrir(id){BOL_ID=id;TAB='bolsa';if(SEL&&SEL.t=='it'&&SEL.id==id&&innerWidth<1060)SEL=null;render();if(innerWidth>=760)$('sBo').scrollIntoView({block:'nearest'})}
+function tab(t){TAB=t;if(!MOV&&innerWidth<760)SEL=null;render()}
+const firma=a=>a.slice().sort((x,y)=>x.pos-y.pos||x.id-y.id).map(x=>x.pos+':'+x.id+':'+x.nombre+':'+JSON.stringify(x.datos||{}).length).join('|');   // igual que eqFirma de la ficha
+function pintarSt(){const eq=items.filter(x=>x.lugar=='equipo'),r=FI&&FI.eq,ov=FI&&FI.ov||{},ar=r&&(r.l||[]).find(x=>x.n&&!x.u&&x.d),si=eq.filter(x=>(x.datos||{}).sint),ns=si.filter(x=>(ov[x.id]||{}).sint).length,vie=r&&r.s!=firma(eq);
+ $('st').innerHTML='<div>🛡 CA<b>'+(r&&!vie?esc(r.ca):'—')+'</b></div><div class="ar"><span>⚔ '+(ar&&!vie?esc(ar.n):'Ataque')+'</span><b>'+(ar&&!vie?esc(ar.a+' · '+ar.d):'—')+'</b></div>'+
+  (si.length?'<div>🔮 Sintonía<b'+(ns>3?' style="color:#ff8a8a"':'')+'>'+ns+'/3</b></div>':'')+'<button onclick="elegir({t:\'oro\'})">💰 Oro ▾<b id="oro2">'+esc(($('oro')||{}).textContent||P.gold)+'</b></button>';
+ $('vj').innerHTML=LISTO&&(!r||vie)?'<a class="vj" href="ficha.html">⚠ '+(r?'Cambió tu equipo':'Falta calcular tu CA y tus ataques')+': abrí tu Ficha para ponerlos al día (los usan Combate y el Tablero).</a>':''}
+function cinHtml(){let h='';for(let p=0;p<6;p++){const c=CIN.find(x=>x.p==p),at=' data-l="cin" data-p="'+p+'" role="button" tabindex="0"',va=MOV&&puedeIr('cin',p)?' va':'';
+  if(!c){h+='<div class="c'+va+'"'+at+' aria-label="Cinturón '+(p+1)+': vacío"></div>';continue}
+  const n=cinCant(c.n),it=items.find(x=>igN(x.nombre,c.n)),im=it&&it.imagen;
+  h+='<div class="c t r-'+esc(it&&it.rareza||'comun')+(im&&n?'':' si')+(n?'':' cero')+(SEL&&SEL.t=='cin'&&SEL.p==p?' s':'')+va+'" style="'+img(im)+'"'+at+' title="'+esc(c.n)+'" aria-label="Cinturón: '+esc(c.n)+', '+n+'"><span class="q">×'+n+'</span>'+(c.on?'<span class="k">🔥</span>':'')+'<span class="n">'+esc(c.n)+'</span></div>'}
+ return h}
+function render(){if(!LISTO)return;
+ if(SEL&&SEL.t=='it'&&!porId(SEL.id))SEL=null;if(MOV&&!porId(MOV.id))MOV=null;if(BOL_ID&&!esBolsa(porId(BOL_ID))){BOL_ID=null}if(TAB=='bolsa'&&!BOL_ID)TAB='mochila';
+ pintarSt();const e=[0,1,2,3,4,9],pj=FI||{};
+ if(!$('ret')){$('doll').innerHTML='<div class="ret">🧙<img id="ret" alt="" onerror="this.hidden=true"><button onclick="f.click()" title="Cambiar la foto" aria-label="Cambiar la foto del personaje">📷</button><div class="nom" id="nomPj"></div></div>';mostrarRet()}
+ $('nomPj').innerHTML=esc(pj.nom||P.nombre||P.username)+'<small>'+esc([pj.cl,pj.nv].filter(Boolean).join(' '))+'</small>';
+ $('doll').querySelectorAll('.c').forEach(x=>x.remove());$('doll').insertAdjacentHTML('beforeend',[0,3,1,4,2,9].map(p=>celda('equipo',p)).join(''));
+ $('ext').innerHTML=[5,6,7,8].map(p=>celda('equipo',p)).join('');$('cin').innerHTML=cinHtml();
+ const m=grilla('mochila'),c=grilla('cofre'),cab=(l,ic,n,g)=>'<h3><b>'+ic+' '+n+'</b><small class="'+(g.usado>=g.cap?'lleno':'')+'">'+g.usado+' / '+g.cap+' lugares</small>'+(EQ5||l=='cofre'?'<button onclick="ordenar(\''+l+'\')">'+(EQ5?'🧹 Ordenar':'📚 Apilar')+'</button>':'')+'</h3>';
+ $('sMo').innerHTML=cab('mochila','🎒','Mochila',m)+m.h;$('sCo').innerHTML=cab('cofre','📦','Cofre',c)+c.h;$('sBo').innerHTML=bolHtml();
+ $('der').dataset.tab=TAB;const tb=(t,on,x)=>'<button class="'+(on?'on':'')+'" onclick="'+t+'">'+x+'</button>',sc=$('tabs').scrollLeft;
+ $('tabs').innerHTML=tb("tab('mochila')",TAB=='mochila','🎒 Mochila '+m.usado+'/'+m.cap)+tb("tab('cofre')",TAB=='cofre','📦 Cofre '+c.usado+'/'+c.cap)+items.filter(esBolsa).map(x=>tb('bolAbrir('+x.id+')',TAB=='bolsa'&&BOL_ID==x.id,'👜 '+esc(x.nombre)+' '+dentroDe(x.id).length+'/'+bolCas(x))).join('');$('tabs').scrollLeft=sc;
+ $('eq2').classList.toggle('mv',!!MOV);$('mvB').hidden=!MOV;if(MOV)$('mvT').innerHTML='✋ Moviendo <b>'+(MOV.q>1?MOV.q+'× ':'')+esc(porId(MOV.id).nombre)+'</b>: tocá dónde va.';
+ pintarSh();if($('bus').value.trim())buscar()}
+function buscar(){const q=cjNorm($('bus').value.trim());if(!q){$('res').innerHTML='';return}
+ const l=items.filter(x=>cjNorm(x.nombre+' '+(CATN[(x.datos||{}).cat]||'')).includes(q)).slice(0,30);
+ $('res').innerHTML='<div class="box">'+(l.map(filaIt).join('')||'<i>No tenés nada con ese nombre.</i>')+'</div>'}
+const donde=x=>x.lugar=='equipo'?'Equipado: '+NOM[x.pos]:x.lugar=='bolsa'?'En '+((porId(x.dentro)||{}).nombre||'una bolsa'):x.lugar=='cofre'?'En el cofre':'En la mochila';
+const filaIt=(x,fn)=>'<button class="fila r-'+esc(x.rareza||'comun')+'" onclick="'+(typeof fn=='string'?fn:'irA')+'('+x.id+')"><span class="mi" style="'+img(x.imagen)+'"></span><span><b>'+esc(x.nombre)+(cant(x)>1?' ×'+cant(x):'')+'</b><small>'+esc(donde(x)+(resumenItem(x.datos)?' · '+resumenItem(x.datos):''))+'</small></span></button>';
+function irA(id){const x=porId(id);if(!x)return;if(x.lugar=='bolsa'){BOL_ID=x.dentro;TAB='bolsa'}else if(x.lugar!='equipo')TAB=x.lugar;$('bus').blur();elegir({t:'it',id})}
+
+// ---- hoja del objeto elegido ----
+function elegir(s){SEL=s;PASO='';const x=s&&s.t=='it'&&porId(s.id);SQ=x?cant(x):1;if(x&&NUEVOS.delete(String(x.id)));if(x&&esBolsa(x)&&innerWidth>=760)BOL_ID=x.id;render();$('sh').scrollTop=0}
+function cerrar(){SEL=null;PASO='';render()}
+/* a qué casillero va un objeto al tocar Equipar (null = no es para equipar) */
+function sugiere(x){const d=x.datos||{},n=cjNorm(x.nombre),libre=a=>a.find(p=>!en('equipo',p));
+ if(invCapDe(d))return 9;if(d.cat=='armaduras')return 1;if(d.cat=='escudos')return 4;
+ if(d.cat=='armas'||d.dano){const m=en('equipo',3),dos=z=>(((z||{}).datos||{}).props||[]).includes('Dos manos');return !m||dos(m)||dos(x)||en('equipo',4)?3:4}
+ if(itLuz(x.nombre,d))return libre([4,3,5,6,7,8])??4;
+ if(['consumibles','pergaminos','valiosos'].includes(d.cat)||esBolsa(x))return null;
+ if(/\b(casco|yelmo|sombrero|capucha|corona|diadema|tiara|mascara|gafas|lentes)\b/.test(n))return 0;if(/\b(botas?|zapatos?|sandalias?|zapatillas)\b/.test(n))return 2;
+ return libre([5,6,7,8])??5}
+const ICAT=x=>esBolsa(x)?'👜':({armas:'⚔',armaduras:'🥋',escudos:'🛡',consumibles:'🧪',pergaminos:'📜',valiosos:'💎',accesorios:'💍'})[(x.datos||{}).cat]||'📦';
+const pCab=(x,m)=>'<div class="h r-'+esc(x.rareza||'comun')+'"><div class="f" style="'+img(x.imagen)+'">'+(x.imagen?'':ICAT(x))+'</div><div><h3>'+esc(x.nombre)+(cant(x)>1?' ×'+cant(x):'')+'</h3><div class="m">'+m+'</div></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✖</button></div>';
+const cabT=t=>'<div class="h"><div><h3>'+t+'</h3></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✖</button></div>';
+const optDest=()=>'<option value="">'+(DEST.length?'— Elegí a quién —':'(no hay otros personajes)')+'</option>'+DEST.map(d=>'<option value="'+esc(d.u)+'">🧙 '+esc(d.n)+(d.n!=d.u?' · '+esc(d.u):'')+'</option>').join('');
+const bolsasPara=x=>esBolsa(x)||invCapDe(x.datos)?[]:items.filter(g=>esBolsa(g)&&g.id!=x.dentro&&g.id!=x.id).filter(g=>{const b=invBolsa(g.datos);return b&&(b.g||invTam(x.datos)<2||!['armas','armaduras','escudos'].includes((x.datos||{}).cat))&&(!b.cats.length||b.cats.includes((x.datos||{}).cat))&&(!b.pal||b.pal.split(',').some(w=>w.trim()&&cjNorm(x.nombre).includes(cjNorm(w.trim()))))});
+let SHK='';
+function pintarSh(){const e=$('sh'),h=shHtml(),v=!SEL||!!MOV;
+ e.classList.toggle('no',v);document.body.classList.toggle('sh',!v&&innerWidth<1060);
+ if(h===SHK)return;SHK=h;e.innerHTML=h}   // si no cambió nada no se redibuja: no se pierde lo que estés eligiendo
+function shHtml(){
+ if(!SEL||MOV)return '<p class="nota2">'+(MOV?'✋ Los lugares en verde son donde entra. También podés tocar otro objeto para cambiarlos de lugar.':'👈 Tocá un objeto para ver qué hace y qué podés hacer con él. Tocá un casillero vacío del equipo o del cinturón para elegir qué poner.')+'</p>';
+ if(SEL.t=='oro')return cabT('💰 Tu oro: '+esc(($('oro')||{}).textContent||0)+' po')+(PASO=='tirar'?'<div class="cmp">¿Tirar <b>'+SEL.m+' po</b>? No se recuperan.</div><div class="ac"><button class="p" onclick="oroTirar(1)">🗑 Sí, tirar '+SEL.m+' po</button><button onclick="paso(\'\')">No</button></div>':
+  '<label>A quién<select id="pj">'+optDest()+'</select></label><label>Cuánto<input id="monto" type="number" inputmode="numeric" min="1" placeholder="Monto en po"></label><div class="ac"><button class="p" onclick="oroDar()">🎁 Dar oro</button><button class="r" onclick="oroTirar()">🗑 Tirar</button></div>');
+ if(SEL.t=='cin'){const c=CIN.find(z=>z.p==SEL.p);if(!c){SEL=null;return shHtml()}const n=cinCant(c.n),x=items.find(i=>igN(i.nombre,c.n)&&encima(i))||items.find(i=>igN(i.nombre,c.n))||{nombre:c.n,datos:{}},p=SEL.p;
+  return pCab({...x,cantidad:1},'En el cinturón · llevás encima <b>'+n+'</b>')+(n?'':'<div class="cmp">No llevás ninguna encima. Lo del cofre no cuenta.</div>')+
+   (c.lz&&n?'<div class="cmp">'+(c.on?'🔥 Está prendida en el tablero.':c.eq?'Da luz: '+esc(uni(c.lz.b+' pies'))+' y '+esc(uni(c.lz.t+' pies'))+' más de penumbra.'+(c.lz.s?' ☀ Se prende sola al equiparla.':''):'Para prenderla, primero equipala.')+'</div>':'')+
+   '<div class="det">'+tarjetaItem({...x,imagen:''})+'</div><div class="ac">'+(c.cu&&n?'<button class="p" onclick="cinCurar('+p+')">🧪 Usarla ('+esc(c.cu)+')</button>':'')+
+   (c.lz&&n?(c.on||c.eq?'<button class="p" onclick="luzPrender('+p+','+!c.on+')">'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button>':'<button class="p" onclick="equipar('+x.id+')">'+'✋ Equipar</button>')+(c.lz.m?'':'<button onclick="luzGastar('+p+')">🗑 Se gastó</button>'):'')+
+   (x.id?'<button onclick="irA('+x.id+')">🔎 Ver dónde está</button>':'')+'<button onclick="cinQuitar('+p+')">✖ Sacar del cinturón</button></div>'}
+ if(SEL.t=='hueco'){const cin=SEL.l=='cin',p=SEL.p,L=items.filter(x=>cin?vaCin(x)&&encima(x)&&!cinDe(x):x.lugar!='equipo'&&sirve(x,p)).filter((x,i,a)=>!cin||a.findIndex(y=>igN(y.nombre,x.nombre))==i);
+  L.sort((a,b)=>orden(a,p)-orden(b,p)||a.nombre.localeCompare(b.nombre));
+  return cabT(cin?'Qué ponés en el cinturón':'Qué ponés en '+NOM[p])+(L.length?'<div class="lst">'+L.map(x=>filaIt(x,'poner')).join('')+'</div>':'<p class="nota2">'+(cin?'No llevás encima pociones, pergaminos, munición ni luces que no estén ya en el cinturón.':p==9?'Acá van mochilas y bolsos que suman espacio. No tenés ninguno.':'No tenés nada guardado que vaya acá.')+'</p>')}
+ const x=porId(SEL.id);if(!x){SEL=null;return shHtml()}
+ const d=x.datos||{},n=cant(x),t=invTam(d),id=x.id,eq=x.lugar=='equipo',s=eq?null:sugiere(x),v=s!=null&&en('equipo',s),q=SQ,u=n>1?q+' ':'';
+ let h=pCab(x,esc(donde(x))+(eq?'':' · ocupa '+t+' lugar'+(t>1?'es':'')));
+ if(PASO=='dar')return h+'<label>A quién<select id="para">'+optDest()+'</select></label>'+cuH(n)+'<label>Dónde le llega<select id="dest"><option value="mochila">🎒 A su mochila</option><option value="cofre">📦 A su cofre</option></select></label>'+adentro(x,'Se da con lo que tiene adentro')+'<div class="ac"><button class="p" onclick="dar()">🎁 Dar '+u+esc(x.nombre)+'</button><button onclick="paso(\'\')">← Volver</button></div>';
+ if(PASO=='tirar')return h+cuH(n)+'<div class="cmp">¿Tirar '+u+'<b>'+esc(x.nombre)+'</b>? No se puede deshacer.</div>'+adentro(x,'También se pierde lo que tiene adentro')+'<div class="ac"><button class="p" onclick="descartar()">🗑 Sí, tirar</button><button onclick="paso(\'\')">No</button></div>';
+ if(PASO=='bolsa')return h+'<div class="lst">'+bolsasPara(x).map(g=>filaIt(g,'aBolsa')).join('')+'</div><div class="ac"><button onclick="paso(\'\')">← Volver</button></div>';
+ if(PASO=='equipar')return h+'<div class="ac">'+NOM.map((m,p)=>p==9&&!invCapDe(d)||eq&&(x.pos==p||x.pos==9&&en('equipo',p)&&!invCapDe(en('equipo',p).datos))?'':'<button onclick="equipar('+id+','+p+')">'+ICO[p]+' '+m+(en('equipo',p)?'<br><small>'+esc(en('equipo',p).nombre)+'</small>':'')+'</button>').join('')+'<button onclick="paso(\'\')">← Volver</button></div>';
+ if(v)h+='<div class="cmp">Ahora en '+NOM[s]+': <b>'+esc(v.nombre)+'</b>'+(resumenItem(v.datos)?' · '+esc(resumenItem(v.datos)):'')+'</div>';
+ h+='<div class="det">'+tarjetaItem({...x,imagen:'',precio:null})+'</div>'+cuH(n)+'<div class="ac">';
+ const cu=curaDe(d,x.descripcion),ec=cinDe(x),bo=bolsasPara(x);
+ if(esBolsa(x)&&!(BOL_ID==id&&(TAB=='bolsa'||innerWidth>=760)))h+='<button class="p" onclick="bolAbrir('+id+')">👜 Abrir ('+dentroDe(id).length+'/'+bolCas(x)+')</button>';
+ else if(eq)h+='<button class="p" onclick="guardar(\'mochila\')">🎒 Guardar en la mochila</button>';
+ else if(cu&&ec&&ec.cu)h+='<button class="p" onclick="cinCurar('+ec.p+')">🧪 Usarla ('+esc(ec.cu)+')</button>';
+ else if(s!=null)h+='<button class="p" onclick="equipar('+id+','+s+')">'+ICO[s]+' Equipar en '+NOM[s]+'</button>';
+ else if(vaCin(x)&&!ec&&encima(x))h+='<button class="p" onclick="alCin('+id+')">🧪 Al cinturón</button>';
+ if(x.lugar!='mochila'&&!eq)h+='<button onclick="guardar(\'mochila\')">🎒 A la mochila</button>';
+ if(x.lugar!='cofre')h+='<button onclick="guardar(\'cofre\')">📦 Al cofre</button>';
+ if(!eq&&s!=null||eq)h+='<button onclick="paso(\'equipar\')">🧍 Otro casillero</button>';
+ if(vaCin(x)&&!ec&&encima(x)&&(s!=null||eq))h+='<button onclick="alCin('+id+')">🧪 Al cinturón</button>';
+ if(bo.length)h+='<button onclick="'+(bo.length>1?"paso('bolsa')":'aBolsa('+bo[0].id+')')+'">👜 A '+(bo.length>1?'una bolsa':esc(bo[0].nombre))+'</button>';
+ return h+'<button onclick="mover_()">✋ Mover</button><button onclick="paso(\'dar\')">🎁 Dar</button><button class="r" onclick="paso(\'tirar\')">🗑 Tirar</button></div>'}
+const adentro=(z,t)=>{const l=dentroDe(z.id);return l.length?'<div class="cmp">'+t+': '+esc(l.map(x=>(cant(x)>1?cant(x)+'× ':'')+x.nombre).join(', '))+'.</div>':''};
+const cuH=n=>n>1?'<div class="cu">Cantidad <button onclick="qSet(SQ-1)" aria-label="Uno menos">−</button><b>'+SQ+'</b><button onclick="qSet(SQ+1)" aria-label="Uno más">+</button><button onclick="qSet(1)">1</button><button onclick="qSet(99)">Todas ('+n+')</button></div>':'';
+function qSet(v){const x=SEL&&porId(SEL.id);if(!x)return;const a=$('para')&&$('para').value,b=$('dest')&&$('dest').value;SQ=Math.max(1,Math.min(cant(x),v));pintarSh();if(a)$('para').value=a;if(b)$('dest').value=b}
+function paso(p){PASO=p;pintarSh()}
+/* qué se ofrece al tocar un casillero vacío del equipo, y en qué orden */
+function sirve(x,p){const d=x.datos||{};if(p==9)return !!invCapDe(d);if(p==1)return ['armaduras','accesorios'].includes(d.cat);if(p==3||p==4)return ['armas','escudos'].includes(d.cat)||!!d.dano||!!itLuz(x.nombre,d)||d.cat=='accesorios';return !['consumibles','pergaminos','armaduras','escudos'].includes(d.cat)&&!esBolsa(x)}
+const orden=(x,p)=>{const d=x.datos||{},s=p>=0&&sugiere(x);return s===p?0:(p==3||p==4)&&(d.cat=='armas'||d.cat=='escudos')?1:x.lugar=='cofre'?3:2};
+
+// ---- acciones ----
+const luzPing=x=>{if(x&&itLuz(x.nombre,x.datos)&&typeof rtPing=='function')rtPing('tablero')};
+async function equipar(id,p){const x=porId(id);if(!x)return;if(p==null)p=sugiere(x)??3;const v=en('equipo',p),r=await op(EQ5?'inv_equipar':'mover_item',EQ5?{p_id:id,p_pos:p}:{p_id:id,p_lugar:'equipo',p_pos:p,...(cant(x)>1?{p_cant:1}:{})},o=>'Equipaste '+x.nombre+' en '+NOM[p]+'.'+(o&&o.n?' '+o.n+(o.l=='equipo'?' cambió de casillero.':' quedó en '+LUG[o.l]+'.'):''));
+ if(r){luzPing(x);luzPing(v);SEL=null;render()}}
+function poner(id){if(!SEL)return;if(SEL.l=='cin')alCin(id,SEL.p);else equipar(id,SEL.p)}
+async function alCin(id,p){const x=porId(id);if(!x)return;if(p==null){p=[0,1,2,3,4,5].find(i=>!CIN.some(c=>c.p==i));if(p==null)return aviso({message:'El cinturón está lleno: sacá algo primero, o usá ✋ Mover y tocá el casillero que querés cambiar.'})}
+ if(await op('cinturon_poner',{p_id:id,p_pos:p},x.nombre+' quedó en tu cinturón (sigue ocupando su lugar).')){SEL=null;render()}}
+/* primer lugar donde entra; en el cofre, antes una pila igual con espacio */
+function hueco(x,l,q){const t=invTam(x.datos),cap=capDe(l),d=x.datos||{},S=JSON.stringify;
+ if(l=='cofre'&&!['','armas','armaduras','escudos'].includes(d.cat||'')&&!d.bolsa){const y=items.find(y=>y.lugar=='cofre'&&y.id!=x.id&&y.nombre==x.nombre&&y.rareza==x.rareza&&(y.descripcion||'')==(x.descripcion||'')&&(y.imagen||'')==(x.imagen||'')&&S(y.datos)==S(x.datos)&&cant(y)+q<=99);if(y)return y.pos}
+ for(let p=0;p+t<=cap;p++)if(p%6+t<=6&&entra(x,l,p))return p;return null}
+const entra=(x,l,p)=>{const t=invTam(x.datos);return p>=0&&p%6+t<=6&&p+t<=capDe(l)&&!items.some(y=>y.id!=x.id&&y.lugar==l&&y.pos<p+t&&y.pos+tamDe(y)>p)};
+const mochMuchas=(x,l,q)=>l!='mochila'||q<2||confirm('En la mochila no se apila: '+q+' unidades ocupan '+q*invTam(x.datos)+' lugares. ¿Las pasás igual?');
+async function guardar(l){const x=porId(SEL.id),q=SQ,p=hueco(x,l,q);if(p==null)return aviso({message:'No hay lugar en '+LUG[l]+' para '+x.nombre+(invTam(x.datos)>1?' (necesita '+invTam(x.datos)+' lugares seguidos en una fila'+(EQ5?': probá 🧹 Ordenar':'')+')':'')+'.'});
+ if(!mochMuchas(x,l,q))return;
+ if(await op('mover_item',{p_id:x.id,p_lugar:l,p_pos:p,...(q<cant(x)?{p_cant:q}:{})},(q>1?q+'× ':'')+x.nombre+' pasó a '+LUG[l]+'.')){luzPing(x);SEL=null;render()}}
+async function aBolsa(g){const x=porId(SEL.id),q=SQ;await meter(x,g,null,q)}
+async function meter(x,g,p,q){const r=await op('bolsa_meter',{p_id:x.id,p_bolsa:g,...(p!=null?{p_pos:p}:{}),...(q<cant(x)?{p_cant:q}:{})},n=>n<1?'No entró: la bolsa está llena.':n<q?'Entraron '+n+' de '+q+' (lo demás quedó donde estaba).':'Guardaste '+x.nombre+' en '+((porId(g)||{}).nombre||'la bolsa')+'.');if(r){SEL=null;MOV=null;render()}}
+async function ordenar(l){if(!EQ5)return op('apilar_inventario',{},n=>n>0?'Listo: se liberaron '+n+' lugares.':'No había nada para apilar.');
+ op('inv_ordenar',{p_lugar:l},n=>n>0?'🧹 Ordenaste '+LUG[l]+'.':'Ya estaba en orden.')}
+async function descartar(){const x=porId(SEL.id),q=SQ;if(await op('descartar_item',{p_id:x.id,...(q<cant(x)?{p_cant:q}:{})},'Tiraste '+(q>1?q+'× ':'')+x.nombre+'.')){SEL=null;PASO='';render()}}
+let DEST=[];const nomDest=u=>{const d=DEST.find(x=>x.u==u);return d?d.n:u};
+async function cargarDest(){const{data,error}=await sb.rpc('personajes_activos');if(!error){DEST=data||[];pintarSh()}}
+async function dar(){const x=porId(SEL.id),u=$('para').value,q=SQ;if(!u)return aviso({message:'Elegí a quién dárselo.'});
+ if(await op('dar_item',{p_id:x.id,p_usuario:u,p_lugar:$('dest').value,...(q<cant(x)?{p_cant:q}:{})},'🎁 Le diste '+(q>1?q+'× ':'')+x.nombre+' a '+nomDest(u)+'.')){avPing();SEL=null;PASO='';render()}}
+function oroListo(r){if(!r)return;$('oro').textContent=r.data;SEL=null;PASO='';render()}
+async function oroDar(){const m=parseInt($('monto').value),u=$('pj').value;if(!u||!(m>0))return aviso({message:'Elegí a quién y poné un monto mayor a 0.'});
+ if(!confirm('¿Dar '+m+' po a '+nomDest(u)+'?'))return;const r=await op('dar_oro',{p_usuario:u,p_monto:m},'💰 Le diste '+m+' po a '+nomDest(u)+'.');if(r)avPing();oroListo(r)}
+async function oroTirar(si){if(!si){const m=parseInt($('monto').value);if(!(m>0))return aviso({message:'Poné un monto mayor a 0.'});SEL.m=m;return paso('tirar')}
+ oroListo(await op('tirar_oro',{p_monto:SEL.m},'Tiraste '+SEL.m+' po.'))}
+// cinturón: pociones que curan y luces del tablero
+function cinCurar(p){const c=CIN.find(z=>z.p==p);if(c)curaAbrir({...c,c:cinCant(c.n)},()=>{SEL=null;cargar(1)})}
+async function luzPrender(p,on){const c=CIN.find(z=>z.p==p);if(!c)return;if(await op('luz_prender',{p_pos:p,p_on:on},d=>on?'🔥 '+c.n+' prendida: '+uni(d.b+' pies')+' de luz y '+uni(d.t+' pies')+' más de penumbra.':'🌑 Apagaste '+c.n+'.')&&typeof rtPing=='function')rtPing('tablero')}
 async function luzGastar(p){const c=CIN.find(z=>z.p==p);if(!c||!confirm('¿Se te gastó, perdió o rompió 1 '+c.n+'? Se descarta'+(c.eq?' (primero la que tenés equipada)':'')+'.'))return;
- const{data,error}=await sb.rpc('luz_gastar',{p_pos:p});aviso(error,error?'':'🗑 Se fue 1 '+c.n+'. Te quedan '+data.q+'.'+(c.on&&!data.on?' La luz se apagó.':''));if(!error&&typeof rtPing=='function')rtPing('tablero');desc.innerHTML='';await cargar()}
-async function cinQuitar(p){const{error}=await sb.rpc('cinturon_quitar',{p_pos:p});aviso(error,'Lo sacaste del cinturón (el objeto sigue en tu inventario).');desc.innerHTML='';await cargar()}
-const capDe=l=>l=='cofre'||!ESP_OK?30:MO_BASE+invCapDe((en('equipo',9)||{}).datos);
-const cubre=(l,p)=>en(l,p)||items.find(x=>x.lugar==l&&x.pos<p&&p<x.pos+tamDe(x));
-function celda(l,p,area,t,cls){const x=l=='bolsa'?enB(p):en(l,p);t=t||1;
- const st=(area?'grid-area:'+area+';':'')+(t>1?'grid-column:span '+t+';aspect-ratio:'+t+'/1;':'')+(x&&x.imagen?"background-image:url('"+esc(x.imagen.replace(/'/g,'%27'))+"')":'');
- return '<div class="celda'+(cls||'')+(x?' tiene r-'+(x.rareza||'comun'):'')+(x&&x.imagen?' img':'')+(x&&x.id==sel?' sel':'')+(x&&NUEVOS.has(String(x.id))?' nuevo':'')+'" style="'+st+'" onclick="clic(\''+l+'\','+p+')">'+(x?'<span class="nm">'+esc(x.nombre)+'</span>'+(cant(x)>1?'<span class="qty">×'+cant(x)+'</span>':'')+(l!='equipo'&&tamDe(x)>1?'<span class="tam">'+'▮'.repeat(tamDe(x))+'</span>':'')+(esBolsa(x)?'<span class="bol">🎒'+dentroDe(x.id).length+'/'+(invBolsa(x.datos)||{c:'?'}).c+'</span>':''):'<span class="lab">'+(l=='equipo'?NOM[p]:'')+'</span>')+'</div>'}
-function grilla(l){const cap=capDe(l),de=items.filter(x=>x.lugar==l),fin=Math.max(cap,...de.map(x=>x.pos+tamDe(x)));
- const filas=Math.ceil(fin/6),cls=p=>p>=cap?' sobre':(l=='mochila'&&ESP_OK&&p>=MO_BASE?' ext':'');let h='',hasta=0,encima='';
- for(let p=0;p<filas*6;p++){const x=en(l,p);
-  if(p<hasta){if(x)encima+=celda(l,p,'',1,' sobre');continue}   // encimado (por ejemplo, tras restaurar una copia): se muestra aparte
-  if(x){const t=Math.min(tamDe(x),6-p%6);h+=celda(l,p,'',t,(p+tamDe(x)>cap?' sobre':cls(p)));hasta=p+t}else h+=celda(l,p,'',1,cls(p))}
- const usado=de.filter(x=>x.pos<cap).reduce((a,x)=>a+Math.min(tamDe(x),cap-x.pos),0),sob=de.filter(x=>x.pos+tamDe(x)>cap);
- document.getElementById(l=='mochila'?'moCnt':'coCnt').outerHTML='<span id="'+(l=='mochila'?'moCnt':'coCnt')+'" class="cnt'+(usado>=cap?' lleno':'')+'">'+usado+' / '+cap+' lugares</span>';
- document.getElementById(l=='mochila'?'moAv':'coAv').innerHTML=sob.length||encima?'<div class="sobreav">⚠ <b>Sobrecarga:</b> '+(sob.length+(encima?' (y objetos encimados)':''))+' objeto'+(sob.length==1?'':'s')+' no entra'+(sob.length==1?'':'n')+' (en rojo). Movelos a un lugar libre, al cofre, o descartalos.</div>':'';
- return h+encima}
-function render(){
- slots.classList.toggle('cin',CIN_OK);
- slots.innerHTML=NOM.slice(0,ESP_OK?10:9).map((_,i)=>celda('equipo',i,AREA[i])).join('')+cinHtml();
- mo.innerHTML=grilla('mochila');
- if(BOL_ID&&!items.some(x=>x.id==BOL_ID))BOL_ID=null;
- bolBox.innerHTML=bolHtml();
- co.innerHTML=grilla('cofre');
- const z=items.find(x=>x.id==zona);
- zonaEl.innerHTML=z?esc(z.nombre)+(cant(z)>1?' <b>×'+cant(z)+'</b>':''):'<span class="lab">Soltar acá</span>';
- zq.style.display=z&&cant(z)>1?'inline':'none';if(z&&cant(z)>1){zmax.textContent='(de '+cant(z)+')';zcant.max=cant(z)}
-}
-async function cargar(){const[{data}]=await Promise.all([sb.from('inventario').select('*').eq('user_id',P.id),cargarCin()]);items=data||[];render()}
-function aviso(error,ok){msg.className=error?'err':'ok';msg.textContent=error?error.message:(ok||'Listo.')}
-function selHtml(x){const n=cant(x),t=ESP_OK?invTam(x.datos):1,c=ESP_OK?invCapDe(x.datos):0;
- return (esBolsa(x)?'<div class="qsel">🎒 Es una bolsa: se abre abajo de la mochila. Tocá otro objeto y después la bolsa para guardarlo adentro.</div>':'')+(t>1||c?'<div class="qsel">'+(t>1?'Ocupa <b>'+t+'</b> lugares de una fila en la mochila o el cofre. ':'')+(c?'Llevala en la <b>Espalda</b> para sumar <b>'+c+'</b> lugares a tu mochila.':'')+'</div>':'')+selQHtml(x,n)}
-function selQHtml(x,n){return n>1?'<div class="qsel">Pila de <b>'+n+'</b>. Cantidad a mover: <button onclick="qAdj(-1)">−</button> <b id="qv">'+n+'</b> <button onclick="qAdj(1)">+</button> <button onclick="qSet(1)">1</button> <button onclick="qSet(0)">Todas</button></div>':''}
-function qAdj(d){const x=items.find(i=>i.id==sel);if(!x)return;selQ=Math.min(cant(x),Math.max(1,selQ+d));qv.textContent=selQ}
-function qSet(v){const x=items.find(i=>i.id==sel);if(!x)return;selQ=v?Math.min(v,cant(x)):cant(x);qv.textContent=selQ}
+ if(await op('luz_gastar',{p_pos:p},d=>'🗑 Se fue 1 '+c.n+'. Te quedan '+d.q+'.'+(c.on&&!d.on?' La luz se apagó.':''))&&typeof rtPing=='function')rtPing('tablero')}
+async function cinQuitar(p){if(await op('cinturon_quitar',{p_pos:p},'Lo sacaste del cinturón (el objeto sigue en tu inventario).')){SEL=null;render()}}
+
+// ---- mover a un lugar exacto ----
+function mover_(){MOV={id:SEL.id,q:SQ};SEL=null;PASO='';render()}
+function moverNo(){MOV=null;render()}
+const ancla=(x,l,p)=>{const t=invTam(x.datos),r=p%6;return r+t>6?p-(r+t-6):p};   // tocado cerca del final de la fila: se corre para que entre
+function puedeIr(l,p){const x=porId(MOV.id);if(!x)return false;if(l=='cin')return vaCin(x)&&encima(x);if(l=='equipo')return p!=9||!!invCapDe(x.datos);
+ if(l=='bolsa')return !esBolsa(x)&&!enB(p)&&(x.dentro==BOL_ID||bolsasPara(x).some(g=>g.id==BOL_ID));return entra(x,l,ancla(x,l,p))}
+async function moverA(l,p){const x=porId(MOV.id),q=MOV.q,y=l=='cin'?null:enlugar(l,p);if(!x||y&&y.id==x.id)return moverNo();
+ if(l=='cin'){MOV=null;return alCin(x.id,p)}
+ if(l=='bolsa')return meter(x,BOL_ID,p,q);if(y&&esBolsa(y)&&!esBolsa(x)&&l!='equipo')return meter(x,y.id,null,q);
+ if(l=='equipo'){MOV=null;return equipar(x.id,p)}
+ if(!y&&!mochMuchas(x,l,q))return;
+ if(await op('mover_item',{p_id:x.id,p_lugar:l,p_pos:ancla(x,l,p),...(q<cant(x)?{p_cant:q}:{})},'')){luzPing(x);luzPing(y);MOV=null;render()}}
+function toque(e){const c=e.target.closest&&e.target.closest('.c[data-l]');if(!c||e.type=='keydown'&&e.key!='Enter'&&e.key!=' ')return;if(e.type=='keydown')e.preventDefault();if(OCU)return;
+ const l=c.dataset.l,p=+c.dataset.p;if(MOV)return void moverA(l,p);
+ if(l=='cin')return elegir(CIN.some(z=>z.p==p)?SEL&&SEL.t=='cin'&&SEL.p==p?null:{t:'cin',p}:{t:'hueco',l,p});
+ const x=enlugar(l,p);if(x)return elegir(SEL&&SEL.t=='it'&&SEL.id==x.id?null:{t:'it',id:x.id});
+ elegir(l=='equipo'?{t:'hueco',l,p}:null)}
+$('eq2').addEventListener('click',toque);$('eq2').addEventListener('keydown',toque);
+addEventListener('keydown',e=>{if(e.key!='Escape'||$('curaOv'))return;if(MOV)moverNo();else if(SEL)cerrar()});
+
+// ---- datos ----
 /* aviso 🎁: lo recién recibido brilla hasta que lo tocás (o 30 s); los ids los guarda app.js en localStorage 'avNuevos' */
 let NUEVOS=new Set(),tNuevo;
 function tomarNuevos(){let a=[];try{a=JSON.parse(localStorage.getItem('avNuevos')||'[]');localStorage.removeItem('avNuevos')}catch(e){}
  if(!Array.isArray(a)||!a.length)return;a.forEach(i=>NUEVOS.add(String(i)));clearTimeout(tNuevo);tNuevo=setTimeout(()=>{NUEVOS.clear();render()},30000)}
-function alAviso(){tomarNuevos();cargar()}
-async function clic(l,p){
- if(l=='cin'){const c=CIN.find(z=>z.p==p);
-  if(sel==null){if(!c)return;desc.innerHTML='<b>🎒 Cinturón: '+esc(c.n)+'</b><div class="qsel">Llevás encima <b>'+cinCant(c.n)+'</b> (mochila, equipo y bolsas; lo del cofre no cuenta). Es un atajo: el objeto sigue ocupando su lugar. En Combate lo usás desde "Mi personaje".</div>'+(c.cu&&cinCant(c.n)?'<button onclick="cinCurar('+p+')">🧪 Usarla ('+esc(c.cu)+')</button> ':'')+(c.lz&&cinCant(c.n)?'<div class="qsel">'+(c.on?'🔥 Está prendida en el tablero.':c.eq?'Da luz: '+c.lz.b+' pies y '+c.lz.t+' más de penumbra.'+(c.lz.s?' ☀ Se prende sola al equiparla.':''):'Para prenderla tiene que estar equipada (en una mano o un casillero del equipo).')+'</div><button onclick="luzPrender('+p+','+(c.on?'false':'true')+')">'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button> '+(c.lz.m?'':'<button onclick="luzGastar('+p+')">🗑 Se gastó / se perdió</button> '):'')+'<button onclick="cinQuitar('+p+')">Sacar del cinturón</button>';return}
-  const id=sel;sel=null;const{error}=await sb.rpc('cinturon_poner',{p_id:id,p_pos:p});aviso(error,'Listo: quedó en tu cinturón (sigue ocupando su lugar).');await cargar();return}
- const x=l=='equipo'?en(l,p):l=='bolsa'?enB(p):cubre(l,p);if(x&&NUEVOS.delete(String(x.id)))render();
- if(sel==null){if(!x)return;sel=x.id;selQ=cant(x);if(esBolsa(x))BOL_ID=x.id;desc.innerHTML='<b>'+esc(x.nombre)+'</b>'+tarjetaItem(x)+selHtml(x);render();return}
- if(x&&x.id==sel){sel=null;render();return}
- const id=sel,src=items.find(i=>i.id==id),q=src?Math.min(selQ,cant(src)):1;sel=null;
- if(!src){render();return}
- // guardar en una bolsa: tocando un casillero de la bolsa abierta, o tocando la bolsa misma
- if(l=='bolsa'||(esBolsa(x)&&!esBolsa(src))){const bid=l=='bolsa'?BOL_ID:x.id,args={p_id:id,p_bolsa:bid};
-  if(l=='bolsa')args.p_pos=p;if(q<cant(src))args.p_cant=q;
-  const{data,error}=await sb.rpc('bolsa_meter',args);BOL_ID=bid;
-  aviso(error,data>0&&data<q?'Entraron '+data+' de '+q+' (lo demás quedó donde estaba).':'');await cargar();return}
- // un objeto ancho tocado cerca del final de la fila se corre a la izquierda para que entre
- let dp=p;if(l!='equipo'&&ESP_OK){const t=invTam(src.datos),r=p%6;if(r+t>6)dp=p-(r+t-6)}
- if(l=='mochila'&&MO_BASE==18&&q>1&&!(x&&x.id!=src.id)&&!confirm('En la mochila no se apila: '+q+' unidades ocupan '+q+' lugares. ¿Las pasás igual?')){render();return}
- const args={p_id:id,p_lugar:l,p_pos:dp};if(q<cant(src))args.p_cant=q;
- const{error}=await sb.rpc('mover_item',args);
- if(!error&&itLuz(src.nombre,src.datos)&&typeof rtPing=='function')rtPing('tablero');
- aviso(error,'');await cargar()}
-function aZona(){if(sel!=null){zona=sel;const x=items.find(i=>i.id==zona);zcant.value=x?Math.min(selQ,cant(x)):1;sel=null}else zona=null;render()}
-function zQ(z){const n=cant(z),q=parseInt(zcant.value);return n>1?(q>=1?Math.min(q,n):n):1}
-const zi=()=>items.find(x=>x.id==zona);
-const adentro=(z,t)=>{const d=dentroDe(z.id);return d.length?'\n\n'+t+': '+d.map(x=>(cant(x)>1?cant(x)+'× ':'')+x.nombre).join(', ')+'.':''};
-async function descartar(){const z=zi();if(!z)return aviso({message:'Primero poné un objeto en la zona.'});
- const q=zQ(z);
- if(!confirm('¿Seguro que querés descartar '+(q>1?q+'× ':'')+z.nombre+'?'+adentro(z,'También se descarta lo que tiene adentro')+' No se puede deshacer.'))return;
- const args={p_id:z.id};if(q<cant(z))args.p_cant=q;
- const{error}=await sb.rpc('descartar_item',args);zona=null;aviso(error);cargar()}
-/* destinatarios: desplegable con los personajes activos (setup_dar.sql); sin el SQL vuelve el campo de texto */
-let DEST=[];
-const nomDest=u=>{const d=DEST.find(x=>x.u==u);return d?d.n+(d.n!=d.u?' ('+d.u+')':''):u};
-async function cargarDest(){
- const{data,error}=await sb.rpc('personajes_activos');
- if(error){['para','pj'].forEach(id=>{document.getElementById(id).outerHTML='<input id="'+id+'" placeholder="Usuario que lo recibe">'});return}
- DEST=data||[];
- const o='<option value="">'+(DEST.length?'— Elegí a quién —':'(no hay otros personajes)')+'</option>'+DEST.map(d=>'<option value="'+esc(d.u)+'">🧙 '+esc(d.n)+(d.n!=d.u?' · '+esc(d.u):'')+'</option>').join('');
- ['para','pj'].forEach(id=>{const s=document.getElementById(id),v=s.value;s.innerHTML=o;s.value=v})}
-async function dar(){const z=zi(),u=para.value.trim();
- if(!z||!u)return aviso({message:'Poné un objeto en la zona y elegí a quién dárselo.'});
- const q=zQ(z);
- if(!confirm('¿Dar '+(q>1?q+'× ':'')+z.nombre+' a '+nomDest(u)+'?'+adentro(z,'Se da con lo que tiene adentro')))return;
- const args={p_id:z.id,p_usuario:u,p_lugar:dest.value};if(q<cant(z))args.p_cant=q;
- const{error}=await sb.rpc('dar_item',args);if(!error){zona=null;avPing()}aviso(error);cargar()}
-async function apilar(){const{data,error}=await sb.rpc('apilar_inventario');
- aviso(error,data>0?'Listo: se liberaron '+data+' casillero'+(data==1?'':'s')+'.':'No había nada para apilar.');cargar()}
-async function oroOp(fn,args){const{data,error}=await sb.rpc(fn,args);if(!error){oro.textContent=data;if(fn=='dar_oro')avPing()}aviso(error)}
-function oroDar(){const m=parseInt(monto.value),u=pj.value.trim();if(!(m>0)||!u)return aviso({message:'Elegí a quién y poné un monto mayor a 0.'});
- if(!confirm('¿Dar '+m+' po a '+nomDest(u)+'?'))return;
- oroOp('dar_oro',{p_usuario:u,p_monto:m})}
-function oroTirar(){const m=parseInt(monto.value);if(!(m>0))return aviso({message:'Poné un monto mayor a 0.'});
- if(confirm('¿Seguro que querés tirar '+m+' po? No se recuperan.'))oroOp('tirar_oro',{p_monto:m})}
+function alAviso(){tomarNuevos();cargar(1)}
+/* si falla la conexión queda lo que se veía: nunca se muestra vacío por error. n = la respuesta vieja no pisa a la nueva */
+async function cargar(forzar){const n=++NC;let r;
+ try{r=await Promise.all([sb.from('inventario').select('*').eq('user_id',P.id),sb.rpc('cinturon_ver'),sb.from('fichas').select('eq:datos->cmbEq,ov:datos->equipo,nom:datos->>nombre,cl:datos->>clase,nv:datos->>nivel').eq('user_id',P.id).maybeSingle()])}catch(e){r=[{error:e}]}
+ if(n!=NC)return;
+ if(r[0].error){if(!LISTO){$('st').innerHTML='';$('sMo').innerHTML='<div class="sobreav">No se pudo cargar tu equipo: revisá la conexión. Tus cosas están a salvo. <button onclick="cargar()">Reintentar</button></div>'}else aviso({message:'No se pudo actualizar: puede que lo que ves no esté al día.'});return}
+ const k=JSON.stringify(r.map(x=>x.data));if(k===ULT&&!forzar)return;ULT=k;
+ items=r[0].data||[];if(!r[1].error)CIN=r[1].data||[];if(!r[2].error)FI=r[2].data;LISTO=true;render()}
+const volver=()=>{if(LISTO&&!document.hidden&&!OCU)cargar()};
+document.addEventListener('visibilitychange',volver);setInterval(volver,60000);
 /* retV cambia solo cuando subís una foto: así el retrato queda guardado en el dispositivo y no se baja entero en cada visita (la Ficha usa lo mismo) */
-function mostrarRet(){let v='';try{v=localStorage.getItem('retV')||''}catch(e){}ret.style.display='block';ret.src=sb.storage.from('retratos').getPublicUrl(P.id+'.jpg').data.publicUrl+(v?'?t='+v:'')}
+function mostrarRet(){let v='';try{v=localStorage.getItem('retV')||''}catch(e){}const r=$('ret');if(!r)return;r.hidden=false;r.src=sb.storage.from('retratos').getPublicUrl(P.id+'.jpg').data.publicUrl+(v?'?t='+v:'')}
 /* achica la foto a 800 px (JPEG) antes de subirla */
 async function comprimirFoto(file,max){
  let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bmp=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('formato de imagen no válido'));i.src=URL.createObjectURL(file)})}
@@ -191,10 +313,8 @@ async function subir(){const a=f.files[0];if(!a)return;
   aviso(null,'Foto actualizada.');mostrarRet()}
  catch(e){aviso({message:'No se pudo subir la foto: '+(e.message||e)})}
  f.value=''}
-(async()=>{P=await cabecera('Equipamiento');if(!P)return;tomarNuevos();mostrarRet();
- const{data:ev,error:ee}=await sb.rpc('inv_espacios');if(ee)ESP_OK=false;   // sin setup_espacios.sql: 1 lugar por objeto y sin Espalda
- BOL_OK=!ee&&ev>=3;   // setup_bolsas.sql
- CIN_OK=!ee&&ev>=4;   // setup_cinturon.sql
- if(ee||!(ev>=2)){MO_BASE=30;const ay=document.getElementById('ayApila');if(ay)ay.textContent='Los objetos iguales se apilan hasta 99 (menos armas, armaduras y escudos): si lo soltás sobre uno igual, se unen.'}
- cargar();cargarDest()})();
+(async()=>{P=await cabecera('Equipamiento');if(!P)return;tomarNuevos();
+ const o=$('oro');if(o)new MutationObserver(()=>{const b=$('oro2');if(b)b.textContent=o.textContent}).observe(o,{childList:true,characterData:true,subtree:true});
+ const r=await sb.rpc('inv_espacios');EQ5=!r.error&&r.data>=5;
+ await cargar();cargarDest()})();
 </script></body></html>
