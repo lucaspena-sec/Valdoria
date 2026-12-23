@@ -77,9 +77,33 @@ function mnuIniciar() {
   const punto = () => { const hay = /🎁|🪶|🔔|📩/u.test(n.textContent); b.classList.toggle('pt', hay); b.setAttribute('aria-label', hay ? 'Menú, hay algo nuevo' : 'Menú'); };
   new MutationObserver(punto).observe(n, { childList: true, characterData: true, subtree: true }); punto();
   // si llega un aviso importante con el menú abierto, el menú se corre
-  new MutationObserver(l => { if (abierto() && l.some(m => [...m.addedNodes].some(x => /^(avBox|tuBox|diBox|pdBox|piBox)$/.test(x.id || '')))) poner(false); }).observe(document.body, { childList: true });
+  new MutationObserver(l => { if (abierto() && l.some(m => [...m.addedNodes].some(x => /^(tuBox|pdBox)$/.test(x.id || '')))) poner(false); }).observe(document.body, { childList: true });
   t.prepend(b);
 }
+
+// ===== Carteles de a uno =====
+// 📜 pistas, 🎁 regalos y 📖 diario hacen fila en ese orden: se ve uno por vez, y ninguno mientras esté el de tu turno o el de una tirada pedida.
+// Con tu personaje en combate, el regalo y el diario esperan a que termine (la marca queda igual en el menú y en la barra de abajo).
+// Cada cartel nace escondido (display none) y este es el único que los muestra: llamarlo cada vez que uno aparece o se va.
+function carteles() {
+  const g = i => document.getElementById(i), pd = g('pdBox'), tu = g('tuBox'), grande = tu && !tu.classList.contains('tumin'), fs = document.fullscreenElement;
+  if (tu) tu.style.visibility = pd && grande ? 'hidden' : '';
+  const espera = TU.ok && (TU.d ? !!(TU.d.a && TU.d.en) : performance.now() < 6000);   // hasta saber si hay combate, espera un poco
+  let libre = !pd && !grande;
+  const fila = [['piBox', true], ['avBox', !espera], ['diBox', !espera]].map(([i, ok]) => ({ b: g(i), ok })).filter(x => x.b);
+  fila.sort((x, y) => (y.b.style.display != 'none') - (x.b.style.display != 'none'));   // el que ya se está leyendo no se cambia por otro
+  fila.forEach(({ b, ok }) => {
+    const on = libre && ok; if (on) libre = false;
+    b.style.display = on ? '' : 'none';
+    if (!on) return;
+    const padre = fs && fs !== document.documentElement ? fs : document.body; if (b.parentNode !== padre) padre.appendChild(b);
+    if (!b._vib) return;
+    const m = g('menuB'); if (m && m.getAttribute('aria-expanded') == 'true') m.click();   // con el menú abierto, el menú se corre
+    try { if (navigator.vibrate) navigator.vibrate(b._vib); } catch (e) {}
+    b._vib = null;
+  });
+}
+document.addEventListener('fullscreenchange', () => carteles());
 
 // ===== Aviso 🎁: ítems u oro que le dieron a tu personaje (setup_avisos.sql; sin el SQL no hace nada) =====
 // Pide mis_avisos() al abrir la página, cada 20 s (60 s si Realtime está conectado) y al volver a la pestaña.
@@ -101,9 +125,8 @@ async function avVer() {
   const l = (Array.isArray(d.l) ? d.l : []).filter(x => x.id > AV.vis), k = l.map(x => x.id).join(',');
   if (k === AV.k) return;
   const nuevo = l.some(x => !AV.l.some(y => y.id == x.id));
-  AV.k = k; AV.l = l; avPintar();
+  AV.k = k; AV.l = l; avPintar(nuevo);
   if (nuevo) {
-    try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
     avMarcar(l.filter(x => x.t == 'item' && x.i).map(x => x.i));
     if (typeof alAviso == 'function') try { alAviso(l); } catch (e) {}
   }
@@ -113,20 +136,24 @@ function avMarcar(ids) {
   if (!ids.length) return;
   try { const a = JSON.parse(localStorage.getItem('avNuevos') || '[]'); localStorage.setItem('avNuevos', JSON.stringify([...new Set([...a, ...ids])].slice(-60))); } catch (e) {}
 }
-function avPintar() {
+function avPintar(nuevo) {
   let b = document.getElementById('avBox');
   const nav = document.querySelector('.nav a[href="equipo.html"]');
   if (nav) nav.textContent = 'Equipamiento' + (AV.l.length ? ' 🎁' : '');
   bnPunto('equipo.html', AV.l.length);
-  if (!AV.l.length) { if (b) b.remove(); return; }
+  if (!AV.l.length) { if (b) b.remove(); carteles(); return; }
   const g = {};
   AV.l.forEach(x => { const key = x.t + '|' + (x.n || '') + '|' + (x.de || ''); if (!g[key]) g[key] = { ...x, c: 0 }; g[key].c += x.c || 0; });
   const fila = x => '<div style="padding:2px 0">• ' + (x.t == 'oro' ? '💰 <b>' + x.c + ' po</b>' : (x.c > 1 ? '<b>' + x.c + '×</b> ' : '') + '<b>' + esc(x.n) + '</b>') + ' <small>' + (x.de == 'el DM' ? 'del DM' : 'de ' + esc(x.de || '?')) + '</small></div>';
   const hay = AV.l.some(x => x.t == 'item'), aca = /equipo\.html$/.test(location.pathname);
+  let vis = b && b.style.display != 'none';
   if (!b) { b = document.createElement('div'); b.id = 'avBox'; document.body.appendChild(b); }
   b.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;width:min(360px,calc(100% - 32px));max-height:60vh;overflow:auto;background:#fffdf4;border:3px outset #ffd54a;box-shadow:0 4px 16px #000a;padding:8px 10px;font:13px Tahoma,Verdana,sans-serif;color:#000';
   b.innerHTML = '<div style="font-size:15px;font-weight:bold;margin-bottom:4px">🎁 ¡Recibiste algo!</div>' + Object.values(g).map(fila).join('') +
     '<div style="margin-top:6px">' + (hay && !aca ? '<button onclick="avOk(1)">🎒 Ver en Equipamiento</button> ' : '') + '<button onclick="avOk(0)">OK</button></div>';
+  if (!vis) b.style.display = 'none';
+  if (nuevo) b._vib = [80, 60, 80];
+  carteles();
 }
 async function avOk(ir) {
   const max = Math.max(0, ...AV.l.map(x => x.id));
@@ -160,7 +187,7 @@ const TU = { ok: false, d: null, n: 0, k: '', vis: '', box: null, tm: null, pasa
 function tuIniciar(p) {
   if (new URLSearchParams(location.search).get('tv') == '1') return;   // la TV no avisa
   TU.ok = true; try { TU.vis = localStorage.getItem('tuVisto') || ''; TU.min = localStorage.getItem('tuMin') == '1'; } catch (e) {}
-  tuVer();
+  tuVer(); setTimeout(carteles, 6100);
   setInterval(() => { if (!TU.ok || document.hidden) return; TU.n++; const rt = typeof RT != 'undefined' && RT.ok, en = TU.d && TU.d.a;
     if (TU.n % (en ? (rt ? 6 : 1) : (rt ? 12 : 6))) return; tuVer(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tuVer(); });
@@ -170,7 +197,7 @@ function tuIniciar(p) {
 async function tuVer() {
   if (!TU.ok) return;
   let r; try { r = await sb.rpc('mi_turno'); } catch (e) { return; }
-  if (r.error) { if (r.error.code == 'PGRST202' || /mi_turno|schema cache/i.test(r.error.message || '')) TU.ok = false; return; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /mi_turno|schema cache/i.test(r.error.message || '')) { TU.ok = false; carteles(); } return; }
   TU.d = r.data || { a: false };
   bnPunto('combate.html', TU.d.a && TU.d.yo);
   if (typeof alTurno == 'function') try { alTurno(TU.d); } catch (e) {}
@@ -194,7 +221,7 @@ function tuClave(d) {
 }
 function tuPintar(mover) {
   const d = TU.d, k = tuClave(d), padre = document.fullscreenElement || document.body;
-  if (!k || k === TU.vis) { if (TU.box) { TU.box.remove(); TU.box = null; } TU.k = k; return; }
+  if (!k || k === TU.vis) { if (TU.box) { TU.box.remove(); TU.box = null; } TU.k = k; carteles(); return; }
   if (TU.box && TU.k === k && !mover) return;
   const nuevo = TU.k !== k; TU.k = k;
   if (!TU.box) { TU.box = document.createElement('div'); TU.box.id = 'tuBox'; }
@@ -226,7 +253,7 @@ function tuHtml() {
     h = '<b>' + (tipo == 'yo' ? (d.iv ? '👻 ' + esc(d.iv) : '⚔ Tu turno') : '🐉 ' + esc(d.c.n)) + '</b> <small>R' + d.r + '</small> ' + ics(tipo == 'yo' ? (d.iv ? d.ive : d.e) : d.c.e) + ' ' + pas(false) +
       bt('tuMin(false)', '▢', '') + bt('tuOk()', '✖', '') + err;
     TU.box.style.cssText = 'position:fixed;' + (aca('tablero.html') ? 'bottom:56px' : 'top:6px') + ';left:50%;transform:translateX(-50%);z-index:70;max-width:calc(100% - 16px);white-space:nowrap;overflow:auto;background:#fffdf4;border:2px outset ' + col + ';border-radius:20px;box-shadow:0 2px 10px #000a;padding:2px 8px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
-    TU.box.innerHTML = h; TU.box.title = tipo == 'yo' ? 'Es tu turno (▢ para ver el detalle)' : ''; return;
+    TU.box.innerHTML = h; TU.box.title = tipo == 'yo' ? 'Es tu turno (▢ para ver el detalle)' : ''; carteles(); return;
   }
   const mn = '<button onclick="tuMin(true)" title="Minimizar: deja solo lo importante" style="position:absolute;top:4px;right:4px;padding:0 7px;margin:0">➖</button>';
   if (tipo == 'yo') h = mn + '<div style="font-size:18px;font-weight:bold">' + (d.iv ? '👻 Turno de ' + esc(d.iv) : '⚔ ¡Es tu turno!') + '</div><small>Ronda ' + d.r + '</small>' + (E => E && E.length ? '<div style="margin-top:6px">' + tuEst(E) + '</div>' : '')(d.iv ? d.ive : d.e) +
@@ -235,7 +262,7 @@ function tuHtml() {
     '<div style="margin-top:8px">' + pas(true) + bt('tuOk()', 'OK') + '</div>' + err; }
   else { col = '#90caf9'; h = '<div style="font-size:15px;font-weight:bold">⏳ Preparate: después de este turno te toca a vos.</div><div style="margin-top:6px">' + bt('tuOk()', 'OK') + '</div>'; }
   TU.box.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:70;width:min(380px,calc(100% - 32px));max-height:70vh;overflow:auto;background:#fffdf4;border:3px outset ' + col + ';box-shadow:0 4px 20px #000c;padding:10px 12px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
-  TU.box.innerHTML = h; TU.box.title = '';
+  TU.box.innerHTML = h; TU.box.title = ''; carteles();
 }
 function tuMin(on) { TU.min = !!on; try { localStorage.setItem('tuMin', on ? '1' : '0'); } catch (e) {} tuHtml(); }
 function tuOk() { TU.vis = TU.k; try { localStorage.setItem('tuVisto', TU.vis); } catch (e) {} clearTimeout(TU.tm); tuPintar(); }
@@ -278,7 +305,7 @@ async function diVer() {
   bnPunto('main.html', hay || PIS.n > 0);
   const x = DI.l[0], k = x ? x.id + (x.c ? 'c' : '') : '';
   let v = ''; try { v = localStorage.getItem('diVisto') || ''; } catch (e) {}
-  if (!x || k === v || /diario\.html$/.test(location.pathname)) { if (DI.box) { DI.box.remove(); DI.box = null; } return; }
+  if (!x || k === v || /diario\.html$/.test(location.pathname)) { if (DI.box) { DI.box.remove(); DI.box = null; carteles(); } return; }
   if (DI.box && DI.box.dataset.k === k) return;
   if (DI.box) DI.box.remove();
   const b = DI.box = document.createElement('div'); b.id = 'diBox'; b.dataset.k = k;
@@ -287,9 +314,9 @@ async function diVer() {
     '<div style="font-size:19px;font-weight:bold">📖 Nueva entrada de diario</div><div style="margin:4px 0 10px">«' + esc(x.t) + '»<br>' + (x.d ? '¿Qué viviste hoy, ' + esc(x.n) + '?' : 'Te falta la crónica del grupo.') + '</div>' +
     (x.d ? '<button data-e="d" style="width:100%;font-weight:bold">✍ Escribir mi diario</button>' : '') + (x.c ? '<button data-e="c" style="width:100%;font-weight:bold">🪶 Escribir las crónicas</button>' : '') + '<button data-e="" style="width:100%">Más tarde</button>';
   b.addEventListener('pointerdown', e => e.stopPropagation());   // en el Tablero el mapa se roba los toques
-  b.onclick = e => { const t = e.target.closest('button'); if (!t) return; try { localStorage.setItem('diVisto', k); } catch (z) {} b.remove(); DI.box = null; if (t.dataset.e) location.href = 'diario.html?e=' + t.dataset.e + '&id=' + x.id; };
-  (document.fullscreenElement || document.body).appendChild(b);
-  try { if (navigator.vibrate) navigator.vibrate(x.c ? [120, 60, 120, 60, 240] : [120, 60, 120]); } catch (e) {}
+  b.onclick = e => { const t = e.target.closest('button'); if (!t) return; try { localStorage.setItem('diVisto', k); } catch (z) {} b.remove(); DI.box = null; carteles(); if (t.dataset.e) location.href = 'diario.html?e=' + t.dataset.e + '&id=' + x.id; };
+  b.style.display = 'none'; b._vib = x.c ? [120, 60, 120, 60, 240] : [120, 60, 120];
+  (document.fullscreenElement || document.body).appendChild(b); carteles();
 }
 
 // ===== Cartel 📜: encontraste una pista (setup_pistas.sql; sin el SQL no hace nada) =====
@@ -313,9 +340,8 @@ async function pisVer() {
   bnPunto('main.html', PIS.n > 0 || DI.l.length > 0);
   const k = PIS.l.map(x => x.id).join(), aca = /pistas\.html$/.test(location.pathname);
   if (k === PIS.k && !!PIS.box === (!!k && !aca)) return;
-  const nuevo = k && k !== PIS.k; PIS.k = k; if (PIS.box) { PIS.box.remove(); PIS.box = null; }
+  const nuevo = k && k !== PIS.k; PIS.k = k; if (PIS.box) { PIS.box.remove(); PIS.box = null; carteles(); }
   if (!k) return;
-  if (nuevo) try { if (navigator.vibrate) navigator.vibrate([90, 60, 160]); } catch (e) {}
   if (aca) { sb.rpc('pistas_visto', { p_ids: PIS.l.map(x => x.id) }).then(() => {}, () => {}); return; }
   const b = PIS.box = document.createElement('div'), x = PIS.l[0], otras = PIS.l.length - 1; b.id = 'piBox'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Encontraste algo');
   b.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:74;width:min(350px,calc(100% - 28px));box-sizing:border-box;background:radial-gradient(#f8ecc9,#e3c98f);border:3px solid #5b421a;box-shadow:0 4px 24px #000c;padding:14px 12px;font:16px/1.4 Georgia,serif;color:#2b1c08;text-align:center';
@@ -323,11 +349,12 @@ async function pisVer() {
     '<div style="display:flex;gap:6px;margin-top:6px"><button data-l="1" style="flex:1;font-weight:bold;padding:10px">Leer</button><button style="flex:1;padding:10px">Después</button></div>';
   ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => b.addEventListener(v, e => e.stopPropagation(), { passive: true }));   // en el Tablero el toque no llega al mapa
   b.onclick = async e => {
-    const c = e.target.closest('button'); if (!c) return; const ids = c.dataset.l ? [x.id] : PIS.l.map(y => y.id); b.remove(); PIS.box = null;
+    const c = e.target.closest('button'); if (!c) return; const ids = c.dataset.l ? [x.id] : PIS.l.map(y => y.id); b.remove(); PIS.box = null; carteles();
     try { await sb.rpc('pistas_visto', { p_ids: ids }); } catch (z) {}
     if (c.dataset.l) pisLeer(x.id); else pisVer();
   };
-  (document.fullscreenElement || document.body).appendChild(b);
+  b.style.display = 'none'; if (nuevo) b._vib = [90, 60, 160];
+  (document.fullscreenElement || document.body).appendChild(b); carteles();
 }
 async function pisLeer(id) {
   try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=2'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
@@ -466,13 +493,13 @@ async function pdVer() {
 }
 function pdPintar() {
   const d = PDJ.d, r = PDJ.r, padre = document.fullscreenElement || document.body;
-  if (!d && !r) { if (PDJ.box) { PDJ.box.remove(); PDJ.box = null; } return; }
+  if (!d && !r) { if (PDJ.box) { PDJ.box.remove(); PDJ.box = null; carteles(); } return; }
   if (!PDJ.box) {
     PDJ.box = document.createElement('div'); PDJ.box.id = 'pdBox'; PDJ.box.setAttribute('role', 'alertdialog'); PDJ.box.setAttribute('aria-label', 'El DM te pide una tirada');
     PDJ.box.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);width:min(340px,calc(100vw - 20px));box-sizing:border-box;z-index:85;background:#fff3cd;color:#3d2e00;border:3px solid #c9a227;box-shadow:0 4px 20px #000b;padding:10px 12px;text-align:center;font:15px Tahoma,Verdana,sans-serif';
     ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => PDJ.box.addEventListener(v, e => e.stopPropagation(), { passive: true }));   // en el Tablero el toque no llega al mapa
   }
-  if (PDJ.box.parentNode !== padre) padre.appendChild(PDJ.box);
+  if (PDJ.box.parentNode !== padre) { padre.appendChild(PDJ.box); carteles(); }
   const sg = n => n < 0 ? '− ' + -n : '+ ' + n, err = PDJ.err ? '<div style="color:#b00">⚠ ' + esc(PDJ.err) + '</div>' : '';
   if (r) {
     const g = (r.d || [])[0] || {}, v = g.v || [], n = v[v.length > 1 ? (g.e | 0) : 0];
