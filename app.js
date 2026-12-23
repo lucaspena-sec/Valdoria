@@ -45,8 +45,8 @@ async function cabecera(titulo) {
   const p = await perfil(); if (!p) return null;
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span><span class="tbs">⚔ </span>${titulo}</span><span class="tbu"><span class="tbn">${p.nombre&&p.nombre!==p.username&&!p.is_dm?`<span class="tbs">👤 ${p.username}</span>`:"👤 "+p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?'<span class="tbs"> ·</span> 🧙 '+p.nombre.replace(/[<>&"]/g,''):''}</span><span class="tbs"> · </span><span class="oroT">💰 <span id="oro">${p.gold}</span> po</span></span></div>
-    <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p);
+    <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="pistas.html">Pistas</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
+  mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); pisIniciar(p);
   return p;
 }
 
@@ -74,10 +74,10 @@ function mnuIniciar() {
   n.addEventListener('change', () => poner(false));
   addEventListener('pointerdown', e => { if (abierto() && !(e.target.closest && e.target.closest('#menuN,#menuB'))) poner(false); }, true);
   addEventListener('keydown', e => { if (e.key == 'Escape' && abierto()) { e.stopPropagation(); poner(false); b.focus(); } }, true);
-  const punto = () => { const hay = /🎁|🪶|🔔/u.test(n.textContent); b.classList.toggle('pt', hay); b.setAttribute('aria-label', hay ? 'Menú, hay algo nuevo' : 'Menú'); };
+  const punto = () => { const hay = /🎁|🪶|🔔|📩/u.test(n.textContent); b.classList.toggle('pt', hay); b.setAttribute('aria-label', hay ? 'Menú, hay algo nuevo' : 'Menú'); };
   new MutationObserver(punto).observe(n, { childList: true, characterData: true, subtree: true }); punto();
   // si llega un aviso importante con el menú abierto, el menú se corre
-  new MutationObserver(l => { if (abierto() && l.some(m => [...m.addedNodes].some(x => /^(avBox|tuBox|diBox|pdBox)$/.test(x.id || '')))) poner(false); }).observe(document.body, { childList: true });
+  new MutationObserver(l => { if (abierto() && l.some(m => [...m.addedNodes].some(x => /^(avBox|tuBox|diBox|pdBox|piBox)$/.test(x.id || '')))) poner(false); }).observe(document.body, { childList: true });
   t.prepend(b);
 }
 
@@ -275,7 +275,7 @@ async function diVer() {
   const hay = DI.l.length > 0, nav = document.querySelector('.nav a[href="diario.html"]'), app = document.querySelector('.app[href="diario.html"]');
   if (nav) nav.textContent = 'Diario' + (hay ? ' 🪶' : '');
   if (app) app.lastChild.textContent = 'Diario' + (hay ? ' 🪶' : '');
-  bnPunto('main.html', hay);
+  bnPunto('main.html', hay || PIS.n > 0);
   const x = DI.l[0], k = x ? x.id + (x.c ? 'c' : '') : '';
   let v = ''; try { v = localStorage.getItem('diVisto') || ''; } catch (e) {}
   if (!x || k === v || /diario\.html$/.test(location.pathname)) { if (DI.box) { DI.box.remove(); DI.box = null; } return; }
@@ -290,6 +290,48 @@ async function diVer() {
   b.onclick = e => { const t = e.target.closest('button'); if (!t) return; try { localStorage.setItem('diVisto', k); } catch (z) {} b.remove(); DI.box = null; if (t.dataset.e) location.href = 'diario.html?e=' + t.dataset.e + '&id=' + x.id; };
   (document.fullscreenElement || document.body).appendChild(b);
   try { if (navigator.vibrate) navigator.vibrate(x.c ? [120, 60, 120, 60, 240] : [120, 60, 120]); } catch (e) {}
+}
+
+// ===== Cartel 📜: encontraste una pista (setup_pistas.sql; sin el SQL no hace nada) =====
+// Pide pistas_pend() al abrir, cada 20 s (60 s con Realtime) y con el ping 'pistas'. La hoja se lee encima de la página (pistas.js se baja recién ahí).
+// Mientras quede alguna sin leer: 📩 en el menú y en Inicio, y el punto rojo de la barra de abajo.
+const PIS = { ok: true, n: 0, l: [], k: '', t: 0, box: null };
+function pisIniciar(p) {
+  if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;
+  pisVer(); setInterval(() => { if (!PIS.ok || document.hidden || ++PIS.t % (typeof RT != 'undefined' && RT.ok ? 3 : 1)) return; pisVer(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pisVer(); });
+  document.addEventListener('fullscreenchange', () => { if (PIS.box) (document.fullscreenElement || document.body).appendChild(PIS.box); });
+  if (typeof rtIniciar == 'function') rtIniciar('pistas', pisVer);
+}
+async function pisVer() {
+  if (!PIS.ok) return;
+  let r; try { r = await sb.rpc('pistas_pend'); } catch (e) { return; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /pistas_pend|schema cache/i.test(r.error.message || '')) PIS.ok = false; return; }
+  const d = r.data || {}; PIS.n = d.n || 0; PIS.l = Array.isArray(d.l) ? d.l : [];
+  const t = 'Pistas' + (PIS.n ? ' 📩' : ''), nav = document.querySelector('.nav a[href="pistas.html"]'), app = document.querySelector('.app[href="pistas.html"]');
+  if (nav && nav.textContent != t) nav.textContent = t; if (app) app.lastChild.textContent = t;
+  bnPunto('main.html', PIS.n > 0 || DI.l.length > 0);
+  const k = PIS.l.map(x => x.id).join(), aca = /pistas\.html$/.test(location.pathname);
+  if (k === PIS.k && !!PIS.box === (!!k && !aca)) return;
+  const nuevo = k && k !== PIS.k; PIS.k = k; if (PIS.box) { PIS.box.remove(); PIS.box = null; }
+  if (!k) return;
+  if (nuevo) try { if (navigator.vibrate) navigator.vibrate([90, 60, 160]); } catch (e) {}
+  if (aca) { sb.rpc('pistas_visto', { p_ids: PIS.l.map(x => x.id) }).then(() => {}, () => {}); return; }
+  const b = PIS.box = document.createElement('div'), x = PIS.l[0], otras = PIS.l.length - 1; b.id = 'piBox'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Encontraste algo');
+  b.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:74;width:min(350px,calc(100% - 28px));box-sizing:border-box;background:radial-gradient(#f8ecc9,#e3c98f);border:3px solid #5b421a;box-shadow:0 4px 24px #000c;padding:14px 12px;font:16px/1.4 Georgia,serif;color:#2b1c08;text-align:center';
+  b.innerHTML = '<div style="font-size:34px;line-height:1">' + ({ mapa: '🗺', imagen: '🖼', nota: '📝' }[x.k] || '📜') + '</div><b>' + (x.de == 'el DM' ? 'Encontraste algo' : esc(x.de) + ' te muestra algo') + '</b><div style="font-size:19px;margin:4px 0 10px;overflow-wrap:anywhere">' + esc(x.t) + '</div>' + (otras ? '<small>y ' + (otras > 1 ? otras + ' más' : 'otra más') + ' en 📜 Pistas</small>' : '') +
+    '<div style="display:flex;gap:6px;margin-top:6px"><button data-l="1" style="flex:1;font-weight:bold;padding:10px">Leer</button><button style="flex:1;padding:10px">Después</button></div>';
+  ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => b.addEventListener(v, e => e.stopPropagation(), { passive: true }));   // en el Tablero el toque no llega al mapa
+  b.onclick = async e => {
+    const c = e.target.closest('button'); if (!c) return; const ids = c.dataset.l ? [x.id] : PIS.l.map(y => y.id); b.remove(); PIS.box = null;
+    try { await sb.rpc('pistas_visto', { p_ids: ids }); } catch (z) {}
+    if (c.dataset.l) pisLeer(x.id); else pisVer();
+  };
+  (document.fullscreenElement || document.body).appendChild(b);
+}
+async function pisLeer(id) {
+  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=1'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
+  catch (e) { location.href = 'pistas.html?id=' + id; }
 }
 
 // ===== App instalable (PWA): manifest.json + sw.js. Todo queda adentro de esta función: no agrega nombres globales =====

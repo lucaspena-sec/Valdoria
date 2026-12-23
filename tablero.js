@@ -4366,14 +4366,14 @@ pintarUndo();
 const SBI=[['acc','✅','Acción, adicional y reacción','Turno'],['agr','✊','Moverse y agarrar','Turno'],['mas','⋯','Esquivar, ayudar, esconderse y preparar','Turno'],['vue','🪽','Volar y altura','Turno'],
  ['reg','📏','Regla, conjuros, áreas y 📣 Lanzar','Tirar'],['dad','🎲','Mis dados','Tirar'],['fic','👤','Mi ficha','Tirar'],['ins','✦','Usar mi inspiración sagrada','Tirar'],['her','🦸','Usar mi inspiración heroica','Tirar'],
  ['vid','❤','Vida','Ficha'],['est','🩹','Estados','Ficha'],['vis','👁','Visibilidad y revelar','Ficha'],['tam','📐','Tamaño y velocidad','Ficha'],['luz','💡','Luz y altura','Ficha'],['aur','⭕','Efectos de conjuros y auras','Ficha'],['inv','👻','Criaturas invocadas','Ficha'],['fot','📷','Foto temporal y nombre','Ficha'],
- ['esc','🎬','Escenas y telón','Mesa'],['bot','🎁','Repartir botín','Mesa'],['agd','🧱','Agregados','Mesa'],['his','📜','Historial','Mesa'],['tel','📺','La tele: transmitir y manejarla','Mesa'],['und','↶','Deshacer','Mesa']];
+ ['esc','🎬','Escenas y telón','Mesa'],['bot','🎁','Repartir botín','Mesa'],['pis','📨','Entregar una pista o un documento','Mesa'],['agd','🧱','Agregados','Mesa'],['his','📜','Historial','Mesa'],['tel','📺','La tele: transmitir y manejarla','Mesa'],['und','↶','Deshacer','Mesa']];
 const SBOX={fot:['selBar'],vue:['vueBox'],acc:['accBox'],agr:['cmbBar','agBox'],mas:['selBar','masBox'],agd:['agrDet'],tam:['selBar','ftamDet'],luz:['selBar','luzBox'],aur:['selBar','efxBox','auBox'],inv:['ivBox'],his:['histBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox','efxBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
 function sbDevolver(){SBPH.forEach(([ph,el])=>{if(ph.parentNode)ph.replaceWith(el)});SBPH=[]}
 function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}if(SBK==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar();if(SBTMP){SBTMP=false;sbVer(false,true)}}
 function sbVisible(el){return !!el&&!el.hidden&&el.style.display!=='none'}
-function sbAbrir(k){if(MTK)mtCerrar();if(tlAngosto()&&tlAbierto())tlCerrar();if((k==='vue'||k==='agr'||k==='luz'||k==='aur')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
+function sbAbrir(k){if(k==='pis'){PISTAS.abrir();return}if(MTK)mtCerrar();if(tlAngosto()&&tlAbierto())tlCerrar();if((k==='vue'||k==='agr'||k==='luz'||k==='aur')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
  if((k==='dad'||k==='fic')&&SBK===k&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')){sbCerrar();return}
  if(SBK&&SBK!==k){const era=SBK;if((era==='dad'||era==='fic')&&(k==='dad'||k==='fic')){}else{if(window.MPJ&&(era==='dad'||era==='fic'))MPJ.cerrar(true);if(era==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver()}}
  SBK=k;const it=SBI.find(x=>x[0]===k);$('sdrwT').textContent=it[1]+' '+it[2];$('sdrw').classList.add('ab');
@@ -4421,6 +4421,7 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&cmbMio();
  if(k==='vid'||k==='est'||k==='vis')return {ver:modo==='dm',ok:true};
  if(k==='esc')return {ver:modo==='dm'&&!TV&&!!(window.TELON&&TELON.panel),ok:true};
  if(k==='bot')return {ver:modo==='dm'&&!TV&&!!window.BOTIN,ok:true};
+ if(k==='pis')return {ver:modo==='dm'&&!TV,ok:true};
  if(k==='tel')return {ver:modo==='dm'&&!TV&&!!window.TVR&&esFs()&&innerWidth>760,ok:true};   // con el menú a la vista está en la línea de arriba
  if(k==='fot')return {ver:false,ok:true};   // se abre desde el menú de la ficha
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0};
