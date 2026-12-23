@@ -13,22 +13,22 @@ var DIMX=400,EXX=200,AGMAX=6000,NBMAX=10000;   // tablero sin fondo (el doble qu
 const COL={pj:'#2e6fd8',criatura:'#c0392b',npc:'#27ae60'};
 const EMO={pj:['🧙','🛡️','🏹','🗡️','🧝'],criatura:['🐺','👹','🐲','💀','🕷️'],npc:['🧑']};
 // Agregados: [clave, nombre, color, ayuda]
-const ATOOLS=[['cob_media','Cobertura media','#f1c40f','+2 a la CA y a las salvaciones de Destreza'],['cob_34','Cobertura 3/4','#e67e22','+5 a la CA y a las salvaciones de Destreza'],['cob_total','Cobertura total','#c0392b','no se puede apuntar directamente'],['dificil','Terreno difícil','#8d5a2b','cada pie cuesta un pie extra de movimiento'],['altura','Altura','#9e9e9e','terreno elevado (pies sobre el suelo)'],['profundidad','Profundidad','#1e66c8','terreno hundido (pies bajo el suelo)'],['trampa','Trampa','#b71c1c','con icono y nombre (se puede dejar oculta)'],['objeto','Objetos y estructuras','#795548','columnas, rocas, mesas, barriles… ocupan su lugar y pueden bloquear el paso'],['goma','🧽 Goma','#666','borra todo lo que haya en la celda']];
+const ATOOLS=[['cob_media','Cobertura media','#f1c40f','+2 a la CA y a las salvaciones de Destreza; cruzar ese borde cuesta el doble'],['cob_34','Cobertura 3/4','#e67e22','+5 a la CA y a las salvaciones de Destreza; cruzar ese borde cuesta el doble'],['cob_total','Cobertura total','#c0392b','no se puede apuntar directamente ni cruzar ese borde'],['dificil','Terreno difícil','#8d5a2b','cada pie cuesta un pie extra de movimiento'],['altura','Altura','#9e9e9e','terreno elevado (pies sobre el suelo)'],['profundidad','Profundidad','#1e66c8','terreno hundido (pies bajo el suelo)'],['trampa','Trampa','#b71c1c','con icono y nombre (se puede dejar oculta)'],['objeto','Objetos y estructuras','#795548','columnas, rocas, mesas, barriles… ocupan su lugar y pueden bloquear el paso'],['goma','🧽 Goma','#666','borra todo lo que haya en la celda']];
 const AICO={cob_media:'🟨',cob_34:'🟧',cob_total:'🟥',dificil:'🟫',altura:'⬜',profundidad:'🟦',trampa:'🪤',objeto:'🏛️',goma:''};
 // Objetos y estructuras: [icono, nombre, categoría, tamaño (3 = 1 celda · 4 = 3 hex o 2×2 · 5 = 7 hex o 3×3), cobertura (0 nada · 1 media · 2 3/4 · 3 total), bloquea el paso (1/0)]
 // OJO: solo agregar al final (los "recientes" guardan nombre e icono, pero mejor no reordenar).
 const OBJS=[
- ['🏛️','Columna','est',3,2,1],['🧱','Muro','est',3,3,1],['🧱','Muro bajo','est',3,1,1],['🚪','Puerta','est',3,3,1],['🚧','Barricada','est',3,1,1],['🗿','Estatua','est',3,2,1],
- ['🪦','Lápida','est',3,1,1],['⚰️','Ataúd','est',3,1,1],['⛲','Fuente','est',4,1,1],['🕳️','Pozo','est',3,1,1],['🪜','Escalera','est',3,0,0],['⛩️','Arco / portal','est',3,0,0],
+ ['🏛️','Columna','est',3,2,1],['🧱','Muro','est',3,3,1],['🧱','Muro bajo','est',3,1,2],['🚪','Puerta','est',3,3,1],['🚧','Barricada','est',3,1,2],['🗿','Estatua','est',3,2,1],
+ ['🪦','Lápida','est',3,1,2],['⚰️','Ataúd','est',3,1,2],['⛲','Fuente','est',4,1,2],['🕳️','Pozo','est',3,1,1],['🪜','Escalera','est',3,0,0],['⛩️','Arco / portal','est',3,0,0],
  ['🌉','Puente','est',3,0,0],['⛺','Carpa','est',4,3,1],['🛖','Choza','est',5,3,1],['🏠','Casa','est',5,3,1],['🛕','Templete','est',5,3,1],['🗼','Torre','est',5,3,1],
- ['🪨','Roca','nat',3,1,1],['⛰️','Peñasco','nat',4,3,1],['🌳','Árbol','nat',3,2,1],['🌲','Pino','nat',3,2,1],['🌴','Palmera','nat',3,1,1],['🌵','Cactus','nat',3,1,1],
- ['🌿','Arbusto','nat',3,1,0],['🪵','Tronco caído','nat',4,1,1],['🍄','Hongo gigante','nat',3,1,1],['🌾','Pastizal alto','nat',3,0,0],['🌸','Flores','nat',3,0,0],['🌊','Agua','nat',3,0,0],
- ['🧊','Bloque de hielo','nat',3,2,1],['💎','Cristal','nat',3,2,1],['🕸️','Telaraña','nat',3,0,0],['🐚','Caracola','nat',3,0,0],
- ['🍽️','Mesa','mue',3,1,1],['🍽️','Mesa larga','mue',4,1,1],['🪑','Silla','mue',3,0,0],['🛋️','Sillón','mue',3,1,1],['🛏️','Cama','mue',4,1,1],['🗄️','Armario','mue',3,2,1],
- ['📚','Biblioteca','mue',3,2,1],['🛁','Bañera','mue',3,1,1],['🪞','Espejo','mue',3,1,1],['🕰️','Reloj de pie','mue',3,1,1],['⚗️','Mesa de alquimia','mue',3,1,1],['⚒️','Yunque','mue',3,1,1],
- ['🛐','Altar','mue',3,1,1],['🪔','Lámpara','mue',3,0,0],['🕯️','Candelabro','mue',3,0,0],['🖼️','Cuadro','mue',3,0,0],
- ['🛢️','Barril','obj',3,1,1],['📦','Cajón','obj',3,1,1],['🧰','Cofre','obj',3,1,1],['⚱️','Urna','obj',3,1,1],['🏺','Ánfora','obj',3,1,1],['🪣','Balde','obj',3,0,0],
- ['🧺','Canasta','obj',3,0,0],['🔥','Fogata','obj',3,0,0],['🛒','Carro','obj',4,2,1],['⛵','Bote','obj',4,1,1],['🎯','Blanco de tiro','obj',3,1,1],['🔔','Campana','obj',3,1,1],
+ ['🪨','Roca','nat',3,1,2],['⛰️','Peñasco','nat',4,3,1],['🌳','Árbol','nat',3,2,1],['🌲','Pino','nat',3,2,1],['🌴','Palmera','nat',3,1,1],['🌵','Cactus','nat',3,1,1],
+ ['🌿','Arbusto','nat',3,1,2],['🪵','Tronco caído','nat',4,1,2],['🍄','Hongo gigante','nat',3,1,1],['🌾','Pastizal alto','nat',3,0,0],['🌸','Flores','nat',3,0,0],['🌊','Agua','nat',3,0,2],
+ ['🧊','Bloque de hielo','nat',3,2,1],['💎','Cristal','nat',3,2,1],['🕸️','Telaraña','nat',3,0,2],['🐚','Caracola','nat',3,0,0],
+ ['🍽️','Mesa','mue',3,1,2],['🍽️','Mesa larga','mue',4,1,2],['🪑','Silla','mue',3,0,0],['🛋️','Sillón','mue',3,1,2],['🛏️','Cama','mue',4,1,2],['🗄️','Armario','mue',3,2,1],
+ ['📚','Biblioteca','mue',3,2,1],['🛁','Bañera','mue',3,1,2],['🪞','Espejo','mue',3,1,1],['🕰️','Reloj de pie','mue',3,1,1],['⚗️','Mesa de alquimia','mue',3,1,2],['⚒️','Yunque','mue',3,1,2],
+ ['🛐','Altar','mue',3,1,2],['🪔','Lámpara','mue',3,0,0],['🕯️','Candelabro','mue',3,0,0],['🖼️','Cuadro','mue',3,0,0],
+ ['🛢️','Barril','obj',3,1,2],['📦','Cajón','obj',3,1,2],['🧰','Cofre','obj',3,1,2],['⚱️','Urna','obj',3,1,2],['🏺','Ánfora','obj',3,1,2],['🪣','Balde','obj',3,0,0],
+ ['🧺','Canasta','obj',3,0,0],['🔥','Fogata','obj',3,0,0],['🛒','Carro','obj',4,2,1],['⛵','Bote','obj',4,1,2],['🎯','Blanco de tiro','obj',3,1,1],['🔔','Campana','obj',3,1,1],
  ['⚔️','Armero','obj',3,1,1],['🔮','Orbe mágico','obj',3,0,1],['⚙️','Máquina','obj',4,2,1],['⚓','Ancla','obj',3,0,0],['🪧','Cartel','obj',3,0,0],['🏴','Estandarte','obj',3,0,0],
  ['⛓️','Cadenas','obj',3,0,0],['💀','Huesos','obj',3,0,0],['💰','Tesoro','obj',3,0,0],['🗝️','Llave','obj',3,0,0],['📜','Pergamino','obj',3,0,0],['🧪','Pociones','obj',3,0,0]];
 const OBJCAT=[['','Todos'],['est','🏛 Estructuras'],['nat','🌳 Naturaleza'],['mue','🪑 Muebles'],['obj','📦 Objetos']];
@@ -90,7 +90,10 @@ let AG_TOOL=null,AG_LADOS=1,AG_OK=false,AGK=-1,ACUENTAS=[];
 // alturas (setup_tablero18.sql): ojos por tamaño, alto por defecto de los objetos que tapan del todo (vacío = hasta el techo)
 const OJO=[5,1,3,5,10,15,20],OBJH={'Muro':10,'Puerta':8,'Carpa':8,'Choza':12,'Casa':20,'Templete':20,'Torre':40,'Peñasco':15};
 let ALT_OK=false,OBJ_H=null;
-let OBJ_I=0,OBJ_Z=3,OBJ_R=0,OBJ_K=true,OBJ_C=2,OBJ_CAT='',OBJ_OK=false,OBJ_REC=[];   // objetos: el elegido, tamaño, giro, bloquea, cobertura, filtro, ¿hay SQL?, recientes
+// 👣 qué frena al caminar (setup_paso.sql). PASN: 0 se pasa libre · 1 bloquea · 2 cuesta el doble. En OBJS es el último dato de cada objeto
+var PAS_OK=false;const PASN=['🟢 se pasa libre','🚫 bloquea el paso','🟤 cuesta el doble'],pasOn=()=>PAS_OK||modo==='local',pasDe=x=>x.k?1:x.d?2:0;
+const pasDef=o=>o[5]===2&&!pasOn()?(o[4]&&o[1]!=='Arbusto'?1:0):o[5]|0;   // sin el SQL, como era antes
+let OBJ_I=0,OBJ_Z=3,OBJ_R=0,OBJ_P=1,OBJ_C=2,OBJ_CAT='',OBJ_OK=false,OBJ_REC=[];   // objetos: el elegido, tamaño, giro, bloquea, cobertura, filtro, ¿hay SQL?, recientes
 let NB_OK=false,NBK=null,NB_PREV=false,FOG_VIS=10,TRAP_IC='💣',NBM=new Map();   // niebla y trampas: ¿hay SQL?, versión vista, vista de jugador, espesor, icono   // agregados: herramienta elegida, lados de la cobertura, ¿hay SQL?, versión vista   // historial de movimientos (de la base, o local si no hay SQL)
 const KEYLOG='valdoriaTableroLog1',ICO={pj:'🔵',criatura:'🔴',npc:'🟢'};
 const P=new Map();
@@ -111,7 +114,7 @@ function cargarLocal(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null')
   S.fichas=S.fichas.filter(f=>f&&f.id).map(normFicha);
   S.size=clamp(+S.size||56,24,140);S.ox=clamp(+S.ox||0,-140,140);S.oy=clamp(+S.oy||0,-140,140);S.alpha=clamp(+S.alpha||.45,.05,1);
   if(S.forma!=='cuad')S.forma='hex';if(S.orient!=='plano')S.orient='punta';
-  S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.concat(LTOOLS).some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,c:clamp(g.c|0,0,3),h:g.h==null?null:clamp(g.h|0,1,500)}));
+  S.agr=(Array.isArray(j.agr)?j.agr:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)&&ATOOLS.concat(LTOOLS).some(x=>x[0]===g.t&&g.t!=='goma')).map(g=>({a:g.a,b:g.b,t:g.t,l:g.l|0,v:g.v|0,vis:true,i:String(g.i||'').slice(0,16),n:String(g.n||'').slice(0,30),z:clamp(g.z|0||3,3,5),r:clamp(g.r|0,0,5),k:!!g.k,d:!!g.d&&!g.k,c:clamp(g.c|0,0,3),h:g.h==null?null:clamp(g.h|0,1,500)}));
   S.vista=j.vista?clamp(+j.vista|0,5,1000):null;S.memf=j.memf!==false;S.vg=!!j.vg;S.sop=Math.min(100,Math.max(60,+j.sop||100));
   S.bgc=(Array.isArray(j.bgc)?j.bgc:[]).filter(c=>c&&/^https?:/.test(c.u||'')).slice(0,40).map(mosNorm);
   S.nb=(Array.isArray(j.nb)?j.nb:[]).filter(g=>g&&Number.isInteger(g.a)&&Number.isInteger(g.b)).map(g=>({a:g.a,b:g.b,v:clamp(g.v|0,0,300),ok:true}));
@@ -253,13 +256,13 @@ function mapaObj(soloBloq){const m=new Map();S.agr.forEach(x=>{if(!esObj(x)||(so
 const objEn=c=>mapaObj(false).get(c.a+','+c.b)||null;
 // ¿la ficha f, parada en la celda c, pisaría un objeto que bloquea? devuelve el objeto o null
 function objBloquea(f,c){const m=mapaObj(true);if(!m.size)return null;for(const o of offsets(f.talla,f.rot)){const x=m.get((c.a+o[0])+','+(c.b+o[1]));if(x&&!(f.al>0&&x.h!=null&&x.h<=f.al))return x}return null}
-const objTxt=x=>(x.vis===false?'🙈 ':'')+x.i+' '+nomObj(x)+' · '+tamObjTxt(x.z||3)+' · '+COBN[x.c|0].toLowerCase()+(x.k?' · 🚫 bloquea el paso':' · se puede pasar')+(x.h?' · '+x.h+' pies de alto':'');
+const objTxt=x=>(x.vis===false?'🙈 ':'')+x.i+' '+nomObj(x)+' · '+tamObjTxt(x.z||3)+' · '+COBN[x.c|0].toLowerCase()+' · '+PASN[pasDe(x)]+(x.h?' · '+x.h+' pies de alto':'');
 function dibujarObjs(L){let h='';
  (L||S.agr).forEach(x=>{if(!esObj(x))return;const cs=huellaObj(x),op=x.vis===false?' opacity=".5"':'';let cx=0,cy=0;
   cs.forEach(c=>{const p=centroLocal(c.a,c.b);cx+=p.x;cy+=p.y});cx/=cs.length;cy/=cs.length;
   const z=x.z||3,fs=S.size*(z===3?.95:z===4?1.45:2.1),s=S.size,def=objDef(x),lab=x.n&&!(def&&def[1]===x.n);
-  h+='<g'+op+'><path d="'+pathCeldas(cs)+'" fill="'+(x.k?'#4e342e':'#7cb342')+'" fill-opacity="'+(x.k?.42:.2)+'" stroke="none"/>'+
-   '<path d="'+contorno(cs)+'" fill="none" stroke="'+(x.k?'#1b120c':'#dcedc8')+'" stroke-width="2.5"'+(x.k?'':' stroke-dasharray="6 4"')+' stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+  h+='<g'+op+'><path d="'+pathCeldas(cs)+'" fill="'+(x.k?'#4e342e':x.d?'#a1662f':'#7cb342')+'" fill-opacity="'+(x.k?.42:x.d?.32:.2)+'" stroke="none"/>'+
+   '<path d="'+contorno(cs)+'" fill="none" stroke="'+(x.k?'#1b120c':x.d?'#ffcc80':'#dcedc8')+'" stroke-width="2.5"'+(x.k?'':' stroke-dasharray="6 4"')+' stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
    '<text x="'+cx.toFixed(1)+'" y="'+(cy+fs*.35).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'">'+esc(x.i)+'</text>'+
    (x.c?'<circle cx="'+(cx+s*.5).toFixed(1)+'" cy="'+(cy-s*.5).toFixed(1)+'" r="'+(s*.15).toFixed(1)+'" fill="'+COBCOL[x.c]+'" stroke="#000" stroke-width="1.5" vector-effect="non-scaling-stroke"/>':'')+
    (lab?'<text x="'+cx.toFixed(1)+'" y="'+(cy+fs*.35+s*.32).toFixed(1)+'" text-anchor="middle" font-size="'+(s*.19).toFixed(1)+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(s*.05).toFixed(1)+'" paint-order="stroke" stroke-linejoin="round">'+esc(x.n)+'</text>':'')+'</g>'});
@@ -705,7 +708,17 @@ async function cargarMuros(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_muros
   if(nuevas.length){estado('🔍 ¡'+(modo==='jug'?'Encontraron':'Los jugadores encontraron')+' '+(nuevas.length>1?nuevas.length+' puertas secretas':'una puerta secreta')+'!');if(modo==='jug'&&navigator.vibrate)navigator.vibrate([120,60,120])}}
  MUPRI=false;dibujarMuros();dibujarNiebla();pintarFichas();dibujarAlcance()}
 // el paso de una ficha entre celdas: no cruza paredes, ventanas ni puertas cerradas (toda su huella)
-function bordesMov(){const s=new Set();S.mu.forEach(m=>{if(!(m.t==='puerta'&&m.ab))s.add(m.a+','+m.b+','+m.l)});return s}
+function bordesMov(){const s=new Set();S.mu.forEach(m=>{if(!(m.t==='puerta'&&m.ab))s.add(m.a+','+m.b+','+m.l)});if(pasOn())bordesCob(true,s);return s}
+// bordes pintados de cobertura: total (como una pared) o media y 3/4 (cruzarlos cuesta el doble)
+function bordesCob(total,s){s=s||new Set();S.agr.forEach(g=>{if(!esCob(g.t)||g.vis===false||(g.t==='cob_total')!==total)return;for(let l=0,n=nLados();l<n;l++)if((g.l>>l)&1)s.add(ladoK(g.a,g.b,l))});return s}
+// ¿tiene su combatiente? (cuenta aunque ya haya usado la Reacción; sin datos, sí)
+const enPelea=x=>{const L=INI.d&&INI.d.l;return !Array.isArray(L)||L.some(o=>(o.f&&o.f===x.id)||(x.tipo==='pj'&&!!x.jugador&&o.j===x.jugador))};
+// quién ocupa cada casilla en combate, para la ficha f (misma regla que mov_pasa de la base): b = le cierra el paso, d = cuesta el doble. AR = lo que arrastra
+function genteDe(f,AR){const m=new Map();if(!pasOn()||!S.cmb)return m;const q=f.al|0,qh=OJO[f.talla]||5,INC=['incapacitado','aturdido','inconsciente','paralizado','petrificado'];
+ S.fichas.forEach(x=>{if(x.id===f.id||znF(x)||znF(f)||ivJunto(f,x)||(AR||[]).includes(x)||(f.talla<=1&&x.talla<=1)||esMuerta(x)||fichaTapada(x)||(x.vis===false&&!enPelea(x)))return;
+  const al=x.al|0;if(!(al<q+qh&&q<al+(OJO[x.talla]||5)))return;
+  const en=!znBando(f,x)&&x.talla>1,b=en&&Math.abs(x.talla-f.talla)<2&&!esCaido(x)&&!(estF(x)||[]).some(e=>e&&INC.includes(e.k));
+  huella(x).forEach(c=>{const k=c.a+','+c.b,o=m.get(k);m.set(k,{x:o?o.x:x,b:b||!!(o&&o.b),d:en||!!(o&&o.d)})})});return m}
 function pasoMov(M,a,b,da,db){const w=l=>M.has(ladoK(a,b,l));
  if(S.forma==='hex'){const l=HED.findIndex(d=>d[0]===da&&d[1]===db);return l<0||!w(l)}
  if(!da||!db)return !w(db===-1?0:da===1?1:db===1?2:3);
@@ -817,18 +830,19 @@ const DIRS_HEX=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],DIRS_SQ=[[1,0],[-1,0],[
 // terreno marcado con agregados: difícil (cuesta el doble) y niveles (altura +, profundidad −; subir cuesta 1 pie extra por pie)
 function terrenoMapas(q){const dif=new Set(),niv=new Map(),bl=new Set(),blH=new Map();   // bl = celdas con objetos que bloquean el paso; blH = el alto más alto (1e9 = hasta el techo), para quien vuela
  S.agr.forEach(x=>{if(!esObj(x)||!x.k||x.vis===false)return;const h=x.h==null?1e9:x.h;huellaObj(x).forEach(c=>{const k=c.a+','+c.b;bl.add(k);blH.set(k,Math.max(blH.get(k)||0,h))})});
- S.agr.forEach(g=>{if(g.vis===false)return;const k=g.a+','+g.b;if(g.t==='dificil')dif.add(k);else if(g.t==='altura')niv.set(k,g.v);else if(g.t==='profundidad'&&!niv.has(k))niv.set(k,-g.v)});EF.forEach(g=>{const z=znDe(g),o=z&&z.d==='e'?ficha(z.f):null;if(z&&z.d&&!(o&&q&&znBando(o,q)))celdasEf(efGeom(g)).forEach(c=>dif.add(c.a+','+c.b))});return{dif,niv,bl,blH}}
+ S.agr.forEach(g=>{if(g.vis===false)return;const k=g.a+','+g.b;if(g.t==='dificil')dif.add(k);else if(esObj(g)&&g.d&&!g.k&&pasOn())huellaObj(g).forEach(c=>dif.add(c.a+','+c.b));else if(g.t==='altura')niv.set(k,g.v);else if(g.t==='profundidad'&&!niv.has(k))niv.set(k,-g.v)});EF.forEach(g=>{const z=znDe(g),o=z&&z.d==='e'?ficha(z.f):null;if(z&&z.d&&!(o&&q&&znBando(o,q)))celdasEf(efGeom(g)).forEach(c=>dif.add(c.a+','+c.b))});return{dif,niv,bl,blH}}
 // costo mínimo para llegar a cada celda, hasta el doble de la velocidad (carrera)
 // mult = 2 si arrastra a alguien; en el aire (f.al>0) no cuentan el terreno difícil ni las subidas y pasa sobre objetos más bajos que su altura
-function alcance(f,tope,vel,mult){const fly=f.al>0,MU=mult||1,V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),T=terrenoMapas(f),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),off=offsets(f.talla,f.rot),memo=new Map(),
-  M=S.mu.length?bordesMov():null,pasa=(a,b,da,db)=>!M||off.every(o=>pasoMov(M,a+o[0],b+o[1],da,db));   // paredes y puertas cerradas: toda la huella tiene que poder pasar
+// AR = las que arrastra (no le estorban). Quien dirige pasa por donde quiera: solo le cuesta
+function alcance(f,tope,vel,mult,AR){const fly=f.al>0,MU=mult||1,V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),T=terrenoMapas(f),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),off=offsets(f.talla,f.rot),memo=new Map(),
+  M=bordesMov(),C=pasOn()&&!fly?bordesCob(false):new Set(),GE=genteDe(f,AR),dmv=modo==='dm',pasa=(a,b,da,db)=>!M.size||off.every(o=>pasoMov(M,a+o[0],b+o[1],da,db));   // paredes y puertas cerradas: toda la huella tiene que poder pasar
  // terreno bajo TODA la huella: si algo es difícil el paso cuesta doble; el nivel que cuenta es el más alto de la huella
- const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]);if(T.dif.has(q))d=true;if(T.bl.has(q)&&(!fly||T.blH.get(q)>f.al))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r};
+ const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]),ge=GE.get(q);if(ge){if(ge.b&&!dmv)x=true;if(ge.d)d=true}if(T.dif.has(q))d=true;if(T.bl.has(q)&&(!fly||T.blH.get(q)>f.al))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r};
  cost.set(f.a+','+f.b,0);B[0].push([f.a,f.b]);
  for(let c=0;c<=lim;c++){const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;const h0=ter(a,b).n;
   for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,
    tt=ter(na,nb);if(tt.x||!pasa(a,b,da,db))continue;   // un objeto que bloquea o una pared: no se puede pasar
-   const nc=c+(fly?5:5*(tt.d?2:1)+Math.max(0,tt.n-h0))*MU;
+   const nc=c+(fly?5:5*(tt.d||C.size&&off.some(o=>!pasoMov(C,a+o[0],b+o[1],da,db))?2:1)+Math.max(0,tt.n-h0))*MU;
    if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
  return{cost,V,lim,prev}}
 function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girDibujo();return}const zd=znDib();if(zd){g.innerHTML=zd;return}const f=ficha(sel);
@@ -836,7 +850,7 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girD
  // velocidad con 🩹 estados (con setup_movimiento la calcula el servidor); lleno = lo que le queda caminando, punteado = si corre
  const m=mvDe(f),VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),wm=R.w,dm=Math.min(600,wm+(R.corre?VE:0));
  if(dm<=0){g.innerHTML='';return}
- const AR=arrDe(f),A=alcance(f,dm,VE,arrMult(f,AR)),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
+ const AR=arrDe(f),A=alcance(f,dm,VE,arrMult(f,AR),AR),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
  S.fichas.forEach(x=>{if(x.id===f.id||znF(x)||ivJunto(f,x)||AR.includes(x)||(f.talla===1&&x.talla===1)||fichaTapada(x))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
  const VS=sombraOn()?visibles():null,X1=modo==='jug'&&!S.deleg&&!S.cmb&&VU_OK&&S.xp!==false&&S.xp1;
  let w='',d='';A.cost.forEach((c,k)=>{if(c===0)return;const p=k.split(','),a=+p[0],b=+p[1];if(off.some(o=>oc.has((a+o[0])+','+(b+o[1]))))return;
@@ -2713,7 +2727,7 @@ function mover(f,c){
  let gasto=d*FT;
  if(modo==='jug'&&!S.deleg){   // un jugador no atraviesa paredes ni puertas cerradas (con sombras, tampoco va adonde no ve)
   if(sombraOn()&&(visibles(),!VISC.los.has(kd))){estado('🌑 No ves hasta ahí: hay una pared o una puerta cerrada en el medio.');pintarFichas();return}
-  if(S.mu.length&&!limita&&!alcance(f,600).cost.has(kd)){estado('🧱 No hay paso hasta ahí: hay paredes o puertas cerradas en el medio.');pintarFichas();return}}
+  if((S.mu.length||S.agr.length)&&!limita&&!alcance(f,600).cost.has(kd)){estado('🧱 No hay paso hasta ahí: hay paredes o puertas cerradas en el medio.');pintarFichas();return}}
  // T7 (setup_movimiento): el jugador camina por el servidor (en combate o con 🚶 Exploración); el DM también con la ficha del turno, así queda anotado lo que gastó
  if(modo!=='local'&&XP_OK&&MV_OK){
   if(CAMINANDO){estado('Esperá: la ficha todavía está caminando.');pintarFichas();return}
@@ -2723,8 +2737,9 @@ function mover(f,c){
    // ✊ si agarra a alguien: ¿lo arrastra? (fuera de pantalla completa pregunta; adentro usa el botón del banner)
    const AG=VU_OK&&S.cmb&&m?agarradas(f):[];if(AG.length&&!esFs())ARR_ON=confirm('¿Arrastrás a '+AG.map(x=>x.nombre).join(', ')+'?\n\nAceptar: va con vos'+(arrMult(f,AG)>1?' y el movimiento cuesta el doble':'')+'.\nCancelar: lo soltás y deja de estar Agarrado.');
    const AR=AG.length&&ARR_ON?AG:[];
-   const VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),A=alcance(f,enCmb?Math.max(0,Math.min(600,R.w)):600,VE,arrMult(f,AR)),cs=A.cost.get(kd);
-   if(cs==null&&jug){avisoMapa(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá ✊ y 🏃 Correr para sumar '+valTxt(VE)+'.':''):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
+   const VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),A=alcance(f,enCmb?Math.max(0,Math.min(600,R.w)):600,VE,arrMult(f,AR),AR),cs=A.cost.get(kd);
+   if(enCmb){const GE=genteDe(f,AR),o=huella({...f,a:c.a,b:c.b}).map(h=>GE.get(h.a+','+h.b)).find(Boolean);if(o){avisoMapa('🚫 Ahí está '+o.x.nombre+': elegí otra casilla.');pintarFichas();return}}   // nadie termina encima de otro
+   if(cs==null&&jug){avisoMapa(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá ✊ y 🏃 Correr para sumar '+valTxt(VE)+'.':'')+(alcance(f,600,VE,arrMult(f,AR),AR).cost.has(kd)?'':' O no hay paso: un enemigo, una pared o un objeto lo cierra.'):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
    if(cs!=null){const cam=caminoA(A,kd);
     if(!cam.length||cam.length>120){estado('🧱 Es muy lejos: andá de a tramos.');pintarFichas();return}
     sel=f.id;caminarRemoto(f,c0,cam,cs,AR,AG.length>AR.length);return}}}
@@ -2750,7 +2765,7 @@ async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMI
  const su=Array.isArray(x.su)?x.su:[],ok=(t)=>/[.!?…]$/.test(t)?t:t+'.';if(x.m&&/^⚠/.test(x.m))try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  const m=mvDe(f);if(m&&x.g!=null)m.g=x.g;
  pintarHl();pintarCmb();dibujarAlcance();
- const p=x.p|0;estado(f.nombre+(f.al>0?' voló ':' caminó ')+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+ok(x.m):'')+(x.ar?' 🔗 Arrastró a '+AR.map(o=>o.nombre).join(', ')+'.':'')+(su.length?' ✋ Soltó a '+su.join(', ')+' (ya no está Agarrado).':'')+opTxt(x)+choqueTxt(f));
+ const p=x.p|0;estado(f.nombre+(f.al>0?' voló ':' caminó ')+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+ok(x.m):'')+(x.av&&x.av.length?' ⚠ Pasó por la casilla de '+x.av.join(', ')+': por las reglas le cierra el paso.':'')+(x.ar?' 🔗 Arrastró a '+AR.map(o=>o.nombre).join(', ')+'.':'')+(su.length?' ✋ Soltó a '+su.join(', ')+' (ya no está Agarrado).':'')+opTxt(x)+choqueTxt(f));
  if(x.op&&x.op.length)avisoMapa(f.nombre+':'+opTxt(x));
  if(x.esp){avisoMapa(x.esp);znGolpes();try{navigator.vibrate&&navigator.vibrate([90,50,90])}catch(e){}}
  if(su.length){if(modo==='dm')vidaCargar(true);try{rtPing('combate')}catch(e){}}
@@ -3086,7 +3101,7 @@ function aplicar(d){
  else if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
- if(sel&&!ficha(sel))sel=null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarOp();ZN_OK=d.zon!==undefined;ZON=d.zon||null;efMira();AUB=Array.isArray(d.aub)?d.aub:[];setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();if(ZNM&&!(ZNM.pon||(ZNM.ef?EF.some(g=>g.id===ZNM.ef):ficha(ZNM.id))))ZNM=null;pintarZn();
+ if(sel&&!ficha(sel))sel=null;if(PAS_OK!==(d.pas!==undefined)){PAS_OK=d.pas!==undefined;OBJ_P=pasDef(OBJS[OBJ_I]);pintarObjOpts()}S.pas=d.pas||null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarOp();ZN_OK=d.zon!==undefined;ZON=d.zon||null;efMira();AUB=Array.isArray(d.aub)?d.aub:[];setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();if(ZNM&&!(ZNM.pon||(ZNM.ef?EF.some(g=>g.id===ZNM.ef):ficha(ZNM.id))))ZNM=null;pintarZn();
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encuadrar()}refrescar()}
  primera=false;camTV()}
@@ -3846,9 +3861,9 @@ function itemAg(c){const T=AG_TOOL,cob=esCob(T),v=Math.max(5,Math.min(500,parseI
  return{a:c.a,b:c.b,t:T,l:cob?AG_LADOS:0,v:(T==='altura'||T==='profundidad')?v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,
   i:T==='trampa'?TRAP_IC:T==='luz'?(LUZPRE[LUZ_I]||LUZPRE[0])[0]:'',n:T==='trampa'?($('trapNom').value.trim().slice(0,30)||trapNombre(TRAP_IC)):T==='luz'?($('luzNom').value.trim().slice(0,30)||(LUZPRE[LUZ_I]||LUZPRE[0])[1]):'',
   ...(T==='luz'?{v:LUZ_B,l:LUZ_T}:{})}}
-const agFila=x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n,z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0,...(ALT_OK&&esObj(x)?{h:x.h==null?null:x.h}:{})});
+const agFila=x=>({a:x.a,b:x.b,t:x.t,l:x.l,v:x.v,vis:x.vis,i:x.i,n:x.n,z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0,...(x.d&&!x.k?{d:true}:{}),...(ALT_OK&&esObj(x)?{h:x.h==null?null:x.h}:{})});
 function itemObj(c){const o=OBJS[OBJ_I]||OBJS[0],nom=$('objNom').value.trim().slice(0,30);
- return{a:c.a,b:c.b,t:'objeto',l:0,v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,i:o[0],n:nom||o[1],z:OBJ_Z,r:OBJ_R,k:OBJ_K,c:OBJ_C,h:OBJ_H}}
+ return{a:c.a,b:c.b,t:'objeto',l:0,v:0,vis:(modo==='dm'&&$('agrOculto').checked)?false:true,i:o[0],n:nom||o[1],z:OBJ_Z,r:OBJ_R,k:OBJ_P===1,d:OBJ_P===2,c:OBJ_C,h:OBJ_H}}
 // pone un objeto con el centro de su huella bajo el dedo; si se encimaría con otro objeto, no lo pone
 function ponerObj(w,g){
  const c=anclaDeCentro(w.x,w.y,{talla:OBJ_Z,rot:OBJ_R});c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);
@@ -3900,7 +3915,7 @@ function flushAg(g){
 var AGJ=null;
 async function cargarAgr(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_agregados_tv':'tablero_agregados')}finally{CARGAS--}if(r.error||!Array.isArray(r.data)){AGK=-1;ULT='';return}
  if(modo==='jug'&&!S.deleg){const j=JSON.stringify(r.data);if(j===AGJ)return;AGJ=j}   // el jugador los pide al moverse su PJ (por las trampas): casi siempre llegan iguales
- S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,c:x.c|0,h:x.h==null?null:x.h|0}));dibujarAgr();dibujarAlcance();if(modo==='dm'){pintarTrLst();trCfgCargar()}}
+ S.agr=r.data.map(x=>({a:x.a,b:x.b,t:x.t,l:x.l|0,v:x.v|0,vis:!x.o,i:x.i||'',n:x.n||'',z:x.z||3,r:x.r|0,k:!!x.k,d:!!x.d,c:x.c|0,h:x.h==null?null:x.h|0}));dibujarAgr();pasPinta();dibujarAlcance();if(modo==='dm'){pintarTrLst();trCfgCargar()}}
 /* ---------- panel de objetos: categorías, buscador, recientes, tamaño, giro, cobertura y bloqueo ---------- */
 const sinTil=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function cargarObjRec(){try{OBJ_REC=JSON.parse(localStorage.getItem('valdoriaObjRec1')||'[]').filter(x=>Array.isArray(x)&&OBJS.some(o=>o[0]===x[0]&&o[1]===x[1])).slice(0,8)}catch(e){OBJ_REC=[]}}
@@ -3915,10 +3930,10 @@ function pintarObjLista(){const q=sinTil($('objQ').value.trim());
  $('objIcons').innerHTML=l.map(objBtn).join('')||'<small><i>No hay objetos con ese nombre.</i></small>';pintarObjRec()}
 function pintarObjOpts(){const hex=S.forma==='hex',o=OBJS[OBJ_I];
  $('objZ').innerHTML=[3,4,5].map(z=>'<option value="'+z+'">'+tamObjTxt(z)+'</option>').join('');$('objZ').value=OBJ_Z;
- $('objC').value=OBJ_C;$('objK').checked=OBJ_K;$('objH').value=OBJ_H==null?'':OBJ_H;$('objRot').style.display=(hex&&OBJ_Z===4)?'':'none';
+ $('objC').value=OBJ_C;$('objK').innerHTML=[0,2,1].filter(i=>i!==2||pasOn()).map(i=>'<option value="'+i+'">'+PASN[i]+'</option>').join('');$('objK').value=OBJ_P;pasPinta();$('objH').value=OBJ_H==null?'':OBJ_H;$('objRot').style.display=(hex&&OBJ_Z===4)?'':'none';
  $('objNom').placeholder='Nombre (si lo dejás vacío: '+o[1]+')';
- $('objInfo').textContent=o[0]+' '+o[1]+' · '+tamObjTxt(OBJ_Z)+' · '+COBN[OBJ_C].toLowerCase()+(OBJ_K?' · 🚫 nadie puede pararse ahí':' · se puede pasar')+(OBJ_C===3?(OBJ_H?' · tapa la vista hasta '+OBJ_H+' pies':' · tapa la vista hasta el techo'):'')+'. Tocá el mapa para ponerlo; arrastrá para poner varios seguidos.'}
-function elegirObj(i){const o=OBJS[i];if(!o)return;OBJ_I=i;OBJ_Z=o[3];OBJ_C=o[4];OBJ_K=!!o[5];OBJ_R=0;OBJ_H=OBJH[o[1]]||null;$('objNom').value='';
+ $('objInfo').textContent=o[0]+' '+o[1]+' · '+tamObjTxt(OBJ_Z)+' · '+COBN[OBJ_C].toLowerCase()+' · '+PASN[OBJ_P]+(OBJ_C===3?(OBJ_H?' · tapa la vista hasta '+OBJ_H+' pies':' · tapa la vista hasta el techo'):'')+'. Tocá el mapa para ponerlo; arrastrá para poner varios seguidos.'+(pasOn()?'':' ⚠ Para que mesas y barriles cuesten el doble en vez de bloquear, corré setup_paso.sql.')}
+function elegirObj(i){const o=OBJS[i];if(!o)return;OBJ_I=i;OBJ_Z=o[3];OBJ_C=o[4];OBJ_P=pasDef(o);OBJ_R=0;OBJ_H=OBJH[o[1]]||null;$('objNom').value='';
  document.querySelectorAll('.objic').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));pintarObjOpts();estado(o[0]+' '+o[1]+': tocá el mapa para ponerlo.')}
 $('objCats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;OBJ_CAT=b.dataset.c;pintarObjLista()};
 $('objQ').oninput=pintarObjLista;
@@ -3927,7 +3942,13 @@ $('objZ').onchange=e=>{OBJ_Z=clamp(+e.target.value||3,3,5);OBJ_R=0;pintarObjOpts
 $('objRot').onclick=()=>{OBJ_R=(OBJ_R+1)%6;estado('Giro '+(OBJ_R+1)+' de 6: pasá el mouse o tocá el mapa para ver cómo queda.')};
 $('objC').innerHTML=COBN.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('');
 $('objC').onchange=e=>{OBJ_C=clamp(+e.target.value||0,0,3);pintarObjOpts()};
-$('objK').onchange=e=>{OBJ_K=e.target.checked;pintarObjOpts()};
+$('objK').onchange=e=>{OBJ_P=clamp(+e.target.value||0,0,2);pintarObjOpts()};
+// mapas de antes: las mesas, barriles y muros bajos bloqueaban del todo; un botón los pasa a "cuesta el doble"
+const pasViejos=()=>pasOn()?S.agr.filter(x=>{if(!esObj(x)||x.d||(x.c|0)>=3)return false;const o=objDef(x);return !!o&&o[5]===2}):[];
+function pasPinta(){const b=$('objPas');if(!b)return;const n=modo==='jug'?0:pasViejos().length;b.hidden=!n;b.textContent='🟤 '+(n===1?'1 mueble u objeto bajo':n+' muebles y objetos bajos')+' de este mapa: que '+(n===1?'cueste':'cuesten')+' el doble'}
+$('objPas').onclick=async()=>{const L=pasViejos();if(!L.length)return;L.forEach(x=>{x.k=false;x.d=true});dibujarAgr();dibujarAlcance();pasPinta();
+ if(modo==='local')guardarLocal();else for(let i=0;i<L.length;i+=200)await op(sb.rpc('tablero_agr_poner',{p_items:L.slice(i,i+200).map(agFila)}));
+ estado('🟤 '+L.length+' objeto'+(L.length===1?'':'s')+' ahora cuesta'+(L.length===1?'':'n')+' el doble en vez de bloquear. ↶ lo deshace.')};
 $('objH').onchange=e=>{const v=parseInt(e.target.value);OBJ_H=v>0?clamp(v,1,500):null;pintarObjOpts()};
 cargarObjRec();
 // panel de Agregados: botones, lados de la cobertura y opciones
@@ -4724,6 +4745,7 @@ function tlEdHtml(its){if(!its.length)return '';const dm=modo==='dm',hex=S.forma
  return '<div class="tlme"><small>En esta casilla:</small>'+its.map((x,j)=>'<div class="tlmi"><span>'+(x.vis===false?'🙈 ':'')+esc(tlNomAg(x))+'</span>'+
   '<button type="button" data-ea="mov" data-ej="'+j+'" title="Mover: después tocá dónde va">✋</button>'+
   (esObj(x)?'<button type="button" data-ea="tam" data-ej="'+j+'" title="Cambiar el tamaño ('+tamObjTxt(x.z||3)+')">📐</button>'+(hex&&(x.z||3)===4?'<button type="button" data-ea="rot" data-ej="'+j+'" title="Girar">↻</button>':''):'')+
+  (esObj(x)&&pasOn()?'<button type="button" data-ea="pas" data-ej="'+j+'" title="Al caminar: '+PASN[pasDe(x)]+'. Tocá para cambiarlo">'+PASN[pasDe(x)].split(' ')[0]+'</button>':'')+
   (dm||modo==='local'?'<button type="button" data-ea="vis" data-ej="'+j+'" title="'+(x.vis===false?'Mostrar a los jugadores':'Ocultar a los jugadores')+'">'+(x.vis===false?'👁':'🙈')+'</button>':'')+
   (x.t==='trampa'&&dm?'<button type="button" data-ea="trp" data-ej="'+j+'" title="Qué hace la trampa">⚙</button>':'')+
   '<button type="button" data-ea="del" data-ej="'+j+'" title="Borrar">🗑</button></div>').join('')+
@@ -4734,6 +4756,7 @@ async function tlEdAccion(a,x,c){
  if(a==='del'){await tlAgCambiar([x],[]);estado('🗑 '+tlNomAg(x)+' borrado.');return}
  if(a==='mov'){TLMOV={it:x};tlChip();estado('✋ Tocá el mapa donde va '+tlNomAg(x)+'.');return}
  if(a==='vis'){const n={...x,vis:x.vis===false};await tlAgCambiar([x],[n]);estado(tlNomAg(n)+(n.vis?': ahora la ven los jugadores.':': quedó oculto.'));return}
+ if(a==='pas'){const p=[2,0,1][pasDe(x)],n={...x,k:p===1,d:p===2};await tlAgCambiar([x],[n]);pasPinta();estado(tlNomAg(n)+': '+PASN[p]+'.');return}
  if(a==='tam'||a==='rot'){const n={...x};if(a==='tam'){n.z=(x.z||3)>=5?3:(x.z||3)+1;n.r=0}else n.r=((x.r|0)+1)%6;
   if(tlObjChoca(n,x)){avisoMapa('No entra: se encimaría con otro objeto.');return}
   await tlAgCambiar([x],[n]);estado(tlNomAg(n)+': '+(a==='tam'?tamObjTxt(n.z):'girado')+'.');return}

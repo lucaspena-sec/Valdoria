@@ -717,15 +717,16 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
    <div id="objIcons" class="objgrid"></div>
    <div class="trow"><label>Tamaño <select id="objZ" style="width:auto;margin:0"></select></label><button id="objRot" style="display:none">↻ Girar</button>
     <label><select id="objC" style="width:auto;margin:0"></select></label>
-    <label><input type="checkbox" id="objK" style="width:auto;margin:0"> 🚫 Bloquea el paso</label>
+    <label title="Qué pasa al caminar por encima">👣 <select id="objK" style="width:auto;margin:0"></select></label>
     <label title="Solo cuenta para la vista si tiene cobertura total">↕ Alto <input type="number" id="objH" min="1" max="500" step="5" placeholder="techo" style="width:64px;margin:0"> pies</label></div>
    <label>Nombre <input id="objNom" maxlength="30" style="width:100%"></label>
    <small id="objInfo"></small>
+   <div class="trow"><button type="button" id="objPas" hidden></button></div>
   </div>
   <div class="trow sdm"><label><input type="checkbox" id="agrOculto" style="width:auto;margin:0"> 🙈 Ocultos para los jugadores (trampas, etc.)</label></div>
   <small id="agrAyuda"></small>
   <div class="trow sdm"><button id="bAgrRev">👁 Revelar los ocultos</button><button id="bAgrLimp">🧹 Quitar todos los agregados</button></div>
-  <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.<br>🏛️ Objetos: con borde oscuro bloquean el paso (nadie puede pararse ahí); con borde punteado se puede pasar. El punto de color es su cobertura. Tocá un objeto para ver qué es.</small>
+  <small>🟨 media: +2 CA · 🟧 3/4: +5 CA · 🟥 total: no se puede apuntar · 🟫 difícil: cuesta el doble moverse.<br>🏛️ Objetos: con borde oscuro bloquean el paso (nadie puede pararse ahí); en marrón con borde naranja punteado cuestan el doble; en verde se pasan libre. Cruzar un borde 🟨 o 🟧 cuesta el doble; uno 🟥 no se cruza. Para cambiar un objeto ya puesto, tocalo con el Taller abierto. El punto de color es su cobertura. Tocá un objeto para ver qué es.</small>
  </details>
 </details>
 <div id="vista">
@@ -811,4 +812,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=2"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=14"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=128"></script></body></html>
+<script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=2"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=14"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=129"></script></body></html>
