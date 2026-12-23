@@ -319,7 +319,7 @@ async function pisVer() {
   if (aca) { sb.rpc('pistas_visto', { p_ids: PIS.l.map(x => x.id) }).then(() => {}, () => {}); return; }
   const b = PIS.box = document.createElement('div'), x = PIS.l[0], otras = PIS.l.length - 1; b.id = 'piBox'; b.setAttribute('role', 'alertdialog'); b.setAttribute('aria-label', 'Encontraste algo');
   b.style.cssText = 'position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:74;width:min(350px,calc(100% - 28px));box-sizing:border-box;background:radial-gradient(#f8ecc9,#e3c98f);border:3px solid #5b421a;box-shadow:0 4px 24px #000c;padding:14px 12px;font:16px/1.4 Georgia,serif;color:#2b1c08;text-align:center';
-  b.innerHTML = '<div style="font-size:34px;line-height:1">' + ({ mapa: '🗺', imagen: '🖼', nota: '📝' }[x.k] || '📜') + '</div><b>' + (x.de == 'el DM' ? 'Encontraste algo' : esc(x.de) + ' te muestra algo') + '</b><div style="font-size:19px;margin:4px 0 10px;overflow-wrap:anywhere">' + esc(x.t) + '</div>' + (otras ? '<small>y ' + (otras > 1 ? otras + ' más' : 'otra más') + ' en 📜 Pistas</small>' : '') +
+  b.innerHTML = '<div style="font-size:34px;line-height:1">' + ({ mapa: '🗺', imagen: '🖼', nota: '📝' }[x.k] || '📜') + '</div><b>' + (x.r ? '🔓 ¡Descifraron algo!' : x.de == 'el DM' ? 'Encontraste algo' : esc(x.de) + ' te muestra algo') + '</b><div style="font-size:19px;margin:4px 0 10px;overflow-wrap:anywhere">' + esc(x.t) + '</div>' + (otras ? '<small>y ' + (otras > 1 ? otras + ' más' : 'otra más') + ' en 📜 Pistas</small>' : '') +
     '<div style="display:flex;gap:6px;margin-top:6px"><button data-l="1" style="flex:1;font-weight:bold;padding:10px">Leer</button><button style="flex:1;padding:10px">Después</button></div>';
   ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => b.addEventListener(v, e => e.stopPropagation(), { passive: true }));   // en el Tablero el toque no llega al mapa
   b.onclick = async e => {
@@ -330,7 +330,7 @@ async function pisVer() {
   (document.fullscreenElement || document.body).appendChild(b);
 }
 async function pisLeer(id) {
-  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=1'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
+  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=2'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
   catch (e) { location.href = 'pistas.html?id=' + id; }
 }
 
