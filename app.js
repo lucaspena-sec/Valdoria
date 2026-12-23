@@ -44,10 +44,41 @@ async function salir() { await sb.auth.signOut(); location.href = 'index.html'; 
 async function cabecera(titulo) {
   const p = await perfil(); if (!p) return null;
   document.getElementById('cab').innerHTML =
-   `<div class="tb"><span>⚔ ${titulo}</span><span>👤 ${p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?' · 🧙 '+p.nombre.replace(/[<>&"]/g,''):''} · 💰 <span id="oro">${p.gold}</span> po</span></div>
+   `<div class="tb"><span><span class="tbs">⚔ </span>${titulo}</span><span class="tbu"><span class="tbn">${p.nombre&&p.nombre!==p.username&&!p.is_dm?`<span class="tbs">👤 ${p.username}</span>`:"👤 "+p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?'<span class="tbs"> ·</span> 🧙 '+p.nombre.replace(/[<>&"]/g,''):''}</span><span class="tbs"> · </span><span class="oroT">💰 <span id="oro">${p.gold}</span> po</span></span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p);
+  mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p);
   return p;
+}
+
+// ===== Menú de arriba plegado en el celular (hasta 760 px; en la compu sigue en renglones) =====
+// ☰ lo despliega encima de la página, con un fondo que tapa lo demás: tocar afuera, Escape o elegir lo cierran.
+// El punto rojo sale solo si algún enlace del menú tiene 🎁, 🪶 o 🔔. El Tablero usa este mismo botón también en la compu (menuFino lo acomoda)
+// y el Inicio no lo lleva: ahí ya están todos los íconos. Los estilos están en style.css (#cab.mn).
+function mnuIniciar() {
+  const c = document.getElementById('cab'), t = c.querySelector('.tb'), n = c.querySelector('.nav'), pag = location.pathname.split('/').pop() || 'main.html';
+  if (new URLSearchParams(location.search).get('tv') == '1') return;
+  c.classList.add('mn');
+  if (pag == 'main.html') return;
+  const aca = n.querySelector('a[href="' + pag + '"]'); if (aca) aca.setAttribute('aria-current', 'page');
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'menuB'; b.textContent = '☰ Menú';
+  n.id = 'menuN'; b.setAttribute('aria-controls', 'menuN'); b.setAttribute('aria-expanded', 'false');
+  const abierto = () => n.classList.contains('ab'), poner = on => {
+    if (on === abierto()) return;
+    n.classList.toggle('ab', on); document.body.classList.toggle('mnab', on); b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (!on) return;
+    const bn = document.getElementById('bnav');   // que no llegue a la barra de abajo: si no entra, se desliza adentro
+    n.style.maxHeight = Math.max(160, innerHeight - Math.max(0, c.getBoundingClientRect().bottom) - (bn ? bn.offsetHeight : 0) - 8) + 'px'; n.scrollTop = 0;
+  };
+  b.onclick = () => poner(!abierto());
+  n.addEventListener('click', e => { if (e.target.closest('a')) poner(false); });
+  n.addEventListener('change', () => poner(false));
+  addEventListener('pointerdown', e => { if (abierto() && !(e.target.closest && e.target.closest('#menuN,#menuB'))) poner(false); }, true);
+  addEventListener('keydown', e => { if (e.key == 'Escape' && abierto()) { e.stopPropagation(); poner(false); b.focus(); } }, true);
+  const punto = () => { const hay = /🎁|🪶|🔔/u.test(n.textContent); b.classList.toggle('pt', hay); b.setAttribute('aria-label', hay ? 'Menú, hay algo nuevo' : 'Menú'); };
+  new MutationObserver(punto).observe(n, { childList: true, characterData: true, subtree: true }); punto();
+  // si llega un aviso importante con el menú abierto, el menú se corre
+  new MutationObserver(l => { if (abierto() && l.some(m => [...m.addedNodes].some(x => /^(avBox|tuBox|diBox|pdBox)$/.test(x.id || '')))) poner(false); }).observe(document.body, { childList: true });
+  t.prepend(b);
 }
 
 // ===== Aviso 🎁: ítems u oro que le dieron a tu personaje (setup_avisos.sql; sin el SQL no hace nada) =====

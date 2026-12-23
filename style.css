@@ -6,6 +6,28 @@ body{margin:0;padding:8px;font:14px Tahoma,Verdana,sans-serif;color:#1a1a1a;min-
 .win{background:#ece5cf;border:2px outset #fff;max-width:900px;margin:0 auto 10px;box-shadow:3px 3px 0 #0007}
 .tb{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;color:#fff;font-weight:bold;background:linear-gradient(#3a6fd8,#12327f);border-bottom:2px solid #c9a227}
 .nav{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 8px;background:#d8cfb0;border-bottom:1px solid #9a8f6a;font-size:13px}
+/* menú de arriba plegado en el celular (mnuIniciar de app.js): una línea con ☰, título, nombre y oro */
+#menuB{display:none}
+@media(max-width:760px){
+#cab.mn{position:relative}
+body.mnab #cab.mn{z-index:90}
+body.mnab #cab.mn::before{content:"";position:fixed;inset:0;z-index:-1;background:#0007}
+#cab.mn .tb{flex-wrap:nowrap;align-items:center;gap:8px;padding:4px 6px;white-space:nowrap}
+#cab.mn .tb>span:not(.tbu){flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#cab.mn .tbu{flex:1 1 0;min-width:0;display:flex;justify-content:flex-end;gap:8px;font-size:13px}
+#cab.mn .tbn{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:normal}#cab.mn .tbs{display:none}#cab.mn .oroT{flex:none}
+#menuB{display:block;flex:none;position:relative;margin:0;padding:0 10px;min-height:38px;font-weight:bold}
+#menuB[aria-expanded=true]{border-style:inset;background:#ffe08a}
+#menuB.pt::after{content:"";position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#ff3b30;border:2px solid #fff;box-sizing:border-box}
+#cab.mn .nav{display:none;position:absolute;left:0;right:0;top:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px;font-size:14px;overflow-y:auto;overscroll-behavior:contain;border-bottom:3px solid #c9a227;box-shadow:0 8px 18px #000a}
+#cab.mn .nav.ab{display:grid}
+#cab.mn .nav a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:2px;text-align:center;background:linear-gradient(#fff,#d6d0bb);border:2px outset #fff;color:#000;text-decoration:none}
+#cab.mn .nav a[aria-current]{background:#ffe08a;border-style:inset}
+#cab.mn .nav .uni{margin:0;font-size:14px;grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px}
+#cab.mn .nav .uni label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px}
+/* los avisos que salen arriba de todo van debajo de la línea del menú */
+body>#avBox,body>#tuBox.tumin:not([style*="bottom"]){top:56px!important}
+}
 .body{padding:10px}
 h1,h2,h3{font-family:Georgia,serif;margin:.3em 0}
 a{color:#0033cc}

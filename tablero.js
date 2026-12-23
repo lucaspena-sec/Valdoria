@@ -5124,13 +5124,9 @@ function insIniciar(){if(TV||modo!=='jug')return;insCargar();setInterval(insCarg
 /* ---------- arranque ---------- */
 
 // el menú en una sola línea: ☰ lo despliega encima del mapa
-function menuFino(){const t=document.querySelector('#cab .tb'),n=document.querySelector('#cab .nav');if(TV||!t||!n)return;
- const b=document.createElement('button');b.type='button';b.id='menuB';b.textContent='☰ Menú';b.setAttribute('aria-expanded','false');
- const ab=on=>{n.classList.toggle('ab',on);b.setAttribute('aria-expanded',on?'true':'false')};
- b.onclick=e=>{e.stopPropagation();ab(!n.classList.contains('ab'))};
- document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav')&&e.target!==b)ab(false)},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')ab(false)});
- t.firstElementChild.replaceWith(b);$('volverE').innerHTML='←<span class="lg"> Escenario</span>';$('tvAbrir').innerHTML='📺<span class="lg"> TV</span>';const th=document.createElement('div');th.id='telHost';b.after($('volverE'),$('tvAbrir'),th);
- const o=$('oro'),a=o&&o.previousSibling;if(a&&a.nodeType===3){a.data=a.data.replace(/\s*·?\s*💰\s*$/u,'');const g=document.createElement('span');g.className='oroT';const po=o.nextSibling;g.append('💰 ',o,po||'');t.appendChild(g)}}   // el oro aparte: si el nombre es largo se corta el nombre
+function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // el botón ☰ y cómo se abre: mnuIniciar de app.js
+ b.nextElementSibling.remove();$('volverE').innerHTML='←<span class="lg"> Escenario</span>';$('tvAbrir').innerHTML='📺<span class="lg"> TV</span>';const th=document.createElement('div');th.id='telHost';b.after($('volverE'),$('tvAbrir'),th);
+ t.querySelector('.tbu>.tbs').remove();t.appendChild(t.querySelector('.oroT'))}   // el oro aparte: si el nombre es largo se corta el nombre
 (async()=>{
  const p=await cabecera('Tablero');if(!p)return;menuFino();if(window.MPJ)MPJ.yo=p.id;YO=p;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);if(DMESA.oyentes)DMESA.oyentes.push(()=>pintarHist());DMESA.iniciar()}
  const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
