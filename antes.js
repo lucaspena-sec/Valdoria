@@ -39,6 +39,7 @@ window.ANTES = (() => {
     E.forEach(s => bq(s).filter(b => b && b.f && String(b.x || '').trim()).forEach(b => L.push(...kit([s], '📌 Pendiente (' + esc(String(b.x).replace(/\s*\n\s*/g, ' · ').slice(0, 160)) + ') en', 'av'))));
     L.push(...kit(E.filter(s => !s.imagen && !bq(s).some(b => b && b.f)), 'Sin foto:'), ...kit(E.filter(s => !bq(s).some(b => b && String(b.x || '').trim())), 'Sin nada escrito:'),
       ...kit(E.filter(s => s.encuentro_id && !enc(s)), 'El encuentro ya no existe:', 'mal'), ...kit(E.filter(s => { const e = enc(s); return e && ((e.datos || {}).criaturas || []).some(c => !D.cri.has(+c.cid)) }), 'El encuentro usa criaturas borradas del bestiario:', 'mal'),
+      ...kit(E.filter(s => { const e = enc(s), r = e && DIFI.mide((e.datos || {}).criaturas); return r && r.N.length && r.n === 3 }), '💀 El encuentro es más que alto para los que juegan hoy:'),
       ...kit(E.filter(s => enc(s) && !mp(s)), 'Tiene encuentro pero no mapa:'), ...kit(E.filter(s => s.loot_id && !D.loo.has(s.loot_id)), 'El botín ya no existe:', 'mal'), ...kit(E.filter(s => lv(s).some(c => !D.esc.some(x => x.id === c.e))), 'Lleva a una escena borrada:'));
     if (!L.length) L.push(li('ok', 'No le falta nada a ninguna escena.'));
     const n = f => E.filter(f).length; L.push(li('inf', nums(E.length, 'escena', 'escenas') + ': ' + n(mp) + ' con mapa, ' + n(enc) + ' con encuentro, ' + n(s => s.loot_id) + ' con botín y ' + n(s => lv(s).length) + ' con caminos.', a('dm-escenarios.html?ses=' + id, '🎬 Abrirla')));
@@ -64,7 +65,7 @@ window.ANTES = (() => {
     if (va) return; va = true; const box = document.getElementById('anIn'); if (!D) box.innerHTML = '<p><i>Revisando…</i></p>';
     try {
       const rl = await sb.rpc('mi_rol'); if (rl.error) throw rl.error; ROL = rl.data || {}; const dir = !!ROL.dirige, q = t => sb.from(t), nada = Promise.resolve({ data: null });
-      const [, se, es, en, lo, cr, mp, ce, nc, et, tb, ini, fi] = await Promise.all([HOY.cargar(), q('escenarios').select('*'), q('escenas').select('*').order('orden'), q('encuentros').select('id,datos'), q('loots').select('id'), q('criaturas').select('id'), sb.rpc('tablero_mapas_lista'),
+      const [, , se, es, en, lo, cr, mp, ce, nc, et, tb, ini, fi] = await Promise.all([DIFI.cargar(true), HOY.cargar(), q('escenarios').select('*'), q('escenas').select('*').order('orden'), q('encuentros').select('id,datos'), q('loots').select('id'), q('criaturas').select('id'), sb.rpc('tablero_mapas_lista'),
         q('combate_estado').select('activo,ronda').eq('id', 1).maybeSingle(), dir ? q('combatientes').select('id') : nada, q('escenario_estado').select('escena_id,mostrando').eq('id', 1).maybeSingle(), dir ? q('tablero_estado').select('mapa_id,activo').eq('id', 1).maybeSingle() : nada, sb.rpc('inicio_ver'),
         dir ? q('fichas').select('user_id,clase:datos->>clase,sub:datos->>sub,nivel:datos->>nivel,cmb:datos->cmb,prb:datos->prb,inib:datos->inib,conjuros:datos->conjuros') : nada]);
       const mal = se.error || es.error || fi.error; if (mal) throw mal;

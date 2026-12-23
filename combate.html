@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=25"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=2"></script><script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=25"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=2"></script><script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -58,6 +58,7 @@
   <button onclick="guardarEnc()">💾 Guardar lo armado como encuentro</button>
   <br><small>Se guardan las criaturas que tenés cargadas ahora (con su cantidad, nombre visible y ojo). Al activarlo, la iniciativa se tira de nuevo y los PG se tiran o se promedian según la casilla de Criaturas.</small></div>
  <div class="prep2">
+  <div style="flex-basis:100%;grid-column:1/-1" id="difBox"></div>
   <div><h4>Jugadores</h4><div id="pjs"></div></div>
   <div><h4>Criaturas</h4>
    <input id="crq" placeholder="Buscar criatura" oninput="opcionesCR()"><select id="crs"></select>
@@ -210,7 +211,9 @@ function hpC(id,s){const n=parseInt(gv('hn'+id));if(!(n>0)){aviso({message:'Escr
  upd(id,{hp:cl(c.hp+s*n,0,c.hp_max)})}
 const nomPJ=p=>(PF[p.id]&&PF[p.id].datos&&PF[p.id].datos.nombre)?PF[p.id].datos.nombre+' ('+p.username+')':(p.nombre&&p.nombre!==p.username?p.nombre+' ('+p.username+')':p.username);
 const dexPJ=id=>md(((PF[id]&&PF[id].datos&&PF[id].datos.car)||{}).des??10),iniPJb=id=>pjIni(PF[id]&&PF[id].datos);   // dexPJ: empates · iniPJb: bonificador de iniciativa (con Alerta y objetos)
-function pintarPrep(){
+// ⚖ dificultad de lo que está armado: las criaturas que siguen en pie contra los personajes cargados (o los que juegan hoy)
+function pintarDif(){const L=CB.filter(c=>c.tipo=='criatura'&&c.hp>0&&!String(c.ficha||'').startsWith('iv-')).map(c=>({cid:c.criatura_id,nombre:c.alias||c.nombre})),P=CB.filter(c=>c.tipo=='pj').map(c=>c.jugador),h=L.length?DIFI.html(L,P.length?P:null):'';if(difBox._h!==h){difBox._h=h;difBox.innerHTML=h}}
+function pintarPrep(){pintarDif();
  const a=document.activeElement;if(a&&prep.contains(a)&&a.tagName=='INPUT'&&a.type!='checkbox')return;
  const gd={};document.querySelectorAll('#pjs input[type=number]').forEach(e=>gd[e.id]=e.value);
  pjs.innerHTML=PERF.filter(p=>!p.is_dm).sort((a,b)=>HOY.si(b.id)-HOY.si(a.id)).map(p=>{const c=CB.find(x=>x.tipo=='pj'&&x.jugador==p.id);
@@ -505,7 +508,7 @@ let ENC=[];function refiltrarDM(){pintarEnc();ltPintar()}function recargarDM(){c
 async function dupEnc(id){const e=ENC.find(x=>x.id==id);if(!e)return;const{error}=await sb.from('encuentros').insert({nombre:e.nombre+' (copia)',datos:e.datos});aviso(error);cargarEnc()}
 async function cargarEnc(){const{data,error}=await sb.from('encuentros').select('*').order('nombre');if(error){aviso(error);return}ENC=data||[];pintarEnc()}
 const nomCR=x=>{const c=CR.find(y=>y.id==x.cid);return c?c.nombre:x.nombre};
-function pintarEnc(){encEl.innerHTML=ENC.filter(pasaF).map(e=>'<div class="box"><b>'+esc(e.nombre)+'</b><br><small>'+((e.datos.criaturas||[]).map(x=>esc(nomCR(x))+(x.cant>1?' ×'+x.cant:'')+(x.pg=='max'?' (PG máx.)':x.pg=='tirar'?' (PG tirados)':'')).join(', ')||'<i>vacío</i>')+'</small><br>'+
+function pintarEnc(){encEl.innerHTML=ENC.filter(pasaF).map(e=>'<div class="box"><b>'+esc(e.nombre)+'</b><br><small>'+((e.datos.criaturas||[]).map(x=>esc(nomCR(x))+(x.cant>1?' ×'+x.cant:'')+(x.pg=='max'?' (PG máx.)':x.pg=='tirar'?' (PG tirados)':'')).join(', ')||'<i>vacío</i>')+'</small>'+DIFI.html(e.datos.criaturas,null,1)+
   '<button onclick="activarEnc('+e.id+')">▶ Activar</button> <button onclick="activarEnc('+e.id+',true)" title="Agrega sus criaturas al combate en curso">➕ Sumar</button> '+(puedeEd(e)?'<button onclick="reemplazarEnc('+e.id+')" title="Reemplaza su contenido con lo que tenés armado ahora">⟳ Actualizar</button> <button onclick="renombrarEnc('+e.id+')">✎</button> <button onclick="borrarEnc('+e.id+')">🗑</button>':'')+'<button onclick="dupEnc('+e.id+')" title="Duplicar (queda a tu nombre)">📄</button>'+chipDM('encuentros',e)+'</div>').join('')||'<i>Todavía no guardaste encuentros.</i>'}
 function entradasActuales(){const m={};
  CB.filter(c=>c.tipo=='criatura'&&c.criatura_id).forEach(c=>{const s=c.ver_sangre??c.visible,b=c.ver_barra??c.visible,n=c.ver_nums??false,k=c.criatura_id+'|'+(c.alias||'')+'|'+s+b+n+'|'+(c.pg_modo||'prom');

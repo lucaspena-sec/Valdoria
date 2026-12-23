@@ -3289,7 +3289,7 @@ function opcionesEnc(){const s=$('encSel'),v=s.value;s.innerHTML=ENCT.length?ENC
  if([...s.options].some(o=>o.value===v))s.value=v;pintarEncInfo()}
 function pintarEncInfo(){const e=ENCT.find(x=>String(x.id)===$('encSel').value),el=$('encInfo');if(!e){el.textContent='';return}
  const d=e.datos||{},L=d.criaturas||[],p=d.pos,np=p&&p.c?Object.values(p.c).reduce((s,x)=>s+x.length,0):0;
- el.innerHTML=(L.length?L.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', '):'(sin criaturas)')+'<br>'+
+ el.innerHTML=(L.length?L.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', ')+(modo==='dm'?DIFI.html(L):'<br>'):'(sin criaturas)<br>')+
   (np?'📍 '+np+' posici'+(np>1?'ones':'ón')+' guardada'+(np>1?'s':'')+(p.m!=null?' en el mapa «'+esc(nomMapa(p.m)||'borrado')+'»'+(p.m===MAPA?' (el de ahora)':''):''):'Sin posiciones guardadas: aparecen en el centro de la pantalla.')}
 $('encSel').onchange=pintarEncInfo;
 function libreCerca(c0,ocup,talla){const off=offsets(talla||3,0),ok=c=>!off.some(o=>ocup.has((c.a+o[0])+','+(c.b+o[1])));
@@ -3389,11 +3389,11 @@ function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):''
   (hay('pj')?'<div class="cgr">🧙 Personajes <button type="button" data-hoy hidden></button></div>'+(window.TINI?TINI.casillas():'')+g('pj'):'')+
   (hay('cr')?'<div class="cgr">👹 Criaturas</div>'+g('cr'):'')+
   (hay('npc')?'<div class="cgr">🧑 NPC: ¿los sumás al combate?</div><small>Tildá los que pelean y poneles los PG.</small>'+g('npc'):'')+
-  '<div class="trow"><button type="button" id="cmbRe">🎲 Volver a tirar todas</button></div>'+
+  '<div id="cmbDif"></div><div class="trow"><button type="button" id="cmbRe">🎲 Volver a tirar todas</button></div>'+
   '<div class="trow">'+(X.act?'<button type="button" id="cmbSumar">➕ Sumar al combate</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar de nuevo</button>':
    n?'<button type="button" id="cmbGo">⚔ Empezar (con los '+n+' que ya estaban)</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar</button>':'<button type="button" id="cmbGo">⚔ Empezar el combate</button>')+
   '<button type="button" id="cmbNo">Cancelar</button></div><p id="cmbMsg" class="err" style="margin:4px 0"></p>';
- const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}if(window.HOY)HOY.pintar();cmbIniVer()}
+ const m=$('cmbPgM');if(m)try{m.value=localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){}if(window.HOY)HOY.pintar();cmbIniVer();DIFI.cargar();cmbDif()}
 $('cmbIni').onclick=()=>abrirCmb();$('botBtn').onclick=()=>abrirBotin(false);
 $('cmbOv').addEventListener('click',e=>{const t=e.target;
  if(t.id==='cmbOv'||t.id==='cmbNo'){$('cmbOv').hidden=true;return}
@@ -3405,12 +3405,16 @@ $('cmbOv').addEventListener('click',e=>{const t=e.target;
 function cmbHost(){const h=document.fullscreenElement||document.body,o=$('cmbOv');if(o.parentNode!==h)h.appendChild(o)}
 document.addEventListener('fullscreenchange',cmbHost);
 ['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('cmbOv').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
-$('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked)}
+$('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked);cmbDif()}
  if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}
  if(t.dataset&&t.dataset.ini==='on')cmbIniVer()});
+// ⚖ dificultad de lo tildado, más lo que ya está en Combate (dificultad.js). Las invocadas son aliadas: no cuentan
+function cmbDif(){const b=$('cmbDif');if(!b||!CMBX)return;const on=CMBF.filter(r=>r.on&&!r.ya),V=CMBX.cb.filter(c=>c.tipo==='pj'||c.hp>0&&!String(c.ficha||'').startsWith('iv-')),
+  L=V.filter(c=>c.tipo!=='pj').map(c=>({cid:c.criatura_id,nombre:c.alias||c.nombre})).concat(on.filter(r=>r.k!=='pj'&&!IVD[r.f.id]).map(r=>({cid:r.f.cid,nombre:r.f.nombre}))),P=[...new Set(V.filter(c=>c.tipo==='pj').map(c=>c.jugador).concat(on.filter(r=>r.k==='pj').map(r=>r.f.jugador)))];
+ const h=L.length?DIFI.html(L,P)+(V.length?'<small>Cuenta también a los que ya están en Combate.</small>':''):'';if(b._h!==h){b._h=h;b.innerHTML=h}}
 // 📱 si la tiran los jugadores (iniciativa.js), su casillero de iniciativa no se usa
 function cmbIniVer(){const j=!!(window.TINI&&TINI.on());CMBF.forEach((r,i)=>{if(r.k==='pj'){const c=$('ci'+i);if(c)c.closest('.cfk').hidden=j}})}
-$('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off')}}});
+$('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off');cmbDif()}}});
 let CMB_HACIENDO=false;
 async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cmbMsg').textContent=t||''};msg('');
  CMBF.forEach((r,i)=>{r.on=$('cf'+i).checked});
