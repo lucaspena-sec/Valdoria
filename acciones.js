@@ -50,7 +50,7 @@ function uno(n,txt,g,ex){
  if(/explota (?:al|cuando) (?:morir|muere)/.test(an))nota.push('Se usa cuando muere.');
  if(o)rev.push('un dado estaba mal copiado: revisalo');if(!dS&&!e)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
  if(dS&&dS.c.some(x=>!x.t)&&!dS.c.some(x=>x.t)&&/tipo elegido/.test(mal))nota.push('El tipo de daño lo elegís vos.');
- return{n:String(n).trim(),acn:1,g,mu:/explota (?:al|cuando) (?:morir|muer)|(?:al morir|cuando muer[ea])[^.]{0,30}(?:explota|estalla)/.test(an),mal:fl,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
+ return{n:String(n).trim(),acn:1,g,mu:/explota (?:al|cuando) (?:morir|muer)|(?:al morir|cuando muer[ea]|cuando cae a 0 pg)[^.]{0,30}(?:explota|estalla)/.test(an),mal:fl,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
   lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:false,i:false,f:false,mv:false,ld:'t',ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}
 const clampCd=n=>Math.max(1,Math.min(30,n));
 const AC={acciones:'a',adicionales:'b',reacciones:'r',legendarias:'',rasgos:''},TIT={acciones:'Acciones',adicionales:'Acciones adicionales',reacciones:'Reacciones',legendarias:'👑 Legendarias',rasgos:'Rasgos'};

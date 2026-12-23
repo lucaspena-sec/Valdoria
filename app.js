@@ -223,13 +223,13 @@ function tuHtml() {
   TU.box.classList.toggle('tumin', !!min);
   if (min) {
     col = tipo == 'c' ? '#e57373' : col;
-    h = '<b>' + (tipo == 'yo' ? '⚔ Tu turno' : '🐉 ' + esc(d.c.n)) + '</b> <small>R' + d.r + '</small> ' + ics(tipo == 'yo' ? d.e : d.c.e) + ' ' + pas(false) +
+    h = '<b>' + (tipo == 'yo' ? (d.iv ? '👻 ' + esc(d.iv) : '⚔ Tu turno') : '🐉 ' + esc(d.c.n)) + '</b> <small>R' + d.r + '</small> ' + ics(tipo == 'yo' ? (d.iv ? d.ive : d.e) : d.c.e) + ' ' + pas(false) +
       bt('tuMin(false)', '▢', '') + bt('tuOk()', '✖', '') + err;
     TU.box.style.cssText = 'position:fixed;' + (aca('tablero.html') ? 'bottom:56px' : 'top:6px') + ';left:50%;transform:translateX(-50%);z-index:70;max-width:calc(100% - 16px);white-space:nowrap;overflow:auto;background:#fffdf4;border:2px outset ' + col + ';border-radius:20px;box-shadow:0 2px 10px #000a;padding:2px 8px;font:13px Tahoma,Verdana,sans-serif;color:#000;text-align:center';
     TU.box.innerHTML = h; TU.box.title = tipo == 'yo' ? 'Es tu turno (▢ para ver el detalle)' : ''; return;
   }
   const mn = '<button onclick="tuMin(true)" title="Minimizar: deja solo lo importante" style="position:absolute;top:4px;right:4px;padding:0 7px;margin:0">➖</button>';
-  if (tipo == 'yo') h = mn + '<div style="font-size:18px;font-weight:bold">⚔ ¡Es tu turno!</div><small>Ronda ' + d.r + '</small>' + (d.e && d.e.length ? '<div style="margin-top:6px">' + tuEst(d.e) + '</div>' : '') +
+  if (tipo == 'yo') h = mn + '<div style="font-size:18px;font-weight:bold">' + (d.iv ? '👻 Turno de ' + esc(d.iv) : '⚔ ¡Es tu turno!') + '</div><small>Ronda ' + d.r + '</small>' + (E => E && E.length ? '<div style="margin-top:6px">' + tuEst(E) + '</div>' : '')(d.iv ? d.ive : d.e) +
     '<div style="margin-top:8px">' + (aca('combate.html') ? '' : bt("tuIr('combate.html')", '⚔ Combate')) + (aca('tablero.html') ? '' : bt("tuIr('tablero.html')", '🗺 Tablero')) + pas(true) + bt('tuOk()', 'OK') + '</div>' + err;
   else if (tipo == 'c') { col = '#e57373'; h = mn + '<div style="font-size:16px;font-weight:bold">🐉 Turno de ' + esc(d.c.n) + (d.c.esc ? ' <small>(🙈 escondida)</small>' : '') + '</div><small>Ronda ' + d.r + ' · tiene estados:</small><div style="margin-top:6px">' + tuEst(d.c.e) + '</div>' +
     '<div style="margin-top:8px">' + pas(true) + bt('tuOk()', 'OK') + '</div>' + err; }

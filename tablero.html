@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Tablero</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=24"></script><script src="rt.js?v=3"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Tablero</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=25"></script><script src="rt.js?v=3"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 /* tablero: todos los estilos viven acá para no tener que subir la versión de style.css */
 #vista{position:relative;height:82vh;height:82dvh;min-height:320px;background:#14110b;border:3px ridge #c9a227;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
@@ -446,6 +446,7 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 .ficha .hpb.num u{display:block;position:relative;text-decoration:none;color:#fff;font-weight:bold;line-height:1.2;text-align:center;white-space:nowrap;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
 .ficha .hpb~.nm{margin-top:6px}.ficha .hpb.num~.nm{margin-top:9px}
 /* ☰ menú de la ficha y ⚔ atacar: tira pegada abajo del mapa */
+#ivBox .ivF{border-bottom:1px solid #bbb;padding:5px 0}#ivBox .arm{background:#ffcdd2;border-color:#c62828}
 #ficMenu{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:11;width:max-content;max-width:calc(100% - 12px);height:auto;max-height:66%;display:flex;flex-direction:column;align-items:center;cursor:auto;font-size:14px}
 #fmIn{min-height:0;width:100%;overflow:auto;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-bottom:0;border-radius:10px 10px 0 0;padding:4px 6px;box-shadow:0 3px 12px #000a;touch-action:pan-y;box-sizing:border-box}
 #ficMenu.pleg #fmIn{display:none}
@@ -775,7 +776,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <small id="voInfo"></small><small id="voJ"></small>
 </details>
 <details id="efxBox" class="box rec fdet" open hidden><summary><b>🌟 Efectos de conjuros</b> <span id="efxRes"></span></summary><div id="efxIn"></div></details>
-<details id="auBox" class="box rec fdet" open hidden><summary><b>⭕ Auras</b> <small>marcan a quién alcanzan; el bono lo suma cada uno</small></summary><div id="auNew"></div><div id="auLst"></div></details>
+<details id="auBox" class="box rec fdet" open hidden><summary><b>⭕ Auras</b> <small>marcan a quién alcanzan; el bono lo suma cada uno</small></summary><div id="auNew"></div><div id="auLst"></div></details><details id="ivBox" class="box rec fdet" open hidden><summary><b>👻 Criaturas invocadas</b></summary><div id="ivIn"></div></details>
 <div id="sumBar" class="box trow" hidden style="align-items:center;border-color:#c9a227"><span id="sumTxt" style="flex:1 1 160px"></span><button id="sumSi">⚔ Sumar al combate</button><button id="sumNo" title="No sumar">✖</button></div>
 <div id="areaBar" class="box" style="display:none">
  <details id="cjDet" class="rec" open hidden><summary><b>✨ Conjuros y 💨 acciones</b> <small id="cjRes"></small></summary>
@@ -808,4 +809,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=33"></script><script src="conjuros.js?v=9"></script><script src="acciones.js?v=2"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=13"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=120"></script></body></html>
+<script src="comun.js?v=33"></script><script src="conjuros.js?v=10"></script><script src="acciones.js?v=3"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=13"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=121"></script></body></html>
