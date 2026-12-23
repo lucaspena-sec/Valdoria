@@ -46,12 +46,20 @@ function uno(n,txt,g,ex){
  if(dos&&!seg)nota.push('Tiene un segundo fallo que no pude leer: ponelo vos con 🩹 Estados (el texto está abajo).');
  if(seg)er=null;if(seg&&/sufre dano|recibe dano/.test(res+de))nota.push('El segundo estado también termina si sufre daño o lo despiertan: sacalo vos.');
  if(atq)nota.push('Va después de pegar: si atacás con ⚔ Atacar se abre sola al descontar el daño.');
- if(/que (?:empiece|comience|empiecen|comiencen) su turno/.test(pre)){nota.push('Se usa cuando alguien empieza su turno ahí: dejá solo a quien corresponda.')}
+ // 🔥 auras y zonas: quien empieza, termina o entra
+ const si=/que (?:empiece|comience|empiecen|comiencen|empieza|comienza|inicie)n? su turno/.test(pre),sf=/(?:que |o )(?:termine|acabe|finalice)n? su turno/.test(pre),se=/que entre[^.]{0,30}(?:area|emanacion|alli|zona|cubo|ella|el)\b/.test(pre),sig=!!ar&&(si||sf||se),mv=sig&&ar.m==='radio'&&!!ar.em;
+ if(sig)nota.push((mv?'Es un aura: queda puesta y lo acompaña.':'La zona queda puesta.')+' Salva quien '+[se?'entre':'',si?'empiece su turno ahí':'',sf?'termine su turno ahí':''].filter(Boolean).join(' o ')+', no los que están ahora.');
+ else if(si)nota.push('Se usa cuando alguien empieza su turno ahí: dejá solo a quien corresponda.');
+ // 🫸 empujar o atraer a quien falla
+ let emp=null;{const h=/(?:arrastrad|atraid)[^.]{0,40}?(\d+) pies/.exec(mal),p=/empujad[^.]{0,30}?(\d+) pies/.exec(mal);if(h)emp={n:+h[1],h:true};else if(p)emp={n:+p[1]}}
+ // 🌟 lo que sigue doliendo o no deja curarse
+ let ef2=null;{const t2=porTurno(mal+(dos?'':'. '+res.split(/(?:fallo o )?exito ?:/)[0])),nc=NC.test(mal),du=nc?dura((mal.match(new RegExp('[^.]*'+NC.source+'[^.]*'))||[''])[0])||(er===1?{t:'fin',r:1,o:'t'}:null):null;
+  if(t2||nc)ef2={q:'f',v4:1,d:t2?{}:du||{},f:()=>({...(t2?{td:e&&['agarrado','apresado','envenenado'].includes(e.k)?{...t2,k:e.k}:t2}:{}),...(nc?{nc:1}:{})})}}
  if(/explota (?:al|cuando) (?:morir|muere)/.test(an))nota.push('Se usa cuando muere.');
  if(o)rev.push('un dado estaba mal copiado: revisalo');if(!dS&&!e)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
  if(dS&&dS.c.some(x=>!x.t)&&!dS.c.some(x=>x.t)&&/tipo elegido/.test(mal))nota.push('El tipo de daño lo elegís vos.');
  return{n:String(n).trim(),acn:1,g,mu:/explota (?:al|cuando) (?:morir|muer)|(?:al morir|cuando muer[ea]|cuando cae a 0 pg)[^.]{0,30}(?:explota|estalla)/.test(an),mal:fl,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
-  lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:false,i:false,f:false,mv:false,ld:'t',ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}
+  lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:sig&&se,i:sig&&si,f:sig&&sf,noi:sig,mv,ld:/enemig/.test(pre)?'e':'t',emp,ef:ef2,yo:mv||!!emp,dif:!mv&&!!ar&&/terreno dificil/.test(an+pre)||false,ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}
 const clampCd=n=>Math.max(1,Math.min(30,n));
 const AC={acciones:'a',adicionales:'b',reacciones:'r',legendarias:'',rasgos:''},TIT={acciones:'Acciones',adicionales:'Acciones adicionales',reacciones:'Reacciones',legendarias:'👑 Legendarias',rasgos:'Rasgos'};
 function leer(d){const L=[],ya={};
@@ -62,8 +70,57 @@ function leer(d){const L=[],ya={};
   const P=[...String(x.t).matchAll(/(?:^|[\s•\-])(\d{1,2}) ?[:.] ?([A-ZÁÉÍÓÚÑ][^.:]{3,45}?) ?[.:] /g)].filter(m=>/rayo|ray\b|aliento|breath|mirada/i.test(m[2]));
   const pon=(n,t)=>{let e=null;try{e=uno(n,t,g,ex)}catch(z){console.warn('acción',n,z)}if(!e)return;let k=e.n,i=2;while(ya[k.toLowerCase()])k=e.n+' '+i++;ya[k.toLowerCase()]=1;e.n=k;L.push(e)};
   if(P.length>1)P.forEach((m,i)=>pon((m[1]+' '+m[2]).slice(0,40),x.t.slice(m.index,P[i+1]?P[i+1].index:undefined)));else pon(nom.slice(0,40),x.t)}));
+
+ ['acciones','adicionales'].forEach(g=>(Array.isArray(d[g])?d[g]:[]).forEach(x=>{if(!x||cjLz(x.n))return;const t=LECTOR.interno.texto(String(x.t||'')).t.replace(/\b\d+ ?\((\d+d\d+(?: ?[+-] ?\d+)?) ?\)/g,'$1');if(/salvacion|ataque (?:cuerpo|a distancia)/.test(t))return;
+  const c=/(?:recuper|gana|obtien)[a-z]*[^.]{0,40}?(\d+d\d+(?: ?\+ ?\d+)?)[^.]{0,12}?(?:puntos de (?:golpe|vida)|pg)( temporales)?/.exec(t);if(!c||ya[sin(x.n)])return;const nn=String(x.n),dia=/(\d+) ?(?:\/|al|por) ?dia/.exec(sin(nn)),re=/(?:recarga|recharge) ?:? ?(\d)/.exec(sin(nn)),nom=nn.replace(/\s*\(.*/,'').slice(0,40),k=c[2]?'temp':'cura',G={...LECTOR.grupo(c[1],''),cura:true},me=!/(?:otra?|una?) (?:criatura|objetivo|aliad)|toca|aliado|\bo una criatura/.test(t),al=/(\d+) pies/.exec(t);
+  L.push({n:nom,acn:1,g,desc:String(x.t).trim(),nv:0,sc:null,cd:null,ac:AC[g],fr:re?'r':dia?'d':'v',mx:dia?+dia[1]:1,rec:re?clampR(+re[1]):null,leg:0,uso:nom,lee:{ar:null,at:false,sc:null,dS:null,dA:G,mi:false,es:'',er:null,rp:false,e:false,i:false,f:false,mv:false,ld:'t',ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota:[],rev:[],sup:'',t:'',auto:true,al:'',ap:{k,g:G,me,al:al?+al[1]:5,n:1,tot:0,q:[]}}})}));
  return L}
+/* 🩹 lo que hace un ataque al pegar, además del daño y sin salvación (setup_habilidades): {es [{k, t talla máxima, d duración, si condición}], emp {n, h hacia, t, si}, ef efecto 🌟, d su duración, tmp|vam con el daño, nota[]}
+   duración como en 🌟: {t:'ini'|'fin', r:1, o:'q' el turno de quien ataca | 't' el del objetivo} */
+const DUR=/hasta el (final|principio|comienzo|inicio) (de su|del) (?:siguiente |proximo )?turno(?: (?:del?|de la) (?!objetivo|criatura))?/;
+function dura(s){const m=DUR.exec(s);if(!m)return null;return{t:m[1]==='final'?'fin':'ini',r:1,o:m[2]==='de su'||!/turno (?:del?|de la) (?!objetivo|criatura)/.test(m[0]+s.slice(m.index+m[0].length,m.index+m[0].length+12))?'t':'q'}}
+const talla=s=>/enorme o (?:mas peque|menor)/.test(s)?5:/grande o (?:mas peque|menor)/.test(s)?4:/median[oa] o (?:mas peque|menor)/.test(s)?3:6;
+// daño que se repite en cada turno del que lo sufre: {d, t, w}
+function porTurno(t){for(const s of t.split(/\. |\n/)){const q=/(principio|comienzo|inicio|final) de cada (?:uno de sus turnos|turno suyo|turno del objetivo)/.exec(s);if(!q||/salvacion/.test(s))continue;const g=/(\d+d\d+)(?: ?([+-]) ?(\d+))?[^.]{0,40}/.exec(s);if(!g||/recupera|\bpg temporales/.test(s))continue;
+  const p=/(acido|contundente|cortante|frio|fuego|fuerza|necrotico|perforante|psiquico|radiante|relampago|trueno|veneno)/.exec(g[0]),T={acido:'ácido',frio:'frío',necrotico:'necrótico',psiquico:'psíquico',relampago:'relámpago'};return{d:g[1]+(g[2]?g[2]+g[3]:''),t:p?T[p[1]]||p[1]:'',w:q[1]==='final'?'f':'i'}}return null}
+const NC=/no (?:(?:podra|puede) recuperar|recupera) (?:puntos de golpe|pg|puntos de vida)/;
+function golpe(txt){const t0=LECTOR.interno.texto(String(txt||'')).t,h=/\b(?:acierto|impacto|hit)\b(?: o fallo)? ?:? ?([^]*)/.exec(t0);if(!h||/salvacion/.test(h[1]))return null;
+ const t=h[1].replace(/\b\d+ ?\((\d+d\d+(?: ?[+-] ?\d+)?) ?\)/g,'$1').split(/ acciones bonus /)[0],R={es:[],emp:null,ef:{},d:null,nota:[]},ya={};
+ if(/una condicion determinada por una tirada de 1d4/.test(t)){R.ef=null;R.rnd=['encantado','asustado','envenenado','incapacitado'];R.d={t:'ini',r:1,o:'q'};return R}
+ let tl=6,ce=null;t.split(/\. |; /).forEach(s=>{const z=talla(s);if(z<6)tl=z;const mov=/(?:movi[o]|recorre|recorrio)[^,]{0,25}(\d+) pies/.exec(s)||/\d+\+? pies en linea recta hacia (?:el|ella|el objetivo) (?:justo|inmediatamente)/.exec(s),cero=/reduce a 0|a 0 (?:los|sus) puntos/.test(s),ven=/tenia ventaja en la tirada|con ventaja/.test(s);
+   if(cero)ce=true;const si=mov?'si vino corriendo en línea recta':cero||ce&&/^mientras/.test(s.trim())?'si lo dejó en 0':ven?'si atacó con ventaja':'',du=dura(s),mien=/^\s*(?:mientras|hasta que termine)/.test(s);
+   if(/tentaculo se puede|danar el/.test(s))return;
+   EST.forEach(([k,r])=>{const g=new RegExp(r.source,'g');let m;while(m=g.exec(s)){const a=s.slice(Math.max(0,m.index-38),m.index),q=s.slice(Math.max(0,m.index-60),m.index);
+     if(ya[k]||/inmun|ya est|\bno (?:puede|podra)|soltara a una criatura|criaturas? $/.test(a)||mien&&/^\s*mientras (?:el objetivo |la criatura )?(?:este|esta|tenga)[^,]*$/.test(s.slice(0,m.index))||/si (?:el|la) [a-z ]+ tiene $/.test(q)||/si [^,]{0,30}(?:tiene|esta) $/.test(q))continue;
+     ya[k]=1;R.es.push({k,t:tl,d:['agarrado','apresado','derribado'].includes(k)&&!du?null:du,si});break}});
+   let e=/(?:atra[ei][a-z]*|arrastr[a-z]*)[^.]{0,40}?(\d+) pies/.exec(s);if(e)R.emp={n:+e[1],h:true,t:tl,si};
+   else if(e=/empuj[a-z]*[^.]{0,30}?(\d+) pies/.exec(s))R.emp={n:+e[1],h:false,t:tl,si};
+   else if(e=/(?:lo mueve|mueve al objetivo)[^.]{0,15}?(\d+) pies[^.]*(?:hacia si|alejandolo)/.exec(s)){R.emp={n:+e[1],h:true,t:tl,si,dos:true}}
+   const pon=(k,v)=>{R.ef[k]=v;if(du)R.d=du};
+   if(NC.test(s))pon('nc',1);if(e=/velocidad(?: del objetivo)? (?:se reduc[a-z]*|disminuye|baja) (?:en )?(\d+) pies/.exec(s))pon('vel',-e[1]);
+   if(/desventaja en (?:las tiradas de ataque|la proxima tirada de ataque|su siguiente tirada de ataque)/.test(s)&&!/uno de los siguientes/.test(t)){pon('am','d');if(/proxima|siguiente tirada/.test(s))R.ef.una=1}
+   if(/siguiente tirada de ataque realizada contra el objetivo[^.]*ventaja/.test(s)){pon('vm','v');R.ef.una=1}
+   if(/gana puntos de golpe temporales iguales al dano|obtiene[^.]*temporales[^.]*igual/.test(s))R.tmp=true;if(/recupera[^.]*(?:igual|mitad)[^.]*dano/.test(s))R.vam=/mitad/.test(s)?.5:1});
+ if(/velocidad del objetivo (?:baja|se reduce) a 0/.test(t)){R.ef.vel=-60;R.d=R.d||dura(t)}if(/criatura[^.]*(?:empezara|empieza|comienza) a arder/.test(t)){R.ef.td={d:'1d4',t:'fuego',w:'i'};R.ef.x='Arde: se apaga con una Acción o agua'}
+ const p=porTurno(t);if(p){const k=(R.es.find(x=>x.k==='agarrado')||R.es.find(x=>x.k==='apresado')||R.es.find(x=>x.k==='envenenado')||{}).k;R.ef.td=k?{...p,k}:p}
+ // agarrado y, "mientras dure", otro estado: se cortan juntos
+ if(/maldit[oa]|maximos? (?:del objetivo )?se reduce|fuerza del objetivo se reduce/.test(t))R.nota.push('Tiene un efecto más que resolvés con el texto.');if(/uno de los siguientes efectos/.test(t))R.nota.push('Elegí uno de sus efectos con el texto.');
+ if(!R.d&&R.ef.nc){const x=R.es.find(x=>x.d);if(x)R.d=x.d}
+ if(!Object.keys(R.ef).length)R.ef=null;return R.es.length||R.emp||R.ef||R.tmp||R.vam||R.nota.length?R:null}
+/* rasgos que cambian una tirada o pasan solos en su turno: {man ventaja con un aliado al lado, fre contra heridos, mal maltrecho, bor lo atacan con desventaja, aut aura de autoridad, eva evasión, reg {n, g, sin}, au [{n, g, t, L, w}]} */
+const CR2=new WeakMap();
+function rasgos(d){if(!d||typeof d!=='object')return{au:[]};if(CR2.has(d))return CR2.get(d);const R={au:[]};
+ try{(Array.isArray(d.rasgos)?d.rasgos:[]).forEach(x=>{if(!x)return;const n=sin(x.n),t=LECTOR.interno.texto(String(x.t||'')).t.replace(/\b\d+ ?\((\d+d\d+(?: ?[+-] ?\d+)?) ?\)/g,'$1');let m;
+  if(/ventaja en (?:las|una|sus)? ?tiradas? de ataque|ventaja al atacar/.test(t)&&/aliad/.test(t)&&/5 pies/.test(t)&&!/emanacion/.test(t))R.man=x.n;
+  if(/ventaja en las tiradas de ataque contra cualquier criatura que no tenga todos/.test(t))R.fre=x.n;
+  if(/mientras este maltrech[^.]*ventaja en las tiradas de ataque|ventaja en las tiradas de ataque[^.]*mientras este maltrech/.test(t))R.mal=x.n;
+  if(/tiradas de ataque contra (?:el|la) [^.]{0,40}(?:tienen|haran con|se hacen con|con) desventaja/.test(t))R.bor=x.n;
+  if(/emanacion de 10 pies[^.]*aliad[^.]*ventaja en las tiradas de ataque/.test(t))R.aut=x.n;
+  if(/^evasion/.test(n))R.eva=x.n;
+  if((m=/recupera (\d+)(d\d+)?[^.]{0,30}(?:principio|comienzo|inicio) de (?:cada|sus|su)/.exec(t))&&!m[2])R.reg={n:x.n,g:+m[1],x:String(x.t).replace(/\s+/g,' ')};
+  if(!/salvacion/.test(t)&&(m=/(final|principio|comienzo|inicio) de cada (?:uno de los turnos|turno) del?[^.]*emanacion de (\d+) pies[^.]*?(\d+d\d+(?: ?\+ ?\d+)?)[^.]{0,25}/.exec(t))){const p=/(acido|frio|fuego|necrotico|radiante|relampago|trueno|veneno|psiquico)/.exec(m[0]);R.au.push({n:x.n,L:+m[2],g:m[3].replace(/ /g,''),t:p?p[1]:'',w:m[1]==='final'?'f':'i'})}})}catch(x){console.warn('rasgos',x)}
+ CR2.set(d,R);return R}
 const clampR=n=>Math.max(2,Math.min(6,n));
 const C=new WeakMap();
 function lista(d){if(!d||typeof d!=='object')return[];if(!C.has(d)){let L=[];try{L=leer(d)}catch(x){console.warn('acciones',x)}C.set(d,L)}return C.get(d)}
-return{lista,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();
+return{lista,golpe,rasgos,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();
