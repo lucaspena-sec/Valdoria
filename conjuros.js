@@ -131,7 +131,19 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
   if(c.dd!==undefined){const g=c.dd?grupo(c.dd,c.dt):null,k=R.sc&&!(R.at&&!R.ar)?'dS':'dA';if(g){g.cura=!!(R[k]&&R[k].cura);if(c.dt===undefined&&R[k])g.c.forEach((x,i)=>x.t=(R[k].c[i]||R[k].c[0]).t)}R[k]=g}
   else if(c.dt!==undefined)[R.dS||R.dA].forEach(g=>g&&g.c.forEach(x=>x.t=c.dt));
   ['mi','rp','e','i','f'].forEach(k=>{if(c[k]!==undefined)R[k]=!!c[k]});if(c.es!==undefined){if(R.at&&!R.sc){R.ea=c.es;R.eu=R.eu||'fin'}else{R.es=c.es;R.er=null}}}
- R.ap=aplica(R,e,c||{});return R}
+ R.ap=aplica(R,e,c||{});mapa(R);return R}
+/* 🗺 lo que deja o mueve en el mapa (setup_conjuros_mapa.sql):
+   tira {n pies hacia quien ataca, t talla máxima} · esp = lastima por cada 5 pies que se recorren adentro, sin salvación · dif = terreno difícil
+   nube {L} = queda una nube y se puede repetir el rayo debajo · fic {t talla, L pies desde su borde, mv pies que se mueve, em, fv ventaja en Fuerza al lado} = pone una ficha */
+function mapa(R){const t=R.t;let m;R.tira=R.nube=R.fic=null;R.esp=false;
+ if(R.at&&(m=t.match(/(?:arrastr|atra[ei]|\btira[rs]?\b|\bpull)[^.]{0,50}?(\d+) (?:pies|feet) (?:hacia (?:ti|donde)|mas cerca|(?:closer|toward))/)))R.tira={n:+m[1],t:/\b(?:grande|large) o (?:mas pequen|menor|inferior)|large or smaller/.test(t)?4:/mediano o (?:mas pequen|menor)|medium or smaller/.test(t)?3:6};
+ R.dif=!!R.ar&&/terreno dificil|difficult terrain/.test(t);
+ R.esp=!!(R.ar&&!R.at&&!R.sc&&R.dA&&!R.dA.cura&&/(?:por cada|for every|for each) (?:\d+|cinco|five) (?:pies|feet)[^.]*(?:avan|recorr|muev|despla|travel|move)|(?:avan|recorr|muev|despla|travel|move)[^.]*(?:por cada|for every|for each) (?:\d+|cinco|five) (?:pies|feet)/.test(t));
+ if(R.ar&&R.sc&&R.dS&&/nube[^.]*tormenta|storm cloud/.test(t)&&/(?:volver a|otra vez|de nuevo|otro (?:relampago|rayo)|again)/.test(t)){m=t.match(/(\d+) pies de radio|radio de (\d+) pies|(\d+)[- ](?:foot|feet|pies)[- ]radi/);const L=m?+(m[1]||m[2]||m[3]):0;if(L>R.ar.L)R.nube={L}}
+ if(R.sc&&R.dS&&/\bmanada\b|\bpack of\b/.test(t)&&/sin ocupar|desocupad|unoccupied/.test(t)&&(m=t.match(/(?:a |within )(\d+) (?:pies o menos|feet) (?:de (?:la manada|ella)|of (?:the pack|it))/g))){
+  const v=Math.max(...m.map(x=>+x.match(/\d+/)[0])),k=t.match(/(?:mover|mueve|move)[^.]{0,30}?(\d+) (?:pies|feet)/);
+  R.fic={t:/enorme|\bhuge\b/.test(t)?5:/grande|\blarge\b/.test(t)?4:3,L:v,mv:k?+k[1]:30,em:"🐺",fv:/ventaja[^.]*fuerza|advantage[^.]*strength/.test(t)};R.ar=null;R.e=R.f=true;R.i=false;R.mv=false;R.ld="e"}
+}
 /* 💚 se aplica directo a quien se elija (sin ataque ni salvación): {k:'cura'|'temp'|'dano' (dardos, por cada uno), g dados o fijo, n a cuántos, tot puntos a repartir, me solo a sí mismo, al alcance en pies, q estados que saca} */
 function aplica(R,e,c){const t=R.t,al=sin(e.al);if(R.at||R.sc||c.dd!==undefined&&!R.dA)return null;
  const d=texto(e.al).t.match(/(\d+) ?(?:pies|feet|ft)/),b={me:/lanzador|personal|\bself\b/.test(al),al:/toque|touch/.test(al)?5:d?+d[1]:0,n:1,tot:0,q:[]},f=n=>({c:[],fijo:n,mod:false,cura:true});let m;
@@ -171,5 +183,5 @@ async function correcciones(){const r=await sb.from('conjuros_biblioteca').selec
 // en una línea, para el catálogo
 const FO={radio:'radio',cubo:'cubo',cono:'cono',linea:'línea'},CN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
 function resumen(e){const R=lee(e),nv=+e.nv||0,g=k=>{const d=dado(e,nv,1,0,k);return d?(d.cura?'💚 ':'💥 ')+d.x+(R[k==='S'?'dS':'dA'].mod?' + mod.':'')+(d.tipo?' '+d.tipo:'')+(d.extra?' (se suma al ataque)':''):''},r=rayos(e,nv,1);
- return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',R.ap&&R.ap.k!=='dano'?(R.ap.k==='temp'?'🛡 vida temporal ':'💚 cura ')+(R.ap.tot?R.ap.tot+' a repartir':dado(e,nv,1,0,'C').x+(R.ap.g.mod?' + mod.':'')+(R.ap.n>1?' a hasta '+R.ap.n:'')):g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.es||R.ea?'🩹 '+(R.es||R.ea):'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
+ return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',R.ap&&R.ap.k!=='dano'?(R.ap.k==='temp'?'🛡 vida temporal ':'💚 cura ')+(R.ap.tot?R.ap.tot+' a repartir':dado(e,nv,1,0,'C').x+(R.ap.g.mod?' + mod.':'')+(R.ap.n>1?' a hasta '+R.ap.n:'')):g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.tira?'🪝 atrae '+R.tira.n+' pies':'',R.esp?'🌵 por cada 5 pies que recorren'+(R.dif?', terreno difícil':''):'',R.nube?'⛈ nube de '+R.nube.L+' pies de radio':'',R.fic?'🐾 pone una ficha que alcanza a '+R.fic.L+' pies':'',R.es||R.ea?'🩹 '+(R.es||R.ea):'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
 return{interno:{texto,frases,areas,grupos},lee,dado,area,rayos,ordena,correcciones,grupo,resumen,ESTADOS:ESTADOS.map(x=>x[0]),TIPOS:[...new Set(Object.values(TIPOS))],CARS:CN}})();
