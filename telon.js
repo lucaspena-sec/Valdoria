@@ -181,7 +181,7 @@ var TELON = (function () {
   function clic(e) {
     const b = e.target.closest('[data-tl]'); if (!b || b.disabled) return; const a = b.dataset.tl;
     if (a === 'tirar') { MESAD.abrir(); return }
-    if (a === 'min') { if (T.dados) MESAD.cerrar(); T.min = true; T.prev = false; ls('telMin', String(T.esc || '')); }
+    if (a === 'min') { if (T.dados) { MESAD.cerrar(); CHIN.cerrar() } T.min = true; T.prev = false; ls('telMin', String(T.esc || '')); }
     else if (a === 'abrir') { T.min = false; ls('telMin', ''); }
     else if (a === 'solo') T.solo = !T.solo;
     else if (a === 'prev') { T.prev = true; T.solo = false }
@@ -346,6 +346,7 @@ var TELON = (function () {
     // que los toques, la rueda y los gestos no lleguen al mapa (en pantalla completa viven dentro de #vista)
     [ov, pill].forEach(x => ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(ev => x.addEventListener(ev, e => e.stopPropagation(), { passive: true })));
     if (!T.tv && typeof MESAD !== 'undefined') { T.dados = true; MESAD.iniciar({ dm: T.modo === 'dm' }); MESAD.tira(ov.querySelector('.tlMe'), 3, 10) }
+    if (typeof CHIN !== 'undefined') CHIN.iniciar({ dm: T.modo === 'dm', tv: T.tv, vis: () => ov.classList.contains('ab') || (T.modo === 'dm' && !!T.est && !!T.est.mostrando) });
     ov.addEventListener('click', clic); pill.addEventListener('click', clic);
     ov.querySelector('.tlImg').addEventListener('click', () => ov.classList.toggle('x2'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('ab') && !T.tv) { if (T.prev) T.prev = false; else { T.min = true; ls('telMin', String(T.esc || '')) } T.k = ''; pintar() } });

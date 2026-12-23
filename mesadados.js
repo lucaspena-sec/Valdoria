@@ -65,7 +65,7 @@ var MESAD = (function () {
   function pintar() {
     if (!S.ab) return; if (el.parentNode !== host()) host().appendChild(el);
     const a = document.activeElement, k = a && el.contains(a) && a.tagName === 'INPUT' ? [a.dataset.me, a.selectionStart] : null, y = el.scrollTop, hab = !S.dm && S.ok !== false;
-    el.innerHTML = '<div class="meH"><img src="img/ico-dados.svg" alt=""><b>Dados</b><button type="button" data-me="x" aria-label="Cerrar">✖</button></div>' +
+    el.innerHTML = '<div class="meH"><img src="img/ico-dados.svg" alt=""><b>Dados</b>' + (typeof CHIN !== 'undefined' && (CHIN.ok || S.dm) ? '<button type="button" data-me="chin">Chinchón</button>' : '') + '<button type="button" data-me="x" aria-label="Cerrar">✖</button></div>' +
       (S.err ? '<div class="meE" role="alert">⚠ ' + esc(S.err) + '</div>' : '') + (S.dm && S.ok === false ? '<div class="meE">Para tirar habilidades, sumar bonos o usar el nombre de un NPC corré setup_mesa_dados.sql en Supabase.</div>' : '') +
       result() + (hab ? '<div class="meR"><button type="button" data-me="tab" data-v="h"' + (S.tab === 'h' ? ' class="on"' : '') + '>Habilidad</button><button type="button" data-me="tab" data-v="d"' + (S.tab === 'd' ? ' class="on"' : '') + '>Dados sueltos</button></div>' : '') +
       (hab && S.tab === 'h' ? habil() : sueltos()) + '<div style="margin-top:10px"><b>📜 La mesa</b></div><div id="meL"></div>';
@@ -97,7 +97,7 @@ var MESAD = (function () {
   }
   function clic(e) {
     const b = e.target.closest('button[data-me]'); if (!b || b.disabled) return; const a = b.dataset.me, v = b.dataset.v;
-    if (a === 'x') return cerrar();
+    if (a === 'x') return cerrar(); if (a === 'chin') return CHIN.abrir();
     if (a === 'tab') S.tab = v; else if (a === 'md') S.md = v; else if (a === 'todas') S.todas = !S.todas; else if (a === 'priv') S.priv = !S.priv;
     else if (a === 'npc') S.n = +v < 0 ? '' : S.npc[+v];
     else if (a === 'mas') { S.err = ''; if ((S.bd[v] || 0) >= 20 || tot() >= 60) S.err = 'Hasta 20 dados de cada tipo y 60 en total.'; else S.bd[v] = (S.bd[v] || 0) + 1 }
