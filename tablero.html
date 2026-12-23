@@ -476,6 +476,7 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 .mtB button{flex:1 1 0;min-width:46px;min-height:46px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .mtB button>*{pointer-events:none}.mtB span{font-size:19px}.mtB small{font-size:11px}
 .mtB .gas{background:#4a4436;color:#c9c2ae;border-color:#6b6455}.mtB .on{background:#ffd54a;border-style:inset}.mtB .luz{box-shadow:0 0 0 2px #ffd54a}
+.msF{border-top:1px solid #ddd0a8;padding:5px 0}.msF>small{display:block;color:#555;margin-top:2px}.msF .csr{margin:3px 0 0}.msF button{margin:0;min-height:34px}.msF input[type=text]{flex:1 1 170px;width:auto!important;min-width:0;margin:0}.msL{background:#fff3c4;border:1px solid #c9a227;border-radius:6px;padding:5px 7px;margin:0 0 5px}.msL .csr{margin:3px 0 0}.msL button{margin:0;padding:3px 9px!important;min-height:32px}#masIn .on{background:#ffd54a;border-style:inset}
 .mtB .fin{background:#2f7d3b;color:#fff}.mtB .arm{background:#ffcdd2;color:#000}
 #mtPan{flex:0 1 auto;min-height:0;max-height:min(420px,46vh);width:min(460px,calc(100% - 12px));display:flex;flex-direction:column;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:10px;padding:4px 6px;box-shadow:0 3px 12px #000a;touch-action:auto;user-select:text;-webkit-user-select:text}
 #mtPan>.fmT{flex:none}#mtPan>.fmT[hidden]{display:none}#mtCu{overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}#mtNo:empty{display:none}
@@ -490,7 +491,7 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 #vista.mt #sbar{bottom:calc(var(--mt,90px) + 10px)}#vista.mt>#telPill{bottom:calc(var(--mt,90px) + 12px)!important}
 body.gr #vista.mt:not(:has(#sdrw.ab)) #sMsg{position:absolute;bottom:calc(var(--mt,90px) + 14px)!important}body.gr #vista.mt.mtp:not(:has(#sdrw.ab)) #sMsg{top:var(--tt,64px);bottom:auto!important}body.gr #vista:has(#znOv:not([hidden])) #sMsg,body.gr #vista:has(#opOv:not([hidden])) #sMsg{top:var(--tt,64px)!important;bottom:auto!important}
 @media (min-width:601px){#vista.mt #sdrw{max-height:calc(100% - var(--tt,64px) - var(--mt,60px) - 14px)}}
-@media (max-width:600px){#vista.mt:has(#sdrw.ab) #mtBar{display:none}#mtFi{padding:4px 5px}.mtB{gap:3px}.mtE{gap:4px 6px;font-size:13px}#mtFi .mtA{padding:2px 7px}.mtB{flex-basis:100%}#mtBar:not(.mio) .mtB{flex-basis:auto}#mtBar.mio .mtO{display:none}}
+@media (max-width:600px){#vista.mt:has(#sdrw.ab) #mtBar{display:none}#mtFi{padding:4px 5px}.mtB{gap:3px}.mtE{gap:4px 6px;font-size:13px}#mtFi .mtA{padding:2px 7px}.mtB{flex-basis:100%}.mtB button{min-width:38px}#mtBar:not(.mio) .mtB{flex-basis:auto}#mtBar.mio .mtO{display:none}}
 body:has(#vista.mt)>#tuBox.tumin,#vista.mt>#tuBox.tumin{display:none!important}
 @media (max-width:760px){body:has(#vista.mt) #rtBadge{display:none}} /* en el celular el cartelito "⚡ en vivo" tapaba el botón Atacar */
 /* 📜 ficha completa (los estilos base están en style.css, los usa también Combate) */
@@ -775,7 +776,8 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <div class="trow" id="voR" style="display:none"><label>🌙 Visión en la oscuridad <input type="number" id="voF" min="0" max="300" step="5" placeholder="auto" style="width:70px;margin:0"> pies</label></div>
  <small id="voInfo"></small><small id="voJ"></small>
 </details>
-<details id="efxBox" class="box rec fdet" open hidden><summary><b>🌟 Efectos de conjuros</b> <span id="efxRes"></span></summary><div id="efxIn"></div></details>
+<details id="masBox" class="box rec fdet" hidden open><summary><b>⋯ Más acciones</b></summary><div id="masIn"></div></details>
+ <details id="efxBox" class="box rec fdet" open hidden><summary><b>🌟 Efectos de conjuros</b> <span id="efxRes"></span></summary><div id="efxIn"></div></details>
 <details id="auBox" class="box rec fdet" open hidden><summary><b>⭕ Auras</b> <small>marcan a quién alcanzan; el bono lo suma cada uno</small></summary><div id="auNew"></div><div id="auLst"></div></details><details id="ivBox" class="box rec fdet" open hidden><summary><b>👻 Criaturas invocadas</b></summary><div id="ivIn"></div></details>
 <div id="sumBar" class="box trow" hidden style="align-items:center;border-color:#c9a227"><span id="sumTxt" style="flex:1 1 160px"></span><button id="sumSi">⚔ Sumar al combate</button><button id="sumNo" title="No sumar">✖</button></div>
 <div id="areaBar" class="box" style="display:none">
@@ -809,4 +811,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=14"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=123"></script></body></html>
+<script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=14"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=124"></script></body></html>
