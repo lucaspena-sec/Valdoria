@@ -18,7 +18,7 @@ const ping=c=>{try{if(typeof rtPing==='function')rtPing(c)}catch(x){}};
 function detalle(x){const d=Array.isArray(x.d)?x.d:[],g=d[0]||{};
  if(g.l!=null&&g.c==20&&Array.isArray(g.v)){
   return 'd20 '+(g.v.length>1?g.v.join(' / ')+(g.k=='v'?' ⬆':g.k=='d'?' ⬇':''):g.v[0])+
-   (g.m?(g.m>0?' + ':' − ')+Math.abs(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')}
+   (g.m?(g.m>0?' + ':' − ')+Math.abs(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')+(g.b?' '+g.b:'')}
  const p=d.filter(z=>(z.v||[]).length).map(z=>z.v.length+'d'+z.c+' ('+(z.v||[]).join(', ')+')').join(' + ');
  return (g.mx?'máx. '+g.mx+' + ':'')+(!p&&g.dm?g.dm:p+(g.dm?(g.dm>0?' + ':' − ')+Math.abs(g.dm):''))}
 function nat(x){const g=(x.d||[])[0];if(!g||g.c!=20||!Array.isArray(g.v))return 0;

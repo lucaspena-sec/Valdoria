@@ -35,7 +35,7 @@ function svg(c,v,s,solo){let fill='#1d1830';if(c==20&&solo){if(v==20)fill='#1e7b
  const fs=v>=100?8:v>=10?10:12,y=(c==4?15:12)+fs*.35;
  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" style="position:static;width:'+s+'px;height:'+s+'px;flex:none">'+f+(v==null?'':'<text x="12" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="bold" fill="#fff" font-family="Arial,sans-serif">'+v+'</text>')+'</svg>'}
 function dados(t,s){const g0=(t.d||[])[0];
- if(g0&&g0.l!=null&&Array.isArray(g0.v)){const e=g0.v.length>1?(g0.e|0):0,det=g0.v[e]+(g0.m?(g0.m>0?' + ':' − ')+Math.abs(g0.m):'')+(g0.x?' − '+(-g0.x)+' agot.':'')+(g0.k=='v'?' · ventaja':g0.k=='d'?' · desventaja':'');
+ if(g0&&g0.l!=null&&Array.isArray(g0.v)){const e=g0.v.length>1?(g0.e|0):0,det=g0.v[e]+(g0.m?(g0.m>0?' + ':' − ')+Math.abs(g0.m):'')+(g0.x?' − '+(-g0.x)+' agot.':'')+(g0.b?' '+e_(g0.b):'')+(g0.k=='v'?' · ventaja':g0.k=='d'?' · desventaja':'');
   return '<div class="cds">'+g0.v.map((v,i)=>'<span'+(i!==e?' class="tzno"':'')+'>'+svg(20,v,s,i===e)+'</span>').join('')+'</div><div class="ctot"><small class="tzlab">'+e_(g0.l)+(g0.k=='v'?' ⬆':g0.k=='d'?' ⬇':'')+'</small>= '+t.t+'</div><div class="mpdet">'+e_(det)+'</div>'}
  const todos=[];(t.d||[]).forEach(g=>(g.v||[]).forEach(v=>todos.push([g.c,v])));
  const dl=g0&&g0.dl!=null,solo=todos.length==1&&!dl,mx=20;

@@ -133,6 +133,7 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
   if(c.dd!==undefined){const g=c.dd?grupo(c.dd,c.dt):null,k=R.sc&&!(R.at&&!R.ar)?'dS':'dA';if(g){g.cura=!!(R[k]&&R[k].cura);if(c.dt===undefined&&R[k])g.c.forEach((x,i)=>x.t=(R[k].c[i]||R[k].c[0]).t)}R[k]=g}
   else if(c.dt!==undefined)[R.dS||R.dA].forEach(g=>g&&g.c.forEach(x=>x.t=c.dt));
   ['mi','rp','e','i','f'].forEach(k=>{if(c[k]!==undefined)R[k]=!!c[k]});if(c.es!==undefined){if(R.at&&!R.sc){R.ea=c.es;R.eu=R.eu||'fin'}else{R.es=c.es;R.er=null}}}
+ R.ef=efDe(e.n);
  R.al=e.al;R.gc=G.find(g=>g.cura)||null;R.ap=aplica(R,e,c||{});mapa(R);if(cort&&R.ar&&!c){R.i=false;R.f=true;R.e=false;R.noi=true;R.da=grupo('2d6','frío')}
  // un daño al empezar el turno y otro, con salvación, al terminarlo
  else if(R.ar&&R.sc&&R.dS&&R.dA&&!R.dA.cura&&!R.dA.extra&&!R.at&&R.i&&R.f&&F[R.dA.n]&&/empie|empez|comien|inici|starts?/.test(F[R.dA.n].s)&&R.dA.n!==R.dS.n){R.da=R.dA;R.dA=null;R.i=R.e=false;R.noi=true}return R}
@@ -192,13 +193,69 @@ function rayos(e,nvL,nivel){const r=lee(e).ray;if(!r)return 1;return r.tr?1+(niv
 function area(e,nvL){const R=lee(e),a=R&&R.ar;if(!a)return null;const k=(nvL||0)-(+e.nv||0),m=k>0&&R.sup.match(/(?:radio|cubo|esfera|tamano|radius|size)[^.]{0,60}?(?:aumenta|increases)[^.]{0,20}?(\d+) pies[^.]{0,10}por cada/);return m?{...a,L:a.L+k*m[1]}:a}
 
 // la casilla de concentración apagada con "Concentración, hasta…" en la duración
-const ordena=L=>{(Array.isArray(L)?L:[]).forEach(e=>{if(e&&!e.conc&&/concentraci|concentration/i.test(e.du||''))e.conc=true});return L};
+const ordena=L=>{(Array.isArray(L)?L:[]).forEach(e=>{if(e&&!e.conc&&(/concentraci|concentration/i.test(e.du||'')||(efDe(e.n)||{}).cc))e.conc=true});return L};
 // correcciones del catálogo (valen también para las copias que ya tienen los personajes y las criaturas)
 async function correcciones(){const r=await sb.from('conjuros_biblioteca').select('id,nombre,tb:datos->tb,oficial');if(r.error)return false;const M=new Map();
  r.data.filter(b=>b.tb).sort((a,b)=>(a.oficial?1:0)-(b.oficial?1:0)).forEach(b=>{M.set('i'+b.id,b.tb);M.set('n'+nom(b.nombre),b.tb)});
  const c=x=>JSON.stringify([...x]);if(TB&&c(M)===c(TB))return false;TB=M;CACHE=new WeakMap();return true}
-// en una línea, para el catálogo
 const FO={radio:'radio',cubo:'cubo',cono:'cono',linea:'línea'},CN={fue:'Fuerza',des:'Destreza',con:'Constitución',int:'Inteligencia',sab:'Sabiduría',car:'Carisma'};
+/* 🌟 efectos que quedan sobre alguien (setup_efectos.sql). Por nombre: sus reglas son conocidas y los textos varían.
+   q: 'p' se pone directo · 'f' al fallar la salvación · 'h' al pegar el ataque · me solo a quien lanza · n a cuántos (nx uno más por nivel del espacio) · al pies · ops opciones [valor, texto] · vol: si acepta no salva
+   f(c)/s(c) = lo que queda a quien falla o recibe / a quien salva, con c = {nv espacio, niv nivel, mod, atk, op} · d cuánto dura ({} = lo que dure la concentración o el conjuro; mn = minutos) · cc concentración */
+const HB=['Acrobacias','Arcanos','Atletismo','Engaño','Historia','Interpretación','Intimidación','Investigación','Juego de manos','Medicina','Naturaleza','Percepción','Perspicacia','Persuasión','Religión','Sigilo','Supervivencia','Trato con animales'];
+const CO=()=>Object.entries(CN),RA=[0,1,1,1,1,2,2,3,3,3],MIN={t:'ini',r:10,o:'q',mn:1},EXTR=['celestial','elemental','feerico','hada','infernal','demonio','diablo','no muerto','muerto viviente','aberracion'];
+const EFT=[
+ [/^guia$/,{q:'p',n:1,al:5,cc:1,d:{mn:1},ot:'¿Para qué habilidad?',ops:()=>HB.map((h,i)=>[String(i),h]).sort((a,b)=>a[1].localeCompare(b[1],'es')),f:c=>({hb:'1d4',hi:c.op})}],
+ [/^(shillelagh|garrote magico)$/,{q:'p',me:1,d:MIN,f:c=>({sh:{a:c.atk,d:(c.niv>=17?'2d6':c.niv>=11?'1d12':c.niv>=5?'1d10':'1d8')+(c.mod?(c.mod>0?'+':'')+c.mod:'')}})}],
+ [/^fuego feerico$/,{q:'f',cc:1,d:{mn:1},f:()=>({vm:'v',x:'No puede volverse invisible y da luz tenue a 10 pies'})}],
+ [/^(saeta|rayo|proyectil) (guia|guiador|guiadora)$/,{q:'h',d:{t:'fin',r:1,o:'q'},f:()=>({vm:'v',una:1})}],
+ [/^zancada( prodigiosa)?$/,{q:'p',n:1,nx:1,al:5,f:()=>({vel:10})}],
+ [/^(auxilio|ayuda)$/,{q:'p',n:3,al:30,f:c=>({pg:5*Math.max(1,c.nv-1)})}],
+ [/^bendicion$/,{q:'p',n:3,nx:1,al:30,cc:1,d:{mn:1},f:()=>({at:'1d4',sv:'1d4'})}],
+ [/^perdicion$/,{q:'f',cc:1,d:{mn:1},f:()=>({at:'-1d4',sv:'-1d4'})}],
+ [/^maleficio$/,{q:'p',n:1,al:90,cc:1,pasa:1,ot:'Desventaja en las pruebas de',ops:CO,f:c=>({dx:{d:'1d6',t:'necrótico'},cm:{[c.op]:'d'}})}],
+ [/^marca del cazador$/,{q:'p',n:1,al:90,cc:1,pasa:1,f:()=>({dx:{d:'1d6',t:'fuerza'}})}],
+ [/^escudo$/,{q:'p',me:1,d:{t:'ini',r:1,o:'q'},f:()=>({ca:5,x:'Proyectil mágico no le hace daño'})}],
+ [/^escudo de (la )?fe$/,{q:'p',n:1,al:60,cc:1,d:{mn:1},f:()=>({ca:2})}],
+ [/^acelerar$/,{q:'p',n:1,al:30,cc:1,d:{mn:1},f:()=>({vx:2,ca:2,sm:{des:'v'},lat:1,x:'Tiene una acción más por turno: un solo ataque con arma, Correr, Destrabarse, Esconderse o Usar'})}],
+ [/^armadura (de|del) mago$/,{q:'p',n:1,al:5,f:()=>({cab:13})}],
+ [/^piel (robliza|de corteza)$/,{q:'p',n:1,al:5,f:()=>({cab:17,x:'La CA no baja de 17'})}],
+ [/^burla (danina|cruel)$/,{q:'f',d:{t:'fin',r:1,o:'t'},f:()=>({am:'d',una:1})}],
+ [/^(fragmento|astilla) mental$/,{q:'f',d:{t:'fin',r:1,o:'q'},f:()=>({sv:'-1d4',una:1})}],
+ [/^guardia de cuchillas$/,{q:'p',me:1,d:MIN,f:()=>({vs:'-1d4'})}],
+ [/^(contorno borroso|borroso)$/,{q:'p',me:1,cc:1,d:{mn:1},f:()=>({vm:'d'})}],
+ [/^proteccion contra el bien y el mal$/,{q:'p',n:1,al:5,cc:1,d:{mn:1},f:()=>({vm:'d',vt:EXTR,x:'Esos tipos no lo pueden asustar, encantar ni poseer'})}],
+ [/^disipar el bien y el mal$/,{q:'p',me:1,cc:1,d:{mn:1},f:()=>({vm:'d',vt:EXTR})}],
+ [/^rayo debilitador$/,{q:'f',rp:1,cc:1,d:{mn:1},ds:{t:'ini',r:1,o:'q'},f:()=>({cm:{fue:'d'},sm:{fue:'d'},dd:'-1d8',x:'También sus ataques con Fuerza van con desventaja'}),s:()=>({am:'d',una:1})}],
+ [/^ralentizar$/,{q:'f',rp:1,cc:1,d:{mn:1},f:()=>({vx:.5,ca:-2,svc:{des:'-2'},x:'Sin reacciones; en su turno, acción o adicional, no las dos, y un solo ataque'})}],
+ [/^imponer maldicion$/,{q:'f',cc:1,d:{mn:1},ot:'La maldición',ops:()=>CO().map(([k,t])=>[k,'Desventaja en '+t]).concat([['at','Desventaja al atacar a quien lanza'],['dx','+1d8 necrótico con mis ataques'],['tu','Pierde el turno si falla Sabiduría']]),f:c=>c.op==='at'?{am:'d',vq:1}:c.op==='dx'?{dx:{d:'1d8',t:'necrótico'}}:c.op==='tu'?{x:'Al empezar su turno salva Sabiduría o solo puede esquivar'}:{cm:{[c.op]:'d'},sm:{[c.op]:'d'}}}],
+ [/^agrandar ?[\/y] ?reducir$/,{q:'f',vol:1,n:1,al:30,cc:1,d:{mn:1},ot:'Efecto',ops:()=>[['a','Agrandar'],['r','Reducir']],f:c=>c.op==='r'?{cm:{fue:'d'},sm:{fue:'d'},wd:'-1d4',tal:-1}:{cm:{fue:'v'},sm:{fue:'v'},wd:'1d4',tal:1}}],
+ [/^arma elemental$/,{q:'p',n:1,al:5,cc:1,ot:'Tipo de daño',ops:()=>['ácido','frío','fuego','relámpago','trueno'].map(t=>[t,t]),f:c=>({wa:RA[c.nv]||1,wd:(RA[c.nv]||1)+'d4',wt:c.op})}],
+ [/^arma magica$/,{q:'p',n:1,al:5,f:c=>{const n=c.nv>=6?3:c.nv>=3?2:1;return{wa:n,wd:String(n)}}}],
+ [/^favor divino$/,{q:'p',me:1,d:MIN,f:()=>({wd:'1d4',wt:'radiante'})}],
+ [/^presciencia$/,{q:'p',n:1,al:5,f:()=>({am:'v',cm:{'*':'v'},sm:{'*':'v'},vm:'d'})}],
+ [/^pasar sin (dejar )?rastro$/,{q:'p',n:20,al:30,cc:1,d:{mn:1},f:()=>({hb:'10',hi:'15'})}],
+ [/^volar$/,{q:'p',n:1,nx:1,al:5,cc:1,d:{mn:1},f:()=>({fly:60})}],
+ [/^santuario$/,{q:'p',n:1,al:30,d:MIN,f:()=>({x:'Quien lo quiera atacar salva Sabiduría o elige otro objetivo; termina si ataca, lanza un conjuro o hace daño'})}],
+ [/^(potenciar|mejorar) caracteristica$/,{q:'p',n:1,nx:1,al:5,cc:1,ot:'Ventaja en pruebas de',ops:CO,f:c=>({cm:{[c.op]:'v'}})}],
+ [/^embelesar$/,{q:'f',cc:1,d:{mn:1},f:()=>({hb:'-10',hi:'11'})}],
+ [/^asesino fantasmal$/,{q:'f',rp:1,cc:1,d:{mn:1},f:()=>({am:'d',cm:{'*':'d'}})}],
+ [/^estatica sinaptica$/,{q:'f',rp:1,d:MIN,f:()=>({at:'-1d6',hb:'-1d6',x:'También resta 1d6 a las salvaciones de concentración'})}],
+ [/^baile irresistible/,{q:'f',cc:1,d:{mn:1},f:()=>({am:'d',sm:{des:'d'},vm:'v',x:'Gasta todo su movimiento bailando en el lugar'})}]];
+const efDe=n=>{const k=nom(n),x=EFT.find(([r])=>r.test(k));return x?x[1]:null};
+// en palabras. yo = quién lo lanzó (para el daño de más)
+function efTxt(f,yo){if(!f)return '';const sg=t=>String(t).replace(/^(?=\d)/,'+').replace('-','−'),L=[],vd=v=>v==='v'?'ventaja':'desventaja',car=o=>Object.entries(o).map(([k,v])=>vd(v)+' en '+(k==='*'?'todas':CN[k])),pie=n=>typeof uni==='function'?uni(n+' pies'):n+' pies';
+ if(f.at&&f.at===f.sv)L.push(sg(f.at)+' a ataques y salvaciones');else{if(f.at)L.push(sg(f.at)+' a los ataques');if(f.sv)L.push(sg(f.sv)+(f.una?' a la próxima salvación':' a las salvaciones'))}
+ if(f.hb)L.push(sg(f.hb)+' a '+(f.hi==null||f.hi==='*'?'las pruebas':HB[f.hi]||CN[f.hi]));if(f.vs)L.push(sg(f.vs)+' a quien lo ataque');
+ if(f.am)L.push((f.una?'su próximo ataque con ':'ataca con ')+vd(f.am)+(f.vq?' a '+(yo||'quien lo lanzó'):''));if(f.vm)L.push((f.una?'el próximo ataque contra él con ':'lo atacan con ')+vd(f.vm)+(f.vt?' los celestiales, elementales, feéricos, infernales, aberraciones y muertos vivientes':''));
+ const s=f.sm?car(f.sm):[],c=f.cm?car(f.cm):[];if(s.length&&s.join()===c.join())L.push('pruebas y salvaciones: '+s.join(', '));else{if(c.length)L.push('pruebas: '+c.join(', '));if(s.length)L.push('salvaciones: '+s.join(', '))}
+ if(f.svc)Object.entries(f.svc).forEach(([k,v])=>L.push(sg(v)+' a salvaciones de '+CN[k]));if(f.ca)L.push(sg(f.ca)+' CA');if(f.cab)L.push('CA '+f.cab+(f.cab===13?' + Destreza sin armadura':' como mínimo'));
+ if(f.dx)L.push((yo?yo+' le hace ':'quien lo lanzó le hace ')+sg(f.dx.d)+' '+f.dx.t+' cuando le pega');if(f.sh)L.push('bastón o garrote: '+sg(f.sh.a)+' y '+f.sh.d);
+ if(f.wa&&String(f.wa)===f.wd)L.push(sg(f.wa)+' a ataque y daño con armas');else{if(f.wa)L.push(sg(f.wa)+' al ataque con armas');if(f.wd)L.push(sg(f.wd)+' de daño '+(f.wt?f.wt+' ':'')+'con armas')}
+ if(f.dd)L.push(sg(f.dd)+' a su daño');if(f.vel)L.push(sg(f.vel)+' pies de velocidad');if(f.vx)L.push(f.vx>1?'velocidad doble':'velocidad a la mitad');if(f.fly)L.push('vuela '+pie(f.fly));if(f.pg)L.push(sg(f.pg)+' de vida máxima y actual');if(f.tal)L.push(f.tal>0?'un tamaño más grande':'un tamaño más chico');
+ if(f.lat)L.push('al terminar pierde un turno');if(f.x)L.push(f.x);return L.join(' · ')}
+
+// en una línea, para el catálogo
 function resumen(e){const R=lee(e),nv=+e.nv||0,g=k=>{const d=dado(e,nv,1,0,k);return d?(d.cura?'💚 ':'💥 ')+d.x+(R[k==='S'?'dS':'dA'].mod?' + mod.':'')+(d.tipo?' '+d.tipo:'')+(d.extra?' (se suma al ataque)':''):''},r=rayos(e,nv,1);
- return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',R.ap&&R.ap.k!=='dano'?(R.ap.k==='temp'?'🛡 vida temporal ':'💚 cura ')+(R.ap.tot?R.ap.tot+' a repartir':dado(e,nv,1,0,'C').x+(R.ap.g.mod?' + mod.':'')+(R.ap.n>1?' a hasta '+R.ap.n:'')):g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.tira?'🪝 atrae '+R.tira.n+' pies':'',R.esp?'🌵 por cada 5 pies que recorren'+(R.dif?', terreno difícil':''):'',R.nube?'⛈ nube de '+R.nube.L+' pies de radio':'',R.fic?(R.fic.un?'🌪 pone un espíritu que agarra de a uno':'🐾 pone una ficha que alcanza a '+R.fic.L+' pies'):'',R.emp?'🫸 empuja '+R.emp.n+' pies':'',R.dan?'🔥 pega sin salvación':'',!R.esp&&R.dif?'🌿 terreno difícil'+(R.dif==='e'?' para los enemigos':''):'',R.arm?'⚔ ataca desde una ficha que se mueve '+R.arm.v+' pies':'',R.cu?'💚 cura a los tuyos':'',R.rep?'🔁 repite el daño con la adicional':'',R.re?'🔁 '+(R.re.pg?'cambia de dirección':'se mueve '+R.re.v+' pies')+' '+{a:'con la acción',b:'con la adicional',m:'cuando te movés',i:'sola'}[R.re.k]:'',R.es||R.ea?'🩹 '+(R.es||R.ea):'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
-return{interno:{texto,frases,areas,grupos},lee,dado,area,rayos,ordena,correcciones,grupo,resumen,ESTADOS:ESTADOS.map(x=>x[0]),TIPOS:[...new Set(Object.values(TIPOS))],CARS:CN}})();
+ return[R.ar?'📐 '+FO[R.ar.m]+' de '+R.ar.L+' pies'+(R.ar.m==='linea'?' × '+R.ar.W:'')+(R.mv?' que va con quien lanza':''):'',R.at?'⚔ ataque'+(r>1?' × '+r:''):'',R.ap&&R.ap.k!=='dano'?(R.ap.k==='temp'?'🛡 vida temporal ':'💚 cura ')+(R.ap.tot?R.ap.tot+' a repartir':dado(e,nv,1,0,'C').x+(R.ap.g.mod?' + mod.':'')+(R.ap.n>1?' a hasta '+R.ap.n:'')):g('A'),R.sc?'🛡 '+CN[R.sc]:'',g('S')+(R.dS&&R.mi?' (½ si salva)':''),R.tira?'🪝 atrae '+R.tira.n+' pies':'',R.esp?'🌵 por cada 5 pies que recorren'+(R.dif?', terreno difícil':''):'',R.nube?'⛈ nube de '+R.nube.L+' pies de radio':'',R.fic?(R.fic.un?'🌪 pone un espíritu que agarra de a uno':'🐾 pone una ficha que alcanza a '+R.fic.L+' pies'):'',R.emp?'🫸 empuja '+R.emp.n+' pies':'',R.dan?'🔥 pega sin salvación':'',!R.esp&&R.dif?'🌿 terreno difícil'+(R.dif==='e'?' para los enemigos':''):'',R.ef?'🌟 deja: '+efTxt(R.ef.f({nv,niv:1,mod:0,atk:0,op:R.ef.ops?R.ef.ops()[0][0]:null})):'',R.arm?'⚔ ataca desde una ficha que se mueve '+R.arm.v+' pies':'',R.cu?'💚 cura a los tuyos':'',R.rep?'🔁 repite el daño con la adicional':'',R.re?'🔁 '+(R.re.pg?'cambia de dirección':'se mueve '+R.re.v+' pies')+' '+{a:'con la acción',b:'con la adicional',m:'cuando te movés',i:'sola'}[R.re.k]:'',R.es||R.ea?'🩹 '+(R.es||R.ea):'',R.rp?'🔁 repite':'',[R.e?'al entrar':'',R.i?'al empezar':'',R.f?'al terminar':''].filter(Boolean).join(', ').replace(/^(?=.)/,'🔥 ')].filter(Boolean).join(' · ')}
+return{interno:{texto,frases,areas,grupos},lee,dado,area,rayos,ordena,correcciones,grupo,resumen,efDe,efTxt,ESTADOS:ESTADOS.map(x=>x[0]),TIPOS:[...new Set(Object.values(TIPOS))],CARS:CN}})();

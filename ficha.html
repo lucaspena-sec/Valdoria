@@ -878,7 +878,7 @@ function tzFalta(er){return er&&(er.code==='PGRST202'||/tirar_prueba|schema cach
 function tzCerrar(){tzRes.classList.remove('on');clearTimeout(TZT)}
 function tzHist(){tzCerrar();
  if(tzHi.classList.toggle('on'))tzHi.innerHTML='<b>📜 Últimas tiradas</b> <small>(en este dispositivo)</small>'+(TZHIST.map(h=>'<div><b>'+esc(h.l)+'</b> = <b>'+h.t+'</b> <small>('+esc(h.det)+(h.k!='n'?' · '+TZMN[h.k]:'')+') · '+esc(h.h)+'</small></div>').join('')||'<div><i>Todavía no tiraste nada.</i></div>')+'<button onclick="tzHi.classList.remove(\'on\')">Cerrar</button>'}
-function tzDetalle(g){const nat=g.v[g.e];let s=String(nat);if(g.m)s+=(g.m>0?' + ':' − ')+Math.abs(g.m);if(g.x)s+=' − '+(-g.x)+' (agotado)';return s}
+function tzDetalle(g){const nat=g.v[g.e];let s=String(nat);if(g.m)s+=(g.m>0?' + ':' − ')+Math.abs(g.m);if(g.x)s+=' − '+(-g.x)+' (agotado)';if(g.b)s+=' '+g.b;return s}
 function tzMostrar(res,ex){
  const g=res.d[0],nat=g.v[g.e],dos=g.v.length>1,cr=!!ex.atq&&nat>=critMin();   // Crítico mejorado/superior: 19 o 18
  const col=v=>v==20||(ex.atq&&v>=critMin())?'#1e7b34':v==1?'#8b1a1a':null;

@@ -10,7 +10,7 @@ const aur=(z,tu)=>A.aura?A.aura(z.c,tu):'';
 const sg=x=>(x<0?'−':'+')+Math.abs(x|0),est=k=>typeof ESTK!='undefined'&&ESTK[k]?ESTK[k].ic+' '+esc(ESTK[k].n):esc(k),falta=e=>e&&(e.code==='PGRST202'||/could not find the function/i.test(e.message||''));
 const por=z=>z.x?' <small>('+esc(z.x)+')</small>':'',dis=()=>YA?' disabled':'';
 const tir=z=>{const s=z.sv||{};if(s.auto)return 'falla sola por su estado';if(s.man)return D.dir?'a mano':'lo marcó el DM';const v=Array.isArray(s.v)?s.v:[];
- return '🎲 '+v.map((x,i)=>i===(s.e|0)?'<b>'+x+'</b>':'<s>'+x+'</s>').join(' / ')+(s.m?' '+sg(s.m):'')+' = <b>'+s.t+'</b>'+(D.dir&&z.cd!=null?' contra CD '+z.cd:'')};
+ return '🎲 '+v.map((x,i)=>i===(s.e|0)?'<b>'+x+'</b>':'<s>'+x+'</s>').join(' / ')+(s.m?' '+sg(s.m):'')+(s.b?' '+esc(s.b):'')+' = <b>'+s.t+'</b>'+(D.dir&&z.cd!=null?' contra CD '+z.cd:'')};
 const lista=()=>D&&D.act?(D.l||[]).filter(z=>z.ok==null||!V.has(z.id)):[];
 function filaDM(z){const q=' data-id="'+z.id+'"'+dis();
  if(z.ok!=null)return '<div class="svf">'+(z.ok?'✅':'❌')+' <span><b>'+esc(z.n)+'</b> '+(z.ok?'salvó: ya no está ':z.sv&&z.sv.e2?'falló otra vez: queda ':'falló: sigue ')+est(!z.ok&&z.sv&&z.sv.e2||z.k)+' <small>'+tir(z)+'</small></span></div>';
