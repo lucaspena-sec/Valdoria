@@ -249,6 +249,8 @@ body.fsx{overflow:hidden}
 @media (max-width:700px){body.gr #cab .tb{gap:8px}#telHost{flex:none}body.m-dm #cab .oroT{display:none}}
 #telHost>#telPill .lg{overflow:hidden;text-overflow:ellipsis}
 #telHost>#telPill button{flex:none;min-height:0;padding:2px 8px;background:#ffd54a;color:#221a08;font-weight:bold}
+#rutBox{position:absolute;left:50%;top:calc(var(--tt,0px) + 6px);transform:translateX(-50%);z-index:14;width:max-content;max-width:calc(100% - 110px);box-sizing:border-box;background:#0b1f3df2;color:#fff;border:2px solid #69f0ae;border-radius:10px;padding:5px 10px;font-size:15px;text-align:center;cursor:auto;touch-action:manipulation}
+#rutBox[hidden]{display:none}#rutBox.aba{top:auto;bottom:calc(var(--mt,0px) + 8px)}#rutBox .rutN{color:#ff8a80}#rutBox .rutA{color:#ffd54a;font-size:13px}#rutBox button{margin:4px 3px 0;min-height:38px;font-size:15px}#rutBox .rutB{display:flex;justify-content:center;flex-wrap:wrap}
 #sMsg{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:13;max-width:80%;background:#000d;color:#ffb4b4;border:2px solid #c62828;border-radius:8px;padding:4px 10px;font-size:14px}
 /* el mapa ocupa toda la pantalla (todo menos el modo TV): menú en una línea arriba, el mapa hasta abajo y lo demás en el cajón */
 body.gr,body.gr.conbn{padding:0;overflow:hidden}
@@ -538,6 +540,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
   <div class="trow sdm"><button id="bAct"></button><label><input type="checkbox" id="jugMueve" style="width:auto;margin:0"> Los jugadores mueven su ficha</label></div>
   <div class="trow sdm" id="xpRow" style="display:none"><label title="Fuera de combate la ficha camina sola de a una casilla: no atraviesa paredes ni objetos y se frena si encuentra una puerta secreta. En combate siempre caminan con el movimiento del turno."><input type="checkbox" id="xpOn" style="width:auto;margin:0"> 🚶 Exploración: caminan casilla por casilla</label><label id="xp1L" style="display:none" title="Para niebla o un campo minado: el jugador solo puede tocar una celda vecina por vez (también se frenan al pisar una trampa)"><input type="checkbox" id="xp1On" style="width:auto;margin:0"> 👣 De a una casilla por toque</label></div>
   <div class="trow sdm" id="opRow" hidden><label title="En combate, cuando la ficha del turno se aleja caminando o volando de un enemigo que todavía tiene su Reacción"><input type="checkbox" id="opOn" style="width:auto;margin:0"> ⚡ Avisar ataques de oportunidad</label></div>
+  <div class="trow sdm" id="pasRow" hidden><b style="flex-basis:100%">👣 Ayudas para los jugadores en combate</b><label title="Apagado: dibujan el camino arrastrando su ficha. Prendido: tocan el destino y sale el más corto"><input type="checkbox" id="pasA" style="width:auto;margin:0"> 🧭 Camino automático</label><label title="Marca en el camino quién puede pegarles y las áreas y trampas a la vista. Vos lo ves siempre"><input type="checkbox" id="pasP" style="width:auto;margin:0"> ⚠ Avisos de peligro</label></div>
   <div class="trow sdm"><small id="live"></small></div>
   <div class="trow sdm"><label>🎭 Delegar (Agregados y mover fichas) a:</label><select id="delSel" style="flex:1 1 150px;width:auto"></select></div>
   <details id="tvDet" class="box rec"><summary><b>📺 Otra pantalla</b> <small>(una tele con su propio navegador)</small></summary>
@@ -740,6 +743,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <div id="tlChip" hidden></div>
  <div id="tlMenu" hidden></div>
  <div id="sMsg"></div>
+ <div id="rutBox" hidden></div>
  <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
  <div id="ficMenu" class="pleg" hidden><button type="button" id="fmTog">▲</button><div id="fmIn"></div></div>
@@ -812,4 +816,4 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=2"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=14"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=129"></script></body></html>
+<script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=2"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=14"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=10"></script><script src="tv.js?v=2"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=130"></script></body></html>

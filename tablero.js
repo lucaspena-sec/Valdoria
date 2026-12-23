@@ -234,7 +234,7 @@ function dibujarGrid(){
  const svg=$('svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
  svg.innerHTML='<defs><pattern id="pDif" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#8d5a2b" fill-opacity=".25"/><line x1="0" y1="0" x2="0" y2="12" stroke="#6b3f1a" stroke-width="4"/></pattern><pattern id="pGrid" width="'+T.w+'" height="'+T.h+'" patternUnits="userSpaceOnUse"><path id="gridT" d="'+T.d+'" fill="none" stroke="'+S.color+'" stroke-opacity="'+S.alpha+'" stroke-width="1.5"/></pattern></defs><g transform="translate('+ox+' '+oy+')"><rect id="gridP" x="'+(-ox-sz)+'" y="'+(-oy-sz)+'" width="'+(W+2*sz)+'" height="'+(H+2*sz)+'" fill="none" style="pointer-events:none;display:'+(S.ver?'inline':'none')+'"/><g id="agr"></g><g id="muros"></g><g id="alc"></g><g id="hue"></g><g id="nieb"></g>'+
   '<path id="hsf" d="" fill="rgba(255,213,74,.22)" stroke="none"/><path id="hsc" d="" fill="none" stroke="#ffd54a" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
-  '<path id="hhf" d="" fill="rgba(255,255,255,.2)" stroke="none"/><path id="hhc" d="" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g id="aub"></g><g id="efc"></g><g id="reg"></g><g id="area"></g>';
+  '<path id="hhf" d="" fill="rgba(255,255,255,.2)" stroke="none"/><path id="hhc" d="" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g><g id="aub"></g><g id="efc"></g><g id="reg"></g><g id="area"></g><g id="rut"></g>';
  gridMira();pintarHl();dibujarHuellas();dibujarAgr();dibujarMuros();dibujarNiebla();dibujarRegla();recalcArea();recalcEf()}
 /* ---------- agregados: coberturas, terreno difícil, altura y profundidad ---------- */
 const nLados=()=>S.forma==='hex'?6:4;
@@ -834,17 +834,24 @@ function terrenoMapas(q){const dif=new Set(),niv=new Map(),bl=new Set(),blH=new 
 // costo mínimo para llegar a cada celda, hasta el doble de la velocidad (carrera)
 // mult = 2 si arrastra a alguien; en el aire (f.al>0) no cuentan el terreno difícil ni las subidas y pasa sobre objetos más bajos que su altura
 // AR = las que arrastra (no le estorban). Quien dirige pasa por donde quiera: solo le cuesta
-function alcance(f,tope,vel,mult,AR){const fly=f.al>0,MU=mult||1,V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),T=terrenoMapas(f),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),off=offsets(f.talla,f.rot),memo=new Map(),
+// mal(a,b,na,nb) = pasos que se quieren evitar (camino automático con avisos de peligro)
+function alcance(f,tope,vel,mult,AR,mal){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),P=pasador(f,mult,AR);
+ cost.set(f.a+','+f.b,0);B[0].push([f.a,f.b]);
+ for(let c=0;c<=lim;c++){const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;
+  for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,p=P.paso(a,b,da,db);if(p<0||mal&&mal(a,b,na,nb))continue;   // un objeto que bloquea, un enemigo o una pared: no se puede pasar
+   const nc=c+p;if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
+ return{cost,V,lim,prev}}
+// lo que cuesta UN paso de la ficha (−1 = no se puede). Es la misma cuenta para el alcance y para el camino dibujado
+function pasador(f,mult,AR){const fly=f.al>0,MU=mult||1,T=terrenoMapas(f),off=offsets(f.talla,f.rot),memo=new Map(),
   M=bordesMov(),C=pasOn()&&!fly?bordesCob(false):new Set(),GE=genteDe(f,AR),dmv=modo==='dm',pasa=(a,b,da,db)=>!M.size||off.every(o=>pasoMov(M,a+o[0],b+o[1],da,db));   // paredes y puertas cerradas: toda la huella tiene que poder pasar
  // terreno bajo TODA la huella: si algo es difícil el paso cuesta doble; el nivel que cuenta es el más alto de la huella
- const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]),ge=GE.get(q);if(ge){if(ge.b&&!dmv)x=true;if(ge.d)d=true}if(T.dif.has(q))d=true;if(T.bl.has(q)&&(!fly||T.blH.get(q)>f.al))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r};
- cost.set(f.a+','+f.b,0);B[0].push([f.a,f.b]);
- for(let c=0;c<=lim;c++){const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;const h0=ter(a,b).n;
-  for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,
-   tt=ter(na,nb);if(tt.x||!pasa(a,b,da,db))continue;   // un objeto que bloquea o una pared: no se puede pasar
-   const nc=c+(fly?5:5*(tt.d||C.size&&off.some(o=>!pasoMov(C,a+o[0],b+o[1],da,db))?2:1)+Math.max(0,tt.n-h0))*MU;
-   if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
- return{cost,V,lim,prev}}
+ const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]),ge=GE.get(q);if(ge){if(ge.b&&!dmv)x=true;if(ge.d)d=true}if(T.dif.has(q))d=true;if(T.bl.has(q)&&(!fly||T.blH.get(q)>f.al))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r},
+  dob=(a,b,da,db)=>!fly&&(ter(a+da,b+db).d||!!C.size&&off.some(o=>!pasoMov(C,a+o[0],b+o[1],da,db)));
+ return{dob,paso:(a,b,da,db)=>{const tt=ter(a+da,b+db);if(tt.x||!pasa(a,b,da,db))return -1;return(fly?5:5*(dob(a,b,da,db)?2:1)+Math.max(0,tt.n-ter(a,b).n))*MU},
+  quien:(a,b)=>{for(const o of off){const g=GE.get((a+o[0])+','+(b+o[1]));if(g)return g.x}return null},
+  por:(a,b,da,db)=>{if(!pasa(a,b,da,db))return '🧱 Hay una pared, una puerta cerrada o una cobertura total';
+   for(const o of off){const g=GE.get((a+da+o[0])+','+(b+db+o[1]));if(g&&g.b&&!dmv)return '🚫 '+g.x.nombre+' cierra el paso'}
+   const ob=objBloquea(f,{a:a+da,b:b+db});return ob?'🚫 '+nomObj(ob)+' bloquea el paso':'🚫 No hay paso'}}}
 function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girDibujo();return}const zd=znDib();if(zd){g.innerHTML=zd;return}const f=ficha(sel);
  if(!ALC_ON||!f||AG_TOOL||REG_ON||!puedeMover(f)){g.innerHTML='';return}
  // velocidad con 🩹 estados (con setup_movimiento la calcula el servidor); lleno = lo que le queda caminando, punteado = si corre
@@ -1310,7 +1317,7 @@ $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=
 // tira de arriba: iniciativa + turno. CMBAB = desplegada (se recuerda en este dispositivo)
 var CMBAB=false;try{CMBAB=localStorage.getItem('valdoriaCmbAb')==='1'}catch(e){}
 var turnoT=document.createElement('div');turnoT.id='turnoT';
-function pintarCmb(){const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
+function pintarCmb(){rutMira();const t=$('cmbTurno'),i=$('alcInfo');if(!t||!i)return;
  if(S.cmb){const mio=modo==='jug'&&!S.deleg&&cmbMio();
   const quien=esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'));let h;
   if(TV)h='⚔ <b>Combate</b> · Ronda '+S.cmb.ronda+' · Turno de <b>'+quien+'</b>';
@@ -2601,7 +2608,7 @@ function syncUI(){
  $('oxR').value=S.ox;$('oyR').value=S.oy;$('sizeL').textContent=S.size+' px = 5 pies';
  $('bAct').textContent=S.activo?'⬛ Ocultar a los jugadores':'📺 Mostrar a los jugadores';
  $('live').textContent=S.activo?'📺 Los jugadores están viendo el tablero.':'⬛ Los jugadores NO ven el tablero todavía.';
- $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1;$('opRow').hidden=!OPO;$('opOn').checked=S.oport!==false}
+ $('jugMueve').checked=!!S.mover;$('xpRow').style.display=XP_OK?'':'none';$('xpOn').checked=S.xp!==false;$('xp1L').style.display=VU_OK&&S.xp!==false?'':'none';$('xp1On').checked=!!S.xp1;$('opRow').hidden=!OPO;$('opOn').checked=S.oport!==false;$('pasRow').hidden=!PAS_OK;$('pasA').checked=!!(S.pas&&S.pas.a);$('pasP').checked=!!(S.pas&&S.pas.p)}
 
 /* ---------- guardado: local, o en la base si dirige el DM ---------- */
 let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,bgc:(S.bgc||[]).filter(c=>/^https?:/.test(c.u||'')),fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,sop:S.sop||100,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
@@ -2638,7 +2645,7 @@ async function op(p,resync){pend++;let rs=!!resync;
  finally{pend--}
  if(rs)ver('todo');else rtPing('tablero')}
 function flushCfg(){tmC=null;
- op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),...(OPO?{oport:S.oport!==false}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
+ op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),...(OPO?{oport:S.oport!==false}:{}),...(PAS_OK&&S.pas?{cam_auto:!!S.pas.a,av_peligro:!!S.pas.p}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
 const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{}),...(VU_OK?{vuela:f.vux==null?null:f.vux}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
@@ -2718,7 +2725,7 @@ function zoomEn(cx,cy,f){const r=rect(),w=aMundo(cx,cy);V.k=clamp(V.k*f,MIN_K,MA
 var ESTMT=null;
 function estado(t){const e=$('estado');e.textContent=t;e.classList.toggle('ver',!!t);clearTimeout(ESTMT);ESTMT=setTimeout(()=>e.classList.remove('ver'),7000)}
 const ayuda=()=>modo==='jug'?(S.deleg?'El DM te delegó la mesa: movés todas las fichas visibles (borde dorado) y usás Agregados. Tocá una ficha y después la celda, o arrastrala.':!S.fichas.some(f=>f.tipo==='pj'&&f.jugador===S.yo)?'Tu personaje todavía no está en este mapa: lo pone el DM. Dos dedos o la rueda: zoom; arrastrá el fondo para moverte.'
- :S.mover?'Tocá tu ficha (borde dorado) y después la celda de destino, o arrastrala. Dos dedos: zoom.':'El DM mueve las fichas. Dos dedos o la rueda: zoom; arrastrá el fondo para moverte.'):'Tocá una ficha para elegirla y después tocá la celda de destino (o arrastrala). Dos dedos o la rueda del mouse: zoom. Arrastrá el fondo para moverte.';
+ :S.mover?(S.cmb&&!autoOn()?'Arrastrá tu ficha (borde dorado) por donde querés pasar, o tocá una celda de al lado. Dos dedos: zoom.':'Tocá tu ficha (borde dorado) y después la celda de destino, o arrastrala por donde quieras pasar. Dos dedos: zoom.'):'El DM mueve las fichas. Dos dedos o la rueda: zoom; arrastrá el fondo para moverte.'):'Tocá una ficha para elegirla y después tocá la celda de destino (o arrastrala). Dos dedos o la rueda del mouse: zoom. Arrastrá el fondo para moverte.';
 function mover(f,c){
  const d=distancia(f,c),box=$('fichasEl');
  if(d===0){sel=f.id;pintarFichas();pintarHl();estado(f.nombre+' sigue en su celda.');return}
@@ -2749,6 +2756,100 @@ function mover(f,c){
  box.classList.add('mov');clearTimeout(tG);tG=setTimeout(()=>box.classList.remove('mov'),300);
  f.a=c.a;f.b=c.b;sel=f.id;pintarFichas();pintarHl();moverRemoto(f,c0,d);
  estado(f.nombre+' se movió '+d+' celda'+(d==1?'':'s')+' ('+fmt(d)+').'+choqueTxt(f))}
+/* ---------- 👣 ver el camino antes de caminar ---------- */
+// El jugador lo dibuja arrastrando su ficha; el camino automático y los avisos de peligro los prende el DM en 📺 Mesa (S.pas {a,p}); quien dirige siempre tiene los dos.
+// RUT = {f ficha, a,b de dónde sale, cam [[a,b]…], cor por qué se cortó, t turno, auto}; RH = lo mismo, solo al pasar el mouse
+var RUT=null,RH=null,RUTC=null,RUTP=false;
+const autoOn=()=>modo!=='jug'||!!(S.pas&&S.pas.a),pelOn=()=>modo!=='jug'||!!(S.pas&&S.pas.p),rutPide=()=>modo==='jug'&&!!S.cmb,rutTu=()=>S.cmb?S.cmb.ronda+'|'+S.cmb.id:'';
+const camOn=f=>!!f&&modo!=='local'&&!TV&&PAS_OK&&XP_OK&&MV_OK&&!S.deleg&&!znF(f)&&(modo==='jug'?!!S.cmb||S.xp!==false:!!S.cmb&&!!mvDe(f));
+const rutNueva=(f,auto)=>({f:f.id,a:f.a,b:f.b,cam:[],cor:'',t:rutTu(),auto:!!auto}),rutPunta=R=>R.cam.length?{a:R.cam[R.cam.length-1][0],b:R.cam[R.cam.length-1][1]}:{a:R.a,b:R.b};
+function rutCtx(f){const m=mvDe(f),AG=S.cmb&&m?agarradas(f):[],AR=ARR_ON?AG:[],VE=m?m.v|0:velEf(f).v;return{AG,AR,VE,w:movResto(f,VE).w,mult:arrMult(f,AR),P:pasador(f,arrMult(f,AR),AR)}}
+// suma una casilla vecina; devuelve '' o por qué no se puede
+function rutPaso(R,f,X,a,b){const t=rutPunta(R),jug=modo==='jug',c=centroCelda(a,b);
+ if(R.cam.length>=120)return '👣 Es muy largo: andá de a tramos';if(c.x<0||c.y<0||c.x>S.W||c.y>S.H||Math.abs(a)>500||Math.abs(b)>500)return 'Hasta ahí llega el mapa';
+ if(jug&&!S.cmb&&S.xp1&&R.cam.length)return '👣 Exploración de a una casilla';
+ if(jug&&sombraOn()&&(visibles(),!VISC.los.has(a+','+b)))return '🌑 No ves hasta ahí';
+ if(X.P.paso(t.a,t.b,a-t.a,b-t.b)<0)return X.P.por(t.a,t.b,a-t.a,b-t.b);R.cam.push([a,b]);return ''}
+// lleva la punta hasta una casilla: volver por donde vino borra; las salteadas se completan en línea recta; si algo la corta, ahí queda
+function rutHasta(R,f,X,c){const t=rutPunta(R);if(t.a===c.a&&t.b===c.b)return;const antes=R.cam.slice(),cor=R.cor,n=distancia(t,c),p=centroCelda(t.a,t.b),q=centroCelda(c.a,c.b);
+ for(let i=1;i<=n;i++){const k=i/n,z=i===n?c:celdaEn(p.x+(q.x-p.x)*k+1e-4,p.y+(q.y-p.y)*k+2e-4),u=rutPunta(R);if(z.a===u.a&&z.b===u.b)continue;
+  const j=R.cam.findIndex(x=>x[0]===z.a&&x[1]===z.b);if(z.a===R.a&&z.b===R.b){R.cam=[];R.cor='';continue}if(j>=0){R.cam.length=j+1;R.cor='';continue}
+  const no=distancia(u,z)!==1?'🚫 No hay paso':rutPaso(R,f,X,z.a,z.b);if(no){if(cor&&R.cam.length>=antes.length)R.cam=antes;R.cor=no;return}}
+ R.cor=''}
+// cuentas del camino: costo de cada paso, si le alcanza y si puede quedarse donde termina
+function rutCuenta(R,f,X){let a=R.a,b=R.b,n=0;const L=[];for(let i=0;i<R.cam.length;i++){const[x,y]=R.cam[i],p=X.P.paso(a,b,x-a,y-b);if(p<0){R.cor=X.P.por(a,b,x-a,y-b);R.cam.length=i;break}
+  n+=p;L.push({a:x,b:y,c:n,d:X.P.dob(a,b,x-a,y-b)});a=x;b=y}
+ const jc=rutPide(),q=jc&&L.length?X.P.quien(a,b):null;return{L,n,lim:S.cmb?X.w:null,falta:S.cmb?Math.max(0,n-X.w):0,q,mal:!L.length||jc&&(n>X.w||!!q)}}
+// ⚠ lo que se ve y puede lastimar: op = quién le puede pegar si da ese paso; cel = en qué entra
+function opPuede(f){if(!f||!opOn()||!S.cmb||OPO.r)return [];
+ return S.fichas.filter(x=>x.id!==f.id&&(x.tipo==='criatura')!==(f.tipo==='criatura')&&!fichaTapada(x)&&!esMuerta(x)&&!esCaido(x)&&cmbEsta(x)&&!(estF(x)||[]).some(e=>e&&ETINC_OP.includes(e.k)))}
+function rutPel(f,AR){const O=mvDe(f)?opPuede(f).filter(x=>!AR.includes(x)):[],cer=new Map(),ce=(x,a,b)=>{const k=x.id+'|'+a+','+b;let v=cer.get(k);if(v===undefined)cer.set(k,v=mnDist(x,{...f,a,b})<=1);return v},Z=[],off=offsets(f.talla,f.rot);
+ EF.forEach(g=>{const z=znDe(g),s=g.sg||{},fi=efFi(g);if(!(s.e||s.i||s.f||z&&z.m)||fi&&(fi===f||!auVa(s.l,fi,f)))return;Z.push({n:'🔥 '+g.n,s:new Set(celdasEf(efGeom(g)).map(c=>c.a+','+c.b))})});
+ if(!(f.al>0))S.agr.forEach(x=>{if(x.t==='trampa')Z.push({n:'🪤 '+(x.n||'Trampa'),s:new Set([x.a+','+x.b])})});
+ const en=(z,a,b)=>off.some(o=>z.s.has((a+o[0])+','+(b+o[1])));
+ return{op:(a,b,c,d)=>O.filter(x=>ce(x,a,b)&&!ce(x,c,d)).map(x=>x.nombre),cel:(a,b,c,d)=>Z.filter(z=>en(z,c,d)&&!en(z,a,b)).map(z=>z.n),hay:O.length>0||Z.length>0}}
+// el camino que elegiría solo: el más corto; con avisos, primero uno que esquive lo que se ve, si le alcanza
+function rutAuto(f,c,X){const k=[f.id,f.a,f.b,rutTu(),X.w,ARR_ON,pelOn(),Math.floor(Date.now()/1500)].join('|'),kd=c.a+','+c.b;
+ if(!RUTC||RUTC.k!==k){const A=[],go=(t,m)=>A.push(()=>alcance(f,t,X.VE,X.mult,X.AR,m)),pl=pelOn()?rutPel(f,X.AR):null;
+  if(pl&&pl.hay){go(X.w,(a,b,x,y)=>pl.cel(a,b,x,y).length>0||pl.op(a,b,x,y).length>0);go(X.w,(a,b,x,y)=>pl.cel(a,b,x,y).length>0)}go(Math.min(600,Math.max(120,X.w*2)),null);RUTC={k,A}}
+ for(let i=0;i<RUTC.A.length;i++){let A=RUTC.A[i];if(typeof A==='function')A=RUTC.A[i]=A();if(A.cost.has(kd)){const R=rutNueva(f,true);R.cam=caminoA(A,kd);if(R.cam.length&&R.cam.length<=120)return R}}return null}
+function rutDib(R){const g=$('rut');if(!g)return;const f=R&&ficha(R.f);if(!R||!f){g.innerHTML='';return}
+ const X=R.X||(R.X=rutCtx(f)),K=R.K=rutCuenta(R,f,X),pl=pelOn()&&K.L.length?rutPel(f,X.AR):null,pt=(a,b)=>centroFicha({...f,a,b}),N=v=>v.toFixed(1),s=S.size;let p=pt(R.a,R.b),a=R.a,b=R.b,som='',lin='',mar='';const av=new Set();
+ K.L.forEach((x,i)=>{const q=pt(x.a,x.b),col=K.lim!=null&&x.c>K.lim?'#ff5252':x.d?'#d08a45':'#69f0ae',ln=(c,w)=>'<line x1="'+N(p.x)+'" y1="'+N(p.y)+'" x2="'+N(q.x)+'" y2="'+N(q.y)+'" stroke="'+c+'" stroke-width="'+N(s*w)+'" stroke-linecap="round"/>';
+  som+=ln('#000',.36);lin+=ln(col,.22);if(i<K.L.length-1)mar+='<circle cx="'+N(q.x)+'" cy="'+N(q.y)+'" r="'+N(s*.15)+'" fill="'+col+'" stroke="#000" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
+  if(pl){const o=pl.op(a,b,x.a,x.b),z=pl.cel(a,b,x.a,x.b);o.forEach(n=>av.add('⚡ '+n+' puede pegarte'));z.forEach(n=>av.add(n));const ic=(o.length?'⚡':'')+z.map(t=>t.split(' ')[0]).join('');
+   if(ic)mar+='<text x="'+N(q.x)+'" y="'+N(q.y-s*.24)+'" text-anchor="middle" font-size="'+N(s*.6)+'" stroke="#000" stroke-width="'+N(s*.06)+'" paint-order="stroke">'+ic+'</text>'}
+  p=q;a=x.a;b=x.b});
+ K.av=[...av];if(K.L.length)mar+='<circle cx="'+N(p.x)+'" cy="'+N(p.y)+'" r="'+N(s*.3)+'" fill="'+(K.mal&&rutPide()?'#ff5252':'#fff')+'" fill-opacity=".85" stroke="#000" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
+ g.innerHTML=som+lin+mar}
+function rutPinta(){const o=$('rutBox');rutDib(RUT||RH);if(!o)return;const R=RUT,f=R&&ficha(R.f);o.hidden=!f;if(!f)return;const K=R.K,X=R.X,mano=!!(G&&G.t==='ruta'),dm=modo!=='jug';
+ let h='<div>👣 <b'+(K.falta?' class="rutN"':'')+'>'+valTxt(K.n)+'</b>'+(K.lim!=null?' de '+valTxt(K.lim):'')+(K.falta?' · <b class="rutN">'+(dm?'se pasa ':'te faltan ')+valTxt(K.falta)+'</b>':'')+'</div>';
+ if(K.q)h+='<div class="rutN">🚫 Ahí está '+esc(K.q.nombre)+': seguí hasta otra casilla</div>';if(R.cor)h+='<div class="rutN">'+esc(R.cor)+'</div>';
+ if(K.av.length)h+='<div class="rutA">'+K.av.map(esc).join(' · ')+'</div>';
+ if(!mano){if(X.AG.length)h+='<button type="button" data-rut="arr">'+(ARR_ON?'🔗 Arrastrás a '+esc(X.AG.map(x=>x.nombre).join(', '))+(X.mult>1?' (cuesta el doble)':''):'✋ Soltás a '+esc(X.AG.map(x=>x.nombre).join(', ')))+'</button>';
+  h+='<div class="rutB"><button type="button" data-rut="si"'+(K.mal?' disabled':'')+'>✔ Caminar</button><button type="button" data-rut="no">✖ Cancelar</button></div>'}
+ if(o._h!==h){o._h=h;o.innerHTML=h}
+ // arriba, para que no lo tape la mano; si ahí tapa el camino y abajo hay lugar, se pasa abajo
+ const alto=vista.clientHeight,hb=o.offsetHeight+10,ti=$('turnoT'),mt=$('mtFi'),y0=ti&&ti.offsetHeight?ti.getBoundingClientRect().bottom-rect().top:0,y1=alto-(mt&&mt.offsetHeight?mt.offsetHeight+6:0),z=S.size*V.k*.6;let a=1e9,b=-1e9;
+ [[R.a,R.b]].concat(R.cam).forEach(c=>{const y=centroFicha({...f,a:c[0],b:c[1]}).y*V.k+V.y;a=Math.min(a,y);b=Math.max(b,y)});
+ o.classList.toggle('aba',a-z<y0+hb&&(b+z<y1-hb||y1-hb-b>a-y0-hb))}
+function rutFuera(){RUT=null;RH=null;rutPinta()}
+// ¿sigue valiendo lo dibujado? (cambió el turno, la movieron, se movió otro…)
+function rutMira(){if(G||CAMINANDO||!RUT&&!RH)return;for(const R of[RUT,RH]){if(!R)continue;const f=ficha(R.f);if(!f||f.a!==R.a||f.b!==R.b||R.t!==rutTu()||!puedeMover(f)||!camOn(f)){if(R===RUT)RUT=null;else RH=null}else R.X=null}rutPinta()}
+function rutVa(){const R=RUT,f=R&&ficha(R.f);if(!f)return;if(CAMINANDO){estado('Esperá: la ficha todavía está caminando.');return}R.X=null;rutDib(R);const K=R.K,X=R.X;if(K.mal){rutPinta();return}
+ const cam=R.cam,c0={a:R.a,b:R.b};RUT=null;RH=null;rutPinta();sel=f.id;caminarRemoto(f,c0,cam,K.n,X.AR,X.AG.length>X.AR.length)}
+// tocar una casilla con la ficha elegida
+function irA(f,c){if(!camOn(f)||modo==='jug'&&!S.cmb){mover(f,c);return}const d=distancia(f,c);if(d===0){rutFuera();mover(f,c);return}
+ if(CAMINANDO){estado('Esperá: la ficha todavía está caminando.');return}
+ if(modo!=='jug'){const X=rutCtx(f),R=objBloquea(f,c)?null:rutAuto(f,c,X);RH=null;if(!R){rutFuera();mover(f,c);return}RUT=R;if(X.AG.length)rutPinta();else rutVa();return}
+ if(RUT&&RUT.f===f.id){const t=rutPunta(RUT);if(t.a===c.a&&t.b===c.b){rutVa();return}if(!RUT.auto&&distancia(t,c)===1){rutHasta(RUT,f,RUT.X||rutCtx(f),c);rutPinta();return}}
+ if(sombraOn()&&(visibles(),!VISC.los.has(c.a+','+c.b))){estado('🌑 No ves hasta ahí: hay una pared o una puerta cerrada en el medio.');return}
+ const X=rutCtx(f);
+ if(autoOn()){const R=rutAuto(f,c,X);RH=null;if(!R){rutFuera();avisoMapa('🚫 No hay paso hasta ahí, o queda demasiado lejos.');return}RUT=R;rutPinta();return}
+ if(d>1){avisoMapa('✍ Dibujá el camino: arrastrá tu ficha por donde querés pasar.');return}
+ const R=rutNueva(f);rutHasta(R,f,X,c);if(!R.cam.length){rutFuera();avisoMapa(R.cor+'.');return}RUT=R;rutPinta();if(!R.K.mal&&!X.AG.length)rutVa()}
+// el dedo (o el mouse) dibuja. Cerca del borde, el mapa se corre solo
+function rutDedo(){const f=ficha(G.id);if(!f||!RUT)return;const w=aMundo(G.cx,G.cy),c=anclaDe(w.x-G.dx,w.y-G.dy,f);G.c=c;const k=c.a+','+c.b;if(k===G.k)return;G.k=k;rutHasta(RUT,f,RUT.X||(RUT.X=rutCtx(f)),c);rutPinta();mostrarHh(rutPunta(RUT),f)}
+function rutCorre(){RUTP=false;if(!G||G.t!=='ruta')return;const r=rect(),L=libre(),x=G.cx-r.left,y=G.cy-r.top,M=30,v=7,A=aMundo(r.left+L.x,r.top+L.y),B=aMundo(r.left+L.x+L.w,r.top+L.y+L.h);let dx=0,dy=0;
+ if(x<L.x+M&&A.x>0)dx=v;else if(x>L.x+L.w-M&&B.x<S.W)dx=-v;if(y<L.y+M&&A.y>0)dy=v;else if(y>L.y+L.h-M&&B.y<S.H)dy=-v;if(!dx&&!dy)return;
+ V.x+=dx;V.y+=dy;aplicarV();rutDedo();RUTP=true;requestAnimationFrame(rutCorre)}
+function rutMueve(p){G.cx=p.x;G.cy=p.y;rutDedo();if(!RUTP){RUTP=true;requestAnimationFrame(rutCorre)}}
+function rutEmpieza(f,p,dx,dy,sigue){if(!sigue)RUT=rutNueva(f);else{RUT.auto=false;RUT.X=null}RH=null;sel=f.id;MEF=null;G={t:'ruta',id:f.id,dx,dy,cx:p.x,cy:p.y,k:''};if(!sigue){pintarFichas();pintarHl()}rutMueve(p)}
+// ¿tocó la punta de un camino ya dibujado? sigue desde ahí
+function rutAgarra(e){const f=RUT&&ficha(RUT.f);if(!f||!RUT.cam.length||CAMINANDO)return false;const t=rutPunta(RUT),c=centroFicha({...f,...t}),w=aMundo(e.clientX,e.clientY);if(Math.hypot(w.x-c.x,w.y-c.y)>Math.max(S.size*.75,20/V.k))return false;
+ G={t:'rutp',id:f.id,dx:w.x-c.x,dy:w.y-c.y};return true}
+function rutSuelta(g,cancel){const f=RUT&&ficha(RUT.f);mostrarHh(null);if(!f)return;
+ if(!RUT.cam.length){const t=RUT.cor;rutFuera();if(!t||cancel)estado(f.nombre+' sigue en su celda.');else if(modo==='jug')avisoMapa(t+'.');else if(g.c&&distancia(f,g.c))mover(f,g.c);return}
+ if(rutPide()){rutPinta();return}
+ if(cancel){rutFuera();return}
+ const t=rutPunta(RUT);if(modo!=='jug'){if(g.c&&(g.c.a!==t.a||g.c.b!==t.b)){const c=g.c;rutFuera();mover(f,c);return}if((RUT.X||rutCtx(f)).AG.length){rutPinta();return}}
+ const cor=RUT.cor;rutVa();if(cor)estado(cor+'.')}
+$('rutBox').addEventListener('click',e=>{const b=e.target.closest('[data-rut]');if(!b||!RUT)return;const k=b.dataset.rut;if(k==='si')rutVa();else if(k==='no'){rutFuera();estado('Camino borrado.')}else{ARR_ON=!ARR_ON;RUT.X=null;rutPinta();pintarCmb()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&RUT&&!(G&&G.t==='ruta')){rutFuera();e.stopImmediatePropagation();e.preventDefault()}},true);
+// al pasar el mouse, con el camino automático
+function rutHover(f,c){if(RUT||CAMINANDO)return false;if(!c||!S.cmb||!autoOn()||!camOn(f)||REG_ON||AG_TOOL||AT||GIR||distancia(f,c)===0){if(RH){RH=null;rutPinta()}return false}
+ const kd=f.id+'|'+c.a+','+c.b;if(!RH||RH.kd!==kd){const X=rutCtx(f),R=rutAuto(f,c,X);RH=R;if(R){R.kd=kd;R.X=X}rutPinta()}
+ if(!RH)return false;const K=RH.K;estado('👣 '+valTxt(K.n)+' de '+valTxt(K.lim)+(K.falta?' · '+(modo==='jug'?'te faltan ':'se pasa ')+valTxt(K.falta):'')+(K.q?' · 🚫 Ahí está '+K.q.nombre:'')+(K.av.length?' · '+K.av.join(' · '):''));return true}
 // camina casilla por casilla: anima el camino mientras el servidor revisa cada paso; si se frenó antes (pared, puerta secreta, sin movimiento) queda donde dijo el servidor
 var CAMINANDO=false;
 async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMINANDO=true;pend++;AR=AR||[];const r0=AR.map(x=>({x,a:x.a,b:x.b}));
@@ -2775,16 +2876,16 @@ function textoHover(c){const f=ficha(sel);let t='Celda '+c.a+', '+c.b;
  if(f){const d=distFicha(f,c);t+=' · 📏 '+d+' celda'+(d==1?'':'s')+' desde '+f.nombre+' ('+fmt(d)+')'}
  const o=objEn(c);if(o)t+=' · '+objTxt(o);return t}
 function hover(e){if(e.pointerType!=='mouse')return;const w=aMundo(e.clientX,e.clientY),dentro=w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H;
- if(!dentro){mostrarHh(null);return}
+ if(!dentro){mostrarHh(null);if(RH){RH=null;rutPinta()}return}
  if(AG_TOOL==='objeto'){const pz={talla:OBJ_Z,rot:OBJ_R};mostrarHh(anclaDeCentro(w.x,w.y,pz),pz);estado(textoHover(celdaEn(w.x,w.y)));return}
- const fs=ficha(sel),cc=celdaEn(w.x,w.y,fs),anc=fs&&puedeMover(fs)?anclaDeCentro(w.x,w.y,fs):null;mostrarHh(anc||cc,anc?fs:null);
+ const fs=ficha(sel),cc=celdaEn(w.x,w.y,fs),anc=fs&&puedeMover(fs)?anclaDeCentro(w.x,w.y,fs):null;mostrarHh(anc||cc,anc?fs:null);if(rutHover(fs,anc))return;
  const fe=e.target&&e.target.closest&&e.target.closest('.ficha'),fx=fe&&ficha(fe.dataset.id),tx=fx&&!fichaTapada(fx)?estTxt(fx):'';estado(tx||textoHover(cc))}
 function muFin(g){const arr=[...g.cells.values()];g.cells=new Map();if(!arr.length)return;VISC.k=null;dibujarNiebla();pintarFichas();pintarSom();muFlush(g,arr)}
-function cancelarFicha(){if(G&&G.t==='mos'&&G.mv)mosGuardar();if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='muro')muFin(G);if(G&&G.t==='token'&&G.moved){const el=elF(G.id);if(el)el.classList.remove('drag');mostrarHh(null);pintarFichas()}}
+function cancelarFicha(){if(G&&G.t==='ruta'){const g=G;G=null;if(rutPide())rutSuelta(g,true);else{mostrarHh(null);rutFuera()}return}if(G&&G.t==='mos'&&G.mv)mosGuardar();if(G&&G.t==='pintar')flushAg(G);if(G&&G.t==='muro')muFin(G);if(G&&G.t==='token'&&G.moved){const el=elF(G.id);if(el)el.classList.remove('drag');mostrarHh(null);pintarFichas()}}
 
 const vista=$('vista');
 vista.addEventListener('pointerdown',e=>{
- if(e.target.closest('#zctl,#mini,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv,#fichaOv'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
+ if(e.target.closest('#zctl,#mini,#tuBox,#avBox,#caeRes,#dmToast,#mpOv,#concOv,#agOv,#mnOv,#fichaOv,#rutBox'))return;   // carteles dentro de la pantalla completa: el toque es para sus botones, no para el mapa
  if(e.pointerType==='mouse'&&e.button!==0)return;
  ENCTO=true;try{vista.setPointerCapture(e.pointerId)}catch(_){}
  P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
@@ -2801,6 +2902,7 @@ vista.addEventListener('pointerdown',e=>{
  if(REG_ON){const w=aMundo(e.clientX,e.clientY);G={t:'regla'};
   if(w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H){const c=celdaEn(w.x,w.y);RG={a0:c.a,b0:c.b,a1:c.a,b1:c.b};dibujarRegla()}else{RG=null;dibujarRegla()}
   return}
+ if(RUT&&!AT&&rutAgarra(e))return;   // 👣 sigue desde la punta del camino
  const el=e.target.closest('.ficha'),f=el&&ficha(el.dataset.id);
  if(f&&puedeMover(f)&&!(AT&&f.id!==AT.f)){const w=aMundo(e.clientX,e.clientY),c=posFicha(f);   // con ⚔ abierto, tocar otra ficha la elige como objetivo
   G={t:'token',id:f.id,moved:false,dx:w.x-c.x,dy:w.y-c.y,px:c.x,py:c.y}}
@@ -2820,7 +2922,10 @@ vista.addEventListener('pointermove',e=>{
  if(G.t==='regla'){if(!RG)return;const w=aMundo(p.x,p.y),c=celdaEn(w.x,w.y);
   c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);RG.a1=c.a;RG.b1=c.b;dibujarRegla();
   const d=distancia({a:RG.a0,b:RG.b0},c);estado('📏 '+d+' celda'+(d==1?'':'s')+' = '+fmt(d)+' (cada celda son '+FT+' pies)');return}
+ if(G.t==='ruta'){rutMueve(p);return}
  const mv=Math.hypot(p.x-p.sx,p.y-p.sy);
+ if(G.t==='rutp'){if(mv>6){const f=ficha(G.id);if(f&&RUT)rutEmpieza(f,p,G.dx,G.dy,true);else G=null}return}
+ if(G.t==='token'&&!G.moved&&mv>6&&!CAMINANDO&&camOn(ficha(G.id))){rutEmpieza(ficha(G.id),p,G.dx,G.dy);pintarMenu();return}
  if(G.t==='pan'){if(mv>6)G.moved=true;if(G.moved){if(SEG)segOff();V.x=G.vx+p.x-p.sx;V.y=G.vy+p.y-p.sy;aplicarV()}return}
  if(G.t==='token'){
   if(!G.moved&&mv>6){G.moved=true;const el=elF(G.id);if(el)el.classList.add('drag');pintarMenu()}
@@ -2833,6 +2938,8 @@ function fin(e,cancel){
  if(!G)return;
  if(G.t==='pinch'){if(P.size<2)G=null;return}
  const g=G;G=null;
+ if(g.t==='ruta'){rutSuelta(g,cancel);return}
+ if(g.t==='rutp'){if(!cancel&&RUT&&rutPide())rutVa();return}
  if(g.t==='mos'){mosFin(g,cancel);return}
  if(g.t==='tlf'){tlFormaFin(g,cancel);return}
  if(g.t==='pintar'){flushAg(g);return}
@@ -2848,14 +2955,14 @@ function fin(e,cancel){
   if(znMovTap(w)||girTap(w)||znMiaTap(g.fid)||atTap(g.fid)||crSello(w)||tlMovTap(w));
   else if(modo==='jug'&&g.fid&&g.fid!==sel&&menuDe(ficha(g.fid)).length){const ft=ficha(g.fid);menuPoner(g.fid);estado(estTxt(ft)||ft.nombre)}   // una ficha ajena en combate: su menú (no se mueve encima)
   else if(pu&&puertaPuede(pu))tocarPuerta(pu);
-  else if(f&&puedeMover(f)&&w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)mover(f,anclaDeCentro(w.x,w.y,f));
+  else if(f&&puedeMover(f)&&w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)irA(f,anclaDeCentro(w.x,w.y,f));
   else{const ft=g.fid&&ficha(g.fid),tx=ft&&!fichaTapada(ft)?estTxt(ft):'';if(MEF!=null){MEF=null;pintarMenu()}   // tocar una ficha ajena: el resumen de sus 🩹 estados
    if(sel){sel=null;pintarFichas();pintarHl();estado(tx||ayuda())}
    else if(tx)estado(tx);
    else if(!(tlAbierto()&&tlMenuAbrir(e.clientX,e.clientY,true))){const o=objEn(celdaEn(w.x,w.y));if(o)estado(objTxt(o))}}}}
 vista.addEventListener('pointerup',e=>fin(e,false));
 vista.addEventListener('pointercancel',e=>fin(e,true));
-vista.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!P.size)mostrarHh(null)});
+vista.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!P.size){mostrarHh(null);if(RH){RH=null;rutPinta()}}});
 vista.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015))},{passive:false});
 
 /* ---------- fondo (foto, GIF o video en bucle) ---------- */
@@ -3177,6 +3284,8 @@ $('bAct').onclick=()=>{S.activo=!S.activo;syncUI();persistirCfg();estado(S.activ
 $('jugMueve').onchange=e=>{S.mover=e.target.checked;persistirCfg();estado(S.mover?'Cada jugador puede mover su propia ficha.':'Solo vos movés las fichas.')};
 $('xp1On').onchange=e=>{S.xp1=e.target.checked;persistirCfg();estado(S.xp1?'👣 Exploración de a una casilla: fuera de combate cada jugador toca una celda vecina por vez (útil en niebla o en un campo minado).':'Exploración: los jugadores vuelven a elegir el destino y la ficha camina sola.')};
 $('opOn').onchange=e=>{S.oport=e.target.checked;persistirCfg();pintarOp();pintarAg();estado(S.oport?'⚡ Se avisa cuando alguien se aleja de un enemigo que puede pegarle.':'Aviso de ataque de oportunidad apagado.')};
+$('pasA').onchange=e=>{S.pas={...S.pas,a:e.target.checked};persistirCfg();estado(S.pas.a?'🧭 Los jugadores tocan el destino y ven el camino antes de caminar.':'🧭 Apagado: los jugadores dibujan su camino arrastrando la ficha.')};
+$('pasP').onchange=e=>{S.pas={...S.pas,p:e.target.checked};persistirCfg();estado(S.pas.p?'⚠ El camino de los jugadores marca ataques, áreas y trampas a la vista.':'⚠ Apagado: los jugadores no reciben avisos de peligro al moverse.')};
 $('xpOn').onchange=e=>{S.xp=e.target.checked;$('xp1L').style.display=VU_OK&&S.xp?'':'none';persistirCfg();estado(S.xp?'🚶 Exploración: fuera de combate las fichas de los jugadores caminan casilla por casilla (no atraviesan paredes y se frenan si encuentran algo).':'Exploración apagada: fuera de combate los jugadores mueven su ficha de un salto.')};
 
 function centroVista(){const r=rect(),w=aMundo(r.left+r.width/2,r.top+r.height/2),c=celdaEn(w.x,w.y);return{a:clamp(c.a,-400,400),b:clamp(c.b,-400,400)}}
@@ -5374,13 +5483,12 @@ $('masIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='msX
 var OPO=null,OPOMX=0,OPOSIG='',OP_YA=false;
 const opOn=()=>!!OPO&&S.oport!==false;
 // enemigos pegados a f que podrían pegarle si se aleja (solo los que se ven; el servidor hace la cuenta fina)
-function opCerca(f){if(!f||!opOn()||!S.cmb||OPO.r)return [];
- return S.fichas.filter(x=>x.id!==f.id&&(x.tipo==='criatura')!==(f.tipo==='criatura')&&!fichaTapada(x)&&!esMuerta(x)&&!(typeof esCaido==='function'&&esCaido(x))&&cmbEsta(x)&&mnDist(x,f)<=1&&!(estF(x)||[]).some(e=>e&&ETINC_OP.includes(e.k)))}
+const opCerca=f=>opPuede(f).filter(x=>mnDist(x,f)<=1);
 const ETINC_OP=['incapacitado','aturdido','inconsciente','paralizado','petrificado','cegado'];
 const cmbEsta=f=>{const L=INI.d&&INI.d.l;if(!Array.isArray(L))return true;const x=L.find(o=>(o.f&&o.f===f.id)||(f.tipo==='pj'&&!!f.jugador&&o.j===f.jugador));return !!x&&!x.m&&!(x.acc&&x.acc.r)};
 function retHtml(f){if(!opOn())return '';const r=OPO.r,ds=OP_YA?' disabled':'',L=opCerca(f),b=(k,t)=>!r||r===k?'<button type="button" data-ret="'+k+'"'+(r===k?' class="corOn"':'')+ds+'>'+(r===k?'↩ Deshacer':t)+'</button>':'';
  return '<div class="trow"><b title="En este turno moverse no provoca ataques de oportunidad">🚪 '+(r?'Se retira':'Retirarse')+'</b> '+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div>'+
-  (r?'<small>En este turno moverse no provoca ataques.</small>':L.length?'<div class="opW">⚡ Si se aleja, puede'+(L.length>1?'n':'')+' pegarle: '+esc(L.map(x=>x.nombre).join(', '))+'</div>':'')}
+  (r?'<small>En este turno moverse no provoca ataques.</small>':L.length&&pelOn()?'<div class="opW">⚡ Si se aleja, puede'+(L.length>1?'n':'')+' pegarle: '+esc(L.map(x=>x.nombre).join(', '))+'</div>':'')}
 async function opRetirar(k){const f=MVI&&ficha(MVI.f);if(!f||OP_YA)return;const on=!OPO.r;OP_YA=true;pintarAg();let r;
  try{r=await sb.rpc('tablero_retirar',{p_id:f.id,p_k:k,p_on:on})}catch(e){r={error:e}}OP_YA=false;
  if(r.error){aviso(r.error.message||String(r.error));pintarAg();return}
