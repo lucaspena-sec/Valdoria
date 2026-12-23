@@ -133,7 +133,7 @@ function bloquePJ(f,o){o=o||{};
   '<p><i>'+cab+'</i></p>'+
   '<p><b>CA</b> '+esc(d.ca||'—')+' &nbsp; <b>Iniciativa</b> '+sgn(pjIni(d))+' ('+(10+pjIni(d))+')</p>'+
   '<p><b>PG</b> '+f.hp+'/'+f.hp_max+(f.hp_temp?' (+'+f.hp_temp+' temporales)':'')+'</p>'+
-  ln('Velocidad',d.vel)+tabla+ln('Habilidades',habs)+ln('Percepción pasiva',perc)+ln('Idiomas',d.idiomas)+
+  ln('Velocidad',d.vel)+ln('Daño',rdTxt(d.rd))+tabla+ln('Habilidades',habs)+ln('Percepción pasiva',perc)+ln('Idiomas',d.idiomas)+
   '<p><b>Bonificador de competencia</b> +'+pb+'</p>'+arm+cj+(usos?'<p><b>Usos y espacios</b> '+usos+'</p>':'')+
   gr('Rasgos de especie',d.rasgosEsp)+gr('Dotes',d.dotes)+gr('Rasgos de clase',d.rasgosClase)+gr('Rasgos de subclase',d.rasgosSub)+
   (o.notas&&d.notas?'<h4>Notas del jugador</h4><p style="white-space:pre-wrap">'+esc(uni(d.notas))+'</p>':'')+'<div style="clear:both"></div></div>'}
@@ -227,6 +227,30 @@ function cjHtml(lst,st,o){o=o||{};lst=lst||[];const cb=o.cb||(()=>''),Q='<span c
 
 // ---- Bonos de objetos (datos.bon): {ca, atk, dmg, cd, catk, ini, st, vel (pies), pg, car:{fue:2}, cf:{fue:19}, sv:{sab:1}, hb:{"11":2}}
 // En un arma, atk y dmg valen solo para esa arma; en otro objeto valen para todas las armas. cf = puntuación fija (si es mayor).
+// ---- 🛡 Resistencias, inmunidades y vulnerabilidades. Perfil = {r,i,v: {tipo: 1 | 'nm' (solo contra armas no mágicas)}}. La misma regla está en dano_factor (setup_resistencias.sql): si cambia una, cambiar la otra ----
+// Las de un PJ las guarda su ficha en datos.rd = {r:[],i:[],v:[]}; las de una criatura salen de res, inmD y vul; las de un objeto, de datos.bon.rd o de su texto
+const TDA=[['acido','ácido',/\bacid/],['contundente','contundente',/\b(?:contundent|bludgeon)/],['cortante','cortante',/\b(?:cortant|slash)/],['frio','frío',/\b(?:frio|cold)\b/],['fuego','fuego',/\b(?:fuego|fire)\b/],['fuerza','fuerza',/\b(?:fuerza|force)\b/],['necrotico','necrótico',/\bnecrot/],['perforante','perforante',/\b(?:perforant|pierc)/],['psiquico','psíquico',/\b(?:psiquic|psychic)/],['radiante','radiante',/\bradiant/],['relampago','relámpago',/\b(?:relampago|electric|lightning)/],['trueno','trueno',/\b(?:trueno|thunder)/],['veneno','veneno',/\b(?:veneno|poison)\b/]];
+const tdDe=t=>{const s=cjNorm(t);return s?TDA.filter(x=>x[2].test(s)).map(x=>x[0]):[]},tdN=k=>(TDA.find(x=>x[0]===k)||[0,k])[1];
+function rdPerfil(d){const P={r:{},i:{},v:{}};if(!d)return P;
+ const lee=(g,txt)=>cjNorm(txt).split(/[;.]/).forEach(s=>{const nm=g!=='v'&&/no (?:sean |son |es )?magic|nonmagic/.test(s),c=/\b(?:excepto|salvo|menos)\b.*$/.exec(s),no=c?tdDe(c[0]):[];
+   (/\btodo (?:el|tipo de) dano/.test(s)?TDA.map(x=>x[0]).filter(k=>!no.includes(k)):[]).concat(tdDe(c?s.slice(0,c.index):s)).forEach(k=>{if(P[g][k]!==1)P[g][k]=nm?'nm':1})});
+ const rs=cjNorm(d.res),im=rs.search(/\binmun/);lee('r',im<0?rs:rs.slice(0,im));if(im>=0)tdDe(rs.slice(im)).forEach(k=>P.i[k]=1);lee('i',d.inmD);lee('v',d.vul);
+ (Array.isArray(d.equipo)?d.equipo:[]).forEach(e=>rdSuma(P,((e.d||{}).bon||{}).rd));return P}
+function rdSuma(P,rd){['r','i','v'].forEach(g=>(rd&&Array.isArray(rd[g])?rd[g]:[]).forEach(k=>P[g][k]=1));return P}
+// 0 inmune · .5 resiste · 1 · 2 vulnerable (con resistencia y vulnerabilidad a la vez, normal)
+function rdFac(P,k,mag){const on=g=>{const x=P&&P[g]&&P[g][k];return !!x&&!(x==='nm'&&mag)};return on('i')?0:on('r')?on('v')?1:.5:on('v')?2:1}
+const rdTxt=rd=>[['r','resistencia a '],['i','inmune a '],['v','vulnerable a ']].map(([g,t])=>rd&&(rd[g]||[]).length?t+rd[g].map(tdN).join(', '):'').filter(Boolean).join(' · ');
+// lee "tenés resistencia al daño de fuego" de un rasgo de especie o de un objeto; lo que pide una acción, dura un rato o hay que elegir no se toma
+function rdTexto(txt){const R={r:[],i:[],v:[]};cjNorm(String(txt||'').replace(/\n/g,' . ')).split(/[.;]/).forEach(s=>{
+  if(!/resisten|inmun|vulnerab/.test(s)||/\b(?:cuando|puedes|podes|reaccion|accion|hasta|durante|ignora|criaturas?|objetivo|ca de|pg|elij\w*|elig\w*|eleg\w*|un tipo)\b|(?:^|\s)-\s?[a-z]+:/.test(s))return;
+  const rx=/\b(resistencias?|resistente|inmunidad(?:es)?|inmune|vulnerabilidad(?:es)?|vulnerable) (?:a|al|contra|por)\b/g,M=[...s.matchAll(rx)];
+  M.forEach((m,n)=>{let q=s.slice(m.index+m[0].length,n+1<M.length?M[n+1].index:undefined).split(/\bventaja\b/)[0];if(/\bese dano/.test(q))q=s.slice(0,m.index);
+   const g=m[1][0];tdDe(q).forEach(k=>{if(!R[g].includes(k))R[g].push(k)})})});
+ ['r','i','v'].forEach(g=>{if(!R[g].length)delete R[g]});return Object.keys(R).length?R:null}
+// daño extra de un arma mágica ("…usando esta arma mágica, el objetivo recibirá 1d6 de daño de frío adicional") → '1d6 frío'
+const DXRE=/^(\d{1,2}d(?:4|6|8|10|12)) (.+)$/;
+function dxLee(v){const m=DXRE.exec(cjNorm(v).replace(/(\d)\s*d\s*(\d)/,'$1d$2').replace(/\b(?:de|dano)\b ?/g,'')),k=m&&tdDe(m[2])[0];return k?{d:m[1],t:tdN(k)}:null}
+function dxTexto(txt){const m=/\b(?:aciert|acert|golpe|impact)\w*[^.]{0,60}usando esta arma[^.]{0,40}?(\d{1,2}d(?:4|6|8|10|12)) (?:puntos )?de dano (?:de |por )?([a-z]+) adicional/.exec(cjNorm(txt)),x=m&&dxLee(m[1]+' '+m[2]);return x?x.d+' '+x.t:null}
 const BONC=[['ca','CA'],['atk','ataque'],['dmg','daño'],['cd','CD de conjuros'],['catk','ataque de conjuros'],['ini','iniciativa'],['st','todas las salvaciones'],['vel','pies de velocidad'],['pg','PG máximos']];
 function bonLista(b){if(!b||typeof b!='object')return[];const l=[],n=v=>+v||0,an=k=>(AB.find(a=>a[0]==k)||[0,k])[1];
  BONC.forEach(([k,t])=>{const v=n(b[k]);if(v)l.push(k=='vel'?uni(sgn(v)+' pies')+' de velocidad':sgn(v)+' '+t)});
@@ -234,6 +258,7 @@ function bonLista(b){if(!b||typeof b!='object')return[];const l=[],n=v=>+v||0,an
  Object.keys(b.car||{}).forEach(k=>{const v=n(b.car[k]);if(v)l.push(sgn(v)+' '+an(k))});
  Object.keys(b.sv||{}).forEach(k=>{const v=n(b.sv[k]);if(v)l.push(sgn(v)+' salv. de '+an(k))});
  Object.keys(b.hb||{}).forEach(k=>{const v=n(b.hb[k]),h=HAB[+k];if(v&&h)l.push(sgn(v)+' '+h[0])});
+ if(b.dx)l.push('+'+b.dx+' al pegar');if(b.rd){const t=rdTxt(b.rd);if(t)l.push('🛡 '+t)}
  return l}
 function bonForm(px,b){b=b&&typeof b=='object'?b:{};
  const inp=(id,val,t,ph)=>'<label>'+t+'<input type="number" id="'+px+id+'" value="'+(+val?+val:'')+'" placeholder="'+(ph||'0')+'"></label>';
@@ -242,11 +267,15 @@ function bonForm(px,b){b=b&&typeof b=='object'?b:{};
   '<details'+(hay('car')||hay('cf'))+'><summary><small>Características (+N o puntuación fija)</small></summary><div class="fg">'+AB.map(([k,n])=>inp('car_'+k,(b.car||{})[k],n+' +N')+inp('cf_'+k,(b.cf||{})[k],n+' fija','—')).join('')+'</div></details>'+
   '<details'+hay('sv')+'><summary><small>Salvación de una característica</small></summary><div class="fg">'+AB.map(([k,n])=>inp('sv_'+k,(b.sv||{})[k],n)).join('')+'</div></details>'+
   '<details'+hay('hb')+'><summary><small>Habilidades</small></summary><div class="fg">'+HAB.map(([n],i)=>inp('hb_'+i,(b.hb||{})[i],n)).join('')+'</div></details>'+
+  '<details'+(b.rd?' open':'')+'><summary><small>🛡 Resistencias que da</small></summary><div class="fg">'+TDA.map(([k,t])=>'<label>'+t.charAt(0).toUpperCase()+t.slice(1)+'<select id="'+px+'rd_'+k+'">'+[['','—'],['r','Resiste (½)'],['i','Inmune'],['v','Vulnerable (×2)']].map(([g,n])=>'<option value="'+g+'"'+(g&&b.rd&&(b.rd[g]||[]).includes(k)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div><small>Todo en «—»: se lee del texto de sus pasivas, si lo dice.</small></details>'+
+  '<label>Si es un arma: daño extra al pegar<input id="'+px+'dx" maxlength="30" placeholder="1d6 fuego" value="'+esc(b.dx||'')+'"></label>'+
   '<small>En un arma, Ataque y Daño valen solo para esa arma; en otro objeto (anillo, guantes…) valen para todas tus armas. Se aplican mientras está equipado (y sintonizado, si lo requiere). Negativo = penalización.</small>'}
 function bonLeer(px){const g=(id,a,z)=>{const e=document.getElementById(px+id),n=e?parseInt(e.value):NaN;return isNaN(n)?0:Math.max(a,Math.min(z,n))},b={};
  BONC.forEach(([k])=>{const x=g(k,k=='vel'?-120:-30,k=='vel'?300:k=='pg'?500:30);if(x)b[k]=x});
  const grp=(k,keys,pre,a,z)=>{const o={};keys.forEach(x=>{const y=g(pre+x,a,z);if(y)o[x]=y});if(Object.keys(o).length)b[k]=o};
  const ks=AB.map(a=>a[0]);grp('car',ks,'car_',-10,10);grp('cf',ks,'cf_',0,30);grp('sv',ks,'sv_',-10,10);grp('hb',HAB.map((_,i)=>String(i)),'hb_',-10,10);
+ const rd={};TDA.forEach(([x])=>{const e=document.getElementById(px+'rd_'+x),v=e&&e.value;if(v)(rd[v]=rd[v]||[]).push(x)});if(Object.keys(rd).length)b.rd=rd;
+ const de=document.getElementById(px+'dx'),dx=de&&dxLee(de.value);if(dx)b.dx=dx.d+' '+dx.t;
  return Object.keys(b).length?b:null}
 // ---- Espacios (setup_espacios.sql): lo mismo que inv_tam e inv_capde del servidor; mantenerlos iguales ----
 // datos.esp (1 a 4) = lugares que ocupa (si no, por tipo) · datos.cap = espacios extra si se lleva en la Espalda (de a 6, máx. 30)

@@ -179,7 +179,7 @@ function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés fi
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,pct=F.hp_max>0?F.hp/F.hp_max*100:100,r=d.cmbEq;
  let h='<p style="margin:2px 0"><b>'+e_(d.nombre||'Mi personaje')+'</b> '+e_([d.clase,d.sub].filter(Boolean).join(' · '))+(d.nivel?' · nivel '+e_(d.nivel):'')+'</p>'+
   '<div class="bar"><div class="fill rojo" style="width:'+cl(pct,0,100)+'%"></div><span>❤ '+F.hp+' / '+F.hp_max+(F.hp_temp?' (+'+F.hp_temp+' temporales)':'')+'</span></div>'+
-  '<p style="margin:4px 0">'+(r&&r.ca!=null?'🛡 CA <b>'+e_(r.ca)+'</b> · ':d.ca?'🛡 CA <b>'+e_(d.ca)+'</b> · ':'')+(d.vel?'🏃 '+e_(uni(d.vel))+' · ':'')+(d.vuelo?'🪽 '+e_(uni(d.vuelo))+' · ':'')+'Percepción pasiva '+(d.pp||'—')+'</p>'+
+  '<p style="margin:4px 0">'+(r&&r.ca!=null?'🛡 CA <b>'+e_(r.ca)+'</b> · ':d.ca?'🛡 CA <b>'+e_(d.ca)+'</b> · ':'')+(d.vel?'🏃 '+e_(uni(d.vel))+' · ':'')+(d.vuelo?'🪽 '+e_(uni(d.vuelo))+' · ':'')+'Percepción pasiva '+(d.pp||'—')+(d.rd&&rdTxt(d.rd)?'<br>🛡 '+e_(rdTxt(d.rd)):'')+'</p>'+
   '<p style="margin:4px 0"><b>Salvaciones:</b> '+AB.map(([k,t])=>t+' '+sgn(md(car[k]??10)+(salv[k]?pb:0))+(salv[k]?'●':'')).join(' · ')+'</p>'+
   '<p style="margin:4px 0"><small>'+AB.map(([k,t])=>t+' '+(car[k]??10)+' ('+sgn(md(car[k]??10))+')').join(' · ')+'</small></p>';
  h+=htmlCin()+htmlUsos(d.cmb)+htmlDesc(d);

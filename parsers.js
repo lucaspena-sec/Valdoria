@@ -663,5 +663,6 @@ function leerBonos(txt,arma){
   if(!hit)HAB.forEach(([n],i)=>{if(r.includes(nz(n))||new RegExp('\\b(?:'+_BON_HABEN[i]+(_BON_HABALT[i]?'|'+_BON_HABALT[i]:'')+')\\b').test(r))addG('hb',String(i),v)});
  });
  if(arma===undefined)arma=false;
+ {const rd=rdTexto(txt),dx=arma?dxTexto(txt):null;if(rd)b.rd=rd;if(dx)b.dx=dx}   // 🛡 resistencias que da y daño extra al pegar (comun.js)
  Object.keys(b).forEach(k=>{if(typeof b[k]=='number'&&!b[k])delete b[k]});
  return Object.keys(b).length?b:null}
