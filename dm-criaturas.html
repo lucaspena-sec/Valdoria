@@ -330,5 +330,5 @@ async function compartirTodas(){const n=privadasMias().length;
  const{data,error}=await sb.from('criaturas').update({compartido:true}).eq('creador',_cuenta()).eq('compartido',false).select('id');
  msg.textContent=error?error.message:'Listo: '+(data||[]).length+' criatura'+((data||[]).length==1?'':'s')+' compartida'+((data||[]).length==1?'':'s')+'.';cargar()}
 function refiltrarDM(){pintar()}function recargarDM(){cargar()}
-(async()=>{const p=await cabecera('Criaturas');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();await probarCP();cargar()})();
+(async()=>{const p=await cabecera('Criaturas');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();await probarCP();await cargar();const ed_=new URLSearchParams(location.search).get("ed");if(ed_&&CR.some(x=>x.id==ed_))editar(+ed_)})();
 </script></body></html>

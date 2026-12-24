@@ -123,5 +123,5 @@ async function compartirTodos(){const n=privadosMios().length;
  const{data,error}=await sb.from('items').update({compartido:true}).eq('creador',_cuenta()).eq('compartido',false).select('id');
  const k=(data||[]).length;msg.textContent=error?error.message:'Listo: '+k+' ítem'+(k==1?'':'s')+' compartido'+(k==1?'':'s')+'.';cargar()}
 function refiltrarDM(){pintar()}function recargarDM(){cargar()}
-(async()=>{const p=await cabecera('Catálogo DM');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;rtIniciar('_dmcat',()=>{});fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();cargar()})();
+(async()=>{const p=await cabecera('Catálogo DM');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;rtIniciar('_dmcat',()=>{});fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();await cargar();const ed_=new URLSearchParams(location.search).get("ed");if(ed_&&IT.some(x=>x.id==ed_))editar(+ed_)})();
 </script></body></html>

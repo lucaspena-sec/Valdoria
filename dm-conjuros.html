@@ -223,5 +223,5 @@ async function aplicarPFL(){
  const pr=await sb.from('conjuros_biblioteca').select('oficial').limit(1);
  OF_OK=!pr.error;
  if(!OF_OK)warn.textContent='⚠ Todavía no corriste setup_conjuros_dm.sql: los conjuros se guardan compartidos con todos, pero sin la marca ⭐ oficial y sin permisos especiales para los sub-DM.';
- await cargar()})();
+ await cargar();const ed_=new URLSearchParams(location.search).get("ed");if(ed_)editar(+ed_)})();
 </script></body></html>
