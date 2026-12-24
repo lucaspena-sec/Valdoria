@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=31"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=6"></script><script src="nivel.js?v=6"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=32"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=6"></script><script src="nivel.js?v=6"></script><script src="crear.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -734,7 +734,7 @@ function eqArma(it,pos){
   '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
   (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
   (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
- EQR.push({p:pos,a:atk,d:dmg,t:tipo,px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):''});   // resumen para Combate
+ EQR.push({p:pos,a:atk,d:dmg,t:tipo,px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -768,12 +768,12 @@ function pintarEq(forzar){
  SLOTO.forEach(p=>{const it=eqAt(p);
   if(!it){
    const fx=fueAt(),dx=fueAtN()==='Destreza'?' <small>(🥋 con Destreza)</small>':'';   // Ataques diestros
-   if(p===3||p===4)EQR.push({p,u:1,n:'Desarmado',a:sgn(fx+pb),d:String(1+fx),t:'contundente'});
+   if(p===3||p===4)EQR.push({p,u:1,n:'Desarmado',a:sgn(fx+pb),d:String(1+fx),t:'contundente',bk:{k:fueAtN()==='Destreza'?'des':'fue',m:fx,pb,dm:fx,bd:1}});
    if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(fx+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+(1+fx)+'</b> contundente'+dx+'</div>';
    else vac.push(SLOTN[p]);return}
   h+=esArma(it)?eqArma(it,p):eqGen(it,p)});   // un arma cuenta como arma en cualquier casillero
  if(!EQR.some(e=>e.u)){const fx=fueAt();   // con las dos manos ocupadas igual se puede pegar una patada o un cabezazo
-  EQR.push({p:3,sl:'Sin manos',u:1,n:'Desarmado',a:sgn(fx+pb),d:String(Math.max(0,1+fx)),t:'contundente'});
+  EQR.push({p:3,sl:'Sin manos',u:1,n:'Desarmado',a:sgn(fx+pb),d:String(Math.max(0,1+fx)),t:'contundente',bk:{k:fueAtN()==='Destreza'?'des':'fue',m:fx,pb,dm:fx,bd:1}});
   h+='<div class="eqc" style="--rc:#bbb"><b>Sin manos</b> · 🖐 Desarmado <b>'+sgn(fx+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+Math.max(0,1+fx)+'</b> contundente</div>'}
  if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
  box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box);eqResGuardar(ca)}

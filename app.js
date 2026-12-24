@@ -490,7 +490,8 @@ async function pdVer() {
   if (r.error) { if (r.error.code == 'PGRST202' || /pedido_mio|schema cache/i.test(r.error.message || '')) PDJ.ok = false; return; }
   const d = r.data || null;
   if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.man = false; PDJ.dado = ''; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
-  const k = JSON.stringify(d); if (k === PDJ.k && PDJ.box) return; PDJ.k = k; PDJ.d = d; pdPintar();
+  const k = JSON.stringify(d); if (k === PDJ.k && PDJ.box) return; PDJ.k = k; PDJ.d = d; PDJ.bo = ''; pdPintar();
+  if (d && d.mano && MD.sb) mdBono('pedido_tirar', { p_id: -1 }).then(l => { if (PDJ.d !== d) return; PDJ.bo = mdBonoTxt(l); const i = document.getElementById('pdMano'), f = i && document.activeElement == i; pdPintar(); if (f) document.getElementById('pdMano').focus(); }).catch(() => {});
 }
 function pdPintar() {
   const d = PDJ.d, r = PDJ.r, padre = document.fullscreenElement || document.body;
@@ -510,7 +511,7 @@ function pdPintar() {
   PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.man=true;PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
     (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('') +
     // 🎲 el que prefiere tirar su dado en la mesa (setup_iniciativa2.sql: llega d.mano)
-    (d.mano ? '<div style="margin-top:10px;padding-top:8px;border-top:1px dotted #8a6a2a"><label for="pdMano"><b>¿Tiraste tu propio dado?</b></label><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0"><input id="pdMano" type="number" inputmode="numeric" min="1" max="20" placeholder="d20" value="' + esc(PDJ.dado || '') + '" oninput="PDJ.dado=this.value" onkeydown="if(event.key==\'Enter\')pdMano()" style="width:84px;margin:0;font-size:20px;text-align:center"><button onclick="pdMano()"' + (PDJ.hace ? ' disabled' : '') + ' style="margin:0;padding:9px 14px">✔ Usar mi dado</button></div><small>Poné solo lo que salió en el d20: la web le suma tu bono (' + sg(d.ops[0].b) + ').' + (PDJ.modo == 'v' ? ' Con ventaja, el más alto de los dos.' : PDJ.modo == 'd' ? ' Con desventaja, el más bajo de los dos.' : '') + '</small></div>' : MD.sb ? '<button onclick="mdPoner(' + !MD.on + ')" style="margin:10px 0 0;font-size:13px">' + (MD.on ? '✔ Tirás tus dados · que tire la web' : '🎲 Prefiero tirar mis dados') + '</button>' : '');
+    (d.mano ? '<div style="margin-top:10px;padding-top:8px;border-top:1px dotted #8a6a2a"><label for="pdMano"><b>¿Tiraste tu propio dado?</b></label><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0"><input id="pdMano" type="number" inputmode="numeric" min="1" max="20" placeholder="d20" value="' + esc(PDJ.dado || '') + '" oninput="PDJ.dado=this.value" onkeydown="if(event.key==\'Enter\')pdMano()" style="width:84px;margin:0;font-size:20px;text-align:center"><button onclick="pdMano()"' + (PDJ.hace ? ' disabled' : '') + ' style="margin:0;padding:9px 14px">✔ Usar mi dado</button></div><small>Poné solo lo que salió en el d20: ' + (PDJ.bo ? '' : 'la web le suma tu bono (' + sg(d.ops[0].b) + ').') + (PDJ.modo == 'v' ? ' Con ventaja, el más alto de los dos.' : PDJ.modo == 'd' ? ' Con desventaja, el más bajo de los dos.' : '') + '</small>' + (PDJ.bo ? '<div class="bo" style="margin-top:4px">' + PDJ.bo + '</div>' : '') + '</div>' : MD.sb ? '<button onclick="mdPoner(' + !MD.on + ')" style="margin:10px 0 0;font-size:13px">' + (MD.on ? '✔ Tirás tus dados · que tire la web' : '🎲 Prefiero tirar mis dados') + '</button>' : '');
 }
 function pdMano() {
   const n = Number(PDJ.dado); if (!Number.isInteger(n) || n < 1 || n > 20) { PDJ.err = 'Poné un número de 1 a 20: lo que salió en el d20.'; pdPintar(); return; }
@@ -531,7 +532,7 @@ function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }
 // ===== 🎲 Tiro mis dados: para el jugador que tira de verdad en la mesa (setup_dados_propios.sql) =====
 // Interruptor en el menú (por dispositivo). Prendido, antes de cada tirada suya se le pregunta qué salió y se manda con con_dados;
 // apagado no cambia nada. Todo pasa por sb.rpc: una tirada NUEVA del jugador se suma en mdQue() y en la lista de con_dados.
-const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null };
+const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null, ev: {} };
 const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción' };
 // qué dados hay que tirar: {t título, d {caras: cuántos}, m modo} o null si esa llamada no tira nada suyo
 async function mdQue(f, a) {
@@ -552,6 +553,64 @@ async function mdQue(f, a) {
   else if (f == 'descanso_corto') { if (a.p_n > 0) { const r = await sb.from('fichas').select('dg:datos->dg,dgx:datos->dgx').eq('user_id', MD.pj).maybeSingle(), x = r.data || {}, c = +((x.dg || {}).d || x.dgx); if (c) d = { [c]: +a.p_n }; } }
   return d ? { t, d, m: 'n' } : null;
 }
+// De qué está hecho lo que suma la web: [[qué, cuánto]…] o null si no se sabe. El total sale de lo que se va a tirar; lo que no sea
+// característica ni competencia queda como "objetos y rasgos". Lo de los efectos (Bendición…) lo suma el servidor al tirar
+const mdCar = { fue: 'Fuerza', des: 'Destreza', con: 'Constitución', int: 'Inteligencia', sab: 'Sabiduría', car: 'Carisma' };
+const mdHab = { 'Acrobacias': 'des', 'Arcanos': 'int', 'Atletismo': 'fue', 'Engaño': 'car', 'Historia': 'int', 'Interpretación': 'car', 'Intimidación': 'car', 'Investigación': 'int', 'Juego de manos': 'des', 'Medicina': 'sab', 'Naturaleza': 'int', 'Percepción': 'sab', 'Perspicacia': 'sab', 'Persuasión': 'car', 'Religión': 'int', 'Sigilo': 'des', 'Supervivencia': 'sab', 'Trato con animales': 'sab' };   // en el orden de HAB
+const mdSg = n => (n < 0 ? '−' : '+') + Math.abs(n);
+async function mdDatos() { if (typeof vSal == 'function' && typeof S == 'object' && S && S.datos) return S.datos; const r = await sb.from('fichas').select('datos').eq('user_id', MD.pj).maybeSingle(); return (r.data && r.data.datos) || {}; }
+function mdPrueba(D, k, i, tot) {   // k: h habilidad (0-17), s salvación, c característica
+  const c = k == 'h' ? Object.values(mdHab)[i] : i; if (!mdCar[c]) return null;
+  const pb = Math.ceil(Math.max(1, Math.min(20, +D.nivel || 1)) / 4) + 1, x = k == 'h' ? Math.max(0, Math.min(2, +(D.hab || [])[i] || 0)) : k == 's' && (D.salv || {})[c] ? 1 : 0;
+  const b = Math.floor(((+(D.car || {})[c] || 10) - 10) / 2), l = [[mdCar[c], b], [x == 2 ? 'pericia (competencia doble)' : 'competencia', pb * x]];
+  if (tot != null) l.push(['objetos y rasgos', tot - b - pb * x]); return l;
+}
+function mdNombre(D, t, tot) {   // por el nombre que lleva la tirada
+  t = String(t || ''); const s = /^Salv(\.|ación de) /.test(t), n = t.replace(/^Salv(\.|ación de) /, ''), c = Object.keys(mdCar).find(k => mdCar[k] == n), h = Object.keys(mdHab).indexOf(n);
+  return n == 'contra muerte' ? [] : n == 'Iniciativa' ? mdPrueba(D, 'c', 'des', tot) : c ? mdPrueba(D, s ? 's' : 'c', c, tot) : h >= 0 ? mdPrueba(D, 'h', h, tot) : null;
+}
+// arma del equipo (la Ficha guarda en cmbEq.l[].bk de qué sale cada número) o conjuro
+function mdArma(D, n, tot, dano) {
+  const w = n && ((D.cmbEq || {}).l || []).filter(e => e.bk && e.n && e.n.slice(0, n.length) == n), nu = e => dano ? e.bk.dm + (e.bk.bd || 0) + (e.bk.gr || 0) : e.bk.m + e.bk.pb + (e.bk.ba || 0), e = w && (w.find(z => nu(z) == tot) || w[0]);
+  if (e) {
+    if (dano ? e.bk.xd : e.bk.xa) return [['lo que pusiste a mano en tu Ficha', tot]];
+    const l = dano ? [[mdCar[e.bk.k], e.bk.dm], ['arma y objetos', e.bk.bd || 0], ['Maestro en armas pesadas', e.bk.gr || 0]] : [[mdCar[e.bk.k], e.bk.m], ['competencia', e.bk.pb], ['arma y objetos', e.bk.ba || 0]]; return l.concat([['otros', tot - nu(e)]]);
+  }
+  const j = D.cjs || {}, pb = Math.ceil(Math.max(1, Math.min(20, +D.nivel || 1)) / 4) + 1;
+  if (((D.cmbEq || {}).l || []).some(z => n && z.n && z.n.slice(0, n.length) == n)) return [[dano ? 'tu arma' : 'tu bono de ataque', tot]];   // arma guardada antes de que existiera bk
+  if (!dano && j.atk != null && mdCar[j.k]) return [[mdCar[j.k], j.m], ['competencia', pb], ['objetos y otros', tot - j.m - pb]];
+  return [[!dano ? 'tu bono de ataque' : tot && j.m === tot && mdCar[j.k] ? mdCar[j.k] : 'parte fija', tot]];
+}
+async function mdBono(f, a) {
+  const p = a.p || {}, id = l => (l || []).find(x => x.id == (a.p_obj || a.p_ev || a.p_id)), rpc = async (n, x) => (await MD.sb(n, x)).data, max = d => Object.entries(d || {}).reduce((s, [c, n]) => s + c * n, 0); let l = null, x;
+  const D = await mdDatos(), dano = (n, m, cr, d) => mdArma(D, n, +m || 0, true).concat(cr ? [['crítico (el máximo de los dados)', max(d)]] : []), sin = t => String(t || '').replace(/^(💥 )?(Ataque|Daño|Curación): /, '');
+  if (f == 'tirar_prueba') l = mdNombre(D, a.p_etiqueta, a.p_mod) || mdArma(D, sin(a.p_etiqueta), a.p_mod);
+  else if (f == 'ataque_tirar') l = /^iv-/.test(a.p_fa) ? [['su bono de ataque', a.p_mod]] : mdArma(D, a.p_arma, a.p_mod);
+  else if (f == 'tirar_dano') l = dano(sin(a.p_etiqueta), a.p_mod, a.p_crit, a.p_dados);
+  else if (f == 'ataque_dano') { x = MD.ev[a.p_ev]; if (x) l = x.iv ? [['su daño fijo', a.p_mod]].concat(x.cr ? [['crítico (el máximo de los dados)', max(a.p_dados)]] : []) : dano(x.n, a.p_mod, x.cr, a.p_dados); }
+  else if (f == 'pedido_tirar') { const o = PDJ.d && (a.p_id < 0 ? PDJ.d.ops[0] : PDJ.d.ops[a.p_op]); if (o) l = mdNombre(D, a.p_id < 0 ? 'Iniciativa' : o.n, o.b); }
+  else if (f == 'mesa_tirar') { const k = p.op.k, i = p.op.i, b = k == 's' ? (D.svs || {})[i] : ((D.prb || {})[k == 'h' ? 'h' : 'c'] || {})[i]; l = mdPrueba(D, k, i, b); }
+  else if (f == 'conjuro_salvar') { x = id(await rpc('conjuros_ev')); if (x && x.m != null) l = mdPrueba(D, 's', x.sc, x.m); }
+  else if (f == 'salva_tirar') { x = id(((await rpc('salvas_ver')) || {}).l); if (x && x.m != null) l = mdPrueba(D, 's', x.sc, x.m); }
+  else if (f == 'trampa_salvar') { x = id(await rpc('trampas_ev')); if (x) l = mdPrueba(D, 's', x.sc); }
+  else if (f == 'maniobra_salvar') { x = id(await rpc('maniobras_ev')); if (x) l = mdPrueba(D, 's', a.p_car, a.p_car == 'fue' ? x.sf : x.sd); }
+  else if (f == 'conc_salvar') l = mdPrueba(D, 's', 'con', +a.p_mod || 0);
+  else if (f == 'agarre_escapar') { x = await rpc('agarre_info', { p_c: a.p_c }); if (x) l = mdPrueba(D, 'h', a.p_h == 'atl' ? 2 : 0, x[a.p_h]); }
+  else if (f == 'accion_hacer') { x = await rpc('accion_info', { p_fa: p.fa }); if (x && x.s != null) l = /^iv-/.test(p.fa) ? [['su Sigilo', x.s]] : mdPrueba(D, 'h', 15, x.s); }
+  else if (f == 'muerte_tirar') l = [];
+  else if (f == 'conjuro_lanzar') l = mdArma(D, null, +p.dm || 0, true);
+  else if (f == 'conjuro_dar') { l = mdArma(D, null, +p.dm || 0, true); const n = p.k == 'dano' ? (p.obj || []).reduce((s, o) => s + Math.max(1, +o.c || 1), 0) : 1; if (n > 1) l = l.map(z => [z[0] + ' ×' + n, z[1] * n]); }
+  else if (f == 'pocion_usar' && CURA) { let m = 0; CURA.x.t.replace(/\s/g, '').replace(/[−–]/g, '-').replace(/\d*d\d+/g, '').replace(/[+-]\d+/g, z => { m += +z; }); l = [['de la poción', m]]; }
+  else if (f == 'descanso_corto') { x = D.mcon != null ? +D.mcon : mdPrueba(D, 'c', 'con')[0][1]; l = [['Constitución' + (a.p_n > 1 ? ' ×' + a.p_n : ''), x * a.p_n]]; }
+  else if (f == 'nivel_tirar') l = [['Constitución', D.mcon != null ? +D.mcon : mdPrueba(D, 'c', 'con')[0][1]]];
+  if (l && !/dano|dar|lanzar$|pocion|descanso|nivel/.test(f) && !/^iv-/.test(a.p_fa || p.fa || '') && TU.d && TU.d.a) { const g = (TU.d.e || []).find(z => z.k == 'agotado'); if (g) l.push(['Agotado', -2 * Math.max(1, Math.min(6, +g.n || 1))]); }
+  return l;
+}
+function mdBonoTxt(l) {
+  if (!l) return ''; const t = l.reduce((s, x) => s + x[1], 0), v = l.filter((x, i) => x[1] || !i && Object.values(mdCar).includes(x[0]));
+  if (!v.some(x => x[1])) return 'Acá la web <b>no suma nada</b>' + (l.length && Object.values(mdCar).includes(l[0][0]) ? ' (' + esc(l[0][0]) + ' +0)' : '') + '.';
+  return 'La web te suma <b style="font-size:17px">' + mdSg(t) + '</b><br>' + v.map(x => esc(x[0]) + ' <b>' + mdSg(x[1]) + '</b>').join(' · ');
+}
 function mdIniciar(p) {
   if (p.is_dm || p.dirige || new URLSearchParams(location.search).get('tv') == '1') return;
   try { MD.on = localStorage.getItem('misDados') == '1'; } catch (e) {} MD.pj = p.id;
@@ -561,7 +620,7 @@ function mdIniciar(p) {
   const ori = MD.sb = sb.rpc.bind(sb);
   sb.rpc = (f, a, o) => {
     if (!MD.on || !(f in mdNom || /^(tirar_prueba|ataque_tirar|tirar_dano|ataque_dano|dados_tirar|conjuro_lanzar|conjuro_dar)$/.test(f))) return ori(f, a, o);
-    const r = MD.cola.then(() => mdTira(ori, f, a || {})); MD.cola = r.catch(() => {}); return r;   // de a una pregunta por vez
+    const r = MD.cola.then(() => mdTira(ori, f, a || {})).then(z => { if (f == 'ataque_tirar' && z.data && z.data.id) MD.ev[z.data.id] = { n: a.p_arma, cr: z.data.cr, iv: /^iv-/.test(a.p_fa) }; return z; }); MD.cola = r.catch(() => {}); return r;   // de a una pregunta por vez
   };
 }
 async function mdPoner(on) {
@@ -570,7 +629,7 @@ async function mdPoner(on) {
   MD.on = !!on; if (c) c.checked = MD.on; try { localStorage.setItem('misDados', MD.on ? '1' : '0'); } catch (e) {} if (PDJ.box) pdPintar();
 }
 async function mdTira(ori, f, a) {
-  let q; try { q = await mdQue(f, a); } catch (e) { q = null; } if (!q) return ori(f, a);
+  let q; try { q = await mdQue(f, a); } catch (e) { q = null; } if (!q) return ori(f, a); q.b = mdBono(f, a).catch(() => null);
   const k = f + '|' + q.t + '|' + JSON.stringify(q.d), an = MD.ant && MD.ant.k == k && Date.now() - MD.ant.ts < 120000 ? MD.ant : null;
   let v = an && an.conf ? an.v : await mdPregunta(q, an && an.v);   // si el servidor pidió confirmar, no se vuelve a preguntar
   if (v === 'web') return ori(f, a); if (!v) return { data: null, error: { message: 'No se tiró nada.' } };
@@ -586,9 +645,10 @@ function mdPregunta(q, antes) {
     b.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#0009;display:flex;align-items:flex-start;justify-content:center;padding:12vh 10px 10px;box-sizing:border-box;overflow:auto;font:15px Tahoma,Verdana,sans-serif;color:#3d2e00';
     const inp = (g, i) => '<input type="number" inputmode="numeric" data-c="' + g.c + '" min="' + (g.s ? g.n : 1) + '" max="' + (g.s ? g.n * g.c : g.c) + '" value="' + (antes && antes[g.c] ? (g.s ? antes[g.c].reduce((x, y) => x + y, 0) : antes[g.c][i] || '') : '') + '" aria-label="' + (g.s ? 'Suma de ' + g.n + 'd' + g.c : 'd' + g.c) + '" placeholder="' + (g.s ? 'suma' : 'd' + g.c) + '" style="width:84px;margin:0;font-size:22px;text-align:center">';
     const d20 = G.length == 1 && G[0].c == 20;
+    q.b.then(l => { const t = mdBonoTxt(l), e = b.querySelector('.bo'); if (t && e) e.innerHTML = t + (d20 && TU.d && TU.d.a ? '<br><small>Si tenés Bendición u otro efecto, se suma aparte.</small>' : ''); });
     b.innerHTML = '<form style="background:#fff3cd;border:3px solid #c9a227;box-shadow:0 4px 20px #000b;padding:12px;width:min(340px,100%);box-sizing:border-box;text-align:center"><b style="font-size:17px">🎲 ' + esc(q.t || 'Tirada') + '</b>' +
       G.map(g => '<div style="margin:10px 0"><div>Tirá <b>' + g.n + 'd' + g.c + '</b>' + (g.s ? ' y poné la suma' : '') + '</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px">' + Array.from({ length: g.s ? 1 : g.n }, (_, i) => inp(g, i)).join('') + '</div></div>').join('') +
-      '<small>' + (d20 ? 'Solo lo que salió en el dado: la web suma tu bono. ' + (q.m == 'v' ? '<b>Con ventaja: el más alto de los dos.</b>' : q.m == 'd' ? '<b>Con desventaja: el más bajo de los dos.</b>' : 'Con ventaja o desventaja, tirá dos y poné el que vale.') : 'Solo lo que salió en los dados: la web suma lo demás.') + '</small><div class="e" style="color:#b00;min-height:1.2em"></div>' +
+      '<div class="bo" style="margin:8px 0;padding:6px;background:#fffbe8;border:1px solid #d9c27a">La web le suma tu bono</div><small>' + (d20 ? 'Poné solo lo que salió en el dado. ' + (q.m == 'v' ? '<b>Con ventaja: el más alto de los dos.</b>' : q.m == 'd' ? '<b>Con desventaja: el más bajo de los dos.</b>' : 'Con ventaja o desventaja, tirá dos y poné el que vale.') : 'Poné solo lo que salió en los dados.') + '</small><div class="e" style="color:#b00;min-height:1.2em"></div>' +
       '<button style="display:block;width:100%;font-size:17px;padding:10px;font-weight:bold">✔ Listo</button><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-m="web" style="flex:1;margin:0">🎲 Que tire la web</button><button type="button" data-m="no" style="flex:1;margin:0">✖ Cancelar</button></div></form>';
     const fin = v => { document.removeEventListener('keydown', esc2, true); document.removeEventListener('fullscreenchange', pone); b.remove(); listo(v); }, esc2 = e => { if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); fin(null); } };
     const pone = () => { const h = document.fullscreenElement || document.body; if (b.parentNode !== h) h.appendChild(b); };
