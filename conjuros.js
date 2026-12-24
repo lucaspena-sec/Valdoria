@@ -239,10 +239,10 @@ const EFT=[
  [/^presciencia$/,{q:'p',n:1,al:5,f:()=>({am:'v',cm:{'*':'v'},sm:{'*':'v'},vm:'d'})}],
  [/^pasar sin (dejar )?rastro$/,{q:'p',n:20,al:30,cc:1,d:{mn:1},f:()=>({hb:'10',hi:'15'})}],
  [/^volar$/,{q:'p',n:1,nx:1,al:5,cc:1,d:{mn:1},f:()=>({fly:60})}],
- [/^proteccion contra (el )?veneno$/,{q:'p',n:1,al:5,f:()=>({x:'Resiste el daño de veneno y tiene ventaja contra el envenenamiento. Si ya estaba Envenenado, sacáselo con 🩹'})}],
- [/^piel petrea$/,{q:"p",n:1,al:5,cc:1,f:()=>({x:"Resiste contundente, cortante y perforante: el daño le entra a la mitad (½)"})}],
- [/^proteccion contra (la )?energia$/,{q:"p",n:1,al:5,cc:1,ot:"Tipo de daño",ops:()=>["ácido","frío","fuego","relámpago","trueno"].map(t=>[t,t]),f:c=>({x:"Resiste "+c.op+": ese daño le entra a la mitad (½)"})}],
- [/^resistencia$/,{q:"p",n:1,al:5,cc:1,d:{mn:1},ot:"Tipo de daño",ops:()=>["ácido","contundente","cortante","frío","fuego","necrótico","perforante","radiante","relámpago","trueno","veneno"].map(t=>[t,t]),f:c=>({x:"Una vez por turno, resta 1d4 al daño de "+c.op+" que reciba"})}],
+ [/^proteccion contra (el )?veneno$/,{q:'p',n:1,al:5,f:()=>({rd:{r:['veneno']},x:'Ventaja contra el envenenamiento. Si ya estaba Envenenado, sacáselo con 🩹',xr:'Resiste el daño de veneno y tiene ventaja contra el envenenamiento. Si ya estaba Envenenado, sacáselo con 🩹'})}],
+ [/^piel petrea$/,{q:"p",n:1,al:5,cc:1,f:()=>({rd:{r:['contundente','cortante','perforante']},xr:"Resiste contundente, cortante y perforante: el daño le entra a la mitad (½)"})}],
+ [/^proteccion contra (la )?energia$/,{q:"p",n:1,al:5,cc:1,ot:"Tipo de daño",ops:()=>["ácido","frío","fuego","relámpago","trueno"].map(t=>[t,t]),f:c=>({rd:{r:[nom(c.op)]},xr:"Resiste "+c.op+": ese daño le entra a la mitad (½)"})}],
+ [/^resistencia$/,{q:"p",n:1,al:5,cc:1,d:{mn:1},ot:"Tipo de daño",ops:()=>["ácido","contundente","cortante","frío","fuego","necrótico","perforante","radiante","relámpago","trueno","veneno"].map(t=>[t,t]),f:c=>({rx:{d:"1d4",t:nom(c.op)},xr:"Una vez por turno, resta 1d4 al daño de "+c.op+" que reciba"})}],
  [/^santuario$/,{q:'p',n:1,al:30,d:MIN,f:()=>({x:'Quien lo quiera atacar salva Sabiduría o elige otro objetivo; termina si ataca, lanza un conjuro o hace daño'})}],
  [/^(potenciar|mejorar) caracteristica$/,{q:'p',n:1,nx:1,al:5,cc:1,ot:'Ventaja en pruebas de',ops:CO,f:c=>({cm:{[c.op]:'v'}})}],
  [/^embelesar$/,{q:'f',cc:1,d:{mn:1},f:()=>({hb:'-10',hi:'11'})}],
@@ -304,11 +304,11 @@ const EF4=[
  [/^duelo forzado$/,{q:'f',cc:1,d:{mn:1},f:()=>({x:'Desventaja al atacar a otros que no sean quien lo desafió; no puede alejarse más de 30 pies'})}],
  [/^esfera elastica/,{q:'f',vol:1,n:1,al:30,cc:1,d:{mn:1},f:()=>({x:'Encerrado en la esfera: nada entra ni sale; rueda a la mitad de su velocidad'})}],
  [/^levitar$/,{q:'f',vol:1,n:1,al:60,cc:1,d:{mn:1},f:()=>({x:'Suspendido hasta 20 pies: solo se mueve agarrándose de algo'})}],
- [/^escudo de fuego$/,{q:'p',me:1,d:{mn:1},ot:'Escudo',ops:()=>[['c','Cálido (resiste frío)'],['f','Frío (resiste fuego)']],f:c=>({x:c.op==='f'?'Resiste fuego; quien le pega cuerpo a cuerpo recibe 2d8 de frío':'Resiste frío; quien le pega cuerpo a cuerpo recibe 2d8 de fuego'})}],
- [/^fuente de luz lunar$/,{q:'p',me:1,cc:1,d:{mn:1},f:()=>({wd:'2d6',wt:'radiante',x:'Resiste radiante; con su reacción ciega a quien lo dañe (Constitución)'})}],
+ [/^escudo de fuego$/,{q:'p',me:1,d:{mn:1},ot:'Escudo',ops:()=>[['c','Cálido (resiste frío)'],['f','Frío (resiste fuego)']],f:c=>({rd:{r:[c.op==='f'?'fuego':'frio']},x:'Quien le pega cuerpo a cuerpo recibe 2d8 de '+(c.op==='f'?'frío':'fuego'),xr:c.op==='f'?'Resiste fuego; quien le pega cuerpo a cuerpo recibe 2d8 de frío':'Resiste frío; quien le pega cuerpo a cuerpo recibe 2d8 de fuego'})}],
+ [/^fuente de luz lunar$/,{q:'p',me:1,cc:1,d:{mn:1},f:()=>({wd:'2d6',wt:'radiante',rd:{r:['radiante']},x:'Con su reacción ciega a quien lo dañe (Constitución)',xr:'Resiste radiante; con su reacción ciega a quien lo dañe (Constitución)'})}],
  [/^manto del cruzado$/,{q:'p',n:20,al:30,cc:1,d:{mn:1},f:()=>({wd:'1d4',wt:'radiante'})}],
  [/^retirada expeditiva$/,{q:'p',me:1,cc:1,d:{mn:1},f:()=>({x:'Puede Correr con la Acción adicional'})}],
- [/^forma gaseosa$/,{q:'p',n:1,nx:1,al:5,cc:1,f:()=>({fly:10,sm:{fue:'v',des:'v',con:'v'},x:'Resiste contundente, cortante y perforante; no ataca ni lanza conjuros'})}],
+ [/^forma gaseosa$/,{q:'p',n:1,nx:1,al:5,cc:1,f:()=>({fly:10,sm:{fue:'v',des:'v',con:'v'},rd:{r:['contundente','cortante','perforante']},x:'No ataca ni lanza conjuros',xr:'Resiste contundente, cortante y perforante; no ataca ni lanza conjuros'})}],
  [/^libertad de movimiento$/,{q:'p',n:1,nx:1,al:5,f:()=>({x:'Ignora el terreno difícil; la magia no lo frena, apresa ni paraliza; se suelta gastando 5 pies'})}],
  [/^guarda contra la muerte$/,{q:'p',n:1,al:5,f:()=>({x:'La primera vez que caería a 0 PG queda en 1 y termina'})}],
  [/^mente en blanco$/,{q:'p',n:1,al:5,f:()=>({x:'Inmune al daño psíquico y a quedar encantado'})}],
@@ -338,6 +338,8 @@ function efTxt(f,yo){if(!f)return '';const sg=t=>String(t).replace(/^(?=\d)/,'+'
  if(f.dd)L.push(sg(f.dd)+' a su daño');if(f.vel)L.push(sg(f.vel)+' pies de velocidad');if(f.vx)L.push(f.vx>1?'velocidad doble':'velocidad a la mitad');if(f.fly)L.push('vuela '+pie(f.fly));if(f.pg)L.push(sg(f.pg)+' de vida máxima y actual');if(f.tal)L.push(f.tal>0?'un tamaño más grande':'un tamaño más chico');
  if(f.es){const x={invisible:'Invisible',aturdido:'Aturdido',cegado:'Cegado',envenenado:'Envenenado',asustado:'Asustado',inconsciente:'Inconsciente',nublado:'con la Mente nublada'};L.push('queda '+(x[f.es]||f.es)+(f.rm?' hasta que ataque o lance un conjuro':''))}
  if(f.td)L.push(f.td.d+' '+(f.td.t||'de daño')+' '+({i:'al empezar cada turno',f:'al terminar cada turno',x:'cuando se cumpla el plazo',s:'cada vez que falle la salvación'})[f.td.w]+(f.td.k?' mientras siga '+f.td.k:''));if(f.tt)L.push('+'+f.tt+' PG temporales al empezar cada turno');if(f.nc)L.push('no recupera PG');
+ if(f.rd)[['r','resiste '],['i','inmune a '],['v','vulnerable a ']].forEach(([g,t])=>{const l=f.rd[g]||[];if(l.length)L.push(t+(l.length>12?'todo el daño':l.map(k=>typeof tdN==='function'?tdN(k):k).join(', ')))});
+ if(f.rx)L.push('una vez por turno resta '+f.rx.d+' al daño de '+(typeof tdN==='function'?tdN(f.rx.t):f.rx.t));if(f.wf)L.push(sg(f.wf)+' de daño con Fuerza');
  if(f.lat)L.push('al terminar pierde un turno');if(f.x)L.push(f.x);return L.join(' · ')}
 
 /* ---------- 👻 criaturas invocadas (tanda 4) ----------
