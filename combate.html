@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=28"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=2"></script><script src="comun.js?v=34"></script><script src="conjuros.js?v=11"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=29"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=2"></script><script src="comun.js?v=35"></script><script src="conjuros.js?v=12"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -347,21 +347,21 @@ function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
   h+='</div>'+gr.l.map(e=>sp(e,conCtr)).join('')+'</div>'});
  return h+'</div>'}
 /* ---------- equipo de la criatura: ataques con 🎲 (solo el DM; se tira en el dispositivo y no se muestra a los jugadores) ---------- */
-let CREQM='n';const CREQR={};
+let CREQM=null;const CREQR={};
 const creqD=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+a[0]%n};
 function creqArma(id,i){const c=CB.find(x=>x.id==id),d=c&&cjDeCr(c.criatura_id);return d?crEqCalc(d).armas.find(x=>x.i==i):null}
 function creqCtl(it){if(it.tipo=='pj')return '';const d=cjDeCr(it.cid);if(!d||!(d.equipo||[]).some(e=>!e.pend))return '';
  const cc=crEqCalc(d),id=it.id,otros=(d.equipo||[]).filter((e,i)=>!e.pend&&!cc.armas.some(a=>a.i==i));
  let h='<div class="estp cjp"><b>🛡 Equipo</b>'+(cc.ca?' <small>CA con el equipo '+cc.ca.tot+'</small>':'');
- if(cc.armas.length){h+='<div class="mdmodo">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+(CREQM==k?'on':'')+'" onclick="CREQM=\''+k+'\';pintarGrid()">'+t+'</button>').join('')+'</div>';
+ if(cc.armas.length){h+='<div class="mdmodo">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+((CREQM||estModoAtq(it.est))==k?'on':'')+'" onclick="CREQM=\''+k+'\';pintarGrid()">'+t+'</button>').join('')+'</div>';
   cc.armas.forEach(a=>{h+='<div style="margin:3px 0"><i>'+esc(a.n)+'</i><br><button onclick="creqAtq('+id+','+a.i+')">🎲 Ataque '+sgn(a.atk)+'</button>'+(cxExpr(a.dmg)?' <button onclick="creqDano('+id+','+a.i+',false)">🎲 '+esc(a.dmg)+'</button>':'')+(a.t?' <small>'+esc(a.t)+'</small>':'')+'</div>'})}
  if(otros.length)h+='<div><small>'+otros.map(e=>esc(e.n)+(e.q>1?' ×'+e.q:'')).join(' · ')+'</small></div>';
  if(CREQR[id])h+='<div class="mdres">'+CREQR[id]+'</div>';
  return h+'</div>'}
-function creqAtq(id,i){const a=creqArma(id,i);if(!a)return;const k=CREQM,v=[creqD(20)];if(k!='n')v.push(creqD(20));
- const e=v.length>1?(k=='v'?(v[1]>v[0]?1:0):(v[1]<v[0]?1:0)):0,nat=v[e],t=nat+a.atk;CREQM='n';
+function creqAtq(id,i){const a=creqArma(id,i);if(!a)return;const est=(LISTA.find(x=>x.id==id)||{}).est||[],k=CREQM||estModoAtq(est),ag=est.find(e=>e.k=='agotado'),xx=ag?-2*cl(ag.n,1,6):0,nu=est.some(e=>e.k=='nublado')?creqD(6):0,v=[creqD(20)];if(k!='n')v.push(creqD(20));
+ const e=v.length>1?(k=='v'?(v[1]>v[0]?1:0):(v[1]<v[0]?1:0)):0,nat=v[e],t=nat+a.atk+xx-nu;CREQM=null;
  const txt=nat==20?'¡CRÍTICO!':nat==1?'¡Pifia! El ataque falla.':'';
- CREQR[id]=dadoHtml({d:[{c:20,v,e,l:('Ataque: '+a.n).slice(0,30),m:a.atk,k}],t},24)+(txt?'<div>'+txt+'</div>':'')+
+ CREQR[id]=dadoHtml({d:[{c:20,v,e,l:('Ataque: '+a.n).slice(0,30),m:a.atk,k,...(xx?{x:xx}:{}),...(nu?{b:'− '+nu+' Mente nublada'}:{})}],t},24)+(txt?'<div>'+txt+'</div>':'')+
   (nat!=1&&cxExpr(a.dmg)?'<button onclick="creqDano('+id+','+i+','+(nat==20)+')">'+(nat==20?'💥 Daño crítico':'🎲 Daño')+'</button>':'');
  pintarGrid()}
 function creqDano(id,i,cr){const a=creqArma(id,i),x=a&&cxExpr(a.dmg);if(!x)return;
@@ -430,7 +430,7 @@ const estDe=id=>{const c=CB.find(x=>x.id==id);return c?(c.estados||[]).map(e=>({
 function togEst(id,k){const a=estDe(id);if(!a)return;const i=a.findIndex(e=>e.k==k);if(i>=0)a.splice(i,1);else a.push({k});upd(id,{estados:a})}
 function agotEst(id,d){const a=estDe(id);if(!a)return;const i=a.findIndex(e=>e.k=='agotado'),n=cl((i>=0?a[i].n:0)+d,0,6);
  if(n==0){if(i>=0)a.splice(i,1)}else if(i>=0)a[i].n=n;else a.push({k:'agotado',n});upd(id,{estados:a})}
-function fuenteEst(id,k,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k==k);if(!e)return;v=v.trim().slice(0,40);if(v)e.f=v;else delete e.f;upd(id,{estados:a})}
+function fuenteEst(id,k,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k==k);if(!e)return;v=v.trim().slice(0,40);if(v)e.f=v;else delete e.f;delete e.c;upd(id,{estados:a})}
 function agarreEst(id,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k=='agarrado');if(!e)return;v=parseInt(v);if(v){e.c=v;const o=LISTA.find(x=>x.id==v);if(o&&o.nombre)e.f=String(o.nombre).slice(0,40)}else{delete e.c;delete e.f}upd(id,{estados:a})}
 const verEst=(id,on)=>upd(id,{ver_est:on});
 
@@ -494,7 +494,7 @@ function concLuego(){CONCOC=Math.max(CONCOC,...concPend().map(x=>+x.p.ts||0));pi
 function concResOk(){CONCR=null;clearTimeout(CONCT);pintarConc()}
 async function concTirar(c,i,k,ok){if(CONC_ROLL)return;
  const mod=k?(parseInt(gv('cm'+k))||0):0;CONC_ROLL=true;
- const{data,error}=await sb.rpc('conc_salvar',{p_c:c,p_i:i,p_mod:mod,p_modo:concME(),p_ok:ok===undefined?null:ok});CONC_ROLL=false;
+ const{data,error}=await sb.rpc('conc_salvar',{p_c:c,p_i:i,p_mod:mod,p_modo:CONCM=='n'?'N':concME(),p_ok:ok===undefined?null:ok});CONC_ROLL=false;
  if(error){aviso(error);return}aviso(null);CONCM=null;
  if(data&&data.ya)CONCR={h:'Esa salvación ya estaba resuelta.'};
  else if(data){const it=LISTA.find(x=>x.id==c),nom=esc(it?it.nombre:'?'),x=data.x?' en <i>'+esc(data.x)+'</i>':'';

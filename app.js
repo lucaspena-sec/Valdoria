@@ -173,13 +173,14 @@ async function avPing() {
 // el turno de una criatura que tiene estados. Una página puede definir alTurno(d) para enterarse (la ficha la usa).
 // Lo ya visto se recuerda por ronda y turno (localStorage tuVisto) para no repetirlo al cambiar de página.
 const TUE = { agarrado: ['✊', 'Agarrado', 'Velocidad 0. Desventaja al atacar a quien no te agarra.'], apresado: ['⛓', 'Apresado', 'Velocidad 0. Desventaja en tus ataques y salvaciones de Destreza; te atacan con ventaja.'],
-  asustado: ['😱', 'Asustado', 'Desventaja en pruebas y ataques mientras veas la fuente del miedo; no podés acercarte a ella.'], aturdido: ['💫', 'Aturdido', 'Incapacitado, no hablás; te atacan con ventaja.'],
+  asustado: ['😱', 'Asustado', 'Desventaja en pruebas y ataques mientras veas la fuente del miedo; no podés acercarte a ella.'], aturdido: ['💫', 'Aturdido', 'Incapacitado, no hablás; fallás salvaciones de Fuerza y Destreza; te atacan con ventaja.'],
   cegado: ['🙈', 'Cegado', 'No ves. Desventaja en tus ataques; te atacan con ventaja.'], encantado: ['💘', 'Encantado', 'No podés atacar ni dañar a quien te encantó.'],
   ensordecido: ['🔇', 'Ensordecido', 'No oís; fallás las pruebas que necesitan oído.'], envenenado: ['🤢', 'Envenenado', 'Desventaja en ataques y pruebas de característica.'],
   agotado: ['😩', 'Agotado', ''], incapacitado: ['🚫', 'Incapacitado', 'Sin acciones, acciones adicionales ni reacciones.'],
   inconsciente: ['💤', 'Inconsciente', 'Incapacitado y derribado, velocidad 0.'], invisible: ['👻', 'Invisible', 'Ventaja en tus ataques; te atacan con desventaja.'],
-  paralizado: ['🧊', 'Paralizado', 'Incapacitado, velocidad 0. Fallás salvaciones de Fuerza y Destreza.'], petrificado: ['🗿', 'Petrificado', 'Incapacitado e inmóvil.'],
-  derribado: ['🛌', 'Derribado', 'Solo te arrastrás (pararte cuesta la mitad del movimiento). Desventaja al atacar.'],
+  paralizado: ['🧊', 'Paralizado', 'Incapacitado, velocidad 0. Fallás salvaciones de Fuerza y Destreza.'], petrificado: ['🗿', 'Petrificado', 'Incapacitado e inmóvil; resistís todo daño.'],
+  derribado: ['🛌', 'Derribado', 'Te arrastrás: cada casilla cuesta 5 pies más. Levantarte cuesta la mitad de tu velocidad. Desventaja al atacar.'],
+  nublado: ['🌀', 'Mente nublada', 'Restás 1d6 a ataques, pruebas y salvaciones para mantener la concentración.'],
   ventaja: ['⬆', 'Ventaja', 'Tirás 2d20 y te quedás con el mayor.'], desventaja: ['⬇', 'Desventaja', 'Tirás 2d20 y te quedás con el menor.'],
   conc: ['🧠', 'Concentración', 'Si recibís daño, salvación de Constitución para mantenerla.'] };
 const TUINC = { aturdido: ['incapacitado'], inconsciente: ['incapacitado', 'derribado'], paralizado: ['incapacitado'], petrificado: ['incapacitado'] };
@@ -488,7 +489,7 @@ async function pdVer() {
   if (PDJ.hace) return;
   if (r.error) { if (r.error.code == 'PGRST202' || /pedido_mio|schema cache/i.test(r.error.message || '')) PDJ.ok = false; return; }
   const d = r.data || null;
-  if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
+  if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.man = false; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
   const k = JSON.stringify(d); if (k === PDJ.k && PDJ.box) return; PDJ.k = k; PDJ.d = d; pdPintar();
 }
 function pdPintar() {
@@ -503,15 +504,15 @@ function pdPintar() {
   const sg = n => n < 0 ? '− ' + -n : '+ ' + n, err = PDJ.err ? '<div style="color:#b00">⚠ ' + esc(PDJ.err) + '</div>' : '';
   if (r) {
     const g = (r.d || [])[0] || {}, v = g.v || [], n = v[v.length > 1 ? (g.e | 0) : 0];
-    PDJ.box.innerHTML = '<div>' + esc(g.l || '') + '</div><div style="font-size:44px;font-weight:bold;line-height:1.1">' + r.t + '</div><small>🎲 ' + v.join(' / ') + (g.k == 'v' ? ' ⬆' : g.k == 'd' ? ' ⬇' : '') + ' ' + sg(g.m || 0) + (g.x ? ' − ' + -g.x + ' agot.' : '') + (n == 20 ? ' · ✨ 20 natural' : n == 1 ? ' · 💀 1 natural' : '') + '</small><div><button onclick="pdOk()">OK</button></div>';
+    PDJ.box.innerHTML = '<div>' + esc(g.l || '') + '</div><div style="font-size:44px;font-weight:bold;line-height:1.1">' + r.t + '</div><small>🎲 ' + v.join(' / ') + (g.k == 'v' ? ' ⬆' : g.k == 'd' ? ' ⬇' : '') + ' ' + sg(g.m || 0) + (g.x ? ' − ' + -g.x + ' agot.' : '') + (g.b ? ' ' + esc(g.b) : '') + (n == 20 ? ' · ✨ 20 natural' : n == 1 ? ' · 💀 1 natural' : '') + '</small><div><button onclick="pdOk()">OK</button></div>';
     return;
   }
-  PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
+  PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.man=true;PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
     (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('');
 }
 async function pdTirar(i) {
   if (PDJ.hace || !PDJ.d) return; PDJ.hace = true; PDJ.err = ''; pdPintar();
-  let r; try { r = await sb.rpc('pedido_tirar', { p_id: PDJ.d.id, p_op: i, p_modo: PDJ.modo }); } catch (e) { r = { error: e }; }
+  let r; try { r = await sb.rpc('pedido_tirar', { p_id: PDJ.d.id, p_op: i, p_modo: PDJ.man && PDJ.modo == 'n' ? 'N' : PDJ.modo }); } catch (e) { r = { error: e }; }
   PDJ.hace = false;
   if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
   PDJ.r = r.data; PDJ.d = null; PDJ.k = 'null'; pdPintar(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}

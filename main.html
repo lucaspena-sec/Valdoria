@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Inicio</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=28"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Inicio</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=29"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 #ini{display:flex;flex-direction:column;gap:10px}
 #ini .col{display:contents}#ini section:empty,#ini section[hidden]{display:none}
 #ini.dm #sGr{order:-1}#ini.dm #sDm{order:-2}#ini #sVi{order:-3}
@@ -138,7 +138,7 @@ document.addEventListener('click',async e=>{
 const cerrar=()=>{const v=$('verR');if(v)v.remove();$('fichaOv').style.display='none';$('fichaOv').innerHTML='';document.body.style.overflow=''};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrar()});
 // comun.js se baja recién al abrir la ficha de un compañero
-let CM=null;const comun=()=>CM=CM||new Promise((ok,no)=>{const s=document.createElement('script');s.src='comun.js?v=34';s.onload=ok;s.onerror=()=>{CM=null;no(new Error('No se pudo cargar la ficha.'))};document.head.appendChild(s)});
+let CM=null;const comun=()=>CM=CM||new Promise((ok,no)=>{const s=document.createElement('script');s.src='comun.js?v=35';s.onload=ok;s.onerror=()=>{CM=null;no(new Error('No se pudo cargar la ficha.'))};document.head.appendChild(s)});
 
 $('ctaU').value=getU();
 (async()=>{
