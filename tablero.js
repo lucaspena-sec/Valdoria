@@ -298,6 +298,12 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
  if(sig!==AGSIG){AGSIG=sig;if(S.som)dibujarNiebla()}}
 /* ---------- niebla: celdas que los jugadores no ven, salvo hasta cierta distancia de un PJ ---------- */
 // Cada celda guarda su espesor (v = pies que se ven adentro). El servidor decide lo que llega a cada jugador; el DM puede previsualizarlo.
+// 🌫 la pantalla del jugador destapa la niebla sola apenas se mueve su PJ (setup_niebla.sql le manda cuánto deja ver cada casilla). Misma cuenta que tablero_niebla.
+// NBL = tengo ese dato · NBH = última huella de lo que veo en la niebla · NBMOV = cambió algo en esta caminata · AGJUN = en qué caminata ya se pidieron los agregados
+var NBL=false,NBH=null,NBMOV=false,AGJUN=-1,VERNP=0,NPASO=0,CAMF=[],NBQ=null,NBQK='';
+function nbAlDia(){if(!NBL||modo!=='jug'||!S.nb.length)return false;
+ const O=S.fichas.filter(f=>f.tipo==='pj'&&f.vis!==false&&f.jugador&&(TV||f.jugador===S.yo)),k=O.map(f=>f.a+','+f.b).join(';')+S.forma;if(NBQ===S.nb&&NBQK===k)return false;NBQ=S.nb;NBQK=k;let n=0;
+ S.nb.forEach(c=>{const ok=O.some(f=>distancia(f,c)*FT<=c.v);if(ok!==c.ok){c.ok=ok;n++}});if(n)NBMOV=true;return n>0}
 function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
 // pintar de a muchas casillas (pincel, ▭, 🪣): se redibuja UNA vez por cuadro de pantalla y no por casilla (en un mapa colosal eran miles de redibujos completos)
 var RDQ=new Set(),RDR=0;
@@ -314,7 +320,7 @@ const verComoJug=()=>modo==='jug'||NB_PREV;
 const celdaTapada=c=>modo==='jug'?c.ok===false:!nbOk(c);
 const fogOcultaFicha=f=>sombraOn()?!fichaALaVista(f):huella(f).every(h=>{const c=NBM.get(h.a+','+h.b);return !!c&&celdaTapada(c)});   // una ficha grande se ve si se ve alguna de sus celdas
 function dibujarNiebla(){const g=$('nieb');if(!g)return;
- {let s=S.nb.length;S.nb.forEach(c=>{s=(s*31+c.a*7+c.b*13+(c.v|0)+(c.ok===false?5:0))%1000000007});NBSIG=String(s)}
+ {let s=S.nb.length;S.nb.forEach(c=>{s=(s*31+c.a*7+c.b*13+(c.v|0)+(c.ok===false&&!(NBL&&S.som)?5:0))%1000000007});NBSIG=String(s)}
  const cel=c=>'M'+poligono(c.a,c.b).split(' ').join('L')+'Z';let h='';
  if(sombraOn()){const V=visibles(),ver=[];memAnotar(V);const M=memSet();   // primero se anota lo que se está viendo: si no, el borde de lo nuevo quedaba negro hasta el próximo dibujo
   // una sola capa negra que tapa TODO (también los bordes del mapa) con huecos donde se ve: no asoma la foto por ningún lado
@@ -371,7 +377,7 @@ function luzDM(){if(modo==='jug'||!S.som)return '';
   if(m.length)h+='<path d="'+m.join('')+'" fill="#2a0a3a" fill-opacity=".6" stroke="none"/>'}
  LUZC={k,h};return h}
 async function cargarNiebla(){CARGAS++;let r;try{r=await sb.rpc(TV?'tablero_niebla_tv':'tablero_niebla')}finally{CARGAS--}if(r.error||!Array.isArray(r.data)){NBK=null;ULT='';return}
- setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));dibujarNiebla();pintarFichas()}
+ setNb(r.data.map(x=>({a:x.a,b:x.b,v:x.v|0,ok:x.ok!==false})));NBL=modo==='jug'&&r.data.length>0&&r.data.every(x=>x.v!=null);nbAlDia();dibujarNiebla();pintarFichas()}
 // Mapas gigantes: con más de GRANDE_N celdas la vista se calcula solo cerca de cada PJ (60 celdas en hex, 50 en cuadrado) y la
 // sombra se dibuja solo en esa zona (y en lo explorado). Una ficha más lejos igual se mira de a una (como el servidor).
 const GRANDE_N=25000;
@@ -429,7 +435,7 @@ function losCtx(obs){const W=new Set(),WN=new Set(),O=new Map(),E=new Map();
  const R=S.vista?+S.vista:0;   // alcance máximo de la vista (pies; 0 = sin límite), igual que 'R' en tablero_ve
  const ON=new Map(),EN=new Map(),KN=new Set(),NBN=new Map(),num=k=>{const i=k.indexOf(',');return cN(+k.slice(0,i),+k.slice(i+1))};
  O.forEach((v,k)=>ON.set(num(k),v));E.forEach((v,k)=>EN.set(num(k),v));K.forEach(k=>KN.add(num(k)));NBM.forEach((v,k)=>NBN.set(num(k),v));
- return{hex:S.forma==='hex',W,WN,O,E,ON,EN,KN,NBN,hz,obs,ex:modo!=='jug',K,Z,L,R,luz:!!S.som&&(L<2||K.size>0||R>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
+ return{hex:S.forma==='hex',W,WN,O,E,ON,EN,KN,NBN,hz,obs,ex:modo!=='jug'||NBL,K,Z,L,R,luz:!!S.som&&(L<2||K.size>0||R>0),kb:!!S.som&&K.size>0}}   // kb: la oscuridad mágica no deja ver (ni pasar la luz) a través
 // ¿la vista pasa de la celda p a la vecina c? (en diagonal, alcanza con uno de los dos caminos en L)
 // ¿la celda tapa la vista a la altura hh? (sin alturas: solo los objetos que tapan del todo) — igual que tablero_tapa
 function tapa(X,a,b,hh){if(hh==null)return X.ON.size>0&&X.ON.has(cN(a,b));const k=cN(a,b),e=X.EN.get(k)||0;return e>hh||(X.ON.has(k)&&e+X.ON.get(k)>hh)}
@@ -835,9 +841,10 @@ function terrenoMapas(q){const dif=new Set(),niv=new Map(),bl=new Set(),blH=new 
 // mult = 2 si arrastra a alguien; en el aire (f.al>0) no cuentan el terreno difícil ni las subidas y pasa sobre objetos más bajos que su altura
 // AR = las que arrastra (no le estorban). Quien dirige pasa por donde quiera: solo le cuesta
 // mal(a,b,na,nb) = pasos que se quieren evitar (camino automático con avisos de peligro)
-function alcance(f,tope,vel,mult,AR,mal){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),P=pasador(f,mult,AR);
+// hasta = "a,b": corta apenas sabe lo que cuesta llegar a ESA casilla (mismo costo y mismo camino, sin recorrer medio mapa)
+function alcance(f,tope,vel,mult,AR,mal,hasta){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),P=pasador(f,mult,AR);
  cost.set(f.a+','+f.b,0);B[0].push([f.a,f.b]);
- for(let c=0;c<=lim;c++){const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;
+ for(let c=0;c<=lim;c++){if(hasta&&cost.get(hasta)<=c)break;const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;
   for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,p=P.paso(a,b,da,db);if(p<0||mal&&mal(a,b,na,nb))continue;   // un objeto que bloquea, un enemigo o una pared: no se puede pasar
    const nc=c+p;if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
  return{cost,V,lim,prev}}
@@ -2622,7 +2629,7 @@ function esSangra(f){const c=S.cmb;if(!c||esMuerta(f)||esCaido(f))return false;r
 function poneT(el,t){if(el.textContent!==t)el.textContent=t}
 function poneH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function pintarFichas(){
- const box=$('fichasEl'),vivas=new Set();
+ const box=$('fichasEl'),vivas=new Set(),nb=nbAlDia();   // primero la niebla: el alcance se dibuja solo en lo destapado
  S.fichas.forEach(f=>{vivas.add(f.id);let el=elF(f.id);
   if(!el){el=document.createElement('div');el.className='ficha';el.dataset.id=f.id;
    el.innerHTML='<span class="em"></span><span class="nm"></span>';box.appendChild(el);
@@ -2636,9 +2643,9 @@ function pintarFichas(){
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia();pintarMenu();if(typeof segMira==='function'){segMira();miniLuego()}}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia(nb);pintarMenu();if(typeof segMira==='function'){segMira();miniLuego()}}
 // si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
-let NBVK='';function nieblaAlDia(){if(!S.som)return;const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'):'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
+let NBVK='';function nieblaAlDia(nb){if(!S.som){if(nb)dibujarNiebla();return}const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h).join(';'):'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
  $('bForma').textContent=S.forma==='hex'?'⬡ Hexágonos (tocá para cuadrados)':'▦ Cuadrados (tocá para hexágonos)';
  $('bOri').style.display=S.forma==='hex'?'':'none';
@@ -2777,7 +2784,7 @@ function mover(f,c){
  let gasto=d*FT;
  if(modo==='jug'&&!S.deleg){   // un jugador no atraviesa paredes ni puertas cerradas (con sombras, tampoco va adonde no ve)
   if(sombraOn()&&(visibles(),!VISC.los.has(kd))){estado('🌑 No ves hasta ahí: hay una pared o una puerta cerrada en el medio.');pintarFichas();return}
-  if((S.mu.length||S.agr.length)&&!limita&&!alcance(f,600).cost.has(kd)){estado('🧱 No hay paso hasta ahí: hay paredes o puertas cerradas en el medio.');pintarFichas();return}}
+  if((S.mu.length||S.agr.length)&&!limita&&!alcance(f,600,null,1,null,null,kd).cost.has(kd)){estado('🧱 No hay paso hasta ahí: hay paredes o puertas cerradas en el medio.');pintarFichas();return}}
  // T7 (setup_movimiento): el jugador camina por el servidor (en combate o con 🚶 Exploración); el DM también con la ficha del turno, así queda anotado lo que gastó
  if(modo!=='local'&&XP_OK&&MV_OK){
   if(CAMINANDO){estado('Esperá: la ficha todavía está caminando.');pintarFichas();return}
@@ -2787,9 +2794,9 @@ function mover(f,c){
    // ✊ si agarra a alguien: ¿lo arrastra? (fuera de pantalla completa pregunta; adentro usa el botón del banner)
    const AG=VU_OK&&S.cmb&&m?agarradas(f):[];if(AG.length&&!esFs())ARR_ON=confirm('¿Arrastrás a '+AG.map(x=>x.nombre).join(', ')+'?\n\nAceptar: va con vos'+(arrMult(f,AG)>1?' y el movimiento cuesta el doble':'')+'.\nCancelar: lo soltás y deja de estar Agarrado.');
    const AR=AG.length&&ARR_ON?AG:[];
-   const VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),A=alcance(f,enCmb?Math.max(0,Math.min(600,R.w)):600,VE,arrMult(f,AR),AR),cs=A.cost.get(kd);
+   const VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),A=alcance(f,enCmb?Math.max(0,Math.min(600,R.w)):600,VE,arrMult(f,AR),AR,null,kd),cs=A.cost.get(kd);
    if(enCmb){const GE=genteDe(f,AR),o=huella({...f,a:c.a,b:c.b}).map(h=>GE.get(h.a+','+h.b)).find(Boolean);if(o){avisoMapa('🚫 Ahí está '+o.x.nombre+': elegí otra casilla.');pintarFichas();return}}   // nadie termina encima de otro
-   if(cs==null&&jug){avisoMapa(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá ✊ y 🏃 Correr para sumar '+valTxt(VE)+'.':'')+(alcance(f,600,VE,arrMult(f,AR),AR).cost.has(kd)?'':' O no hay paso: un enemigo, una pared o un objeto lo cierra.'):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
+   if(cs==null&&jug){avisoMapa(enCmb?'🚫 No te alcanza el movimiento: te quedan '+valTxt(R.w)+'.'+(R.corre&&VE?' Tocá ✊ y 🏃 Correr para sumar '+valTxt(VE)+'.':'')+(alcance(f,600,VE,arrMult(f,AR),AR,null,kd).cost.has(kd)?'':' O no hay paso: un enemigo, una pared o un objeto lo cierra.'):'🧱 No hay paso hasta ahí: hay paredes, puertas cerradas u objetos en el medio.');pintarFichas();return}
    if(cs!=null){const cam=caminoA(A,kd);
     if(!cam.length||cam.length>120){estado('🧱 Es muy lejos: andá de a tramos.');pintarFichas();return}
     sel=f.id;caminarRemoto(f,c0,cam,cs,AR,AG.length>AR.length);return}}}
@@ -2895,7 +2902,7 @@ function rutHover(f,c){if(RUT||CAMINANDO)return false;if(!c||!S.cmb||!autoOn()||
  if(!RH)return false;const K=RH.K;estado('👣 '+valTxt(K.n)+' de '+valTxt(K.lim)+(K.falta?' · '+(modo==='jug'?'te faltan ':'se pasa ')+valTxt(K.falta):'')+(K.q?' · 🚫 Ahí está '+K.q.nombre:'')+(K.av.length?' · '+K.av.join(' · '):''));return true}
 // camina casilla por casilla: anima el camino mientras el servidor revisa cada paso; si se frenó antes (pared, puerta secreta, sin movimiento) queda donde dijo el servidor
 var CAMINANDO=false;
-async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMINANDO=true;pend++;AR=AR||[];const r0=AR.map(x=>({x,a:x.a,b:x.b}));
+async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMINANDO=true;NPASO++;NBMOV=false;pend++;AR=AR||[];CAMF=[f,...AR];const r0=AR.map(x=>({x,a:x.a,b:x.b}));
  const pr=sb.rpc('tablero_caminar',VU_OK?{p_id:f.id,p_camino:cam,p_arrastra:AR.map(x=>x.id)}:{p_id:f.id,p_camino:cam}).then(r=>r,e=>({error:e}));
  const arrPon=(a,b)=>r0.forEach(o=>{o.x.a=o.a+a-c0.a;o.x.b=o.b+b-c0.b});   // las arrastradas van pegadas
  box.classList.add('mov');clearTimeout(tG);
@@ -2914,7 +2921,7 @@ async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMI
  if(x.esp){avisoMapa(x.esp);znGolpes();try{navigator.vibrate&&navigator.vibrate([90,50,90])}catch(e){}}
  if(su.length){if(modo==='dm')vidaCargar(true);try{rtPing('combate')}catch(e){}}
  if(modo==='dm')memDesdeDM(f);
- if(HIST_OK)cargarLog();try{rtPing('tablero')}catch(e){}ver(true);if(p>0)trPaso(f)}
+ if(!NBL&&HIST_OK)cargarLog();try{rtPing('tablero')}catch(e){}if(NBL&&NBMOV&&AG_OK&&p>0){AGJUN=NPASO;cargarAgr()}ver(true);if(p>0)trPaso(f)}
 function textoHover(c){const f=ficha(sel);let t='Celda '+c.a+', '+c.b;
  if(f){const d=distFicha(f,c);t+=' · 📏 '+d+' celda'+(d==1?'':'s')+' desde '+f.nombre+' ('+fmt(d)+')'}
  const o=objEn(c);if(o)t+=' · '+objTxt(o);return t}
@@ -3237,7 +3244,8 @@ function aplicar(d){
  let pideAgr=false;   // una sola vez por refresco, al final
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;pideAgr=true}
  NB_OK=d.nb!==undefined;
- if(NB_OK&&d.nb!==NBK){NBK=d.nb;cargarNiebla();if(modo==='jug')pideAgr=true}
+ {const k=d.nbv!==undefined?d.nbv:d.nb;if(NB_OK&&k!==NBK){NBK=k;cargarNiebla()}}   // con setup_niebla.sql solo se baja si el DM la cambió, no en cada paso
+ if(NB_OK&&d.nb!==NBH){NBH=d.nb;if(modo==='jug'&&AGJUN!==VERNP)pideAgr=true}if(AGJUN===VERNP)AGJUN=-1;   // lo que hay adentro de la niebla: si ya se pidió al terminar de caminar, no se repite
  if(modo==='dm'){pintarDeleg();if(d.tvc!==undefined)S.tvc=d.tvc||null;pintarTV()}
  S.tvv=d.tvv||null;
  HIST_OK=d.lg!==undefined;
@@ -3246,6 +3254,7 @@ function aplicar(d){
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
  DIM_OK=c.ancho!==undefined;S.cw=c.ancho==null?null:+c.ancho;S.ch=c.alto==null?null:+c.alto;S.ex=c.ex|0;S.ey=c.ey|0;S.fit=!!c.fit;medidas();
  S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg,lb:f.lb,lt:f.lt,vo:f.vo,vx:f.vx,al:f.al,vu:f.vv|0,vux:f.vux==null?null:f.vux|0}));
+ if(CAMINANDO)S.fichas=S.fichas.map(x=>{const f=CAMF.find(y=>y.id===x.id);return f?Object.assign(f,x,{a:f.a,b:f.b}):x});   // la que está caminando no vuelve atrás con un dato de antes del paso
  ALT_OK=d.alt!==undefined;
  MU_OK=d.mu!==undefined;{const s=!!d.som;if(s!==S.som){S.som=s;VISC.k=null}}
  if(MU_OK&&d.mu!==MUK){MUK=d.mu;cargarMuros()}
@@ -3277,7 +3286,9 @@ function refrescar(){const k=refK(),s=$('svg');
 async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
- const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
+ const np=NPASO,r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
+ if(np!==NPASO&&!CAMINANDO&&forzar!=='todo')return;   // se pidió antes de una caminata que ya terminó: esa ya pidió uno más nuevo
+ VERNP=np;
  const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar==='todo'){AGK=-1;NBK=null;MUK=null;MEMK=null;MEMN=null}   // solo 'todo' (falló algo o cambió el mapa) vuelve a bajar lo que no cambió de versión
  const antes=$('vista').style.display==='none';aplicar(r.data);
  if(antes&&$('vista').style.display!=='none'){encuadrar();CAMK='';camTV(true)}}
