@@ -489,7 +489,7 @@ async function pdVer() {
   if (PDJ.hace) return;
   if (r.error) { if (r.error.code == 'PGRST202' || /pedido_mio|schema cache/i.test(r.error.message || '')) PDJ.ok = false; return; }
   const d = r.data || null;
-  if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.man = false; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
+  if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.man = false; PDJ.dado = ''; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
   const k = JSON.stringify(d); if (k === PDJ.k && PDJ.box) return; PDJ.k = k; PDJ.d = d; pdPintar();
 }
 function pdPintar() {
@@ -508,11 +508,17 @@ function pdPintar() {
     return;
   }
   PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.man=true;PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
-    (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('');
+    (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('') +
+    // 🎲 el que prefiere tirar su dado en la mesa (setup_iniciativa2.sql: llega d.mano)
+    (d.mano ? '<div style="margin-top:10px;padding-top:8px;border-top:1px dotted #8a6a2a"><label for="pdMano"><b>¿Tiraste tu propio dado?</b></label><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0"><input id="pdMano" type="number" inputmode="numeric" min="1" max="20" placeholder="d20" value="' + esc(PDJ.dado || '') + '" oninput="PDJ.dado=this.value" onkeydown="if(event.key==\'Enter\')pdMano()" style="width:84px;margin:0;font-size:20px;text-align:center"><button onclick="pdMano()"' + (PDJ.hace ? ' disabled' : '') + ' style="margin:0;padding:9px 14px">✔ Usar mi dado</button></div><small>Poné solo lo que salió en el d20: la web le suma tu bono (' + sg(d.ops[0].b) + ').' + (PDJ.modo == 'v' ? ' Con ventaja, el más alto de los dos.' : PDJ.modo == 'd' ? ' Con desventaja, el más bajo de los dos.' : '') + '</small></div>' : '');
 }
-async function pdTirar(i) {
+function pdMano() {
+  const n = Number(PDJ.dado); if (!Number.isInteger(n) || n < 1 || n > 20) { PDJ.err = 'Poné un número de 1 a 20: lo que salió en el d20.'; pdPintar(); return; }
+  pdTirar(0, n);
+}
+async function pdTirar(i, dado) {
   if (PDJ.hace || !PDJ.d) return; PDJ.hace = true; PDJ.err = ''; pdPintar();
-  let r; try { r = await sb.rpc('pedido_tirar', { p_id: PDJ.d.id, p_op: i, p_modo: PDJ.man && PDJ.modo == 'n' ? 'N' : PDJ.modo }); } catch (e) { r = { error: e }; }
+  let r; try { r = dado ? await sb.rpc('ini_tirar', { p_d: dado }) : await sb.rpc('pedido_tirar',{ p_id: PDJ.d.id, p_op: i, p_modo: PDJ.man && PDJ.modo == 'n' ? 'N' : PDJ.modo }); } catch (e) { r = { error: e }; }
   PDJ.hace = false;
   if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
   PDJ.r = r.data; PDJ.d = null; PDJ.k = 'null'; pdPintar(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
