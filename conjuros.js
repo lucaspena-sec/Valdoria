@@ -35,6 +35,7 @@ function areas(t,raw,F,sv){const L=[],N='(\\d+(?:[.,]\\d+)?)',v=s=>Math.round(pa
  const busca=(src,re,f)=>{const g=new RegExp(re,'g');let m;while(m=g.exec(src)){const a=f(m);if(a&&a.L>0)L.push({W:5,...a,p:m.index,en:src===raw,x:m[0]})}};
  busca(t,'hasta '+N+' paneles cuadrados de '+N+' pies',m=>({m:'linea',L:v(m[1])*v(m[2]),pr:2}));
  busca(t,'muro (?:recto )?de (?:hasta )?'+N+' pies de (?:longitud|largo)(?:[^.;]{0,60}?'+N+' pies de (?:grosor|ancho))?',m=>({m:'linea',L:v(m[1]),W:Math.max(5,m[2]?v(m[2]):5),pr:2}));
+ busca(t,'linea de '+N+' pies de ancho (?:y|por) '+N+' pies de (?:largo|longitud)',m=>({m:'linea',L:v(m[2]),W:v(m[1]),pr:1}));
  busca(t,'linea de '+N+' pies(?: de (?:largo|longitud))?(?:,? (?:y|por) '+N+' pies de ancho)?',m=>({m:'linea',L:v(m[1]),W:m[2]?v(m[2]):5}));
  busca(t,N+' pies de (?:largo|longitud) y '+N+' pies de ancho',m=>({m:'linea',L:v(m[1]),W:v(m[2])}));
  busca(t,'cono de '+N+' pies',m=>({m:'cono',L:v(m[1])}));
@@ -71,7 +72,7 @@ function grupos(t,F){const G=[],re=/(\d+)d(\d+)/g;let m;
   const g={c:[],fijo:0,mod:false,cura,p:m.index,n};let r=de,u=+m[1],c=+m[2];
   for(;;){let q;if(q=r.match(/^(?: puntos de golpe)?\s*(?:\+|mas|plus)\s*(\d+)(?!\d|d\d)/)){g.fijo+=+q[1];r=r.slice(q[0].length)}
    else if(q=r.match(/^(?: puntos de golpe| hit points)?\s*(?:\+|mas|plus)\s*(?:tu |su |your |its |el |the )?(?:modificador|bonificador|mod\b|spellcasting)/)){g.mod=true;r=r.slice(q[0].length)}
-   const sg=r.match(/^[^.]{0,40}?(?: y | mas | and | plus )(?:otros |an additional )?(\d+)d(\d+)(?=[^.]{0,25}(?:dano|damage))/),tr=sg?r.slice(0,sg[0].length-String(sg[1]+'d'+sg[2]).length):r.slice(0,45),ty=tr.match(RT);
+   const sg=r.match(/^[^.]{0,40}?(?: y | mas | and | plus |, (?=\d+d\d+ de dano))(?:otros |an additional )?(\d+)d(\d+)(?=[^.]{0,25}(?:dano|damage))/),tr=sg?r.slice(0,sg[0].length-String(sg[1]+'d'+sg[2]).length):r.slice(0,45),ty=tr.match(RT);
    g.c.push({n:u,c,t:!cura&&ty?TIPOS[ty[0]]:''});if(!sg){if(!cura&&g.c.every(x=>!x.t)){const y=an.match(new RegExp("dano (?:de )?("+Object.keys(TIPOS).join("|")+")"));if(y)g.c.forEach(x=>x.t=TIPOS[y[1]])}break}u=+sg[1];c=+sg[2];r=r.slice(sg[0].length);re.lastIndex=fr.f-r.length}
   g.extra=/^[^.]{0,30}(?:dano|damage)[^.]{0,25}(?:adicional|additional|extra)|^ menos|^ (?:extra|additional)/.test(de);
   g.si=/^[^,]{0,45} si (?!(?:la |lo |el objetivo )?(?:fall|super|tiene exito))/.test(de)||/(?:llegan a un espacio|te expulsa|por cada nivel de ese)/.test(fr.s);
@@ -100,8 +101,8 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
  // 🔥 al entrar / empezar / terminar el turno adentro
  const ad='[^.;]{0,60}\\b(?:dentro|alli|ahi|area|zona|there|inside|en ell[ao]s?\\b|en el(?=[.,;]|$)|en (?:el|la|los|las|su|ese|esa|dicho|dicha) (?!turno|que|cual|espacio de))',ha=x=>new RegExp(x+ad).test(t);
  const sg={e:ha('\\b(?:entran?|entrar|entren? (?=en )|enters?|ingresan?|ingrese)\\b')||/\bentren? (?:en|alli)\b[^.;]{0,40}\b(?:area|zona|cilindro|esfera|emanacion|cubo|nube|muro|espacio)/.test(t),i:ha('(?:empie|empez|comien|comenz|inici|starts?)[^.;]{0,25}\\b(?:su|el|its|their) turno?')||/starts? (?:its|their) turn[^.;]{0,60}(?:there|inside|area)/.test(t),f:ha('(?:termin|acab|finali|ends?)[^.;]{0,25}\\b(?:su|el|its|their) turno?')||/ends? (?:its|their) turn[^.;]{0,60}(?:there|inside|area)/.test(t)};
- if(!ar)sg.e=sg.i=sg.f=false;
- if(sv&&ar&&(sg.e||sg.i||sg.f)&&/\b(?:cuando|siempre que|que)\b[^.]*\b(?:entr|comien|empie|empiec)[^.]*$/.test(t.slice(F[sv.n].i,sv.p))&&!/al lanzar|cuando (?:el|la) [a-z]+ aparezca/.test(t))nota.push('Según el texto, no salvan al lanzarlo sino al entrar o empezar el turno adentro: sacá de la lista a quien no corresponda.');
+ if(!ar)sg.e=sg.i=sg.f=false;let tarde=false;   // el texto dice que no salvan al lanzarlo, sino al entrar o empezar el turno adentro
+ if(sv&&ar&&(sg.e||sg.i||sg.f)&&/\b(?:cuando|siempre que|que)\b[^.]*\b(?:entr|comien|empie|empiec)[^.]*$/.test(t.slice(F[sv.n].i,sv.p))&&!/al lanzar|cuando (?:el|la) [a-z]+ aparezca/.test(t))tarde=true;
  // ⭕ emanación que va con quien lanza
  let mv=false;if(ar&&ar.em){const f=ar.n>=0?F[ar.n].s:raw;mv=(/\bti\b|tu alrededor|irradi|\bemit|te (?:envuelve|rodea)|from you|around you/.test(f)||/lanzador|personal|self|yourself/.test(al))&&(!!e.conc||/ronda|asalto|minuto|hora|round|minute|hour/.test(sin(e.du)))}
  const ld=!sv&&(/aliad|que elijas|de tu eleccion|allies/.test(t)||!!(dA&&dA.cura))&&!/enemig/.test(t)?'a':/enemig|hostil|enem(?:y|ies)|que (?:elijas|designes)|de tu eleccion|puedes obligar|you can force|you (?:choose|designate)/.test(t)?'e':'t';
@@ -137,7 +138,7 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
  R.ef=efDe(e.n);R.inv=invDe(e.n);if(R.inv){R.ar=R.sc=R.dS=R.dA=null;R.es='';R.at=R.mv=R.e=R.i=R.f=false;R.nota=[];R.rev=[]}
  R.al=e.al;R.gc=G.find(g=>g.cura)||null;R.ap=aplica(R,e,c||{});mapa(R);if(cort&&R.ar&&!c){R.i=false;R.f=true;R.e=false;R.noi=true;R.da=grupo('2d6','frío')}
  // un daño al empezar el turno y otro, con salvación, al terminarlo
- else if(R.ar&&R.sc&&R.dS&&R.dA&&!R.dA.cura&&!R.dA.extra&&!R.at&&R.i&&R.f&&F[R.dA.n]&&/empie|empez|comien|inici|starts?/.test(F[R.dA.n].s)&&R.dA.n!==R.dS.n){R.da=R.dA;R.dA=null;R.i=R.e=false;R.noi=true}if(aj&&aj.z&&!R.inv)aj.z(R);return R}
+ else if(R.ar&&R.sc&&R.dS&&R.dA&&!R.dA.cura&&!R.dA.extra&&!R.at&&R.i&&R.f&&F[R.dA.n]&&/empie|empez|comien|inici|starts?/.test(F[R.dA.n].s)&&R.dA.n!==R.dS.n){R.da=R.dA;R.dA=null;R.i=R.e=false;R.noi=true}if(aj&&aj.z&&!R.inv)aj.z(R);if(tarde&&R.ar&&R.sc&&(R.e||R.i||R.f)&&!R.noi){R.noi=true;R.nota.push("Al lanzarlo no salva nadie: hace efecto a quien después "+[R.e&&"entra",R.i&&"empieza su turno adentro",R.f&&"termina su turno adentro"].filter(Boolean).join(", ")+".")}return R}
 /* 🗺 lo que deja o mueve en el mapa (setup_conjuros_mapa.sql):
    tira {n pies hacia quien ataca, t talla máxima} · esp = lastima por cada 5 pies que se recorren adentro, sin salvación · dif = terreno difícil
    nube {L} = queda una nube y se puede repetir el rayo debajo · fic {t talla, L pies desde su borde, mv pies que se mueve, em, fv ventaja en Fuerza al lado} = pone una ficha */
@@ -210,6 +211,7 @@ const EFT=[
  [/^(shillelagh|garrote magico)$/,{q:'p',me:1,d:MIN,f:c=>({sh:{a:c.atk,d:(c.niv>=17?'2d6':c.niv>=11?'1d12':c.niv>=5?'1d10':'1d8')+(c.mod?(c.mod>0?'+':'')+c.mod:'')}})}],
  [/^fuego feerico$/,{q:'f',cc:1,d:{mn:1},f:()=>({vm:'v',x:'No puede volverse invisible y da luz tenue a 10 pies'})}],
  [/^(saeta|rayo|proyectil) (guia|guiador|guiadora)$/,{q:'h',d:{t:'fin',r:1,o:'q'},f:()=>({vm:'v',una:1})}],
+ [/^rayo de escarcha$/,{q:'h',d:{t:'ini',r:1,o:'q'},f:()=>({vel:-10})}],
  [/^zancada( prodigiosa)?$/,{q:'p',n:1,nx:1,al:5,f:()=>({vel:10})}],
  [/^(auxilio|ayuda)$/,{q:'p',n:3,al:30,f:c=>({pg:5*Math.max(1,c.nv-1)})}],
  [/^bendicion$/,{q:'p',n:3,nx:1,al:30,cc:1,d:{mn:1},f:()=>({at:'1d4',sv:'1d4'})}],
@@ -237,6 +239,10 @@ const EFT=[
  [/^presciencia$/,{q:'p',n:1,al:5,f:()=>({am:'v',cm:{'*':'v'},sm:{'*':'v'},vm:'d'})}],
  [/^pasar sin (dejar )?rastro$/,{q:'p',n:20,al:30,cc:1,d:{mn:1},f:()=>({hb:'10',hi:'15'})}],
  [/^volar$/,{q:'p',n:1,nx:1,al:5,cc:1,d:{mn:1},f:()=>({fly:60})}],
+ [/^proteccion contra (el )?veneno$/,{q:'p',n:1,al:5,f:()=>({x:'Resiste el daño de veneno y tiene ventaja contra el envenenamiento. Si ya estaba Envenenado, sacáselo con 🩹'})}],
+ [/^piel petrea$/,{q:"p",n:1,al:5,cc:1,f:()=>({x:"Resiste contundente, cortante y perforante: el daño le entra a la mitad (½)"})}],
+ [/^proteccion contra (la )?energia$/,{q:"p",n:1,al:5,cc:1,ot:"Tipo de daño",ops:()=>["ácido","frío","fuego","relámpago","trueno"].map(t=>[t,t]),f:c=>({x:"Resiste "+c.op+": ese daño le entra a la mitad (½)"})}],
+ [/^resistencia$/,{q:"p",n:1,al:5,cc:1,d:{mn:1},ot:"Tipo de daño",ops:()=>["ácido","contundente","cortante","frío","fuego","necrótico","perforante","radiante","relámpago","trueno","veneno"].map(t=>[t,t]),f:c=>({x:"Una vez por turno, resta 1d4 al daño de "+c.op+" que reciba"})}],
  [/^santuario$/,{q:'p',n:1,al:30,d:MIN,f:()=>({x:'Quien lo quiera atacar salva Sabiduría o elige otro objetivo; termina si ataca, lanza un conjuro o hace daño'})}],
  [/^(potenciar|mejorar) caracteristica$/,{q:'p',n:1,nx:1,al:5,cc:1,ot:'Ventaja en pruebas de',ops:CO,f:c=>({cm:{[c.op]:'v'}})}],
  [/^embelesar$/,{q:'f',cc:1,d:{mn:1},f:()=>({hb:'-10',hi:'11'})}],
@@ -271,6 +277,11 @@ const AJ=[
  [/^muro de espinas$/,{z:R=>{R.dif=true;R.nota.push('Atravesarlo cuesta cuatro veces el movimiento.')}}],
  [/^mastin fiel/,{z:R=>{R.nota.push('Muerde al empezar cada turno tuyo: volvé a usarlo sin gastar.')}}],
  [/^paso brumoso$/,{z:R=>{R.tele={n:30}}}],
+ [/^telarana$/,{a:R=>{R.dS=R.dA=null;R.mi=R.rp=false;R.rev=[]},z:R=>{R.nota=['Al lanzarla nadie salva: salvan al entrar o al empezar su turno adentro. Si se prende fuego, 2d4 de fuego a quien esté ahí.']}}],
+ [/choza de leomund$/,{a:R=>{R.mv=false}}],
+ [/^resistencia$/,{a:R=>{R.dA=null}}],
+ [/^regenerar$/,{z:R=>{if(R.gc)R.ap={k:'cura',g:R.gc,me:false,al:5,n:1,tot:0,q:[]};R.nota.push('Después recupera 1 PG al empezar cada turno suyo: sumalo con ❤.')}}],
+ [/^rayo solar$/,{z:R=>{R.nota.push('Mientras dure, con tu Acción podés tirar otra línea: volvé a usarlo sin gastar.')}}],
  [/^puerta dimensional$/,{a:R=>{R.dA=null},z:R=>{R.tele={n:500};R.nota.push('Si llevás a alguien, moveló el DM al lado tuyo.')}}],
  [/^(restablecimiento|restauracion) menor$/,{z:R=>{R.ap=sacar(['cegado','ensordecido','paralizado','envenenado']);R.nota=[]}}],
  [/^(restablecimiento|restauracion) mayor$/,{z:R=>{R.ap=sacar(['encantado','petrificado']);R.nota=['También puede sacar un nivel de agotamiento o una maldición: eso lo hace el DM.']}}]];

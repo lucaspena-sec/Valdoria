@@ -1380,6 +1380,8 @@ async function cargarMapas(){if(modo!=='dm')return;
  if(MCARP==null){const m=MAPS.find(x=>x.id===MAPA);MCARP=m&&m.s!=null?String(m.s):'todas'}
  pintarMapas();
  const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniSubeLuego();mapaPedido()}
+// la lista trae una miniatura por mapa y pesa: con cada aviso de escena solo se vuelve a bajar si cambió el mapa en pantalla
+async function mapaCambio(){if(modo!=='dm')return;const r=await sb.from('tablero_estado').select('mapa_id').eq('id',1).maybeSingle();if(r.error||!r.data||(r.data.mapa_id??null)!==(MAPA??null))await cargarMapas()}
 // tablero.html?mapa=ID (desde el kit de la escena en Escenarios): ofrece abrir ese mapa
 let MPED=(()=>{const v=+new URLSearchParams(location.search).get('mapa');return v>0?v:null})();
 function mapaPedido(){if(MPED==null)return;const id=MPED;MPED=null;try{const u=new URL(location.href);u.searchParams.delete('mapa');history.replaceState(null,'',u)}catch(e){}
@@ -1696,7 +1698,7 @@ async function lanzarHab(){
  if(r.error){const t=r.error.message||String(r.error);aviso(/tablero_efecto|PGRST202|could not find/i.test(t)?'Para compartir habilidades corré setup_tablero9.sql en Supabase.':t);ver(true);return}
  AREA=null;if(zk){if(zk==='esp'||zk==='dan')r={data:r.data&&r.data.id};if(zk==='dan')znGolpes();await ver(true);if(zk==='nube'){CJT.nub=null;CJT.renub=false;$('habConc').checked=false}}recalcArea();dibujarAlcance();rtPing('tablero');avisoMapa('📣 '+nom+' lanzada.');ver();
  const t=cj?await cjTrasLanzar(cj.F,cj.e):'';if(t)avisoMapa('📣 '+nom+' lanzada.'+t);
- if(cs){cs.area=g;cs.cn=!!conc;const sx=cs.x,mano=[...CJT.sx];if(zn2()&&LECTOR.lee(cj.e).noi)cs.x=S.fichas.map(f=>f.id).slice(0,60);const va=await csMandar(cs);cs.x=zn2()&&LECTOR.lee(cj.e).cu?mano:sx;if(sg&&va){const z=await sb.rpc('area_sigue',{p_ef:r.data,p_ini:!!sg.i,p_fin:!!sg.f,p_x:cs.x,...(sg.e?{p_ent:true}:{})});if(z.error)avisoMapa('⚠ El área no va a seguir haciendo efecto: '+z.error.message);else{rtPing('tablero');ver()}}}
+ if(cs){cs.area=g;cs.cn=!!conc;const sx=cs.x,mano=[...CJT.sx];if(sg&&zn2()&&LECTOR.lee(cj.e).noi)cs.x=S.fichas.map(f=>f.id).slice(0,60);const va=await csMandar(cs);cs.x=zn2()&&LECTOR.lee(cj.e).cu?mano:sx;if(sg&&va){const z=await sb.rpc('area_sigue',{p_ef:r.data,p_ini:!!sg.i,p_fin:!!sg.f,p_x:cs.x,...(sg.e?{p_ent:true}:{})});if(z.error)avisoMapa('⚠ El área no va a seguir haciendo efecto: '+z.error.message);else{rtPing('tablero');ver()}}}
  if(au){const z=await sb.rpc('area_pegar',{p_ef:r.data,p_ficha:au.f,p_lado:au.l});if(z.error)avisoMapa('⚠ El área quedó fija: '+z.error.message);rtPing('tablero');ver();if(cs)csCargar()}
  if(cj&&!zk)await znExtra(cj.F,cj.e,r.data,g,conc);
  if(conc)await habConcFijar(nom,cj,t);
@@ -1906,7 +1908,7 @@ function cjDeHab(nom){const F=cjFuente(),x=cjAbierto(F);return x&&cjArea(x.e)&&c
 const cjIco=a=>(AMODOS.find(z=>z[0]===a.m)||[0,'⚪'])[1];
 function cjFila(F,x){const e=x.e,a=cjArea(e),co=cjYaConc(F),m=[];
  if(a)m.push('<i title="'+ANOM[a.m]+'">'+cjIco(a)+' '+valTxt(a.L)+'</i>');
- if(cjLlevaAtq(e))m.push('<i title="Tirada de ataque">⚔</i>');if(e.acn)m.unshift('<i title="Salvación">🛡 '+CJNOM[e.sc].slice(0,3)+' '+e.cd+'</i>');
+ if(cjLlevaAtq(e))m.push('<i title="Tirada de ataque">⚔</i>');if(e.acn&&e.sc)m.unshift('<i title="Salvación">🛡 '+CJNOM[e.sc].slice(0,3)+' '+e.cd+'</i>');
  if(e.conc)m.push('<i title="Concentración">🧠</i>');if(e.rit)m.push('<i title="Ritual">🕯</i>');
  return '<button type="button" class="cjf'+(e.acn?' acn':'')+(co&&cjIgual(co.x,e.n)?' con':'')+'" data-cj="abrir" data-k="'+esc(x.k)+'"><b>'+esc(e.n)+(!F.pj&&+e.nv>0&&e.fr!=='e'?' <small>nv '+(+e.nv)+'</small>':'')+cjAcTag(e)+'</b><span>'+m.join(' ')+'</span></button>'}
 function cjCont(k,q,mx){return '<span class="cjct'+(q?'':' cero')+'"><button type="button" data-cj="uso" data-k="'+esc(k)+'" data-d="1" title="Gastar uno">−</button><b>'+q+'/'+mx+'</b><button type="button" data-cj="uso" data-k="'+esc(k)+'" data-d="-1" title="Recuperar uno">+</button></span>'}
@@ -1932,7 +1934,7 @@ function cjCartaT(F,x){const e=x.e,R0=LECTOR.lee(e),R=efP(e)?{...R0,at:false,ap:
  const ya=e.conc&&S.cmb?cjYaConc(F):null,arm=CJT.arm&&(CJT.arm.k==='conc|'+e.n||CJT.arm.k==='cu|'+e.n)&&Date.now()-CJT.arm.t<6000,bAtq='<button type="button" data-cj="atq"'+dis+'>🎲 Ataque '+cjSg(F.atk)+'</button>';
  let h='<div class="cjcab"><button type="button" data-cj="volver" title="Volver a la lista">‹ Todos</button><b>'+esc(e.n)+'</b>'+(apMovil()&&apNec(F,e)?'<button type="button" data-cj="mapa" title="Achicar la carta para apuntar en el mapa">🗺 Al mapa</button>':'')+'<small>'+(e.acn?esc(ACCN.TIT[e.g]):+e.nv?'Nivel '+e.nv:'Truco')+'</small></div><div class="cjinf">'+
   [a?cjIco(a)+' '+ANOM[a.m]+' de '+valTxt(a.L)+(a.m==='linea'?' × '+valTxt(a.W):''):'',sv&&!e.acn?'🛡 Salvación de '+CJNOM[sv]+(F.cd!=null?' <b>CD '+F.cd+'</b>':''):'',e.conc?'🧠 Concentración'+(cjRondas(e.du)?' ('+cjRondas(e.du)+' rondas)':''):'',e.rit?'🕯 Ritual':''].filter(Boolean).join(' · ')+(e.acn&&!e.ac?'':cjAcTag(e))+'</div>';
- if(e.acn)h+='<div class="csr">🛡 Salvación de <select data-css="scx" aria-label="Característica">'+['fue','des','con','int','sab','car'].map(k=>'<option value="'+k+'"'+(k===(CJT.scx||e.sc)?' selected':'')+'>'+CJNOM[k]+'</option>').join('')+'</select><label>CD <input type="number" data-css="cdx" min="1" max="40" value="'+cjCd(F,e)+'" aria-label="CD"></label></div>'+R.rev.map(n=>'<small class="cjnot">⚠ '+esc(n)+'.</small>').join('');
+ if(e.acn&&e.sc)h+='<div class="csr">🛡 Salvación de <select data-css="scx" aria-label="Característica">'+['fue','des','con','int','sab','car'].map(k=>'<option value="'+k+'"'+(k===(CJT.scx||e.sc)?' selected':'')+'>'+CJNOM[k]+'</option>').join('')+'</select><label>CD <input type="number" data-css="cdx" min="1" max="40" value="'+cjCd(F,e)+'" aria-label="CD"></label></div>'+R.rev.map(n=>'<small class="cjnot">⚠ '+esc(n)+'.</small>').join('');
  if(C.some(o=>!o.sin))h+='<label class="cjpag">🔋 Gastar <select data-cjs="cost"><option value="no"'+(c?'':' selected')+'>nada'+(e.rit?' (ritual)':'')+'</option>'+C.map(o=>'<option value="'+esc(o.k)+'"'+(c&&c.k===o.k?' selected':'')+(o.q?'':' disabled')+'>'+esc(o.t)+' ('+o.q+'/'+o.mx+')</option>').join('')+'</select></label>';
  if(+e.nv&&F.pj&&!C.some(o=>!o.otro))h+='<small class="cjnot">No encontré un espacio de nivel '+e.nv+' en tus Usos y espacios (por ejemplo «Nivel '+e.nv+'»): podés lanzarlo igual y descontarlo a mano.</small>';
  else if(C.length&&!C.some(o=>!o.otro&&(o.q>0||o.sin)))h+='<small class="cjnot">'+(e.acn&&e.rec?'⚠ Todavía no recargó (podés usarlo igual).':'⚠ No '+(F.pj?'te':'le')+' quedan usos (podés '+(e.acn?'usarlo':'lanzarlo')+' igual).')+'</small>';
@@ -5942,7 +5944,7 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
  if($('vista').style.display!=='none'){encuadrar();encMira();CAMK='';camTV(true)}
  if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());
- rtIniciar('escenario',()=>{ver(true);if(modo==='dm')cargarMapas()});   // al mostrar una escena puede abrirse su mapa
+ rtIniciar('escenario',()=>{ver(true);mapaCambio()});   // al mostrar una escena puede abrirse su mapa
  insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
  if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon});
  if(window.TVR){if(TV)TVR.tele({vista:camVista,camara:()=>{CAMK='';camTV(true)},telon:on=>TELON.permitir(on),estado:()=>{const p=TVR.cam()&&document.getElementById('tvPausa'),e=window.TELON&&TELON.abierto();return p&&p.style.display!=='none'?{que:'pausa'}:e?{que:'escena',tit:TELON.titulo()}:{que:$('vista').style.display!=='none'?'mapa':'nada',cmb:!!S.cmb}}});

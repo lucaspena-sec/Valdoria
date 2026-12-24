@@ -1,7 +1,47 @@
 // Datos de tu proyecto de Supabase (Project Settings > API)
 const SUPABASE_URL = 'https://ljvjkpdyczpltqnrpwam.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_gGf6x3H7-b0hqsm8YZ6f_g_ulNay1Sd';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+/* 📡 Conexión: si se corta internet, lo que solo LEE se vuelve a pedir solo (hasta unos 20 s) y sale un cartel. Antes, un corte de un segundo al abrir una
+   página hacía creer que faltaba un SQL: apagaba funciones hasta recargar y decía "corré setup_…". Lo que ESCRIBE no se repite nunca (se podría hacer dos veces).
+   Una función nueva de la base que solo lee se suma a RED.LEE. */
+const RED = { j: new Map(), mal: 0, roto: false, LEE: new Set(('acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_avisos mis_personajes pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev').split(' ')) };
+async function redFetch(u, o) {
+  const url = typeof u == 'string' ? u : (u && u.url) || String(u), m = ((o && o.method) || 'GET').toUpperCase(), f = (url.match(/\/rest\/v1\/rpc\/(\w+)/) || [])[1];
+  const lee = url.includes('/rest/v1/') && (f ? RED.LEE.has(f) : m == 'GET' || m == 'HEAD');
+  if (!lee) {
+    try { const r = await fetch(u, o); redBien(); return r } catch (e) {
+      if (o && o.signal && o.signal.aborted) throw e; redMal();
+      throw Object.assign(new Error('se cortó internet. Cuando vuelva, fijate si se hizo antes de repetirlo.'), { name: 'Sin conexión' });
+    }
+  }
+  const una = async () => { // si en 20 s no contesta nada, se da por cortada
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000), s = o && o.signal, ab = () => c.abort(); if (s) { if (s.aborted) c.abort(); s.addEventListener('abort', ab) }
+    try { const r = await fetch(u, { ...o, signal: c.signal }); return r.status == 429 || r.status >= 502 && r.status <= 504 || r.status >= 520 && r.status <= 524 ? { r } : { r, ok: 1 } }
+    catch (e) { if (s && s.aborted) throw e; return { e } } finally { clearTimeout(t); if (s) s.removeEventListener('abort', ab) }
+  };
+  const k = m + url + ((o && typeof o.body == 'string' && o.body) || ''), ya = RED.j.get(k); if (ya) return (await ya).clone(); // la misma lectura ya se está reintentando
+  let x = await una(); if (x.ok) { redBien(); return x.r }
+  const p = (async () => {
+    for (const ms of [400, 900, 1800, 3500, 6000, 8000]) {
+      redMal(); await new Promise(z => { const t = setTimeout(fin, ms); function fin() { clearTimeout(t); removeEventListener('online', fin); z() } addEventListener('online', fin) });
+      x = await una(); if (x.ok) { redBien(); return x.r }
+    }
+    RED.roto = true; if (x.r) return x.r; throw Object.assign(new Error('se cortó internet.'), { name: 'Sin conexión' });
+  })(); RED.j.set(k, p); const fuera = () => RED.j.delete(k); p.then(fuera, fuera); return (await p).clone();
+}
+function redMal() { if (!RED.mal) RED.mal = Date.now(); if (!RED.t) RED.t = setTimeout(() => { RED.t = 0; redPinta() }, 1300) }
+function redBien() { if (!RED.mal) return; RED.mal = 0; clearTimeout(RED.t); RED.t = 0; redPinta() }
+function redPinta() {
+  let b = document.getElementById('redBox'); if (!document.body || document.body.classList.contains('tv')) return;
+  if (!RED.mal && !b) { RED.roto = false; return }
+  if (!b) { b = document.createElement('div'); b.id = 'redBox'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9999;background:#7a1f1f;color:#fff;font:bold 14px Tahoma,Verdana,sans-serif;padding:6px 12px;border-radius:16px;box-shadow:0 2px 8px #0008;text-align:center;max-width:92vw'; b.addEventListener('pointerdown', e => e.stopPropagation()) }
+  const h = document.fullscreenElement || document.body; if (b.parentNode != h) h.appendChild(b);
+  if (RED.mal) { b.style.background = '#7a1f1f'; b.textContent = '📡 Sin conexión. Reintentando…'; return }
+  b.style.background = '#1f6b34';
+  if (RED.roto) { b.innerHTML = '✔ Volvió la conexión <button style="margin-left:6px" onclick="location.reload()">🔄 Recargar</button>'; return }
+  b.textContent = '✔ Volvió la conexión'; setTimeout(() => { if (!RED.mal && !RED.roto) b.remove() }, 2200);
+}
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: redFetch } });
 
 // Escapa texto para meterlo en HTML (lo usan todas las páginas)
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -358,7 +398,7 @@ async function pisVer() {
   (document.fullscreenElement || document.body).appendChild(b); carteles();
 }
 async function pisLeer(id) {
-  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=2'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
+  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=3'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
   catch (e) { location.href = 'pistas.html?id=' + id; }
 }
 

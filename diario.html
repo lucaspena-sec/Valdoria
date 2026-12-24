@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Diario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=32"></script><script src="rt.js?v=3"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Diario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=33"></script><script src="rt.js?v=3"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}.dtabs button{margin:0;min-height:46px;font-size:15px}.dtabs button.on{border-style:inset;background:#c9a227;font-weight:bold}
 .hoja{background:#efe6c8;border:3px double #3a3320;padding:10px 12px;margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.45}
@@ -216,13 +216,13 @@ function mandar(fin){clearTimeout(GT);const e=ED;if(!e)return GP;
   try{r=e.t=='d'?await sb.rpc('diario_guardar',{p_id:e.id,p,p_grupo:e.g,p_hecho:!!fin}):await sb.rpc('cronica_guardar',{p_id:e.id,p,p_publicar:!!fin})}catch(x){r={error:{message:'No hay conexión.'}}}
   if(r.error){SUCIO=true;guardado('⚠ sin guardar');aviso(r.error.message);if(!fin){clearTimeout(GT);GT=setTimeout(()=>mandar(false),8000)}return false}
   if(!SUCIO)guardado('💾 guardado');return true})}
-async function terminar(){const b=el('fin');if(b)b.disabled=true;const t=ED.t;aviso('');
+async function terminar(){if(!ED)return;const b=el('fin');if(b)b.disabled=true;const t=ED.t;aviso('');
  if(!await mandar(true)){if(b)b.disabled=false;scrollTo(0,0);return}
- ED=null;TAB=t;await traer();pintar();scrollTo(0,0);const c=D.l.find(x=>x.soy&&!x.p);
+ if(!ED)return;ED=null;TAB=t;await traer();pintar();scrollTo(0,0);const c=D.l.find(x=>x.soy&&!x.p);
  aviso(t=='d'?'✔ Tu entrada quedó en el diario.'+(c?' Ahora te falta la crónica del grupo 🪶':''):'📜 ¡Crónica publicada! Los dioses tomaron nota.',true);diPing();if(typeof diVer=='function')diVer()}
-async function volver(){if(!await mandar(false)&&!confirm('No se pudo guardar lo último. ¿Salir igual?'))return;const t=ED.t;ED=null;TAB=t;aviso('');if(await traer())pintar();scrollTo(0,0)}
-function pon(k,v){ED.d[k]=ED.d[k]===v?undefined:v;toco();const y=scrollY;pintar();scrollTo(0,y);guardado('…')}
-function txt(k,v){ED.d[k]=v;toco()}
+async function volver(){if(!ED||!await mandar(false)&&!confirm('No se pudo guardar lo último. ¿Salir igual?')||!ED)return;const t=ED.t;ED=null;TAB=t;aviso('');await traer();pintar();scrollTo(0,0)}
+function pon(k,v){if(!ED)return;ED.d[k]=ED.d[k]===v?undefined:v;toco();const y=scrollY;pintar();scrollTo(0,y);guardado('…')}
+function txt(k,v){if(!ED)return;ED.d[k]=v;toco()}
 const pie=t=>'<div class="pie"><button onclick="volver()">← Volver</button><button id="fin" class="pri" onclick="terminar()">'+t+'</button><small id="gs">'+(SUCIO?'…':'Se guarda solo')+'</small></div>';
 function formDiario(){const c=ent(ED.id),d=ED.d,n=esc(miNom(c)),op=(k,v,h,cl)=>'<button class="'+(cl||'')+(d[k]===v?' on':'')+'" aria-pressed="'+(d[k]===v)+'" onclick="pon(\''+k+'\',this.dataset.v)" data-v="'+esc(v)+'">'+h+'</button>';
  const fo=(c.fo||[]).filter(f=>URLOK(f.u)),co=(c.j||[]).filter(j=>j.id!=D.yo);
@@ -232,7 +232,7 @@ function formDiario(){const c=ent(ED.id),d=ED.d,n=esc(miNom(c)),op=(k,v,h,cl)=>'
   (co.length?'<div class="preg"><b>🤝 ¿Con quién se siente en deuda?</b><div class="ops">'+co.map(j=>op('de',j.n,esc(j.n))).join('')+op('de','nadie','Con nadie')+'</div></div>':'')+
   '<div class="preg"><b>💭 ¿Qué piensa '+n+' después de todo esto?</b><textarea rows="5" maxlength="3000" aria-label="Qué piensa" placeholder="Sospechas, promesas, miedos, planes…" oninput="txt(\'pi\',this.value)">'+esc(d.pi||'')+'</textarea></div>'+
   '<div class="preg"><b>¿Quién puede leerlo?</b><div class="ops"><button class="'+(ED.g?'':'on')+'" onclick="quien(false)">🔒 Yo y el DM</button><button class="'+(ED.g?'on':'')+'" onclick="quien(true)">👥 Todo el grupo</button></div></div>'+pie(ED.h?'✔ Listo':'✔ Guardar en mi diario')}
-function quien(g){ED.g=g;toco();const y=scrollY;pintar();scrollTo(0,y)}
+function quien(g){if(!ED)return;ED.g=g;toco();const y=scrollY;pintar();scrollTo(0,y)}
 function formCronica(){const c=ent(ED.id),d=ED.d;
  return '<div class="dorado">✨ <b>Los dioses te eligieron cronista</b> ✨<br>Contá lo que pasó en «'+esc(c.t)+'» y tendrás su favor.</div>'+
   ((c.fo||[]).length?'<div class="preg"><small>Las fotos de la noche, para hacer memoria:</small><div class="fotos">'+c.fo.filter(f=>URLOK(f.u)).map(f=>'<figure><img src="'+esc(f.u)+'" alt="" onclick="verFoto(this.src)">'+(f.t?'<figcaption>'+esc(f.t)+'</figcaption>':'')+'</figure>').join('')+'</div></div>':'')+
@@ -241,9 +241,9 @@ function formCronica(){const c=ent(ED.id),d=ED.d;
   '<div class="preg"><b>3. 🔎 ¿Qué averiguaron?</b><textarea rows="4" maxlength="4000" aria-label="Qué averiguaron" placeholder="Pistas, secretos, rumores…" oninput="txt(\'av\',this.value)">'+esc(d.av)+'</textarea></div>'+
   '<div class="preg"><b>4. 🎯 ¿Cuáles son sus objetivos?</b><small>Tildá los que ya cumplieron. Los demás pasan a la próxima crónica.</small>'+d.obj.map((o,i)=>'<div class="fila"><input type="checkbox" aria-label="Cumplido" '+(o.ok?'checked':'')+' onchange="lst(\'obj\','+i+',\'ok\',this.checked)"><input maxlength="160" placeholder="¿Qué quieren lograr?" value="'+esc(o.t)+'" oninput="lst(\'obj\','+i+',\'t\',this.value)"><button aria-label="Quitar" onclick="sacar(\'obj\','+i+')">✖</button></div>').join('')+'<button onclick="sumar(\'obj\',{t:\'\',ok:false})">＋ Nuevo objetivo</button>'+(objFaltan().length?'<div class="sug"><small>De otras crónicas quedó pendiente:</small>'+objFaltan().map(x=>'<button data-t="'+esc(x.t)+'" onclick="sumarO(this.dataset.t)">＋ '+esc(x.t)+'</button>').join('')+'</div>':'')+'</div>'+
   pie(c.p?'✔ Guardar cambios':'📜 Publicar la crónica')}
-function lst(k,i,c,v){ED.d[k][i][c]=v;toco()}
-function sumar(k,o){if(ED.d[k].length>=(k=='ge'?30:40))return;ED.d[k].push(o);const y=scrollY;pintar();scrollTo(0,y);const L=document.querySelectorAll('.preg')[document.querySelectorAll('.preg').length-(k=='ge'?3:1)].querySelectorAll('input:not([type=checkbox])');const x=L[L.length-(k=='ge'?2:1)];if(x)x.focus()}
-function sacar(k,i){const o=ED.d[k][i];if((o.n||o.t)&&!confirm('¿Quitar «'+(o.n||o.t)+'»?'))return;ED.d[k].splice(i,1);toco();const y=scrollY;pintar();scrollTo(0,y)}
+function lst(k,i,c,v){if(!ED)return;ED.d[k][i][c]=v;toco()}
+function sumar(k,o){if(!ED||ED.d[k].length>=(k=='ge'?30:40))return;ED.d[k].push(o);const y=scrollY;pintar();scrollTo(0,y);const L=document.querySelectorAll('.preg')[document.querySelectorAll('.preg').length-(k=='ge'?3:1)].querySelectorAll('input:not([type=checkbox])');const x=L[L.length-(k=='ge'?2:1)];if(x)x.focus()}
+function sacar(k,i){if(!ED)return;const o=ED.d[k][i];if((o.n||o.t)&&!confirm('¿Quitar «'+(o.n||o.t)+'»?'))return;ED.d[k].splice(i,1);toco();const y=scrollY;pintar();scrollTo(0,y)}
 
 /* ---- reacciones, notas y ajustes ---- */
 async function op(r){const{error}=await r;if(error){aviso(error.message);return false}aviso('');if(await traer())pintar();diPing();return true}

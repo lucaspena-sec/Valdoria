@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=32"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=35"></script><script src="conjuros.js?v=12"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=33"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=35"></script><script src="conjuros.js?v=13"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -563,9 +563,13 @@ async function activarEnc(id,sumar){const e=ENC.find(x=>x.id==id);if(!e)return;
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+(c.nv==0?'Truco':'Nivel '+c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
   (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
-async function cargarMio(){if(pend||MIN)return;const s0=MIS;
- const[{data},,eq]=await Promise.all([sb.from('fichas').select('*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo'),cargarConcMia()]);
+// La ficha entera (con todos los conjuros copiados puede pesar 270 KB) se baja al abrir, al volver a la pestaña y cada 3 minutos; en cada refresco, solo lo que cambia peleando
+const MIOL='hp,hp_max,hp_temp,compartida,cmb:datos->cmb,muerte:datos->muerte,dg:datos->dg,cmbEq:datos->cmbEq';let MIOT=0;
+async function cargarMio(){if(pend||MIN)return;const s0=MIS,lig=!!(F&&F.datos&&Date.now()-MIOT<180000);
+ let[{data,error},,eq]=await Promise.all([sb.from('fichas').select(lig?MIOL:'*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo'),cargarConcMia()]);
  if(MIN||s0!=MIS)return;   // tocó algo mientras se leía: esa lectura ya es vieja
+ if(error&&F)return;   // se cortó la conexión: queda lo que ya se veía
+ if(lig&&data){const{cmb,muerte,dg,cmbEq,...v}=data,d={...F.datos};Object.entries({cmb,muerte,dg,cmbEq}).forEach(([k,x])=>{if(x==null)delete d[k];else d[k]=x});data={...F,...v,datos:d}}else MIOT=data?Date.now():0;
  F=data;MIEQ=eq&&!eq.error?(eq.data||[]):null;pintarMio();pintarConc()}
 /* desplegables de "Mi personaje": lo abierto o cerrado se recuerda en este dispositivo (localStorage 'miAb') */
 let MIEQ=null,MIAB=null;
@@ -834,7 +838,8 @@ function ltVista(){const sel=ltSel();
  if(!(parseInt(LT.oro)||0)&&!LT.items.length){aviso({message:'Poné algo de oro o agregá ítems.'});return}
  aviso(null);LT.pre=ltPlan(LT.oro,LT.modoOro,LT.items,sel);ltPintar()}
 async function ltConfirmar(){if(LT.pre)await ltEntregar(LT.pre,true)}
-async function ltEntregar(plan,desdeArmado){
+async function ltEntregar(plan,desdeArmado){if(LT.busy)return;LT.busy=true;try{await ltEntregar_(plan,desdeArmado)}finally{LT.busy=false}}   // un segundo toque lo entregaba dos veces
+async function ltEntregar_(plan,desdeArmado){
  const entregas=plan.orden.map(u=>({user:u,oro:plan.por[u].oro,items:plan.por[u].items.map(x=>x.id)})).filter(e=>e.oro>0||e.items.length);
  if(!entregas.length){aviso({message:'No hay nada para entregar.'});return}
  const{data,error}=await sb.rpc('repartir_loot',{p_plan:{entregas}});
@@ -865,8 +870,8 @@ function ltCargar(id){const l=LT.saved.find(x=>x.id==id);if(!l)return;const d=l.
  LT.oro=d.oro&&d.oro.monto?String(d.oro.monto):'';LT.modoOro=(d.oro&&d.oro.modo)||'iguales';
  LT.items=(d.items||[]).map(x=>({id:x.id,nombre:x.nombre,cant:x.cant||1,modo:x.modo=='cada'?'cada':'repartir',para:''}));
  LT.edit={id:l.id,nombre:l.nombre};ltInval();ltPintar()}
-async function ltDup(id){const l=LT.saved.find(x=>x.id==id);if(!l)return;
- const r=await sb.from('loots').insert({nombre:l.nombre+' (copia)',datos:l.datos});if(r.error){aviso(r.error);return}aviso(null);await ltRecargar()}
+async function ltDup(id){const l=LT.saved.find(x=>x.id==id);if(!l||LT.busy)return;LT.busy=true;
+ const r=await sb.from('loots').insert({nombre:l.nombre+' (copia)',datos:l.datos});LT.busy=false;if(r.error){aviso(r.error);return}aviso(null);await ltRecargar()}
 async function ltBorrar(id){const l=LT.saved.find(x=>x.id==id);if(!l||!confirm('¿Borrar el loot “'+l.nombre+'”?'))return;
  const r=await sb.from('loots').delete().eq('id',id);if(r.error){aviso(r.error);return}aviso(null);if(LT.edit&&LT.edit.id==id)LT.edit=null;await ltRecargar()}
 async function ltDar(id){const l=LT.saved.find(x=>x.id==id);if(!l)return;
@@ -919,5 +924,5 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')cerrarFicha()});
  ME=await cabecera('Combate');if(!ME)return;DM=!!ME.dirige;if(DM){TVR.iniciar();HOY.oyentes.push(()=>{pintarPrep();ltSync(true);ltPintar()});HOY.iniciar();await TINI.iniciar(()=>cargar())}if(typeof DMESA!='undefined'){DMESA.oyentes.push(mesaPintar);DMESA.iniciar()}if(!DM)initDados();else{await probarV3();await probarEst();await probarPG();await probarFI();await probarCJ();await probarConc();await probarEsc()}
  try{mi.open=localStorage.getItem('miCombate')!=='0';VC=localStorage.getItem('miConj')!=='0';VR=localStorage.getItem('miRasgos')!=='0'}catch(e){}
  if(DM){prep.style.display='block';const pr=await sb.from('criaturas').select('revelado').limit(1);REV_OK=!pr.error;const{data}=await sb.from('criaturas').select('id,nombre,tipo,imagen,datos'+(REV_OK?',revelado':''));CR=(data||[]).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));opcionesCR();YO=ME;await cargarNombresDM();fdmBox.innerHTML=selFiltroDM();await cargarEnc();loot.style.display='block';await ltIniciar()}
- await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();if(DM){encPedido();if(new URLSearchParams(location.search).get('loot')==='1'){try{const u=new URL(location.href);u.searchParams.delete('loot');history.replaceState(null,'',u)}catch(e){}loot.open=true;setTimeout(()=>loot.scrollIntoView({block:'start'}),300)}}rtIniciar('combate',()=>{if(!document.hidden)cargar()});document.addEventListener('valdoria-turno',()=>cargar());SALVA.iniciar();setInterval(()=>{if(!document.hidden&&rtTocaPoll(4,'combate'))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})})();
+ await cargar();if(DM&&!ES.activo&&!CB.length)barrerSkins();if(DM){encPedido();if(new URLSearchParams(location.search).get('loot')==='1'){try{const u=new URL(location.href);u.searchParams.delete('loot');history.replaceState(null,'',u)}catch(e){}loot.open=true;setTimeout(()=>loot.scrollIntoView({block:'start'}),300)}}rtIniciar('combate',()=>{if(!document.hidden)cargar()});document.addEventListener('valdoria-turno',()=>cargar());SALVA.iniciar();setInterval(()=>{if(!document.hidden&&rtTocaPoll(4,'combate'))cargar()},4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){MIOT=0;cargar()}})})();
 </script></body></html>

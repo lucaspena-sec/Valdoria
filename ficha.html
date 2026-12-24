@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=32"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=6"></script><script src="nivel.js?v=6"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=33"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=6"></script><script src="nivel.js?v=6"></script><script src="crear.js?v=2"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -414,7 +414,16 @@ function dtCar(L,i,v){const e=(S.datos[L]||[])[i];if(!e||RO)return;if(v)e.car=v;
 function dtActualizar(L,i){const e=(S.datos[L]||[])[i],c=dtCatDe(e);if(!e||!c||RO)return;
  if(!confirm('¿Reemplazar el texto de «'+e.n+'» por el del catálogo? Se pierden los cambios que le hayas hecho.'))return;
  e.n=c.nombre;e.t=c.texto;e.dv=c.ver;if((c.ef||{}).k)e.ef={k:c.ef.k};else delete e.ef;calc();pintarFeat(L,i);guardarD()}
-async function dtCargar(){const{data,error}=await sb.from('dotes').select('id,nombre,tipo,req,texto,ef,ver').order('nombre');
+/* los catálogos (conjuros y dotes) pesan: queda una copia en el dispositivo y se baja solo lo que cambió.
+   cab = columnas livianas (con id y ver); res = las pesadas, que solo cambian cuando sube ver */
+async function conCopia(tabla,cab,res,clave){const r=await sb.from(tabla).select(cab).order('nombre');if(r.error)return r;
+ let M={};try{M=JSON.parse(localStorage.getItem(clave)||'{}')||{}}catch(e){}
+ const f=r.data.filter(x=>!(M[x.id]&&M[x.id].v===x.ver)).map(x=>x.id);
+ if(f.length){let q=sb.from(tabla).select('id,ver,'+res);if(f.length<=80)q=q.in('id',f);const z=await q;if(z.error)return z;z.data.forEach(({id,ver,...d})=>{M[id]={v:ver,d}})}
+ const N={};r.data.forEach(x=>{if(M[x.id])N[x.id]=M[x.id]});
+ if(f.length||Object.keys(M).length!==Object.keys(N).length)try{localStorage.setItem(clave,JSON.stringify(N))}catch(e){try{localStorage.removeItem(clave)}catch(x){}}
+ return{data:r.data.filter(x=>N[x.id]).map(x=>({...x,...clonar(N[x.id].d)})),error:null}}
+async function dtCargar(){const{data,error}=await conCopia('dotes','id,nombre,tipo,ver','req,texto,ef','catDotes1');
  if(error){DT_OK=false;DCAT=[];return}DCAT=data||[];dtEmparejar();DTL.forEach(k=>pintarFeat(k));rcSugPintar();if(dtPk.style.display!='none')dtPintar()}
 function dtEmparejar(){if(!DCAT)return;
  // lo cargado a mano se empareja por nombre: queda atado al catálogo con su efecto y CONSERVA su texto
@@ -517,7 +526,7 @@ const bibNueva=(b,id,prep)=>({...clonar(b.datos),id,prep:!!prep,bib:b.id,bv:b.ve
 const nuevoCid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function bibIniciar(){bib_nv.innerHTML=cj_nv.innerHTML;bib_esc.innerHTML='<option value="">Todas las escuelas</option>'+ESCUELAS.map(e=>'<option>'+e+'</option>').join('');bibCargar()}
 async function bibCargar(){
- const{data,error}=await sb.from('conjuros_biblioteca').select('*').order('nombre');
+ const{data,error}=await conCopia('conjuros_biblioteca','id,nombre,ver,oficial,creador,autor','datos','catConj1');
  BIB=error?null:(data||[]);pintarBib();pintarCj()}
 function bibMarca(c){if(!c.bib||!BIB)return '';const b=BIB.find(x=>x.id==c.bib);if(!b)return '';
  return ' <small title="Viene de la biblioteca (por '+esc(b.autor)+')">'+(b.oficial?'⭐':'📚')+'</small>'+(b.ver>(c.bv||0)?' <small><b>🔄 actualización</b></small>':'')}
