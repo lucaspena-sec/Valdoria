@@ -1368,7 +1368,7 @@ let MPED=(()=>{const v=+new URLSearchParams(location.search).get('mapa');return 
 function mapaPedido(){if(MPED==null)return;const id=MPED;MPED=null;try{const u=new URL(location.href);u.searchParams.delete('mapa');history.replaceState(null,'',u)}catch(e){}
  const m=MAPS.find(x=>x.id===id);if(!m){aviso('Ese mapa no existe o es privado de otro DM.');return}
  if(id===MAPA){estado('«'+m.n+'» ya está en pantalla.');return}
- if(confirm('¿Abrir el mapa «'+m.n+'» en el tablero? Se guarda el que está ahora y los jugadores ven el cambio al instante.'))abrirMapa(id)}
+ pedirAbrir(m)}
 // sesiones (escenarios) y sus escenas, para las carpetas y el vínculo con escenas
 const sesRango=s=>s.estado==='jugada'?1:s.estado==='arch'?2:0;
 async function cargarEscenas(){
@@ -1392,7 +1392,7 @@ function cartaMapa(x){
  const quien=!MAPV2?'':x.mio?(x.comp?'👥':'🔒 privado'):'🎭 '+esc(x.cn||'otro DM')+(x.comp?'':' 🔒');
  const info=[MCARP==='todas'&&MAPV2?(x.s==null?'🧩 Plantilla':esc(sesNom(x.s))):'',escN!==null&&x.e!=null?'🎬 '+esc(escN||'(escena)'):'',x.nf?x.nf+' ficha'+(x.nf>1?'s':''):'',quien,fechaHora(x.u)].filter(Boolean).join(' · ');
  let h='<div class="mcard'+(on?' on':'')+'" data-id="'+x.id+'"><div class="mth"'+(bg?' style="background-image:url(\''+esc(bg)+'\')"':'')+'>'+(bg?'':(x.bt==='video'?'🎞':'🗺'))+(on?'<span class="mon">✅ en pantalla</span>':'')+'</div>'+
-  '<b>'+esc(x.n)+'</b><small>'+info+'</small><div class="trow">'+(on?'':'<button data-a="abrir">▶ Abrir</button>')+'<button data-a="dup" title="Duplicar">📋</button></div>';
+  '<b>'+esc(x.n)+'</b><small>'+info+'</small><div class="trow">'+(on?'<button data-a="vers">🔄 Volver a cargar</button>':'<button data-a="abrir">▶ Abrir</button>')+'<button data-a="dup" title="Duplicar">📋</button></div>';
  if(MAPV2&&x.s==null&&SESS.length)h+='<label class="mlbl">➕ Usar en sesión <select data-a="usar"><option value="">(elegí)</option>'+opcSes()+'</select></label>';
  h+='<details'+(MOPEN.has(x.id)?' open':'')+'><summary>⚙ Más</summary>';
  if(x.ed!==false){
@@ -1425,10 +1425,48 @@ async function mapaTelon(id){await cargarMapas();const m=MAPS.find(x=>x.e===id);
 async function aCarpeta(id){if(!MAPV2||!id)return '';
  if(MCARP==null||MCARP==='todas'||MCARP==='pl')return ' en 🧩 Plantillas';
  const r=await mres(sb.rpc('tablero_mapa_carpeta',{p_id:id,p_sesion:+MCARP}));return r?' en «'+sesNom(MCARP)+'»':''}
-async function abrirMapa(id){await miniSubir();await mapaOp(sb.rpc('tablero_mapa_abrir',{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.',true);miniSubeLuego()}
+async function abrirMapa(id,sinG){await mapaQuieto();if(!sinG)await miniSubir();await mapaOp(sb.rpc('tablero_mapa_abrir',sinG?{p_id:id,p_guardar:false}:{p_id:id}),'Mapa «'+nomMapa(id)+'» abierto.'+(sinG?' El anterior quedó como estaba guardado.':''),true);miniSubeLuego()}
+// antes de cambiar de mapa: que no quede nada viajando (un ajuste que llega tarde se escribiría en el mapa nuevo)
+async function mapaQuieto(){clearTimeout(tmMini);if(tmC){clearTimeout(tmC);flushCfg()}for(let i=0;i<50&&pend;i++)await new Promise(r=>setTimeout(r,100))}
+/* ---------- 🔄 versiones: volver a cargar un guardado, o cambiar de mapa sin guardar (setup_mapas_ver.sql) ---------- */
+const VERK={man:'💾 Guardado a mano',auto:'🔁 Guardado solo al cambiar de mapa',desc:'↩ Lo que había antes de descartar o recargar'};
+const VERSQL='Para volver a un guardado o salir sin guardar, corré setup_mapas_ver.sql en Supabase.';
+// {l: versiones} del mapa en pantalla, {falta:true} si no está el SQL, {error}
+async function mapaVers(){if(MAPA==null)return{l:[]};const r=await sb.rpc('tablero_mapa_versiones');return r.error?(faltaFn(r.error)?{falta:true}:{error:r.error.message}):{l:r.data||[]}}
+// cuadro con botones: devuelve el valor del que se tocó, o null (✖, afuera o Escape)
+let MVOK=null;
+function mapaCuadro(h){const o=$('mapOv');if(MVOK)MVOK(null);(document.fullscreenElement||document.body).appendChild(o);$('mapVBox').innerHTML=h;o.hidden=false;return new Promise(ok=>{MVOK=v=>{MVOK=null;o.hidden=true;ok(v)}})}
+$('mapOv').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b){if(MVOK)MVOK(b.dataset.mv||null)}else if(e.target.id==='mapOv'&&MVOK)MVOK(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MVOK){e.stopImmediatePropagation();e.preventDefault();MVOK(null)}},true);
+document.addEventListener('fullscreenchange',()=>{if(MVOK)(document.fullscreenElement||document.body).appendChild($('mapOv'))});
+['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('mapOv').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+// qué hacer con el mapa en pantalla antes de irse: 'si' guardar, 'no' dejarlo como estaba guardado, null = quedarse
+async function mapaSalir(tit,bot){const v=await mapaVers(),n=esc(nomMapa(MAPA)),g=(v.l||[]).find(x=>x.k!=='desc'),
+  b=(k,t,s)=>'<button type="button" class="mvb" data-mv="'+k+'"><b>'+t+'</b><small>'+s+'</small></button>';
+ return mapaCuadro('<b>'+tit+'</b><small>Los jugadores ven el cambio al instante.</small>'+
+  (MAPA==null?'<p>⚠ Lo que está ahora en el tablero <b>no está guardado como mapa: se pierde</b>. Si lo querés, tocá Quedarme y después 💾 Guardar.</p>'+b('si',bot,'Lo que hay ahora no se guarda.'):
+   b('si','💾 Guardar y '+bot.toLowerCase(),'«'+n+'» queda como está ahora.')+
+   (v.falta?'<small>'+VERSQL+'</small>':b('no','🚪 '+bot+' sin guardar','«'+n+'» queda como en su último guardado'+(g?' ('+fechaHora(g.f)+')':'')+'.')))+
+  b('','✖ Quedarme','No cambia nada.'))}
+async function pedirAbrir(x){await cargarMapas();if(x.id===MAPA){estado('«'+x.n+'» ya está en pantalla.');return}
+ const q=await mapaSalir('Abrir el mapa «'+esc(x.n)+'»','Abrir');if(q)await abrirMapa(x.id,q==='no')}
+async function verVersiones(){
+ if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
+ if(MAPA==null){avisoMapa('Este tablero todavía no está guardado como mapa: primero tocá 💾 Guardar.');return}
+ await mapaQuieto();await cargarMapas();const id=MAPA,v=await mapaVers();if(v.falta||v.error){avisoMapa(v.falta?VERSQL:v.error);return}
+ const n=(k,s,p)=>k?k+' '+(k>1?p:s):'',um=v.l.find(x=>x.k==='man');
+ const q=await mapaCuadro('<b>🔄 Volver a cargar «'+esc(nomMapa(id))+'»</b><small>Elegí cómo querés que quede: fichas, niebla, alturas, paredes, fondo y cuadrícula. Lo que hay ahora se guarda en esta misma lista, así que podés arrepentirte.'+(S.cmb?' La vida, los estados y los turnos del combate no cambian.':'')+'</small>'+
+  (v.l.length?v.l.map(x=>'<button type="button" class="mvb'+(x===um?' ult':'')+'" data-mv="'+x.id+'"><b>'+VERK[x.k]+(x===um?' (el último)':'')+'</b><small>'+fechaHora(x.f)+' · '+([n(x.nf,'ficha','fichas'),n(x.na,'agregado','agregados'),n(x.nn,'casilla de niebla','casillas de niebla'),n(x.nm,'pared','paredes')].filter(Boolean).join(', ')||'vacío')+'</small></button>').join(''):'<p>Todavía no hay guardados.</p>')+
+  '<button type="button" class="mvb" data-mv=""><b>✖ Cerrar</b></button>');
+ if(!q)return;if(MAPA!==id){avisoMapa('Mientras tanto cambió el mapa en pantalla: no se tocó nada.');return}
+ const x=v.l.find(z=>String(z.id)===q);await mapaQuieto();
+ const r=await mapaOp(sb.rpc('tablero_mapa_recargar',{p_ver:+q}),'',true);TLB={m:undefined,f:'',t:0};TLSUC=false;
+ if(r){avisoMapa('🔄 «'+nomMapa(id)+'» volvió a como estaba: '+fechaHora(x.f)+'.');miniSubeLuego()}}
+$('bMapVer').onclick=$('tlVer').onclick=()=>verVersiones();
 $('mapLista').addEventListener('toggle',e=>{const d=e.target;if(d.tagName!=='DETAILS')return;const c=d.closest('.mcard');if(!c)return;if(d.open)MOPEN.add(+c.dataset.id);else MOPEN.delete(+c.dataset.id)},true);
 $('mapLista').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.mcard');if(!c)return;const id=+c.dataset.id,a=b.dataset.a,x=MAPS.find(m=>m.id===id);if(!x)return;
- if(a==='abrir'){if(!confirm('Se guardan los cambios del mapa en pantalla y se abre «'+x.n+'». Los jugadores ven el cambio al instante. ¿Seguir?'))return;abrirMapa(id)}
+ if(a==='abrir')pedirAbrir(x)
+ else if(a==='vers')verVersiones()
  else if(a==='dup')mapaOp(sb.rpc('tablero_mapa_duplicar',{p_id:id}),'Mapa duplicado.')
  else if(a==='comp')mapaOp(sb.rpc('tablero_mapa_compartir',{p_id:id,p_on:!x.comp}),x.comp?'Ahora es privado: solo vos lo ves.':'Compartido: los otros DM lo ven y lo pueden duplicar.')
  else if(a==='ren'){const n=prompt('Nuevo nombre del mapa',x.n);if(n&&n.trim())mapaOp(sb.rpc('tablero_mapa_renombrar',{p_id:id,p_nombre:n.trim().slice(0,40)}))}
@@ -1454,10 +1492,11 @@ $('bMapNuevoG').onclick=async()=>{
  const donde=await aCarpeta(r.data);await cargarMapas();await miniSubir();estado('Guardado como mapa nuevo'+donde+'.')};
 $('bMapVacio').onclick=async()=>{
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
- const n=prompt('Nombre del mapa vacío (se guarda el actual y se abre este)');if(!n||!n.trim())return;
- await miniSubir();
- const r=await mres(sb.rpc('tablero_mapa_nuevo',{p_nombre:n.trim().slice(0,40)}));if(!r)return;
- const donde=await aCarpeta(r.data);await cargarMapas();await ver('todo');miniSubeLuego();estado('Mapa vacío abierto'+donde+'.')};
+ const n=prompt('Nombre del mapa vacío');if(!n||!n.trim())return;
+ const q=await mapaSalir('Abrir el mapa vacío «'+esc(n.trim().slice(0,40))+'»','Abrir');if(!q)return;
+ await mapaQuieto();if(q==='si')await miniSubir();
+ const r=await mres(sb.rpc('tablero_mapa_nuevo',{p_nombre:n.trim().slice(0,40),...(q==='no'?{p_guardar:false}:{})}));if(!r)return;
+ undoLimpiar();const donde=await aCarpeta(r.data);await cargarMapas();await ver('todo');miniSubeLuego();estado('Mapa vacío abierto'+donde+'.')};
 // miniatura: dibujo chico del mapa en pantalla (fondo, objetos y fichas). Si el fondo no deja copiarse, va sin fondo.
 async function miniHacer(sinBg){try{
  const W=S.W||WD,H=S.H||HD,k=Math.min(240/W,170/H),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
@@ -2644,8 +2683,12 @@ async function op(p,resync){pend++;let rs=!!resync;
  try{const r=await p;if(r&&r.error){aviso(r.error.message);rs=true}}catch(e){aviso(String(e.message||e));rs=true}
  finally{pend--}
  if(rs)ver('todo');else rtPing('tablero')}
-function flushCfg(){tmC=null;
- op(sb.from('tablero_estado').update({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),...(OPO?{oport:S.oport!==false}:{}),...(PAS_OK&&S.pas?{cam_auto:!!S.pas.a,av_peligro:!!S.pas.p}:{}),actualizado:new Date().toISOString()}).eq('id',1))}
+// solo viaja lo que cambió respecto de lo último que mandó la base (CFGB): así un ajuste nunca pisa la foto, el tamaño o la
+// posición de la cuadrícula con datos viejos, por ejemplo si justo se abrió otro mapa
+var CFGB=null;
+const cfgFila=()=>({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,bg_tipo:S.bg.tipo||'',bg_url:S.bg.url||'',jug_mueven:!!S.mover,activo:!!S.activo,...(AG_OK?{delegado:S.delegado||null}:{}),...(DIM_OK?{ancho:S.cw,alto:S.ch,ex:S.ex|0,ey:S.ey|0,bg_fit:!!S.fit}:{}),...(TV_OK?{tv_cuenta:S.tvc||null,tv_vista:S.tvv||null}:{}),...(XP_OK?{explora:S.xp!==false}:{}),...(VU_OK?{xp1:!!S.xp1}:{}),...(OPO?{oport:S.oport!==false}:{}),...(PAS_OK&&S.pas?{cam_auto:!!S.pas.a,av_peligro:!!S.pas.p}:{})});
+function flushCfg(){tmC=null;const n=cfgFila(),d={};for(const k in n)if(!CFGB||JSON.stringify(n[k])!==JSON.stringify(CFGB[k]))d[k]=n[k];
+ CFGB=n;if(Object.keys(d).length)op(sb.from('tablero_estado').update({...d,actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
 const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{}),...(VU_OK?{vuela:f.vux==null?null:f.vux}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
@@ -2666,8 +2709,8 @@ function cambiarGrid(fn){
  const W0=S.W,H0=S.H,ex0=(S.ex|0)*colW(),ey0=(S.ey|0)*rowH();
  fn();
  // el mapa conserva su tamaño en píxeles: se recalcula cuántas celdas entran con la forma nueva
- S.ex=clamp(Math.round(ex0/colW()),-120,120);S.ey=clamp(Math.round(ey0/rowH()),-120,120);
- if(S.cw!=null){S.cw=clamp(Math.round((W0-padW())/colW()),4,120);S.ch=clamp(Math.round((H0-padH())/rowH()),4,120)}
+ S.ex=clamp(Math.round(ex0/colW()),-EXX,EXX);S.ey=clamp(Math.round(ey0/rowH()),-EXX,EXX);
+ if(S.cw!=null){S.cw=clamp(Math.round((W0-padW())/colW()),4,DIMX);S.ch=clamp(Math.round((H0-padH())/rowH()),4,DIMX)}
  antes.forEach(o=>{const c=anclaDeCentro(o.c.x,o.c.y,o.f);o.f.a=c.a;o.f.b=c.b});
  if(antesAg.length){const vistos=new Set();S.agr=[];antesAg.forEach(o=>{const c=esObj(o.g)?anclaDeCentro(o.c.x,o.c.y,{talla:o.g.z||3,rot:o.g.r||0}):celdaEn(o.c.x,o.c.y),k=c.a+','+c.b+','+o.g.t;if(vistos.has(k))return;vistos.add(k);S.agr.push({...o.g,a:c.a,b:c.b,l:esCob(o.g.t)?todosLados():o.g.t==='luz'?o.g.l|0:0})})}
  if(antesNb.length){const m=new Map();antesNb.forEach(o=>{const c=celdaEn(o.p.x,o.p.y),k=c.a+','+c.b;if(!m.has(k))m.set(k,{a:c.a,b:c.b,v:o.c.v,ok:true})});setNb([...m.values()])}
@@ -2969,12 +3012,19 @@ vista.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.clientX,e.clientY
 function limpiarBg(){$('bgBox').innerHTML='';if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=''}}
 function despuesDelFondo(guardar){medidas();const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encuadrar();todo(guardar);CAMK='';camTV()}
 // o={blob:true si es un archivo local temporal, save:false para no guardar (cuando solo se está mostrando lo que ya hay)}
-function ponerBg(tipo,url,o){o=o||{};const guardar=o.save!==false;
+// Con foto no valen las celdas agregadas a la izquierda y arriba (S.ex, S.ey; ver OX): si la foto se saca o se pone a mano pasan a 0,
+// para que nada se corra. Al mostrar lo que ya hay (save:false) la foto cuenta desde el principio: si tarda o no carga, las fichas,
+// la niebla y las paredes quedan en su lugar y nunca se guarda "sin fondo".
+let BGN=0;
+function ponerBg(tipo,url,o){o=o||{};const guardar=o.save!==false,yo=++BGN,habia=conBg(),sinEx=()=>{if(guardar){S.ex=0;S.ey=0}};
  limpiarBg();if(o.blob)blobUrl=url;
- if(!tipo){S.bg={tipo:'',url:''};S.bgW=0;S.bgH=0;despuesDelFondo(guardar);return}
+ if(!tipo){if(habia)sinEx();S.bg={tipo:'',url:''};S.bgW=0;S.bgH=0;despuesDelFondo(guardar);return}
+ if(!guardar&&url){S.bg={tipo,url};S.bgW=0;S.bgH=0;medidas();if(!o.re)despuesDelFondo(false)}
  const el=document.createElement(tipo==='video'?'video':'img');
- const listo=(w,h)=>{S.bgW=w||WD;S.bgH=h||HD;S.bg={tipo,url:o.blob?'':url};despuesDelFondo(guardar)};
- el.onerror=()=>{limpiarBg();S.bg={tipo:'',url:''};S.bgW=0;S.bgH=0;despuesDelFondo(guardar);aviso('No se pudo cargar el fondo. Revisá que el archivo o la URL sean válidos (en videos, mejor mp4 o webm).')};
+ const listo=(w,h)=>{if(yo!==BGN)return;sinEx();S.bgW=w||WD;S.bgH=h||HD;S.bg={tipo,url:o.blob?'':url};despuesDelFondo(guardar)};
+ el.onerror=()=>{if(yo!==BGN)return;
+  if(!guardar){const re=(o.re|0)+1;if(re<4)setTimeout(()=>{if(yo===BGN)ponerBg(tipo,url,{save:false,re})},re*2000);else aviso('No se pudo cargar la foto de fondo (puede ser la conexión). El mapa está bien: probá recargar la página.');return}
+  limpiarBg();if(habia)sinEx();S.bg={tipo:'',url:''};S.bgW=0;S.bgH=0;despuesDelFondo(guardar);aviso('No se pudo cargar el fondo. Revisá que el archivo o la URL sean válidos (en videos, mejor mp4 o webm).')};
  if(tipo==='video'){
   el.muted=true;el.defaultMuted=true;el.loop=true;el.autoplay=true;el.playsInline=true;
   el.setAttribute('muted','');el.setAttribute('playsinline','');
@@ -2992,6 +3042,9 @@ const bgBorrable=u=>{const m=/\/storage\/v1\/object\/public\/tablero\/([^?#]+)/.
 async function borrarArchivoBg(u){const n=bgBorrable(u);if(!n)return;
  if(modo==='dm'&&MAPS_OK){const r=await sb.rpc('tablero_bg_usos',{p_url:u});if(!r.error&&r.data>0)return}   // otro mapa lo usa: no se borra
  sb.storage.from('tablero').remove([n]).catch(()=>{})}
+// poner una foto en un mapa armado sin foto y agrandado a la izquierda o arriba corre lo que ya está: se avisa antes
+function fondoOk(){return conBg()||!((S.ex|0)||(S.ey|0))||!(S.fichas.length||S.agr.length||S.mu.length||S.nb.length||(S.bgc||[]).length)||
+ confirm('Este mapa se armó sin foto y se agrandó hacia la izquierda o arriba. Al ponerle una foto de fondo, todo lo que ya está se corre '+Math.abs(S.ex|0)+' columnas y '+Math.abs(S.ey|0)+' filas.\n\nSi no estás seguro, cancelá y tocá antes 💾 Guardar: después podés volver con 🔄 Volver a cargar. ¿Poner la foto igual?')}
 async function desdeArchivo(file){
  const esV=file.type.indexOf('video/')===0,esI=file.type.indexOf('image/')===0;
  if(!esV&&!esI){aviso('Elegí una foto, un GIF o un video.');return}
@@ -3209,8 +3262,10 @@ function aplicar(d){
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
  if(sel&&!ficha(sel))sel=null;if(PAS_OK!==(d.pas!==undefined)){PAS_OK=d.pas!==undefined;OBJ_P=pasDef(OBJS[OBJ_I]);pintarObjOpts()}S.pas=d.pas||null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarOp();ZN_OK=d.zon!==undefined;ZON=d.zon||null;efMira();AUB=Array.isArray(d.aub)?d.aub:[];setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();if(ZNM&&!(ZNM.pon||(ZNM.ef?EF.some(g=>g.id===ZNM.ef):ficha(ZNM.id))))ZNM=null;pintarZn();
+ if(bgCambio&&modo==='dm'&&!primera&&!pend){undoLimpiar();cargarMapas()}   // otra pantalla (o una escena) abrió otro mapa: ↶ no puede traer cosas del anterior
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encuadrar()}refrescar()}
+ if(modo==='dm'){CFGB=cfgFila();CFGB.bg_tipo=c.bg.tipo||'';CFGB.bg_url=c.bg.url||''}
  primera=false;camTV()}
 // después de un refresco: si no cambió nada de la cuadrícula ni de la visión, solo se tocan las fichas (rehacer el mapa entero era lo que trababa)
 var REFK=null;
@@ -3276,8 +3331,8 @@ $('dimFit').onchange=e=>{if(modo==='dm'&&!DIM_OK){e.target.checked=false;aviso('
 $('dimAuto').onclick=()=>{if(S.cw==null&&!S.ex&&!S.ey&&!S.fit){estado('El mapa ya tiene el tamaño automático.');return}
  if(!confirm('¿Volver al tamaño automático ('+(conBg()?'el de la foto':'2800 × 2000 px')+')? Lo agregado a la izquierda o arriba se quita.'))return;
  cambiarDim(()=>{S.cw=null;S.ch=null;S.ex=0;S.ey=0;S.fit=false})};
-$('fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)desdeArchivo(f)};
-$('bUrl').onclick=()=>{const u=$('urlIn').value.trim();if(!/^https?:\/\//i.test(u)){aviso('Pegá una URL que empiece con http:// o https://');return}
+$('fileIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&fondoOk())desdeArchivo(f)};
+$('bUrl').onclick=()=>{const u=$('urlIn').value.trim();if(!/^https?:\/\//i.test(u)){aviso('Pegá una URL que empiece con http:// o https://');return}if(!fondoOk())return;
  aviso('',true);const viejo=S.bg.url;ponerBg(tipoUrl(u),u,{save:true});if(modo==='dm'&&viejo&&viejo!==u)borrarArchivoBg(viejo)};
 $('bQuitarBg').onclick=()=>{aviso('',true);const viejo=S.bg.url;ponerBg('','',{save:true});if(modo==='dm'&&viejo)borrarArchivoBg(viejo)};
 $('bAct').onclick=()=>{S.activo=!S.activo;syncUI();persistirCfg();estado(S.activo?'Los jugadores ya ven el tablero.':'Tablero oculto para los jugadores.')};
@@ -4436,8 +4491,9 @@ $('tvAbrirAca').onclick=()=>{if(window.TVR)TVR.abrir()};
 var UNDO=[],UBASE=null,UTMS=[];
 function undoOk(){return modo==='dm'||modo==='local'}
 function snapU(){return{f:JSON.stringify(S.fichas.filter(f=>!znF(f))),a:JSON.stringify(S.agr),
- m:JSON.stringify(S.mu.map(m=>[m.a,m.b,m.l,m.t,m.k,m.s,m.cd])),n:JSON.stringify(S.nb.map(c=>[c.a,c.b,c.v]))}}
-const difU=(x,y)=>x.f!==y.f||x.a!==y.a||x.m!==y.m||x.n!==y.n;
+ m:JSON.stringify(S.mu.map(m=>[m.a,m.b,m.l,m.t,m.k,m.s,m.cd])),n:JSON.stringify(S.nb.map(c=>[c.a,c.b,c.v])),
+ c:JSON.stringify({size:S.size,ox:S.ox,oy:S.oy,cw:S.cw,ch:S.ch,ex:S.ex|0,ey:S.ey|0,fit:!!S.fit}),g:S.bg.tipo+'|'+S.bg.url}}   // c = tamaño y posición de la cuadrícula; g = con qué foto
+const difU=(x,y)=>x.f!==y.f||x.a!==y.a||x.m!==y.m||x.n!==y.n||(x.c!==y.c&&x.g===y.g);
 const undoTit=()=>{const p=UNDO[UNDO.length-1];return p?'Deshacer'+(p.v?': '+p.t:' ('+UNDO.length+')'):VDT0?'Deshacer lo último':'Deshacer: todavía no hay nada'};
 function pintarUndo(){const b=$('bUndo');if(!b)return;b.disabled=!UNDO.length;b.title=undoTit()}
 function undoLimpiar(){UNDO=UNDO.filter(p=>p.v);UBASE=null;pintarUndo()}   // la vida y los estados no son de un mapa: esos pasos quedan
@@ -4491,8 +4547,10 @@ async function deshacer(){if(!undoOk()||VDX)return;UTMS.forEach(clearTimeout);UT
    for(let i=0;i<arr.length;i+=500){r=await sb.rpc('tablero_muros_poner',{p_items:arr.slice(i,i+500).map(x=>({a:x.a,b:x.b,l:x.l,t:x.t,k:x.k,s:x.s,cd:x.cd}))});if(r.error)return r}return r})());
   que.push('paredes')}
  if(p.n!==c.n){setNb(JSON.parse(p.n).map(x=>({a:x[0],b:x[1],v:x[2],ok:true})));enviarNb();que.push('niebla')}
+ if(p.c!==c.c&&p.g===c.g){Object.assign(S,JSON.parse(p.c));todo();que.push('cuadrícula')}
  if(modo==='local')guardarLocal();
- VISC.k=null;pintarFichas();pintarHl();pintarPJs();dibujarNiebla();
+ VISC.k=null;pintarFichas();
+pintarHl();pintarPJs();dibujarNiebla();
  estado('↶ Deshecho ('+(que.join(', ')||'nada cambió')+').'+(UNDO.length?' Quedan '+UNDO.length+' pasos.':''))}
 $('bUndo').onclick=deshacer;
 // la ficha elegida: barra con Renombrar y Quitar a la vista (DM y modo local)
@@ -4715,7 +4773,8 @@ function tlPintar(forzar){const bt=$('bTal');if(!bt)return;const ed=tlEdita();
  const tb=$('tlTabs');if(!tb.children.length)tb.innerHTML=TLI.map(([k,i,t])=>'<button type="button" data-tl="'+k+'" title="'+esc(t)+' (tecla '+(Object.keys(TLKEY).find(x=>TLKEY[x]===k)||'').toUpperCase()+')">'+i+'</button>').join('');
  tb.querySelectorAll('[data-tl]').forEach(x=>{x.style.display=tlPuede(x.dataset.tl)?'':'none';x.classList.toggle('on',x.dataset.tl===TLK)});
  const it=TLI.find(x=>x[0]===TLK)||TLI[0];$('tdrwT').textContent=it[1]+' '+it[2];
- const sv=$('tlSave'),dt=$('tlDot'),loc=modo==='local';sv.style.display=loc?'none':'';
+ const sv=$('tlSave'),dt=$('tlDot'),loc=modo==='local';sv.style.display=$('tlVer').style.display=loc?'none':'';
+
  dt.textContent=loc?'💾 se guarda solo':(MAPS_OK&&MAPA!=null?(su?'● sin guardar':'✔ guardado'):(MAPS_OK?'● sin nombre':''));
  dt.className=su||(MAPS_OK&&MAPA==null&&!loc)?'sucio':'';
  const nr=$('tlNomR');if(nr)nr.hidden=!TLNOM;$('tlGoma').classList.toggle('on',AG_TOOL==='todo_x')}
