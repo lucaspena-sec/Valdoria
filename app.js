@@ -46,7 +46,7 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span><span class="tbs">⚔ </span>${titulo}</span><span class="tbu"><span class="tbn">${p.nombre&&p.nombre!==p.username&&!p.is_dm?`<span class="tbs">👤 ${p.username}</span>`:"👤 "+p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?'<span class="tbs"> ·</span> 🧙 '+p.nombre.replace(/[<>&"]/g,''):''}</span><span class="tbs"> · </span><span class="oroT">💰 <span id="oro">${p.gold}</span> po</span></span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="pistas.html">Pistas</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); pisIniciar(p);
+  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); pisIniciar(p);
   return p;
 }
 
@@ -510,7 +510,7 @@ function pdPintar() {
   PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.man=true;PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
     (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('') +
     // 🎲 el que prefiere tirar su dado en la mesa (setup_iniciativa2.sql: llega d.mano)
-    (d.mano ? '<div style="margin-top:10px;padding-top:8px;border-top:1px dotted #8a6a2a"><label for="pdMano"><b>¿Tiraste tu propio dado?</b></label><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0"><input id="pdMano" type="number" inputmode="numeric" min="1" max="20" placeholder="d20" value="' + esc(PDJ.dado || '') + '" oninput="PDJ.dado=this.value" onkeydown="if(event.key==\'Enter\')pdMano()" style="width:84px;margin:0;font-size:20px;text-align:center"><button onclick="pdMano()"' + (PDJ.hace ? ' disabled' : '') + ' style="margin:0;padding:9px 14px">✔ Usar mi dado</button></div><small>Poné solo lo que salió en el d20: la web le suma tu bono (' + sg(d.ops[0].b) + ').' + (PDJ.modo == 'v' ? ' Con ventaja, el más alto de los dos.' : PDJ.modo == 'd' ? ' Con desventaja, el más bajo de los dos.' : '') + '</small></div>' : '');
+    (d.mano ? '<div style="margin-top:10px;padding-top:8px;border-top:1px dotted #8a6a2a"><label for="pdMano"><b>¿Tiraste tu propio dado?</b></label><div style="display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0"><input id="pdMano" type="number" inputmode="numeric" min="1" max="20" placeholder="d20" value="' + esc(PDJ.dado || '') + '" oninput="PDJ.dado=this.value" onkeydown="if(event.key==\'Enter\')pdMano()" style="width:84px;margin:0;font-size:20px;text-align:center"><button onclick="pdMano()"' + (PDJ.hace ? ' disabled' : '') + ' style="margin:0;padding:9px 14px">✔ Usar mi dado</button></div><small>Poné solo lo que salió en el d20: la web le suma tu bono (' + sg(d.ops[0].b) + ').' + (PDJ.modo == 'v' ? ' Con ventaja, el más alto de los dos.' : PDJ.modo == 'd' ? ' Con desventaja, el más bajo de los dos.' : '') + '</small></div>' : MD.sb ? '<button onclick="mdPoner(' + !MD.on + ')" style="margin:10px 0 0;font-size:13px">' + (MD.on ? '✔ Tirás tus dados · que tire la web' : '🎲 Prefiero tirar mis dados') + '</button>' : '');
 }
 function pdMano() {
   const n = Number(PDJ.dado); if (!Number.isInteger(n) || n < 1 || n > 20) { PDJ.err = 'Poné un número de 1 a 20: lo que salió en el d20.'; pdPintar(); return; }
@@ -527,3 +527,80 @@ async function pdTirar(i, dado) {
   clearTimeout(PDJ.tm); PDJ.tm = setTimeout(pdOk, 12000);
 }
 function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }
+
+// ===== 🎲 Tiro mis dados: para el jugador que tira de verdad en la mesa (setup_dados_propios.sql) =====
+// Interruptor en el menú (por dispositivo). Prendido, antes de cada tirada suya se le pregunta qué salió y se manda con con_dados;
+// apagado no cambia nada. Todo pasa por sb.rpc: una tirada NUEVA del jugador se suma en mdQue() y en la lista de con_dados.
+const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null };
+const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción' };
+// qué dados hay que tirar: {t título, d {caras: cuántos}, m modo} o null si esa llamada no tira nada suyo
+async function mdQue(f, a) {
+  const d20 = (t, m) => ({ t, d: { 20: 1 }, m }), p = a.p || {}, jn = o => { const r = {}; Object.entries(o || {}).forEach(([k, n]) => { if (+n > 0) r[k] = +n; }); return Object.keys(r).length ? r : null; };
+  if (f == 'tirar_prueba') return d20(a.p_etiqueta, a.p_modo);
+  if (f == 'ataque_tirar') return d20('Ataque: ' + a.p_arma, a.p_modo);
+  if (/^(pedido_tirar|salva_tirar|conjuro_salvar|conc_salvar|trampa_salvar|maniobra_salvar|agarre_escapar|muerte_tirar)$/.test(f)) return a.p_ok != null ? null : d20(f == 'pedido_tirar' && a.p_id < 0 ? 'Iniciativa' : mdNom[f], a.p_modo);
+  if (f == 'accion_hacer') return p.k == 'esc' ? d20(mdNom[f], p.m) : null;
+  if (f == 'mesa_tirar') return p.op ? d20(mdNom[f], p.md) : null;
+  let d = null, t = mdNom[f];
+  if (f == 'tirar_dano') { d = jn(a.p_dados); t = a.p_etiqueta; }
+  else if (f == 'ataque_dano') { d = jn(a.p_dados); t = 'Daño'; }
+  else if (f == 'dados_tirar') { if (/^(💥 )?(Daño|Curación):/.test(a.p_etq || '')) { d = jn(a.p_dados); t = a.p_etq; } }
+  else if (f == 'conjuro_lanzar') { d = jn(p.dd); t = 'Daño: ' + p.n; }
+  else if (f == 'conjuro_dar') { if (p.tot == null) d = jn(p.dd); t = p.n; if (d && p.k == 'dano') { const n = (p.obj || []).reduce((s, o) => s + Math.max(1, +o.c || 1), 0); Object.keys(d).forEach(k => d[k] *= n); } }
+  else if (f == 'nivel_tirar') d = { [a.p_dado]: 1 };
+  else if (f == 'pocion_usar') { if (!a.p_max && typeof CURA != 'undefined' && CURA) { d = {}; CURA.x.t.replace(/(\d*)d(\d+)/g, (_, n, c) => { d[c] = (d[c] || 0) + (+n || 1); return ''; }); d = jn(d); t = '🧪 ' + CURA.c.n; } }
+  else if (f == 'descanso_corto') { if (a.p_n > 0) { const r = await sb.from('fichas').select('dg:datos->dg,dgx:datos->dgx').eq('user_id', MD.pj).maybeSingle(), x = r.data || {}, c = +((x.dg || {}).d || x.dgx); if (c) d = { [c]: +a.p_n }; } }
+  return d ? { t, d, m: 'n' } : null;
+}
+function mdIniciar(p) {
+  if (p.is_dm || p.dirige || new URLSearchParams(location.search).get('tv') == '1') return;
+  try { MD.on = localStorage.getItem('misDados') == '1'; } catch (e) {} MD.pj = p.id;
+  const n = document.querySelector('#cab .nav'), s = document.createElement('span'); s.className = 'uni'; s.style.marginLeft = '10px';
+  s.innerHTML = '<label title="Tirás con tus dados de verdad y ponés acá lo que salió: la web le suma los bonos"><input type="checkbox" id="misD" style="width:auto"> 🎲 Tiro mis dados</label>'; n.appendChild(s);
+  s.firstChild.firstChild.checked = MD.on; s.firstChild.firstChild.addEventListener('change', e => mdPoner(e.target.checked));
+  const ori = MD.sb = sb.rpc.bind(sb);
+  sb.rpc = (f, a, o) => {
+    if (!MD.on || !(f in mdNom || /^(tirar_prueba|ataque_tirar|tirar_dano|ataque_dano|dados_tirar|conjuro_lanzar|conjuro_dar)$/.test(f))) return ori(f, a, o);
+    const r = MD.cola.then(() => mdTira(ori, f, a || {})); MD.cola = r.catch(() => {}); return r;   // de a una pregunta por vez
+  };
+}
+async function mdPoner(on) {
+  const c = document.getElementById('misD');
+  if (on && !MD.ok) { const r = await MD.sb('con_dados', { p_f: '', p_a: {}, p_d: {} }); MD.ok = !r.error; if (r.error) { if (c) c.checked = false; alert(r.error.code == 'PGRST202' ? 'Todavía no está disponible: el DM tiene que correr setup_dados_propios en Supabase.' : 'No se pudo: ' + r.error.message); return; } }
+  MD.on = !!on; if (c) c.checked = MD.on; try { localStorage.setItem('misDados', MD.on ? '1' : '0'); } catch (e) {} if (PDJ.box) pdPintar();
+}
+async function mdTira(ori, f, a) {
+  let q; try { q = await mdQue(f, a); } catch (e) { q = null; } if (!q) return ori(f, a);
+  const k = f + '|' + q.t + '|' + JSON.stringify(q.d), an = MD.ant && MD.ant.k == k && Date.now() - MD.ant.ts < 120000 ? MD.ant : null;
+  let v = an && an.conf ? an.v : await mdPregunta(q, an && an.v);   // si el servidor pidió confirmar, no se vuelve a preguntar
+  if (v === 'web') return ori(f, a); if (!v) return { data: null, error: { message: 'No se tiró nada.' } };
+  let r; try { r = await ori('con_dados', { p_f: f, p_a: a, p_d: v }); } catch (e) { r = { data: null, error: e }; }
+  if (r.error && r.error.code == 'PGRST202') r = { data: null, error: { message: 'Todavía no se puede con tus dados: destildá «Tiro mis dados» en el menú.' } };
+  MD.ant = r.error || (r.data && r.data.conf) ? { k, v, ts: Date.now(), conf: !r.error } : null;   // si falló, quedan escritos
+  return r;
+}
+// hasta 3 dados de un tipo se ponen de a uno; si son más, la suma (y se reparte). Devuelve {caras:[valores]}, 'web' o null
+function mdPregunta(q, antes) {
+  return new Promise(listo => {
+    const G = Object.entries(q.d).map(([c, n]) => ({ c: +c, n, s: n > 3 })), b = document.createElement('div'); b.id = 'mdBox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Poné lo que salió en tus dados');
+    b.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#0009;display:flex;align-items:flex-start;justify-content:center;padding:12vh 10px 10px;box-sizing:border-box;overflow:auto;font:15px Tahoma,Verdana,sans-serif;color:#3d2e00';
+    const inp = (g, i) => '<input type="number" inputmode="numeric" data-c="' + g.c + '" min="' + (g.s ? g.n : 1) + '" max="' + (g.s ? g.n * g.c : g.c) + '" value="' + (antes && antes[g.c] ? (g.s ? antes[g.c].reduce((x, y) => x + y, 0) : antes[g.c][i] || '') : '') + '" aria-label="' + (g.s ? 'Suma de ' + g.n + 'd' + g.c : 'd' + g.c) + '" placeholder="' + (g.s ? 'suma' : 'd' + g.c) + '" style="width:84px;margin:0;font-size:22px;text-align:center">';
+    const d20 = G.length == 1 && G[0].c == 20;
+    b.innerHTML = '<form style="background:#fff3cd;border:3px solid #c9a227;box-shadow:0 4px 20px #000b;padding:12px;width:min(340px,100%);box-sizing:border-box;text-align:center"><b style="font-size:17px">🎲 ' + esc(q.t || 'Tirada') + '</b>' +
+      G.map(g => '<div style="margin:10px 0"><div>Tirá <b>' + g.n + 'd' + g.c + '</b>' + (g.s ? ' y poné la suma' : '') + '</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px">' + Array.from({ length: g.s ? 1 : g.n }, (_, i) => inp(g, i)).join('') + '</div></div>').join('') +
+      '<small>' + (d20 ? 'Solo lo que salió en el dado: la web suma tu bono. ' + (q.m == 'v' ? '<b>Con ventaja: el más alto de los dos.</b>' : q.m == 'd' ? '<b>Con desventaja: el más bajo de los dos.</b>' : 'Con ventaja o desventaja, tirá dos y poné el que vale.') : 'Solo lo que salió en los dados: la web suma lo demás.') + '</small><div class="e" style="color:#b00;min-height:1.2em"></div>' +
+      '<button style="display:block;width:100%;font-size:17px;padding:10px;font-weight:bold">✔ Listo</button><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-m="web" style="flex:1;margin:0">🎲 Que tire la web</button><button type="button" data-m="no" style="flex:1;margin:0">✖ Cancelar</button></div></form>';
+    const fin = v => { document.removeEventListener('keydown', esc2, true); document.removeEventListener('fullscreenchange', pone); b.remove(); listo(v); }, esc2 = e => { if (e.key == 'Escape') { e.preventDefault(); e.stopPropagation(); fin(null); } };
+    const pone = () => { const h = document.fullscreenElement || document.body; if (b.parentNode !== h) h.appendChild(b); };
+    ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu', 'keydown', 'click', 'input', 'change'].forEach(v => b.addEventListener(v, e => e.stopPropagation()));   // en el Tablero nada de esto llega al mapa
+    b.querySelectorAll('[data-m]').forEach(x => x.addEventListener('click', () => fin(x.dataset.m == 'web' ? 'web' : null)));
+    b.querySelector('form').addEventListener('submit', e => {
+      e.preventDefault(); const r = {};
+      for (const i of b.querySelectorAll('input')) {
+        const v = Number(i.value), c = i.dataset.c, g = G.find(z => z.c == c); if (!i.value.trim() || !Number.isInteger(v) || v < +i.min || v > +i.max) { b.querySelector('.e').textContent = 'Poné un número de ' + i.min + ' a ' + i.max + '.'; i.focus(); return; }
+        if (g.s) { const x = Math.floor(v / g.n), m = v - x * g.n; r[c] = Array.from({ length: g.n }, (_, j) => x + (j < m ? 1 : 0)); } else (r[c] = r[c] || []).push(v);
+      } fin(r);
+    });
+    b.querySelector('form').noValidate = true; document.addEventListener('keydown', esc2, true); document.addEventListener('fullscreenchange', pone); pone(); const i = b.querySelector('input'); i.focus(); i.select();
+  });
+}
