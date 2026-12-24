@@ -69,7 +69,7 @@ const TVR = (() => {
   let O = null, E = null, visto = 0, ref = null, av = '', abre = false, pan = null, btn = null, tmV = 0, abT = 0, pide = null, pideT = 0;
   // cómo se extiende la pantalla en cada sistema
   const LIN = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
-  const EXT = LIN ? 'en Ubuntu abrí <b>Configuración → Pantallas</b> y elegí <b>Unir pantallas</b>' : 'apretá <b>Windows + P</b> y elegí <b>Extender</b>';
+  const EXT = LIN ? 'abrí <b>Menú → Configuración → Pantalla</b> y dejá la tele <b>al costado</b> de la tuya, sin duplicar' : 'apretá <b>Windows + P</b> y elegí <b>Extender</b>';
   const viva = () => !!E && Date.now() - visto < 7000;
   const guarda = c => { c = limpia(c); poner(KC, c); pide = c; pideT = Date.now(); if (E) Object.assign(E, c); manda({ t: 'cfg', c }); pintar() };
   async function abrir() {
@@ -96,11 +96,11 @@ const TVR = (() => {
     const b = (g, k, t, ti) => '<button type="button" data-tv="' + g + '" data-k="' + k + '" title="' + ti + '"' + (E[g] === k ? ' class="on" aria-pressed="true"' : '') + '>' + t + '</button>';
     let h = '<div class="tvH"><b>📺 Tele</b><button type="button" data-tv="x" title="Cerrar este cuadro">✖</button></div>';
     if (!viva()) h += Date.now() - abT < 15000 ? '<p>⏳ Abriendo la tele…</p>' :
-      (screen.isExtended === false ? '<p class="tvA">⚠ La compu ve una sola pantalla. Conectá la tele y ' + EXT + ' (con «' + (LIN ? 'Espejo' : 'Duplicar') + '» verían tu pantalla).</p>' : '<p>La tele tiene que estar como segunda pantalla: ' + EXT + '.</p>') +
+      (screen.isExtended === false ? '<p class="tvA">⚠ La compu ve una sola pantalla. Conectá la tele y ' + EXT + ' (si queda duplicada verían tu pantalla).</p>' : '<p>La tele tiene que estar como segunda pantalla: ' + EXT + '.</p>') +
       '<button type="button" class="pri" data-tv="abrir">📺 Transmitir a la tele</button><small>Ellos ven solo lo que ve un jugador. Vos seguís usando la página acá.</small>';
     else h += '<p class="tvQ">🟢 ' + queMuestra(E) + '</p>' +
       (E.tapada ? '<p class="tvA">⚠ La ventana de la tele está minimizada o tapada.</p>' : '') +
-      (E.fs ? '' : (LIN ? '<small>Si la ventana quedó en esta pantalla: elegila, apretá <b>Super + Shift + flecha</b> hacia la tele y recién después tocá ⛶.</small>' : '') + '<button type="button" class="pri" data-tv="fs">⛶ Poner en pantalla completa</button>') +
+      (E.fs ? '' : (LIN ? '<small>Si la ventana quedó en esta pantalla: arrastrala desde la barra del título hasta la tele (o con <b>Alt</b> apretado, desde cualquier parte) y recién después tocá ⛶.</small>' : '') + '<button type="button" class="pri" data-tv="fs">⛶ Poner en pantalla completa</button>') +
       '<small>Qué muestra</small><div class="tvR">' + b('modo', 'auto', '🔄 Automático', 'La escena cuando la mostrás; si no, el mapa') + b('modo', 'mapa', '🗺 Solo mapa', 'Aunque muestres una escena, en la tele queda el mapa') + b('modo', 'pausa', '⬛ Pausa', 'Tapa la tele con el logo mientras preparás algo') + '</div>' +
       '<small>Cámara del mapa</small><div class="tvR">' + b('cam', 'auto', '🤖 Automática', 'Sigue al personaje del turno; si no hay combate, a todos los personajes') + b('cam', 'todo', '🗺 Todo el mapa', 'Se ve el mapa entero') + b('cam', 'sigo', '👁 Seguir mi vista', 'La tele acompaña lo que mirás en el Tablero') + b('cam', 'fija', '📌 Dejarla ahí', 'La cámara no se mueve más de donde está') + '</div>' +
       (E.cam === 'sigo' ? '<small>Movete por el mapa en el Tablero y la tele te acompaña.</small>' : '') + '<button type="button" data-tv="cerrar">Dejar de transmitir</button>';

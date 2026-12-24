@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=29"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=2"></script><script src="comun.js?v=35"></script><script src="conjuros.js?v=12"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=29"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=35"></script><script src="conjuros.js?v=12"></script><script src="dados.js?v=8"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=4"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -40,6 +40,11 @@
 .acxr{margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.acxr button{margin:0;padding:3px 8px}.acxr button.us{opacity:.6;text-decoration:line-through;background:#ccc}
 .dmlist{max-height:240px;overflow-y:auto;font-size:13px}.dmrow{padding:2px 0;border-bottom:1px dotted #c9b98a}.dmrow.yo{background:#eaf2ff}.dmrow.priv{background:#f1e8ff}
 .dmrow .dmt.n20{color:#1e7b34}.dmrow .dmt.n1{color:#b00020}.dmrow .dmts{color:#888}
+/* en la compu: todo el ancho y, con el combate en curso, el turno siempre a la vista. En el celular no cambia nada */
+@media(min-width:900px){.win{max-width:1340px}#grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.encurso #tuF{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;background:#ece5cf;padding:4px 0;border-bottom:2px solid #c9a227}.encurso #turnoEl{flex:1;min-width:0;margin:0;max-height:34vh;overflow:auto}.encurso #dmBar{flex:0 1 auto;max-width:46%;margin:0!important}.encurso #loot{scroll-margin-top:36vh}}
+@media(min-width:700px){#prep .prep2{flex-wrap:wrap}#prep .prep2>div{flex:1 1 280px}}   /* la dificultad va en su renglón: antes aplastaba Jugadores y Criaturas */
+@media(min-width:900px) and (max-height:800px){.cfoto{aspect-ratio:1/1}}
 .ccard.escDM{outline:3px dashed #7e57c2;outline-offset:-3px;opacity:.8}.ccard.escDM .cnombre span::before{content:"🙈 "}.cfbtn.rev{background:#ede7f6;font-weight:bold}
 </style>
 </head><body>
@@ -47,9 +52,9 @@
 <div id="msg" class="err"></div>
 <div id="dados" class="box" style="display:none"></div>
 <details id="mesaD" class="box" style="display:none"><summary><b>📜 Tiradas de la mesa</b> <small>(las de todos, también fuera de combate)</small></summary><div id="mesaL"></div></details>
-<div id="turnoEl" class="box"></div>
+<div id="tuF"><div id="turnoEl" class="box"></div>
+<div id="dmBar" style="display:none;text-align:center;margin:6px 0"></div></div>
 <details id="mi" class="box" style="display:none"><summary id="miRes"></summary><div id="miBody"></div></details>
-<div id="dmBar" style="display:none;text-align:center;margin:6px 0"></div>
 <details id="prep" class="box" open style="display:none"><summary><b>⚙ Preparación del combate</b></summary>
 <div class="box"><h4>📁 Encuentros guardados</h4>
   <label><input type="checkbox" id="encPJ" style="width:auto" checked> Incluir a los jugadores que juegan hoy</label> <button type="button" data-hoy hidden></button>
@@ -134,7 +139,10 @@ function mesaPintar(){const d=document.getElementById('mesaD');if(!d||typeof DME
  if(DMESA.ok===false&&!DM){d.style.display='none';return}d.style.display='';document.getElementById('mesaL').innerHTML=DMESA.lista(20)}
 
 /* ---------- pantalla ---------- */
-function pintar(){pintarTurno();pintarBar();pintarGrid();if(DM)pintarPrep();else pintarDadosVis();pintarConc()}
+const ANCHA=matchMedia('(min-width:900px)');let PREPA=null;
+// en la compu la preparación se pliega sola al empezar el combate y se abre al terminarlo; en el medio queda como la deje el DM
+function plegarPrep(){document.body.classList.toggle('encurso',!!ES.activo);if(!DM||PREPA===!!ES.activo)return;PREPA=!!ES.activo;if(ANCHA.matches)prep.open=!PREPA}
+function pintar(){plegarPrep();pintarTurno();pintarBar();pintarGrid();if(DM)pintarPrep();else pintarDadosVis();pintarConc()}
 function pintarTurno(){
  if(!ES.activo){turnoEl.innerHTML=DM?'Combate sin iniciar. Armalo en la preparación y tocá "Iniciar combate".':'No hay un combate en curso.';return}
  const t=LISTA.find(x=>x.id==ES.turno),mio=!DM&&t&&t.jugador==ME.id;
