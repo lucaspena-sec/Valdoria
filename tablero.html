@@ -495,6 +495,13 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 /* conjuro abierto: Lanzar siempre a la vista; si hay que ubicar un área, el cuadro deja más mapa libre */
 #mtPan.carta #cjDet>summary,#mtPan.carta .cjcon,#mtPan.carta #cjIn>.cjnot:first-child{display:none}#mtPan.carta #cjIn>.cjbs{position:sticky;bottom:0;background:#fff;padding:4px 0;z-index:1}#mtPan.area{max-height:min(420px,34vh)}
 #mtBox>#agBox .corW,#mtPan.novu #vueBox{display:none}
+/* 👉 modo apuntar en el celular: tira fina en lugar de la carta y de la barra del turno */
+#apBar{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:12;width:min(620px,calc(100% - 12px));box-sizing:border-box;background:#f4ecd8;color:#222;border:2px solid #c9a227;border-radius:10px;padding:5px 6px;box-shadow:0 3px 12px #000a;cursor:auto;touch-action:manipulation;font-size:14px}#apBar[hidden]{display:none}
+.apF{display:flex;align-items:center;gap:5px}.apT{flex:1 1 0;min-width:0;line-height:1.25}.apT b,.apT small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apT small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;color:#4a2f86;font-weight:bold}
+#apBar button{font-size:17px;flex:none;margin:0;min-height:44px;min-width:40px;padding:4px 8px}#apBar .cjlz{font-size:14px;background:#6a4fa3;color:#fff;font-weight:bold;max-width:42%}#apBar .cjlz.arm{background:#b00020}
+.apA{margin-top:4px;color:#8a1c00;font-size:12px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#vista.apun #mtBar,#vista.apun #sdrw,#vista.apun #mini,#vista.apun>#estado,#vista.apun #tlChip,#vista.apun>#telPill,body:has(#vista.apun)>#telPill{display:none!important}
+body.gr #vista.apun #sMsg{position:absolute!important;top:var(--tt,64px)!important;bottom:auto!important}
 #mtCu>#ficMenu{position:static;transform:none;width:100%!important;max-width:none;max-height:none;display:block}#mtCu>#ficMenu[hidden]{display:none}#mtCu>#ficMenu #fmTog{display:none}
 #mtCu>#ficMenu #fmIn{border:0;padding:0;box-shadow:none;background:none;overflow:visible}
 #vista.mt>#estado{bottom:calc(var(--mt,90px) + 12px)}#vista.mt #mini{bottom:calc(var(--mt,90px) + 14px)}#vista.mt.mtp>#estado,#vista.mt.mtp #mini{display:none}
@@ -755,7 +762,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
  <div id="trpOv" hidden></div>
  <div id="iniTira"></div>
  <div id="ficMenu" class="pleg" hidden><button type="button" id="fmTog">▲</button><div id="fmIn"></div></div>
- <div id="opOv" hidden></div><div id="znOv" hidden></div><div id="mtBar" hidden><div id="mtPan" hidden><div class="fmT"><b id="mtT"></b><button type="button" data-mt="x" title="Cerrar">✖</button></div><div id="mtCu"><div id="mtBox"></div><small id="mtNo"></small><div id="mtMp"></div></div></div><div id="mtFi"></div></div>
+ <div id="opOv" hidden></div><div id="znOv" hidden></div><div id="apBar" hidden></div><div id="mtBar" hidden><div id="mtPan" hidden><div class="fmT"><b id="mtT"></b><button type="button" data-mt="x" title="Cerrar">✖</button></div><div id="mtCu"><div id="mtBox"></div><small id="mtNo"></small><div id="mtMp"></div></div></div><div id="mtFi"></div></div>
 </div>
 <div id="cmbBar" class="box"><div id="cmbTurno"></div>
  <label><input type="checkbox" id="alcVer" checked style="width:auto;margin:0"> 🏃 Mostrar alcance de movimiento</label>
@@ -808,7 +815,7 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
   <div class="trow"><input id="habNom" maxlength="40" placeholder="Nombre (ej. Bola de fuego)" style="flex:1 1 160px;width:auto"><select id="habDur" style="width:auto"><option value="turno">Hasta que pase el turno</option><option value="seg">15 segundos</option><option value="fija">Fija hasta quitarla</option></select><button id="bHabLanzar">📣 Lanzar</button></div>
   <label id="habConcL" hidden style="margin:2px 0;display:block"><input type="checkbox" id="habConc" style="width:auto;margin:0"> 🧠 Pide concentración <small id="habConcI"></small></label>
   <div id="habFav" class="trow"></div>
-  <small>Ubicá el área en el mapa (tocá o arrastrá) y tocá Lanzar. Antes de lanzar, solo la ves vos.</small>
+  <small>Ubicá el área en el mapa con un toque y tocá Lanzar. Antes de lanzar, solo la ves vos.</small>
  </div>
  <small id="areaAyuda"></small><div id="areaInfo" style="margin-top:4px;font-size:13px"></div>
 </div>
@@ -824,5 +831,5 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="mapOv" hidden><div id="mapVBox"></div></div><div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=35"></script><script src="conjuros.js?v=12"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=1"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=2"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=15"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=12"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=133
+<script src="comun.js?v=35"></script><script src="conjuros.js?v=12"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=8"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=1"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=2"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=15"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=12"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=4"></script><script src="tablero.js?v=134
 "></script></body></html>

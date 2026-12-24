@@ -1537,7 +1537,7 @@ function miniSubeLuego(){clearTimeout(tmMini);tmMini=setTimeout(miniSubir,3500)}
 /* ---------- áreas de efecto: radio, cubo, cono y línea (solo en tu pantalla, como la regla) ---------- */
 const AMODOS=[['medir','📏','Medir'],['radio','⚪','Radio'],['cubo','▢','Cubo'],['cono','🔺','Cono'],['linea','➖','Línea']];
 const ADEF={radio:20,cubo:30,cono:15,linea:30};
-const AAYUDA={medir:'Arrastrá de un punto a otro para medir.',radio:'Radio: tocá (o arrastrá) para ubicar el centro. Afecta a las fichas dentro del radio.',cubo:'Cubo: tocá (o arrastrá) para ubicar su centro; el tamaño es el lado.',cono:'Cono: tocá para ubicar el vértice y arrastrá para apuntar. Al final mide de ancho lo mismo que de largo.',linea:'Línea: tocá para ubicar el inicio y arrastrá para apuntar. Elegí el largo y el ancho.'};
+const AAYUDA={medir:'Arrastrá de un punto a otro para medir.',radio:'Radio: tocá para ubicar el centro; con la manija lo corrés. Afecta a las fichas dentro del radio. Arrastrar mueve el mapa.',cubo:'Cubo: tocá para ubicar su centro; con la manija lo corrés. El tamaño es el lado. Arrastrar mueve el mapa.',cono:'Cono: tocá para ubicar el vértice y arrastrá la manija de la punta para apuntar. Al final mide de ancho lo mismo que de largo.',linea:'Línea: tocá para ubicar el inicio y arrastrá la manija de la punta para apuntar. Elegí el largo y el ancho.'};
 const ANOM={radio:'Radio',cubo:'Cubo',cono:'Cono',linea:'Línea'};
 let AREA_M='medir',AREA_L=20,AREA_W=5,AREA_O='celda',AREA=null,ACELDAS=[],AFEC=new Set();
 const pxFt=()=>(S.forma==='hex'?R3*S.size:S.size)/FT;
@@ -1558,16 +1558,28 @@ function origenEn(w){const c=celdaEn(w.x,w.y);
 function areaMover(w,ini){{const f=auAbierta();if(f){if(ini)estado('⭕ El área va con '+f.nombre+'. Para ubicarla en otro lado, destildá “Se mueve con”.');return}}
  if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
  {const F=CJT.x&&REG_ON&&zn2()?cjFuente():null,y=F&&cjAbierto(F),R=y&&F.f&&LECTOR.lee(y.e);if(R&&R.re&&R.re.pg&&AREA_M==='linea'){const c=centroFicha(F.f);if(Math.hypot(w.x-c.x,w.y-c.y)<S.size*.4)return;const q=Math.PI/12,an=Math.atan2(w.y-c.y,w.x-c.x),n=Math.round(an/q);AREA={m:'linea',x:c.x,y:c.y,ang:Math.abs(an-n*q)<.087?n*q:an};recalcArea();return}}   // 💨 sale de quien la lanza: el toque solo la apunta
- if(ini){const o=origenEn(w);AREA={m:AREA_M,x:o.x,y:o.y,ang:AREA?AREA.ang:0};recalcArea();return}
+ if(ini){const c=apSale();
+  if(c){const p=AREA&&AREA.mo?AREA:c,an=angIman(w.x-p.x,w.y-p.y),r=p===c?c.r:0;if(Math.hypot(w.x-p.x,w.y-p.y)<S.size*.4)return;AREA={m:AREA_M,x:p.x+Math.cos(an)*r,y:p.y+Math.sin(an)*r,ang:an,mo:p!==c};recalcArea();return}   // sale de quien lanza: el toque dice hacia dónde
+  const o=origenEn(w);AREA={m:AREA_M,x:o.x,y:o.y,ang:AREA?AREA.ang:0};recalcArea();return}
  if(!AREA)return;
  if(AREA.m==='radio'||AREA.m==='cubo'){const o=origenEn(w);AREA.x=o.x;AREA.y=o.y}
  else{const dx=w.x-AREA.x,dy=w.y-AREA.y;
   if(Math.hypot(dx,dy)>pxFt()*FT*.5){let ang=Math.atan2(dy,dx);const q=Math.PI/12,n=Math.round(ang/q);if(Math.abs(ang-n*q)<.087)ang=n*q;AREA.ang=ang}}   // imán: cada 15° si estás a menos de 5°
  recalcArea()}
+const angIman=(dx,dy)=>{const q=Math.PI/12,an=Math.atan2(dy,dx),n=Math.round(an/q);return Math.abs(an-n*q)<.087?n*q:an};   // cada 15° si estás a menos de 5°
+// 🤏 manijas del área: c = correrla, p = girar un cono o una línea. Arrastrar en cualquier otro lado mueve el mapa; un toque la ubica
+function apAsas(){if(!AREA||AREA.m==='medir'||auAbierta())return[];const F=CJT.x&&zn2()?cjFuente():null,y=F&&cjAbierto(F),R=y&&F.f&&LECTOR.lee(y.e),fija=AREA.m==='linea'&&!!(R&&R.re&&R.re.pg),L=AREA_L*pxFt(),A=[];   // 💨 la ráfaga sale siempre de quien la lanza
+ if(AREA.m==='cono'||AREA.m==='linea')A.push({q:'p',x:AREA.x+Math.cos(AREA.ang)*L,y:AREA.y+Math.sin(AREA.ang)*L});
+ if(!fija)A.push({q:'c',x:AREA.x,y:AREA.y});return A}
+function apAgarra(e){const w=aMundo(e.clientX,e.clientY),R=e.pointerType==='mouse'?17:30;return apAsas().find(h=>Math.hypot(h.x-w.x,h.y-w.y)*V.k<=R)||null}
+function areaCorre(w){if(!AREA||w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;const o=origenEn(w);if(o.x===AREA.x&&o.y===AREA.y)return;AREA.x=o.x;AREA.y=o.y;AREA.mo=true;recalcArea()}
+// de dónde sale un cono o una línea de alcance personal (o de una criatura): {x, y, r hasta su borde}; null = se ubica a mano
+function apSale(){if(AREA_M!=='cono'&&AREA_M!=='linea'||!CJT.x)return null;const F=cjFuente(),x=cjAbierto(F);if(!x||!F.f||!(x.e.acn||/^\s*(personal|self|lanzador|uno mismo|t[uú] mismo)/i.test(x.e.al||'')))return null;
+ const c=centroFicha(F.f);return{x:c.x,y:c.y,r:F.f.talla>3?anchoFicha(F.f)/2-S.size*.4:0}}
 const znPideYa=()=>{const F=CJT.x&&REG_ON?cjFuente():null,x=F&&cjAbierto(F);return !!x&&znPide(F,x.e)};
 function marcarAfec(){document.querySelectorAll('#fichasEl .ficha').forEach(el=>{el.classList.toggle('afec',AFEC.has(el.dataset.id)||!!(CJT&&(CJT.ob.has(el.dataset.id)||CJT.aq.includes(el.dataset.id))));el.classList.toggle('efx',EFSET.has(el.dataset.id))})}
 function recalcArea(){
- const info=$('areaInfo'),ub=$('cjUb');if(ub)setTimeout(()=>{ub.textContent=cjUbTxt();csAlcance();cqAlcance()},0);
+ const info=$('areaInfo'),ub=$('cjUb');setTimeout(apPintar,0);if(ub)setTimeout(()=>{ub.textContent=cjUbTxt();csAlcance();cqAlcance()},0);
  if(!AREA){AFEC=new Set();ACELDAS=[];dibujarArea();marcarAfec();pintarDmg();if(info)info.textContent='';return}
  ACELDAS=celdasArea();
  const au=auAbierta(),aul=au?auLado(cjAbierto(cjFuente()).e):'t',fs=znPideYa()?[]:S.fichas.filter(f=>!znF(f)&&!(au&&(f.id===au.id||!auVa(aul,au,f)))&&tocaArea(f,enArea));AFEC=new Set(fs.map(f=>f.id));
@@ -1584,7 +1596,8 @@ function dibujarArea(){const g=$('area');if(!g)return;if(!AREA){g.innerHTML='';r
  const tip=P(L,0).split(',');
  const dir=(A.m==='cono'||A.m==='linea')?'<line x1="'+A.x+'" y1="'+A.y+'" x2="'+tip[0]+'" y2="'+tip[1]+'" stroke="#ff5722" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>':'';
  const cel=ACELDAS.length<=1500?'<g transform="translate('+OX()+' '+OY()+')">'+ACELDAS.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="rgba(255,87,34,.28)" stroke="none"/>').join('')+'</g>':'';
- g.innerHTML=cel+sh+dir+'<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(S.size*.12)+'" fill="#ff5722" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>'}
+ g.innerHTML=cel+sh+dir+'<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(S.size*.12)+'" fill="#ff5722" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
+  apAsas().map(h=>'<circle class="asa" data-q="'+h.q+'" cx="'+h.x+'" cy="'+h.y+'" r="'+(13/V.k)+'" fill="rgba(255,255,255,.38)" stroke="#ff5722" stroke-width="3" vector-effect="non-scaling-stroke"/>').join('')}
 /* ---------- habilidades compartidas (📣): un área lanzada que ven todos ---------- */
 // El servidor guarda la posición en "tamaños de celda" desde el origen de la cuadrícula: si cambia el tamaño, el efecto sigue en su lugar.
 const claveEf=d=>JSON.stringify(d&&Array.isArray(d.ef)?{...d,ef:d.ef.map(x=>({...x,vs:x.vs==null?null:0}))}:d);
@@ -1914,10 +1927,10 @@ function cjLista(F){const q=sinTil(CJT.q).trim(),L=F.lista.filter(x=>!q||sinTil(
 const cjModoAuto=F=>{const est=F.f?estF(F.f):null;try{return estModoAtq(est||[])}catch(x){return 'n'}};
 const cjVerbo=()=>{const F=cjFuente(),x=F&&cjAbierto(F);return x&&x.e.acn?'Usar':'Lanzar'};
 const cjUbTxt=()=>{const F=cjFuente(),x=F&&cjAbierto(F);return x&&znPide(F,x.e)?AREA&&AREA.m!=='medir'?'✔ Nube ubicada. Tocá ⛈ La nube va acá (o movela).':'👉 Tocá el mapa para ubicar la nube.':cjUbTxt0()};
-const cjUbTxt0=()=>auAbierta()?'⭕ Va con '+auAbierta().nombre+'. Tocá '+cjVerbo()+'.':AREA&&AREA.m!=='medir'?'✔ Área ubicada'+(AFEC.size?' · alcanza a '+AFEC.size:'')+'. Tocá '+cjVerbo()+' (o movela).':'👉 Tocá el mapa para ubicar el área'+(AREA_M==='cono'||AREA_M==='linea'?' y arrastrá para apuntar':'')+'.';
+const cjUbTxt0=()=>auAbierta()?'⭕ Va con '+auAbierta().nombre+'. Tocá '+cjVerbo()+'.':AREA&&AREA.m!=='medir'?'✔ Área ubicada'+(AFEC.size?' · alcanza a '+AFEC.size:'')+'. Tocá '+cjVerbo()+' (o movela).':apSale()?'👉 Tocá en el mapa hacia dónde apunta.':'👉 Tocá el mapa para ubicar el área'+(AREA_M==='cono'||AREA_M==='linea'?' y arrastrá la manija de la punta para apuntar':'')+'.';
 function cjCartaT(F,x){const e=x.e,R0=LECTOR.lee(e),R=efP(e)?{...R0,at:false,ap:cuAp(e),nota:[]}:R0,a=cjAreaN(F,e),C=cjCostos(F,e),c=cjCosto(F,e),da=cjDadoP(F,e),dA=cjDado(F,e,'A'),ny=LECTOR.rayos(e,cjNvL(F,e),F.niv),atq=cjLlevaAtq(e),sv=cjSalva(e),cq=cqOn(F,e),cu=cuOn(F,e),md=CJT.man||cjModoAuto(F),dis=CJT.ocu?' disabled':'';
  const ya=e.conc&&S.cmb?cjYaConc(F):null,arm=CJT.arm&&(CJT.arm.k==='conc|'+e.n||CJT.arm.k==='cu|'+e.n)&&Date.now()-CJT.arm.t<6000,bAtq='<button type="button" data-cj="atq"'+dis+'>🎲 Ataque '+cjSg(F.atk)+'</button>';
- let h='<div class="cjcab"><button type="button" data-cj="volver" title="Volver a la lista">‹ Todos</button><b>'+esc(e.n)+'</b><small>'+(e.acn?esc(ACCN.TIT[e.g]):+e.nv?'Nivel '+e.nv:'Truco')+'</small></div><div class="cjinf">'+
+ let h='<div class="cjcab"><button type="button" data-cj="volver" title="Volver a la lista">‹ Todos</button><b>'+esc(e.n)+'</b>'+(apMovil()&&apNec(F,e)?'<button type="button" data-cj="mapa" title="Achicar la carta para apuntar en el mapa">🗺 Al mapa</button>':'')+'<small>'+(e.acn?esc(ACCN.TIT[e.g]):+e.nv?'Nivel '+e.nv:'Truco')+'</small></div><div class="cjinf">'+
   [a?cjIco(a)+' '+ANOM[a.m]+' de '+valTxt(a.L)+(a.m==='linea'?' × '+valTxt(a.W):''):'',sv&&!e.acn?'🛡 Salvación de '+CJNOM[sv]+(F.cd!=null?' <b>CD '+F.cd+'</b>':''):'',e.conc?'🧠 Concentración'+(cjRondas(e.du)?' ('+cjRondas(e.du)+' rondas)':''):'',e.rit?'🕯 Ritual':''].filter(Boolean).join(' · ')+(e.acn&&!e.ac?'':cjAcTag(e))+'</div>';
  if(e.acn)h+='<div class="csr">🛡 Salvación de <select data-css="scx" aria-label="Característica">'+['fue','des','con','int','sab','car'].map(k=>'<option value="'+k+'"'+(k===(CJT.scx||e.sc)?' selected':'')+'>'+CJNOM[k]+'</option>').join('')+'</select><label>CD <input type="number" data-css="cdx" min="1" max="40" value="'+cjCd(F,e)+'" aria-label="CD"></label></div>'+R.rev.map(n=>'<small class="cjnot">⚠ '+esc(n)+'.</small>').join('');
  if(C.some(o=>!o.sin))h+='<label class="cjpag">🔋 Gastar <select data-cjs="cost"><option value="no"'+(c?'':' selected')+'>nada'+(e.rit?' (ritual)':'')+'</option>'+C.map(o=>'<option value="'+esc(o.k)+'"'+(c&&c.k===o.k?' selected':'')+(o.q?'':' disabled')+'>'+esc(o.t)+' ('+o.q+'/'+o.mx+')</option>').join('')+'</select></label>';
@@ -1957,7 +1970,34 @@ async function cjDejar(){const F=cjFuente(),e=cjYaConc(F);if(!e||CJT.ocu)return;
  if(!(CJT.arm&&CJT.arm.k===k&&Date.now()-CJT.arm.t<6000)){CJT.arm={k,t:Date.now()};cjPintar(true);setTimeout(()=>cjPintar(),6100);return}
  CJT.arm=null;CJT.ocu=true;cjPintar(true);let ok=false;try{ok=await concFijarT(null,null,F.pj?null:F.c.id)}finally{CJT.ocu=false}
  cjPintar(true);if(ok)avisoMapa('🧠 '+(F.pj?'Dejaste':F.nom+' dejó')+' la concentración'+(e.x?' en «'+e.x+'»':'')+'.')}
-function cjPintar(forzar){const b=$('cjDet');if(!b)return;
+/* ---------- 👉 modo apuntar en el celular: la carta del conjuro se achica a una tira (#apBar) para dejar el mapa libre ----------
+   APC = la carta está achicada · APR = último resultado visto (al lanzar, la carta se abre sola). La carta sigue dibujada escondida: la tira toca SU botón de lanzar. */
+var APC=false,APR='';
+const apMovil=()=>!TV&&matchMedia('(max-width:760px),(max-height:500px)').matches;
+// ¿hay que marcar algo en el mapa? 'a' = achicar al abrir, 'm' = primero se elige en la carta (invocar), '' = no
+function apNec(F,e){if(!F||!e||!CJT.x)return'';if(CJT.x.area)return auMueve(F,e)?'':'a';const k=znK(F,e);if(k==='inv')return'm';return k==='rep'||znAbi()||tqOn()||csOn(F,e)?'a':''}
+function apEst(F,e){const nom=L=>[...new Set(L)].map(f=>f.nombre+(L.filter(z=>z===f).length>1?' ×'+L.filter(z=>z===f).length:'')).join(', ');
+ if(CJT.x.area){const hay=AREA&&AREA.m!=='medir';if(znPide(F,e))return hay?'✔ Nube ubicada':'👉 Tocá dónde va la nube';if(!hay)return apSale()?'👉 Tocá hacia dónde apunta':znK(F,e)==='nube'?'👉 Tocá dónde cae el rayo':'👉 Tocá dónde va';
+  const L=S.fichas.filter(f=>AFEC.has(f.id)&&!CJT.sx.has(f.id));return L.length?'✔ Alcanza a '+L.length+': '+nom(L):'✔ Ubicado: no alcanza a nadie'}
+ if(znAbi())return CJT.mp?'✔ Lugar elegido':'👉 Tocá dónde aparece';
+ const cq=cqOn(F,e),cu=!cq&&cuOn(F,e),n=cq?cqN(F,e):cu?cuN(F,e):0,L=cq?cqObj(F,e):cu?cuObj(F,e):[...CJT.ob].map(ficha).filter(Boolean);
+ return L.length?'🎯 '+(n>1?L.length+' de '+n+': ':'')+nom(L):'👉 Tocá a quién'+(n>1?' (hasta '+n+')':'')}
+function apPintar(){const B=$('apBar');if(!B)return;const F=REG_ON&&!TV&&CJT.x?cjFuente():null,x=F&&cjAbierto(F),res=CJT.res||(CJT.at?'at':'');
+ if(APC&&res&&APR!==res)APC=false;APR=res;
+ const on=!!(APC&&x&&apMovil()&&apNec(F,x.e)&&(!SBK||SBK==='reg')&&!tlAbierto());
+ if(on){const lz=$('cjIn').querySelector('.cjlz'),c=cjCosto(F,x.e),av=[...new Set([...$('cjIn').querySelectorAll('.cjnot,.no')].filter(n=>n.classList.contains('no')||n.textContent.startsWith('⚠')).map(n=>n.textContent.trim()))].join(' · '),
+   h='<div class="apF"><div class="apT"><b>'+esc(x.e.n)+'</b><small>'+esc(apEst(F,x.e))+(c&&!c.sin?' · 🔋 '+esc(c.t):'')+'</small></div>'+(lz?'<button type="button" data-ap="lz" class="cjlz'+(lz.classList.contains('arm')?' arm':'')+'"'+(lz.disabled?' disabled':'')+'>'+lz.innerHTML+'</button>':'')+
+    '<button type="button" data-ap="ab" title="Ver la carta completa" aria-label="Ver la carta completa">▴</button><button type="button" data-ap="x" title="Dejar este conjuro" aria-label="Dejar este conjuro">✖</button></div>'+(av?'<div class="apA">'+esc(av)+'</div>':'');
+  if(B._h!==h){B._h=h;B.innerHTML=h}}
+ if(B.hidden===on){B.hidden=!on;vista.classList.toggle('apun',on)}}
+$('apBar').addEventListener('click',e=>{const b=e.target.closest('[data-ap]');if(!b||b.disabled)return;const k=b.dataset.ap;
+ if(k==='lz'){const z=$('cjIn').querySelector('.cjlz');if(z)z.click();return}
+ if(k==='x'){cjCerrar();mtPintar();return}
+ APC=false;if(MTK!=='mag'&&SBK!=='reg')menuCajon('reg');cjPintar(true);mtPintar();$(MTK==='mag'?'mtCu':'sdrwIn').scrollTop=0});
+['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('apBar').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+addEventListener('resize',()=>{if(CJT.x)cjPintar()});
+function cjPintar(forzar){cjPintar0(forzar);apPintar()}
+function cjPintar0(forzar){const b=$('cjDet');if(!b)return;
  if(TV||modo==='local'||!REG_ON||typeof cjCarta!=='function'){b.hidden=true;return}
  cjCargar();const F=cjFuente(),IN=$('cjIn'),q=$('cjQ'),foco=document.activeElement;
  if(CJT.x&&F&&!cjAbierto(F))cjCerrar(true);
@@ -1983,7 +2023,7 @@ function cjAbrir(k){const F=cjFuente(),x=F&&F.lista.find(z=>z.k===k);if(!x)retur
  if(!a&&cqOn(F,e)){const o=cqVe(F,MEF);if(o&&!esMuerta(o))CJT.aq=[o.id];marcarAfec();atCargar([o]).then(()=>cjPintar(true));estado('⚔ «'+e.n+'»: tocá en el mapa a quién atacás.')}
  if(!a&&cuOn(F,e))cuEmpezar(F,e);
  if(znK(F,e)){dibujarAlcance();const k=znK(F,e);if(k==='man')estado('🐾 «'+e.n+'»: tocá en el mapa dónde aparece y después 🐾 Lanzar.');else if(k==='inv')estado('👻 «'+e.n+'»: tocá en el mapa dónde aparece y después 👻 Invocar.');else if(k==='nube')estado(znNube(F,e)?'⚡ Tocá debajo de la nube dónde cae el rayo.':'⛈ Tocá el mapa para ubicar la nube.')}
- cjPintar(true);if(MTK==='mag'){mtPintar();$('mtCu').scrollTop=0;return}
+ APC=apNec(F,e)==='a';cjPintar(true);if(MTK==='mag'){mtPintar();$('mtCu').scrollTop=0;return}
  try{if(SBK==='reg')$('sdrwIn').scrollTop=0;else $('cjDet').scrollIntoView({block:'nearest'})}catch(z){}}
 
 // deja el área puesta: lo que sale de la criatura va centrado en ella; un cono o una línea sale de su borde y apunta al personaje más cercano
@@ -2030,7 +2070,7 @@ async function cjGastar(F,c,d){
  const w=await sb.from('combatientes').update({conj_usos:u}).eq('id',F.c.id);if(w.error){aviso(w.error.message);return null}
  const v=VIDA&&VIDA.cb.find(z=>z.id===F.c.id);if(v)v.conj_usos=u;F.c.conj_usos=u;try{rtPing('combate')}catch(z){}return c.mx-n}
 // después de lanzar: gasta lo elegido y deja el resultado en la carta. Devuelve el texto
-async function cjTrasLanzar(F,e){if(mtOn()&&F.pj&&(e.ac||/acci|action/i.test(e.tc||'')))accUsar(mtMio()?cjAc(e):'r');   // ✅ se tacha sola
+async function cjTrasLanzar(F,e){APR='';if(mtOn()&&F.pj&&(e.ac||/acci|action/i.test(e.tc||'')))accUsar(mtMio()?cjAc(e):'r');   // ✅ se tacha sola
  const c=cjCosto(F,e);let t='';CJT.dev=null;
  if(e.acn){const cb=F.c,su=cb&&S.cmb&&S.cmb.id==cb.id,ac=e.ac;
   if(c&&!c.sin&&c.q>0){CJT.dev=c;if(await acUsos(cb,u=>{u[c.k]=(+u[c.k]||0)+1;if(e.rec&&su)u['rx|'+e.uso]=S.cmb.ronda})){t=e.rec?' 🎲 Queda sin recargar ('+ACCN.recTxt(e)+').':' 🔋 Le quedan '+(c.q-1)+'/'+c.mx+'.';CJT.cost=c.k}else CJT.dev=null}
@@ -2092,7 +2132,7 @@ $('cjIn').addEventListener('click',ev=>{const b=ev.target.closest('[data-cq]');i
  else{const A=CJT.aq=cqObj(F,x.e).map(o=>o.id),n=cqN(F,x.e);if(k==='menos'){const p=A.lastIndexOf(i);if(p>=0)A.splice(p,1)}else if(k==='mas'){if(A.length<n)A.push(i)}else while(A.length&&A.length<n)A.push(A[A.length-1]);marcarAfec()}
  cjPintar(true);mtPintar()});
 // una tirada por objetivo. ak = con qué se paga (a acción, b adicional, r reacción). true = salió al menos una
-async function cqTirar(F,e,T,ak){const R=LECTOR.lee(e),jug=modo==='jug',f=F.f,x=INI.d&&S.cmb&&INI.d.l.find(z=>z.c===S.cmb.id),mio=!!x&&String(cmbIdDe(f))===String(x.c),a0=!!(x&&x.acc&&x.acc.a),cm=F.pj?+F.d.critMin||20:20,L=[],
+async function cqTirar(F,e,T,ak){APR='';const R=LECTOR.lee(e),jug=modo==='jug',f=F.f,x=INI.d&&S.cmb&&INI.d.l.find(z=>z.c===S.cmb.id),mio=!!x&&String(cmbIdDe(f))===String(x.c),a0=!!(x&&x.acc&&x.acc.a),cm=F.pj?+F.d.critMin||20:20,L=[],
   da=cjDado(F,e,'A'),ho=(efX(e)||{}).q==='h',nE=R.ea&&ETK[R.ea]?'🩹 Si pega: '+ETK[R.ea].n+' ('+(R.eu==='ini'?'inicio':R.eu?'fin':'dura')+')':ho?'🌟 Si pega deja su efecto'+(cjNvL(F,e)?' N'+cjNvL(F,e):''):'';let err='';
  for(const o of T){const M=atMira(f,o,cqW(e)),X=efAtaque(f,o,{},true),cb=cobDe(f,o,cqW(e)),cn=CJT.cob[o.id]??cb.n,r=await atRoll(f,o,e.n,F.atk,CJT.man||M.md,cm,M.cr,[nE,znNota(R),R.vam?'🩸 Recupera la mitad del daño':'',cqW(e).cerca?'🎯 Se mide desde otro punto':'',M.av].filter(Boolean).join(' · '));if(r.err){err=r.err;break}
   L.push({o:o.id,n:o.nombre,t:r.t,nat:r.nat,det:atDet(r.g),cm,cr:r.nat>=cm||(M.cr&&r.nat!==1),ev:r.ev,ex:X.ex,dano:null,cob:cn,cobq:cn===cb.n?cb.q:''})}
@@ -2268,7 +2308,7 @@ async function geResolver(k,id){const Q=k==='gt'?geLista().filter(e=>e.k==='dano
   GEV=GEV.filter(x=>x!==e);const d=r.data;if(d&&d.t>0)t.push((e.k==='dano'?'🗡 ':'💚 ')+d.n+' '+(e.k==='dano'?'−':'+')+d.t+(d.hp!=null?' (❤ '+d.hp+'/'+d.mx+')':''))}}
  catch(e){avisoAt(String(e.message||e))}finally{AT_YA=false}
  if(t.length)estado(t.join(' · '));pintarAtOv();try{rtPing('combate');rtPing('tablero')}catch(e){}await vidaCargar(true);ver(true);geCargar()}
-$('cjIn').addEventListener('click',async ev=>{const b=ev.target.closest('[data-cj]');if(!b||b.disabled)return;const A=b.dataset.cj;aviso('',true);
+$('cjIn').addEventListener('click',async ev=>{const b=ev.target.closest('[data-cj]');if(!b||b.disabled)return;const A=b.dataset.cj;aviso('',true);if(A==='mapa'){APC=true;cjPintar(true);mtPintar();return}
  if(A==='abrir')cjAbrir(b.dataset.k);
  else if(A==='volver')cjCerrar();
  else if(A==='lanzar')cjLanzar();
@@ -2742,11 +2782,11 @@ const aMundo=(cx,cy)=>{const r=rect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V
 var MUNT=null;
 function aplicarV(){const m=$('mundo');m.style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';
  // en mapas gigantes NO: armar la capa de un mapa colosal tarda medio segundo cada vez (el zoom se trababa); como ahí se dibuja solo lo cercano a la pantalla, repintar es barato
- if(celdasTot()>GRANDE_N)m.classList.remove('mov');else{if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400)}if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(MOS)mosHandle();gridLuego();if(!TV&&window.TVR)TVR.mira()}
+ if(celdasTot()>GRANDE_N)m.classList.remove('mov');else{if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400)}if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(AREA)document.querySelectorAll('#area .asa').forEach(c=>c.setAttribute('r',13/V.k));if(MOS)mosHandle();gridLuego();if(!TV&&window.TVR)TVR.mira()}
 // ---- encuadre ----
 // lugar del mapa que no tapa nada: debajo de la tira del turno, arriba de la barra del jugador y al costado de los botones
 function libre(){if(TV)return camLibre();const r=rect(),alto=i=>{const e=$(i);return e&&e.offsetHeight?e:null},t=alto('turnoT'),m=alto('mtFi'),b=$('sbar').classList.contains('pleg')?null:$('sbBtns'),z=$('zctl');
- let x=0,w=r.width,y=t?t.getBoundingClientRect().bottom-r.top+4:0,h=r.height-(m?m.offsetHeight+6:0);
+ let x=0,w=r.width,y=t?t.getBoundingClientRect().bottom-r.top+4:0,h=r.height-(m?m.offsetHeight+6:alto('apBar')?$('apBar').offsetHeight+6:0);
  if(b&&b.offsetWidth)x=Math.max(0,b.getBoundingClientRect().right-r.left+4);
  if(r.width>600&&z&&z.offsetWidth)w=z.getBoundingClientRect().left-r.left-4;   // en el celular el ancho vale más: ahí los botones quedan encima
  y=Math.min(y,r.height*.4);h=Math.max(h,y+r.height*.3);x=Math.min(x,r.width*.4);w=Math.max(w,x+r.width*.3);
@@ -2959,7 +2999,7 @@ vista.addEventListener('pointerdown',e=>{
  if(AG_TOOL&&tlFormaDe(AG_TOOL)!=='l'){const w=aMundo(e.clientX,e.clientY);G={t:'tlf',mode:AG_TOOL,f:tlFormaDe(AG_TOOL),w0:w,w1:w};tlFormaDib(G);return}
  if(AG_TOOL&&AG_TOOL.indexOf('mu_')===0){G={t:'muro',mode:AG_TOOL,cells:new Map(),lw:null,vk:null,vp:null};const w=aMundo(e.clientX,e.clientY);if(w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H)muPintar(w,G);return}
  if(AG_TOOL){G={t:'pintar',mode:AG_TOOL,cells:new Map(),ult:''};pintarEn(e.clientX,e.clientY,G);return}
- if(REG_ON&&AREA_M!=='medir'){G={t:'area'};areaMover(aMundo(e.clientX,e.clientY),true);return}
+ if(REG_ON&&(AREA_M!=='medir'||CJT.x||MTK==='mag')){const h=apAgarra(e);G={t:'apunta',q:h&&h.q,moved:false,vx:V.x,vy:V.y};return}   // ✨ apuntando: arrastrar mueve el mapa (o la manija), un toque marca. La regla de medir sigue abajo
  if(REG_ON){const w=aMundo(e.clientX,e.clientY);G={t:'regla'};
   if(w.x>=0&&w.y>=0&&w.x<=S.W&&w.y<=S.H){const c=celdaEn(w.x,w.y);RG={a0:c.a,b0:c.b,a1:c.a,b1:c.b};dibujarRegla()}else{RG=null;dibujarRegla()}
   return}
@@ -2979,7 +3019,9 @@ vista.addEventListener('pointermove',e=>{
  if(G.t==='tlf'){G.w1=aMundo(p.x,p.y);tlFormaDib(G);return}
  if(G.t==='pintar'){pintarEn(p.x,p.y,G);return}
  if(G.t==='muro'){const w=aMundo(p.x,p.y);if(w.x>=-S.size&&w.y>=-S.size&&w.x<=S.W+S.size&&w.y<=S.H+S.size)muPintar(w,G);return}
- if(G.t==='area'){areaMover(aMundo(p.x,p.y),false);return}
+ if(G.t==='apunta'){if(!G.moved&&Math.hypot(p.x-p.sx,p.y-p.sy)<=8)return;G.moved=true;
+  if(G.q)G.q==='c'?areaCorre(aMundo(p.x,p.y)):areaMover(aMundo(p.x,p.y),false);
+  else{if(SEG)segOff();V.x=G.vx+p.x-p.sx;V.y=G.vy+p.y-p.sy;aplicarV()}return}
  if(G.t==='regla'){if(!RG)return;const w=aMundo(p.x,p.y),c=celdaEn(w.x,w.y);
   c.a=clamp(c.a,-500,500);c.b=clamp(c.b,-500,500);RG.a1=c.a;RG.b1=c.b;dibujarRegla();
   const d=distancia({a:RG.a0,b:RG.b0},c);estado('📏 '+d+' celda'+(d==1?'':'s')+' = '+fmt(d)+' (cada celda son '+FT+' pies)');return}
@@ -3005,7 +3047,7 @@ function fin(e,cancel){
  if(g.t==='tlf'){tlFormaFin(g,cancel);return}
  if(g.t==='pintar'){flushAg(g);return}
  if(g.t==='muro'){muFin(g);return}
- if(g.t==='area')return;
+ if(g.t==='apunta'){if(!g.moved&&!cancel){const w=aMundo(e.clientX,e.clientY);if(AREA_M!=='medir')areaMover(w,true);else csTap(celdaEn(w.x,w.y))}return}
  if(g.t==='regla'){if(RG&&RG.a0===RG.a1&&RG.b0===RG.b1){const c={a:RG.a0,b:RG.b0};RG=null;dibujarRegla();if(!cancel)csTap(c)}return}
  if(g.t==='token'){const f=ficha(g.id),el=elF(g.id);if(!f||!el)return;
   if(g.moved){el.classList.remove('drag');mostrarHh(null);
@@ -4440,7 +4482,7 @@ $('areaW').oninput=e=>{AREA_W=clamp(parseInt(e.target.value)||5,5,300);recalcAre
 $('areaOri').onchange=e=>{AREA_O=e.target.value};
 $('bAreaX').onclick=()=>{AREA=null;recalcArea();estado(AAYUDA[AREA_M]||'')};
 function pintarReg(){dibujarAlcance();$('bReg').classList.toggle('on',REG_ON);$('vista').classList.toggle('reg',REG_ON||!!AG_TOOL);
- $('areaBar').style.display=REG_ON?'':'none';if(!REG_ON&&AREA){AREA=null;recalcArea()}if(REG_ON)pintarAreaUI()}
+ $('areaBar').style.display=REG_ON?'':'none';if(!REG_ON&&AREA){AREA=null;recalcArea()}if(REG_ON)pintarAreaUI();apPintar()}
 $('bReg').onclick=()=>{REG_ON=!REG_ON;if(REG_ON){AG_TOOL=null;pintarAgr();if(Date.now()-CJT.t>5000)cjCargar(true)}if(!REG_ON){RG=null;dibujarRegla();if(SBK==='reg')sbCerrar();if(MTK==='mag'){MTK=null;cjCerrar(true);mtDevolver();mtPintar()}}else if(!TV&&SBK!=='reg'&&MTK!=='mag')menuCajon('reg');pintarReg();
  estado(REG_ON?'📏 Regla y áreas: elegí Medir, Radio, Cubo, Cono o Línea (cada celda son '+FT+' pies). Con dos dedos movés el mapa. Tocá de nuevo 📏 para apagarla.':ayuda())};
 $('zMas').onclick=()=>{const r=rect();zoomEn(r.left+r.width/2,r.top+r.height/2,1.3)};
@@ -4698,7 +4740,7 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&cmbMio();
  if(k==='fot')return {ver:false,ok:true};   // se abre desde el menú de la ficha
  if(k==='und')return {ver:undoOk(),ok:UNDO.length>0||VDT0>0};
  return {ver:true,ok:true}}
-function sbPintar(){pintarMenu();mtPintar();const b=$('sbBtns');if(!b)return;let luz=false;
+function sbPintar(){pintarMenu();mtPintar();apPintar();const b=$('sbBtns');if(!b)return;let luz=false;
  if(!b.children.length){let g='';b.innerHTML=SBI.map(([k,i,t,gr])=>(gr!==g?'<small class="sbg" data-g="'+(g=gr)+'">'+gr+'</small>':'')+'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('')}
  b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);if(p.ver&&p.tu)luz=true;x.style.display=p.ver?'':'none';x.disabled=!p.ok;
   const on=k==='reg'?REG_ON:(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
@@ -5515,7 +5557,7 @@ $('mtBar').addEventListener('click',e=>{const a=e.target.closest('[data-mta]'),b
  if(!b)return;const k=b.dataset.mt;if(k==='x')mtCerrar();else if(k==='fin'){pasarT();mtPintar()}else if(k==='mue')mueTirar();else if(k==='otras'){MUD.otras=S.cmb.ronda+'|'+S.cmb.id;mtPintar()}else mtAbrir(k)});
 ['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('mtBar').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.addEventListener('valdoria-usar',()=>{iniCargar(true);ver(true)});   // mipj.js: usó algo del cinturón (una poción gasta acción o adicional)
-{const alto=()=>{vista.style.setProperty('--mt',$('mtFi').offsetHeight+'px');encBarra('m',$('mtFi').offsetHeight)};if(window.ResizeObserver)new ResizeObserver(alto).observe($('mtFi'))}   // lo que va pegado abajo del mapa se corre con --mt
+{const alto=()=>{const n=$('mtFi').offsetHeight||$('apBar').offsetHeight;vista.style.setProperty('--mt',n+'px');encBarra('m',n)};if(window.ResizeObserver){const o=new ResizeObserver(alto);o.observe($('mtFi'));o.observe($('apBar'))}}   // lo que va pegado abajo del mapa se corre con --mt
 
 
 /* ---------- ⋯ Esquivar, Ayudar, Esconderse y Preparar (setup_acciones.sql) ----------
