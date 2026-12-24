@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=33"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=6"></script><script src="nivel.js?v=6"></script><script src="crear.js?v=2"></script>
-<style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
 .eqh{font-size:14px}.eqch{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}
@@ -109,8 +109,8 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
   <div class="calc">CD de salvación<b id="c_cd">—</b></div><div class="calc">Bonif. de ataque<b id="c_atk">—</b><button class="tzd" id="tzCj" onclick="tzTirar('conj')" title="Tirar ataque de conjuro">🎲</button></div></div>
  <h4>Conjuros preparados</h4><div id="cj_prep"></div>
  <h4>Listado de conjuros <button class="eye" id="cj_eye" onclick="verLista()" title="Mostrar u ocultar la lista"></button> <small id="cj_cnt"></small></h4>
- <button onclick="cjEd('')">+ Nuevo conjuro</button> <button onclick="cj_pg.style.display='block'">📋 Pegar conjuro</button>
- <div id="cj_pg" class="box" style="display:none"><textarea id="cj_pgt" rows="7" placeholder="Pegá acá el texto del conjuro (en español o inglés)"></textarea><button onclick="cjLeer()">Leer conjuro</button> <button onclick="cj_pg.style.display='none'">Cancelar</button></div>
+ <button onclick="cjEd('')">+ Nuevo conjuro</button> <button onclick="cj_pg.style.display='block'">📋 Pegar conjuros</button> <button id="cj_qb" onclick="qvAbrir()">🧹 Quitar varios</button>
+ <div id="cj_pg" class="box" style="display:none"><textarea id="cj_pgt" rows="7" placeholder="Pegá acá el texto de uno o varios conjuros (en español o inglés)"></textarea><button onclick="cjLeer()">Leer</button> <button onclick="pgCerrar()">Cancelar</button><div id="cj_pl"></div></div>
  <div id="ce" class="box" style="display:none">
   <input type="hidden" id="ce_id"><input id="ce_n" placeholder="Nombre del conjuro">
   <div class="fg"><label>Nivel<select id="ce_nv"></select></label><label>Escuela<select id="ce_esc"></select></label>
@@ -120,8 +120,9 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
    <label><input type="checkbox" id="ce_conc" style="width:auto"> Concentración</label><label><input type="checkbox" id="ce_rit" style="width:auto"> Ritual</label><label><input type="checkbox" id="ce_prep" style="width:auto"> Preparado</label></div>
   <textarea id="ce_desc" rows="6" placeholder="Descripción"></textarea><textarea id="ce_sup" rows="3" placeholder="A niveles superiores (opcional)"></textarea>
   <div id="ce_modo" style="font-weight:bold"></div><label id="ce_shl" style="display:block"><input type="checkbox" id="ce_share" style="width:auto" checked> 📚 Compartir en la biblioteca común (los demás jugadores podrán agregarlo)</label>
+  <label id="ce_fil" style="display:block"><input type="checkbox" id="ce_fic" style="width:auto" checked onchange="CJFIC=this.checked"> 📖 Agregarlo a mi ficha (sin tildar, queda solo en la biblioteca)</label>
   <button onclick="cjGuardar()">Guardar</button> <button onclick="cjCancelar()">Cancelar</button></div>
- <div id="cj_box"><input id="cj_q" placeholder="Buscar conjuro" oninput="pintarCj()"> <select id="cj_nv" onchange="pintarCj()"></select><div id="cj_lista"></div></div>
+ <div id="cj_qv" class="box" style="display:none"></div><div id="cj_box"><input id="cj_q" placeholder="Buscar conjuro" oninput="pintarCj()"> <select id="cj_nv" onchange="pintarCj()"></select><div id="cj_lista"></div></div>
  <details id="bib_det" class="box" ontoggle="if(this.open)bibCargar()"><summary><b>📚 Biblioteca común de conjuros</b> <small id="bib_cnt"></small></summary>
   <div class="chk" id="bib_f"></div>
   <input id="bib_q" placeholder="Buscar por nombre o clase" oninput="pintarBib()"> <select id="bib_nv" onchange="pintarBib()"></select> <select id="bib_esc" onchange="pintarBib()"></select>
@@ -486,31 +487,63 @@ cj_nv.innerHTML='<option value="">Todos los niveles</option>'+[0,1,2,3,4,5,6,7,8
 function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
  return '<div class="sb"><p><i>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
   (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+ln('Clases',c.cl)+'</div>'}
-function filaCj(c,p){return '<details id="cj'+p+c.id+'"><summary><input type="checkbox" style="width:auto" title="Preparado" '+(c.prep?'checked':'')+' onchange="cjPrep(\''+c.id+'\',this.checked)"> <b>'+esc(c.n)+'</b> <small>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+'</small>'+bibMarca(c)+'</summary>'+cartaCj(c)+'<button onclick="cjEd(\''+c.id+'\')">Editar</button> <button onclick="cjDel(\''+c.id+'\')">Eliminar</button>'+bibBtns(c)+'</details>'}
-function pintarCj(){
+function filaCj(c,p){if(QV&&p=='l')return '<label class="qvf"><input type="checkbox" '+(QV.has(c.id)?'checked':'')+' onchange="qvTog(\''+c.id+'\',this.checked)"><span><b>'+esc(c.n)+'</b> <small>'+NVN(c.nv)+(c.prep?' · ✅ preparado':'')+(qvBib(c)?'':' · ⚠ solo está en tu ficha')+'</small></span></label>';return '<details id="cj'+p+c.id+'"><summary><input type="checkbox" style="width:auto" title="Preparado" '+(c.prep?'checked':'')+' onchange="cjPrep(\''+c.id+'\',this.checked)"> <b>'+esc(c.n)+'</b> <small>'+NVN(c.nv)+(c.esc?' · '+esc(c.esc):'')+'</small>'+bibMarca(c)+'</summary>'+cartaCj(c)+'<button onclick="cjEd(\''+c.id+'\')">Editar</button> <button onclick="cjDel(\''+c.id+'\')">Eliminar</button>'+bibBtns(c)+'</details>'}
+function pintarCj(){if(QV)QV.forEach(i=>{if(!cjs().some(c=>c.id==i))QV.delete(i)});
  const ab=[...document.querySelectorAll('#cj_prep details[open],#cj_lista details[open]')].map(d=>d.id);
  const todos=cjs().slice().sort((a,b)=>a.nv-b.nv||a.n.localeCompare(b.n,'es')),pre=todos.filter(c=>c.prep);
  let h='';[...new Set(pre.map(c=>c.nv))].forEach(n=>{h+='<h5 style="margin:6px 0 2px">'+(n==0?'Trucos':'Nivel '+n)+'</h5>'+pre.filter(c=>c.nv==n).map(c=>filaCj(c,'p')).join('')});
  cj_prep.innerHTML=h||'<small><i>No hay conjuros preparados. Marcá la casilla de un conjuro en el listado.</i></small>';
- const q=cjNorm(cj_q.value),nv=cj_nv.value;
- cj_lista.innerHTML=todos.filter(c=>(!q||cjNorm(c.n).includes(q))&&(nv===''||c.nv==nv)).map(c=>filaCj(c,'l')).join('')||'<small><i>No hay conjuros.</i></small>';
- cj_cnt.textContent='('+todos.length+' en total, '+pre.length+' preparados'+bibNAct()+')';
- const ver=S.datos.verLista!==false;cj_box.style.display=ver?'block':'none';cj_eye.innerHTML=ver?OJOA:OJOC;
+ cj_lista.innerHTML=cjVista().map(c=>filaCj(c,'l')).join('')||'<small><i>No hay conjuros.</i></small>';
+ cj_cnt.textContent='('+todos.length+' en total, '+pre.length+' preparados'+bibNAct()+')';qvPintar();cj_qb.style.display=RO||(!QV&&todos.length<2)?'none':'';
+ const ver=S.datos.verLista!==false;cj_box.style.display=ver||QV?'block':'none';cj_eye.innerHTML=ver?OJOA:OJOC;
  ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(cj_prep);lockRO(cj_lista)}
 function verLista(){S.datos.verLista=S.datos.verLista===false;pintarCj();guardarD()}
 function cjPrep(id,v){const c=cjs().find(x=>x.id==id);if(!c)return;c.prep=v;pintarCj();guardarD()}
 function cjDel(id){const c=cjs().find(x=>x.id==id);if(!c||!confirm('¿Eliminar el conjuro '+c.n+'?'))return;S.datos.conjuros=cjs().filter(x=>x.id!=id);pintarCj();guardarD()}
 function cjEd(id,pre){
  const c=pre||(id?cjs().find(x=>x.id==id):{id:'',n:'',nv:1,esc:'',tc:'',al:'',cm:'',du:'',conc:false,rit:false,desc:'',sup:'',cl:'',prep:false});
- BIBED=null;ce_modo.textContent='';ce_shl.style.display=(!id&&BIB!==null)?'block':'none';ce_share.checked=true;ce.style.display='block';ce_id.value=c.id||'';ce_n.value=c.n;ce_nv.value=c.nv;ce_esc.value=c.esc||'';ce_tc.value=c.tc;ce_al.value=c.al;ce_cm.value=c.cm;ce_du.value=c.du;ce_cl.value=c.cl||'';
+ BIBED=null;ce_modo.textContent='';ce_shl.style.display=ce_fil.style.display=(!id&&BIB!==null)?'block':'none';ce_share.checked=true;ce_fic.checked=BIB===null||CJFIC;ce.style.display='block';ce_id.value=c.id||'';ce_n.value=c.n;ce_nv.value=c.nv;ce_esc.value=c.esc||'';ce_tc.value=c.tc;ce_al.value=c.al;ce_cm.value=c.cm;ce_du.value=c.du;ce_cl.value=c.cl||'';
  ce_conc.checked=!!c.conc;ce_rit.checked=!!c.rit;ce_prep.checked=!!c.prep;ce_desc.value=c.desc;ce_sup.value=c.sup||'';ce.scrollIntoView()}
 async function cjGuardar(){const n=ce_n.value.trim();if(!n)return aviso({message:'Falta el nombre del conjuro.'});
  const o={id:ce_id.value||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),n,nv:+ce_nv.value,esc:ce_esc.value,tc:ce_tc.value.trim(),al:ce_al.value.trim(),cm:ce_cm.value.trim(),du:ce_du.value.trim(),conc:ce_conc.checked,rit:ce_rit.checked,desc:ce_desc.value,sup:ce_sup.value,cl:ce_cl.value.trim(),prep:ce_prep.checked};
  await cjFin(o)}
 function cjLeer(){const t=cj_pgt.value.trim();if(!t)return aviso({message:'Pegá primero el texto del conjuro.'});
- const x=leerConjuro(t);cj_pg.style.display='none';cj_pgt.value='';
+ const v=new Set(),bl=separarConjuros(t).map(leerConjuro).filter(x=>x.n&&!v.has(bibNorm(x.n))&&v.add(bibNorm(x.n)));
+ if(bl.length>1){PGL=bl.map(x=>({x,on:true}));aviso(null);pgPintar();return}
+ pgRevisar(bl[0]||leerConjuro(t),1)}
+function pgRevisar(x,cierra){if(cierra)pgCerrar();
  cjEd('',{...x,id:'',prep:false});
  aviso({message:x.falta.length?'Revisá estos datos, no pude leerlos: '+x.falta.join(', ')+'.':'Conjuro leído. Revisá todo antes de guardar.'})}
+
+// ---- Pegar varios de una vez ----
+let PGL=[],PGOCU=0,CJFIC=true,QV=null,QVU=null;
+const pgBib=x=>BIB&&BIB.find(b=>bibNorm(b.nombre)==bibNorm(x.n)),pgMio=x=>cjs().some(c=>bibNorm(c.n)==bibNorm(x.n));
+function pgCerrar(){PGL=[];cj_pl.innerHTML='';cj_pgt.value='';cj_pg.style.display='none'}
+function pgTog(i,v){PGL[i].on=v;pgPintar()}
+function pgPintar(){const s=PGL.filter(p=>p.on),nb=s.filter(p=>!pgBib(p.x)).length,nf=s.filter(p=>!pgMio(p.x)).length;
+ cj_pl.innerHTML='<p><b>Leí '+PGL.length+' conjuros.</b> Destildá los que no quieras.</p>'+PGL.map((p,i)=>'<label class="qvf"><input type="checkbox" '+(p.on?'checked':'')+' onchange="pgTog('+i+',this.checked)"><span><b>'+esc(p.x.n)+'</b> <small>'+NVN(p.x.nv)+(p.x.esc?' · '+esc(p.x.esc):'')+(pgBib(p.x)?' · 📚 ya está en la biblioteca':'')+(pgMio(p.x)?' · ✅ ya está en tu ficha':'')+(p.x.falta.length?' · ⚠ falta '+esc(p.x.falta.join(', ')):'')+'</small> <button type="button" onclick="event.preventDefault();pgUno('+i+')">✏ Revisar</button></span></label>').join('')+
+  (BIB===null?'':'<button onclick="pgAplicar(0)"'+(nb?'':' disabled')+'><b>📚 Solo a la biblioteca ('+nb+')</b></button> ')+'<button onclick="pgAplicar(1)"'+(nf?'':' disabled')+'>📖 A mi ficha'+(BIB===null?'':' también')+' ('+nf+')</button>'}
+function pgUno(i){const p=PGL.splice(i,1)[0];PGL.length?pgPintar():pgCerrar();pgRevisar(p.x)}
+async function pgAplicar(ficha){if(PGOCU)return;PGOCU=1;try{
+ const s=PGL.filter(p=>p.on).map(p=>p.x),nu=BIB===null?[]:s.filter(x=>!pgBib(x));let nf=0;
+ if(nu.length){const{data,error}=await sb.from('conjuros_biblioteca').insert(nu.map(x=>({nombre:x.n.slice(0,80),datos:libDatos(x)}))).select();
+  if(error||!data){aviso(error||{message:'No se pudieron cargar en la biblioteca. No se guardó ninguno: probá de nuevo.'});return}
+  BIB.push(...data)}
+ if(ficha)s.filter(x=>!pgMio(x)).forEach(x=>{const b=pgBib(x);cjs().push(b?bibNueva(b,nuevoCid(),false):{...libDatos(x),id:nuevoCid(),prep:false});nf++});
+ pgCerrar();pintarBib();pintarCj();if(nf)guardarD();
+ aviso({message:[nu.length?nu.length+' en la biblioteca':'',nf?nf+' en tu ficha':''].filter(Boolean).join(' · ')+'. ✔'+(ficha?'':' Tu ficha no cambió.')})}finally{PGOCU=0}}
+// ---- Quitar varios de la ficha (la biblioteca no se toca) ----
+const qvBib=c=>!!BIB&&BIB.some(b=>b.id==c.bib||bibNorm(b.nombre)==bibNorm(c.n));
+const cjVista=()=>{const q=cjNorm(cj_q.value),nv=cj_nv.value;return cjs().filter(c=>(!q||cjNorm(c.n).includes(q))&&(nv===''||c.nv==nv)).sort((a,b)=>a.nv-b.nv||a.n.localeCompare(b.n,'es'))};
+function qvAbrir(){QV=QV?null:new Set();pintarCj()}
+function qvTog(i,v){v?QV.add(i):QV.delete(i);qvPintar()}
+function qvMarca(k){const l=cjVista().filter(c=>!c.prep&&qvBib(c)&&(k=='t'?c.nv==0:c.nv>0));if(k=='x')QV.clear();else l.forEach(c=>QV.add(c.id));pintarCj()}
+function qvPintar(){cj_qb.textContent=QV?'✖ Salir de quitar varios':'🧹 Quitar varios';cj_qv.style.display=!RO&&(QV||QVU)?'block':'none';
+ cj_qv.innerHTML=(QVU?'<p>Quitaste '+QVU.length+' de tu ficha. <button onclick="qvVolver()">↩ Deshacer</button></p>':'')+(QV?'<p><small>Se quitan solo de tu ficha: los de la biblioteca los podés volver a agregar cuando quieras. El buscador y el nivel de abajo achican la lista.</small></p>Marcar sin preparar: <button onclick="qvMarca(\'c\')">Conjuros</button> <button onclick="qvMarca(\'t\')">Trucos</button> <button onclick="qvMarca(\'x\')">Ninguno</button><p><button onclick="qvQuitar()"'+(QV.size?'':' disabled')+'><b>🗑 Quitar los '+QV.size+' marcados</b></button></p>':'')}
+function qvQuitar(){const l=cjs().filter(c=>QV.has(c.id)),so=l.filter(c=>!qvBib(c)),pr=l.filter(c=>c.prep).length;if(!l.length)return;
+ if(!confirm('¿Quitar '+l.length+' conjuros de tu ficha?'+(pr?'\n\n'+pr+' están preparados.':'')+(so.length?'\n\n⚠ '+so.length+' no están en la biblioteca y no vas a poder volver a agregarlos: '+so.slice(0,6).map(c=>c.n).join(', ')+(so.length>6?'…':''):'')))return;
+ S.datos.conjuros=cjs().filter(c=>!QV.has(c.id));QVU=l;QV=null;aviso(null);pintarBib();pintarCj();guardarD()}
+function qvVolver(){const l=(QVU||[]).filter(c=>!cjs().some(x=>x.id==c.id||(c.bib&&x.bib==c.bib)));cjs().push(...l);QVU=null;pintarBib();pintarCj();guardarD();aviso({message:'Volvieron '+l.length+' conjuros a tu ficha.'})}
 
 // ---- Biblioteca común de conjuros ----
 let BIB=null,BIBED=null,BF='todos',CUE=null,YOU=null;
@@ -577,7 +610,7 @@ async function bibCompartir(cid){const c=cjs().find(x=>x.id==cid);if(!c||BIB===n
  else{const r=await bibInsertar(c);if(!r)return;c.bib=r.id;c.bv=r.ver}
  aviso(null);pintarBib();pintarCj();guardarD()}
 function bibEd(id){const b=BIB.find(x=>x.id==id);if(!b)return;
- cjEd('',{...clonar(b.datos),id:'',prep:false});BIBED=id;ce_shl.style.display='none';
+ cjEd('',{...clonar(b.datos),id:'',prep:false});BIBED=id;ce_shl.style.display=ce_fil.style.display='none';
  ce_modo.textContent='✏ Editando «'+b.nombre+'» en la biblioteca (lo verán todos los jugadores)'}
 async function bibDel(id){const b=BIB.find(x=>x.id==id);if(!b)return;
  if(!confirm('¿Quitar «'+b.nombre+'» de la biblioteca? Las copias que ya tienen los jugadores NO se borran.'))return;
@@ -595,6 +628,11 @@ async function cjFin(o){
    const b=BIB&&BIB.find(x=>x.id==o.bib);
    if(b&&bibPuede(b)&&bibDifiere(libDatos(o),b.datos)&&confirm('Cambiaste este conjuro. ¿Actualizar también la versión de la biblioteca? Los demás verán el aviso 🔄.')){
     const r=await bibUpd(b.id,o);if(r)o.bv=r.ver}}}
+ else if(!ce_fic.checked&&BIB!==null){
+  if(!ce_share.checked){aviso({message:'Elegí dónde guardarlo: en la biblioteca, en tu ficha o en las dos.'});return}
+  if(BIB.some(b=>bibNorm(b.nombre)==bibNorm(o.n))){aviso({message:'«'+o.n+'» ya está en la biblioteca: no hace falta cargarlo.'});return}
+  if(!await bibInsertar(o))return;
+  ce.style.display='none';pintarBib();pintarCj();aviso({message:'«'+o.n+'» quedó en la biblioteca. Tu ficha no cambió.'});return}
  else if(ce_share.checked&&BIB!==null){
   const ex=BIB.find(b=>bibNorm(b.nombre)==bibNorm(o.n));
   if(ex){
