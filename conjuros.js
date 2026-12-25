@@ -256,6 +256,7 @@ const AJ=[
  [/^esfera de llamas$/,{a:R=>{R.ar={m:'radio',L:5,W:5,em:false};R.f=true;R.e=R.i=R.mv=false},z:R=>{R.re={k:'b',v:30};R.noi=true;R.nota.push('Si la movés al espacio de alguien, también salva: usá el conjuro de nuevo sin gastar.')}}],
  [/^grasa$/,{a:R=>{R.ar={m:'cubo',L:10,W:5,em:false};R.e=R.f=true;R.i=false},z:R=>{R.dif=true}}],
  [/^mano de bigby$/,{a:R=>{R.at=true;R.sc=R.dS=null;R.es='';R.mi=R.rp=false;R.dA=grupo('5d8','fuerza');R.aq={cerca:true};R.ot='b';R.rev=[]},z:R=>{R.arm={v:60,em:'✋',n:'Mano',t:4};R.emp=null;R.yo=false;R.nota=['Ataca con el puño. Agarrar (Destreza), empujar o interponerse: con el texto y 🩹 Estados.']}}],
+ [/^(tanido (por|de) los muertos|toll the dead)$/,{z:R=>{R.nota.push('Si el objetivo ya perdió vida pega con d12: cambia solo si ves su vida o su sangre.')}}],
  [/^duelo forzado$/,{z:R=>{R.yo=false}}],
  [/^enredadera$/,{a:R=>{R.aq={cerca:true};R.ot='b';R.ea='agarrado';R.eu='';R.mi=false},z:R=>{R.arm={v:0,al:30,em:'🌿',n:'Enredadera',t:3};R.tira={n:30,t:5}}}],
  [/^espada de mordenkainen$/,{z:R=>{if(R.arm)R.arm.v=30}}],

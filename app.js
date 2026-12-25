@@ -86,8 +86,24 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span><span class="tbs">⚔ </span>${titulo}</span><span class="tbu"><span class="tbn">${p.nombre&&p.nombre!==p.username&&!p.is_dm?`<span class="tbs">👤 ${p.username}</span>`:"👤 "+p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?'<span class="tbs"> ·</span> 🧙 '+p.nombre.replace(/[<>&"]/g,''):''}</span><span class="tbs"> · </span><span class="oroT">💰 <span id="oro">${p.gold}</span> po</span></span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="pistas.html">Pistas</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); pisIniciar(p);
+  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); pisIniciar(p); calIniciar(p);
   return p;
+}
+
+// ===== Números de la ficha al día =====
+// CA, ataques, iniciativa, crítico… los calcula ficha.html y quedan guardados: Combate y el Tablero usan eso. Si cambia una regla de cálculo, sin esto
+// cada jugador tenía que abrir su Ficha. Al entrar a cualquier página se recalcula solo, una vez por versión, personaje y dispositivo, en un marco escondido.
+// Subir CALV cada vez que cambie un cálculo de la ficha.
+const CALV = 1;
+function calIniciar(p) {
+  if (p.is_dm || /^(ficha|equipo|personajes|clave)\.html$/.test(location.pathname.split('/').pop())) return;
+  const k = CALV + '|' + p.id; try { if (localStorage.getItem('fichaCalc') === k) return; } catch (e) { return; }
+  setTimeout(() => {
+    const f = document.createElement('iframe'); f.hidden = true; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = 'ficha.html?calc=1';
+    const fin = () => { clearTimeout(t); removeEventListener('message', oir); f.remove(); }, t = setTimeout(fin, 30000);
+    const oir = e => { if (e.origin !== location.origin || e.source !== f.contentWindow || e.data !== 'valdoria-calc') return; try { localStorage.setItem('fichaCalc', k); } catch (z) {} fin(); if (typeof rtPing == 'function') try { rtPing('combate'); } catch (z) {} };
+    addEventListener('message', oir); document.body.append(f);
+  }, 2500);
 }
 
 // ===== Menú de arriba plegado en el celular (hasta 760 px; en la compu sigue en renglones) =====

@@ -1800,7 +1800,9 @@ var CJNOM={int:'Inteligencia',sab:'Sabiduría',car:'Carisma',fue:'Fuerza',des:'D
 const cjSg=n=>(n>=0?'+':'−')+Math.abs(n);
 // lo que entiende de cada conjuro lo dice conjuros.js (LECTOR), con lo corregido en el catálogo
 var CU_OK=null,GEV=[],GEMIN=0,GEMX=0;   // 💚 conjuros que se aplican directo (setup_curar.sql)
-const cjArea=e=>{const R=LECTOR.lee(e);return R.ap&&CU_OK===true||efP(e)?null:R.ar},cjNvL=(F,e)=>{const n=znNube(F,e);if(n&&n.z.nv)return n.z.nv;const c=cjCosto(F,e);return c&&c.nv?c.nv:+e.nv||0},cjAreaN=(F,e)=>!cjArea(e)?null:znPide(F,e)?{m:'radio',L:LECTOR.lee(e).nube.L,W:5}:LECTOR.area(e,cjNvL(F,e)),cjDado=(F,e,cual)=>LECTOR.dado(e,cjNvL(F,e),F.niv,F.mod,cual);
+const cjArea=e=>{const R=LECTOR.lee(e);return R.ap&&CU_OK===true||efP(e)?null:R.ar},cjNvL=(F,e)=>{const n=znNube(F,e);if(n&&n.z.nv)return n.z.nv;const c=cjCosto(F,e);return c&&c.nv?c.nv:+e.nv||0},cjAreaN=(F,e)=>!cjArea(e)?null:znPide(F,e)?{m:'radio',L:LECTOR.lee(e).nube.L,W:5}:LECTOR.area(e,cjNvL(F,e)),cjDado=(F,e,cual)=>{const z=LECTOR.dado(e,cjNvL(F,e),F.niv,F.mod,cual);return z&&/^(?:tanido (?:por|de) los muertos|toll the dead)$/.test(sinTil(e.n).trim())&&[...CJT.ob].some(i=>herida(ficha(i)))?{...z,x:z.x.replace(/d8\b/g,'d12')}:z};
+// ¿ya perdió vida? (Tañido por los muertos pega d12). null = no se sabe: el jugador no ve su vida
+const herida=f=>{const h=f&&hpbDe(f);return !h?null:h.p!=null?h.p<100:h.hp!=null?h.hp<h.mx:h.st>0};
 const cjDadoP=(F,e)=>cuOn(F,e)?cjDado(F,e,'C'):csOn(F,e)?cjDado(F,e,'S'):cjLlevaAtq(e)?cjDado(F,e,'A')||cjDado(F,e,'S'):cjDado(F,e);   // el del casillero editable
 // rondas de la duración (igual que concRondas de combate.html): "1 minuto" = 10, "10 minutos" = 100; más larga o sin número = sin duración
 function cjRondas(du){const s=String(du||'').toLowerCase();let m=s.match(/(\d+)\s*(?:rondas?|rounds?)/);if(m)return clamp(+m[1],1,100);
@@ -1889,8 +1891,8 @@ function cjFuente(){if(TV||modo==='local')return null;
 const cjAbierto=F=>F&&CJT.x&&CJT.x.f===F.id?F.lista.find(x=>x.k===CJT.x.k)||null:null;
 // con qué se paga: espacios de ese nivel o más (PJ: filas de Usos y espacios; criatura: espacios o usos por día). otro = fila que no parece un espacio
 function cjCostos(F,e){const nv=+e.nv||0;
- if(F.pj){if(!nv||e.cad)return[];const R=(F.d.cmb||[]).map((c,i)=>({k:'f'+i,i,n:String((c&&c.n)||'').trim(),q:(c&&c.act)|0,mx:(c&&c.max)|0})).filter(c=>c.n&&c.mx>0).map(c=>{const s=cjSlotNv(c.n);return{...c,t:c.n,nv:s,otro:s==null}});
-  return R.filter(c=>!c.otro&&c.nv>=nv).sort((a,b)=>a.nv-b.nv).concat(R.filter(c=>c.otro))}
+ if(F.pj){if(!nv||e.cad)return[];const R=(F.d.cmb||[]).map((c,i)=>({k:'f'+i,i,n:String((c&&c.n)||'').trim(),q:(c&&c.act)|0,mx:(c&&c.max)|0})).filter(c=>c.n&&c.mx>0).map(c=>{const s=cjSlotNv(c.n),pro=s==null&&sinTil(c.n).includes(sinTil(e.n).trim());return{...c,t:c.n,nv:pro?nv:s,otro:s==null&&!pro,pro}});   // pro = fila con el nombre del conjuro: el uso gratis de la especie o del Mapa estelar va primero
+  return R.filter(c=>!c.otro&&c.nv>=nv).sort((a,b)=>b.pro-a.pro||a.nv-b.nv).concat(R.filter(c=>c.otro))}
  const u=F.c&&F.c.conj_usos,q=(k,mx)=>Math.max(0,mx-(+(u||{})[k]||0)),sin=!u;
  if(e.fr==='r'){const k='r|'+e.uso;return[{k,t:'Recarga '+ACCN.recTxt(e),nv,q:q(k,1),mx:1,sin}]}
  if(e.fr==='d'){const mx=Math.max(1,+e.mx||1),k='d|'+(e.uso||e.n);return[{k,t:'Uso del día',nv,q:q(k,mx),mx,sin}]}
@@ -5353,8 +5355,8 @@ function rdTipo(w,ex){if(!w.t||/\d/.test(w.t))return w.t||'';const b=w.t+(w.mg?'
 // datos para atacar: lo del PJ lo guarda la ficha (cmbEq con los bonos, critMin); las criaturas, su equipo y sus acciones con tirada de ataque
 var ATPJ={},ATEV=[],ATMIN=0,ATMX=0,ATSIG='',AT_OK=true,AT_YA=false;
 async function atCargarPJ(ids,forzar){ids=[...new Set(ids)].filter(i=>i&&(forzar||!ATPJ[i]||Date.now()-ATPJ[i].t>20000));if(!ids.length)return;
- const r=await sb.from('fichas').select('user_id,eq:datos->cmbEq,ca:datos->>ca,cm:datos->critMin,des:datos->car->>des').in('user_id',ids);
- if(r&&!r.error)ids.forEach(i=>{const x=(r.data||[]).find(z=>z.user_id===i)||{};ATPJ[i]={t:Date.now(),eq:x.eq||null,ca:x.ca,des:+x.des||10,cm:+x.cm||20}})}
+ const r=await sb.from('fichas').select('user_id,eq:datos->cmbEq,ca:datos->>ca,cm:datos->critMin,des:datos->car->>des,gp:datos->grap').in('user_id',ids);
+ if(r&&!r.error)ids.forEach(i=>{const x=(r.data||[]).find(z=>z.user_id===i)||{};ATPJ[i]={t:Date.now(),eq:x.eq||null,ca:x.ca,des:+x.des||10,cm:+x.cm||20,gp:x.gp===true||x.gp==='true'}})}
 async function atCargarCR(cids){cids=[...new Set(cids)].filter(i=>i!=null&&!CJT.CR[i]);if(!cids.length)return;
  const r=await sb.from('criaturas').select('id,tipo,datos').in('id',cids);if(r&&!r.error)cids.forEach(i=>{const c=(r.data||[]).find(x=>String(x.id)===String(i));CJT.CR[i]={t:Date.now(),tp:c&&c.tipo||'',d:c?c.datos||{}:{}}})}
 const atCargar=fs=>Promise.all([atCargarPJ(fs.filter(f=>f&&f.tipo==='pj').map(f=>f.jugador)),modo==='dm'?atCargarCR(fs.filter(f=>f&&f.cid!=null).map(f=>f.cid)):null]).catch(()=>{});
@@ -5399,6 +5401,7 @@ function atMira(f,o,w){const d=w.cerca||w.op?5:atPies(f,o),v=[],x=[],al=w.al,ks=
  const ag=(estF(f)||[]).find(e=>e&&e.k==='agarrado');if(ag&&String(ag.c)!==String(cmbIdDe(o)))x.push('te agarra otro');
  su.forEach(k=>{if(['aturdido','cegado','paralizado','petrificado','inconsciente','apresado'].includes(k))v.push('objetivo '+N(k).toLowerCase());else if(k==='invisible')x.push('objetivo invisible');
   if(k==='derribado'||k==='inconsciente')(d<=5?v:x).push('objetivo derribado')});
+ if(f.tipo==='pj'&&(ATPJ[f.jugador]||{}).gp&&agarradas(f).some(g=>g.id===o.id))v.push('lo tenés agarrado (Agarrador)');
  efMotivos(f,o,v,x);raMotivos(f,o,v,x);
  return{d,av,md:v.length&&!x.length?'v':x.length&&!v.length?'d':'n',por:v.map(s=>'⬆ '+s).concat(x.map(s=>'⬇ '+s)).join(' · '),cr:d<=5&&su.some(k=>k==='paralizado'||k==='inconsciente')}}
 /* ---------- rasgos y golpes de las criaturas (acciones.js): lo que cambia su ataque y lo que dejan al pegar ---------- */

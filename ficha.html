@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=33"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=6"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=34"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=7"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=1"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -83,7 +83,7 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
 <div class="ftabs" id="ftabs"><button data-t="c"><span>⚔</span>Combate</button><button data-t="p"><span>🎲</span>Pruebas</button><button data-t="j"><span>✨</span>Conjuros</button><button data-t="r"><span>📘</span>Rasgos</button><button data-t="d"><span>👤</span>Datos</button></div>
 </div>
 <div id="crB"></div><div id="nvB"></div>
-<div class="box tp" data-p="c"><h3>⚔ Combate</h3><label id="ocvL"><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
+<div class="box tp" data-p="c"><h3>⚔ Combate</h3><label id="ocvL"><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="rvBox"></div><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
 <details class="box tp" data-p="c" id="rdB"><summary><b>🛡 Resistencias al daño</b>: <small id="rdR"></small></summary><div id="rdIn"></div><small>Lo de tu especie y tus objetos puestos sale solo; si algo no corresponde o te falta, elegilo acá. En el Tablero, el daño ya le llega calculado al DM.</small></details>
 <div class="box tp" data-p="c"><h3>🎲 Dados de golpe y descansos</h3><div id="dg"></div>
  <div><button onclick="dcAbrir()">🌙 Descanso corto</button> <button onclick="dLargo()">☀ Descanso largo</button></div><div id="dcBox" class="box" style="display:none"></div><div id="dRes"></div>
@@ -305,7 +305,7 @@ function calc(){const d=S.datos,pb=pbf(),t=bonTot(),ob=x=>x?'✨':'';   // ✨ =
  {const p=dtTiene('cadena'),n=p?dtTiene('cadenam')?2:1:0;if(!RO&&UID&&(+d.cad||0)!==n){if(n)d.cad=n;else delete d.cad;guardarD()}}   // ⛓ familiar del brujo (Tablero y servidor)
  if(dtSuerte()){pintarCmb();guardarD()}
  pintarDg();
- set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq();fmCab();CREA.boton()}
+ set('c_cd',d.conj?vCd()+ob(t.cd):'—');set('c_atk',d.conj?sgn(vCatk())+ob(t.catk):'—');tzCj.style.display=d.conj?'':'none';if(EQ!==undefined)pintarEq();fmCab();CREA.boton();REV.pintar()}
 const ab=(k,v)=>{S.datos.car[k]=cl(v,1,30);calc();guardarD()};
 const sv=(k,v)=>{S.datos.salv[k]=v;calc();guardarD()};
 const hs=i=>{if(RO)return;S.datos.hab[i]=((S.datos.hab[i]||0)+1)%3;calc();guardarD()};
@@ -382,13 +382,13 @@ function fedGuardar(k){
  if(i>=0&&a[i]){a[i].n=n;a[i].t=t;ab=i}else{a.push({n,t});ab=a.length-1}
  fedCerrar(k);if(DTL.includes(k)){dtEmparejar();calc()}pintarFeat(k,ab);guardarD();if(k!=='dotes')rcSugPintar()}
 // ---- Dotes del catálogo (setup_dotes.sql): copias con did/dv; ef.k = efecto automático (bonTot y calc) ----
-const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra',defensa:'+1 a la CA con armadura',granarma:'+ competencia al daño con armas pesadas',diestro:'Destreza en vez de Fuerza (desarmado, armas de monje, CD de agarre)',crit19:'crítico con 19 o 20 en ataques',crit18:'crítico con 18, 19 o 20 en ataques',cadena:'familiar del Pacto en el Tablero',cadenam:'familiar mejorado en el Tablero'};
+const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra',defensa:'+1 a la CA con armadura',granarma:'+ competencia al daño con armas pesadas',diestro:'Destreza en vez de Fuerza (desarmado, armas de monje, CD de agarre)',crit19:'crítico con 19 o 20 en ataques',crit18:'crítico con 18, 19 o 20 en ataques',cadena:'familiar del Pacto en el Tablero',cadenam:'familiar mejorado en el Tablero',aprendiz:'media competencia en las habilidades que no tenés',maton:'golpe desarmado de 1d4'};
 const DTTIPO={origen:'🌱 Origen',general:'📘 General',estilo:'⚔ Estilo de combate',epica:'🌟 Épica',clase:'🧙 Rasgo de clase',subclase:'🔰 Rasgo de subclase'};
 // rasgos de clase (setup_rasgos.sql): mismo catálogo, tipo clase/subclase; van en rasgosClase/rasgosSub con los mismos efectos
 const DTL=['dotes','rasgosClase','rasgosSub'];
 let DCAT=null,DT_OK=true,DTMODO='dotes',RCSIG='';
 const dtNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const DTNOM={'defensa':'defensa','maestro en armas pesadas':'granarma','maestro de armas pesadas':'granarma','pacto de la cadena':'cadena','pacto de las cadenas':'cadena','inversion del maestro de la cadena':'cadenam','inversion del maestro de las cadenas':'cadenam','investment of the chain master':'cadenam','pact of the chain':'cadena'};   // efectos que se reconocen por el nombre, aunque el catálogo no los tenga marcados
+const DTNOM={'aprendiz de mucho':'aprendiz','aprendiz de todo':'aprendiz','jack of all trades':'aprendiz','maton de taberna':'maton','tavern brawler':'maton','defensa':'defensa','maestro en armas pesadas':'granarma','maestro de armas pesadas':'granarma','pacto de la cadena':'cadena','pacto de las cadenas':'cadena','inversion del maestro de la cadena':'cadenam','inversion del maestro de las cadenas':'cadenam','investment of the chain master':'cadenam','pact of the chain':'cadena'};   // efectos que se reconocen por el nombre, aunque el catálogo no los tenga marcados
 const dtK=e=>e&&e.ef&&DTEF[e.ef.k]?e.ef.k:e&&DTNOM[dtNorm(CLASES.limpio(e.n))]||'';
 const dtTodos=()=>DTL.flatMap(k=>S.datos[k]||[]);
 const dtTiene=k=>dtTodos().some(e=>dtK(e)===k);
@@ -398,8 +398,13 @@ const dtIg=(c,n)=>dtRasgo(c)?CLASES.alt(n):dtNorm(CLASES.limpio(n));   // los ra
 const dtDe=c=>dtRasgo(c)&&(c.ef||{}).cl?' · '+esc(c.ef.cl)+' '+(+c.ef.nv||1):'';
 const dtVaEn=(c,k)=>k==='dotes'?!dtRasgo(c):dtRasgo(c);   // las dotes no se emparejan con rasgos ni al revés
 // Ataques diestros: el mejor entre Fuerza y Destreza para desarmado, armas de monje y la CD de agarre
-const fueAt=()=>dtTiene('diestro')?Math.max(mc('fue'),mc('des')):mc('fue');
-const fueAtN=()=>dtTiene('diestro')&&mc('des')>mc('fue')?'Destreza':'Fuerza';
+const fueAt=()=>dtTiene('diestro')||monjeD()?Math.max(mc('fue'),mc('des')):mc('fue');
+const fueAtN=()=>(dtTiene('diestro')||monjeD())&&mc('des')>mc('fue')?'Destreza':'Fuerza';
+// 🖐 golpe desarmado: el dado de Artes marciales del monje, el d4 de Matón de Taberna o 1 fijo → {d dado, m modificador, t texto del daño}
+const monjeD=()=>{const c=CLASES.de(S.datos.clase),n=dgNiv();if(!c||c.n!=='Monje')return 0;
+ const b=Array.isArray(EQ)?eqAt(1):null,arm=b&&esArm(b)&&!/sab|wis/i.test(String(eqD(b).armCA||''));   // con armadura puesta (que no sea "Defensa sin armadura") o escudo no hay Artes marciales
+ return arm||Array.isArray(EQ)&&eqEsc()?0:n>=17?12:n>=11?10:n>=5?8:6};
+const desa=()=>{const m=fueAt(),d=Math.max(monjeD(),dtTiene('maton')?4:0);return{d,m,des:fueAtN()==='Destreza',t:d?dmgTxt('1d'+d,m):String(Math.max(0,1+m))}};
 const critMin=()=>dtTiene('crit18')?18:dtTiene('crit19')?19:20;   // Campeón: desde qué número natural es crítico (Combate y Tablero leen datos.critMin)
 const esArmaMonje=(d,pr,dist)=>!dist&&(d.comp==='Simple'||(d.comp==='Marcial'&&pr.includes('Ligera')));
 const dtCatDe=e=>DCAT&&e.did?DCAT.find(x=>x.id==e.did):null;
@@ -426,7 +431,7 @@ async function conCopia(tabla,cab,res,clave){const r=await sb.from(tabla).select
  if(f.length||Object.keys(M).length!==Object.keys(N).length)try{localStorage.setItem(clave,JSON.stringify(N))}catch(e){try{localStorage.removeItem(clave)}catch(x){}}
  return{data:r.data.filter(x=>N[x.id]).map(x=>({...x,...clonar(N[x.id].d)})),error:null}}
 async function dtCargar(){const{data,error}=await conCopia('dotes','id,nombre,tipo,ver','req,texto,ef','catDotes1');
- if(error){DT_OK=false;DCAT=[];return}DCAT=data||[];dtEmparejar();DTL.forEach(k=>pintarFeat(k));rcSugPintar();if(dtPk.style.display!='none')dtPintar()}
+ if(error){DT_OK=false;DCAT=[];return}DCAT=data||[];dtEmparejar();DTL.forEach(k=>pintarFeat(k));rcSugPintar();REV.pintar();if(dtPk.style.display!='none')dtPintar()}
 function dtEmparejar(){if(!DCAT)return;
  // lo cargado a mano se empareja por nombre: queda atado al catálogo con su efecto y CONSERVA su texto
  // si varias clases tienen un rasgo con ese nombre, vale el de la clase del personaje
@@ -694,6 +699,7 @@ function bonTot(){const k=EQSIG+'|'+JSON.stringify(S.datos.equipo||{})+'|'+S.dat
   else if(x==='granarma')t.src.push({n:e.n+de,l:['armas pesadas: '+sgn(pb)+' al daño']});
   else if(x==='armpes')t.src.push({n:e.n+de,l:['con armadura pesada: −'+pb+' al daño contundente, perforante y cortante']});
   else if(x==='diestro')t.src.push({n:e.n+de,l:['desarmado, armas de monje y CD de agarre con el mejor entre Fuerza y Destreza']});
+  else if(x==='aprendiz'){t.jack=Math.floor(pb/2);t.src.push({n:e.n+de,l:[sgn(t.jack)+' en las habilidades sin competencia']})}
   else if(x==='crit19'||x==='crit18')t.src.push({n:e.n+de,l:['crítico con '+(x==='crit18'?'18':'19')+' o más natural en ataques']})}));
  (EQ||[]).forEach(it=>{const b=bonDe(it);if(!b||bonPor(it))return;
   ['ca','cd','catk','ini','vel','pg','st'].forEach(x=>t[x]+=BV(b,x));
@@ -721,7 +727,7 @@ function pintarRd(forzar){const b=document.getElementById('rdB');if(!b)return;co
  rdIn.innerHTML='<div class="fg">'+TDA.map(([k,t])=>'<label>'+t.charAt(0).toUpperCase()+t.slice(1)+'<select data-rd="'+k+'">'+[['','Automático: '+(de[k]?de[k]:'normal')],['r','Resistente (½)'],['i','Inmune'],['v','Vulnerable (×2)'],['n','Normal']].map(([g,n])=>'<option value="'+g+'"'+((m[k]||'')==g?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>').join('')+'</div>';lockRO(rdIn)}
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.rd;if(!k||RO)return;const m={...(S.datos.rdm||{})};if(e.target.value)m[k]=e.target.value;else delete m[k];if(Object.keys(m).length)S.datos.rdm=m;else delete S.datos.rdm;calc();guardarD();pintarRd(true)});
 const vSal=k=>{const t=bonTot();return md(carE(k))+(S.datos.salv[k]||t.svc[k]?pbf():0)+t.st+(t.sv[k]||0)};
-const vHab=i=>md(carE(HAB[i][1]))+pbf()*(S.datos.hab[i]||0)+(bonTot().hb[i]||0);
+const vHab=i=>{const t=bonTot(),v=S.datos.hab[i]||0;return md(carE(HAB[i][1]))+(v?pbf()*v:t.jack||0)+(t.hb[i]||0)};
 const vIni=()=>md(carE('des'))+bonTot().ini;
 const vCd=()=>8+pbf()+md(carE(S.datos.conj))+bonTot().cd;
 const vCatk=()=>pbf()+md(carE(S.datos.conj))+bonTot().catk;
@@ -756,14 +762,14 @@ const eqCab=(it,pos,ch,warn)=>'<div class="eqh"><b>'+SLOTN[pos]+'</b> · '+esc(i
 function eqArma(it,pos){
  const d=eqD(it),o=eqOv(it.id),pr=d.props||[],pb=pbf(),id=esc(it.id);
  const dist=d.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición');
- const monje=dtTiene('diestro')&&esArmaMonje(d,pr,dist);   // 🥋 Ataques diestros: Destreza si es mejor
+ const mj=monjeD(),monje=(mj||dtTiene('diestro'))&&esArmaMonje(d,pr,dist);   // 🥋 armas de monje: Destreza si es mejor
  let k=o.car;if(k!=='fue'&&k!=='des')k=pr.includes('Sutil')||monje?(mc('des')>mc('fue')?'des':'fue'):(dist?'des':'fue');
  const t=bonTot(),own=bonPor(it)?{}:(bonDe(it)||{}),ba=BV(own,'atk')+t.atk,bd=BV(own,'dmg')+t.dmg;   // propios de esta arma + los de otros objetos
  const m=mc(k),comp=o.comp!==false,atkA=m+(comp?pb:0)+ba;
  const mano=pos===3||pos===4,otro=mano?eqAt(pos===3?4:3):null,libre=mano&&!otro;   // fuera de las manos (cuernos, garras…) no hay reglas de manos
  const sec=pos===4&&otro&&esArma(otro)&&(eqD(otro).props||[]).includes('Ligera')&&pr.includes('Ligera');
  const gr=pr.includes('Pesada')&&dtTiene('granarma')?pb:0,flat=(sec&&!o.dos?0:m)+bd+gr;   // Maestro en armas pesadas
- const vers=d.versatil&&libre?d.versatil:null,dice=vers||d.dano||'';
+ const vers=d.versatil&&libre?d.versatil:null,dado=x=>{const q=/^\s*1?d(\d+)\s*$/i.exec(x||'');return monje&&mj&&q&&mj>+q[1]?'1d'+mj:x},dice=dado(vers||d.dano||'');   // el dado de Artes marciales reemplaza al del arma si es mayor
  const dx=dxLee(own.dx),dmgA=dmgTxt(dice,flat)+(dx?'+'+dx.d:''),atk=o.atk!=null?o.atk:sgn(atkA),dmg=o.dmg!=null?o.dmg:dmgA;
  const tipo=d.tipoDano||'',conDx=dx&&dmg.replace(/\s/g,'').includes(dx.d),mgc=!!(it.rareza&&it.rareza!=='comun'||BV(own,'atk')||BV(own,'dmg')||dx||/arma magica/.test(cjNorm(pasTxt(it)+' '+(it.descripcion||''))));
  let w='';
@@ -777,7 +783,7 @@ function eqArma(it,pos){
  let h=eqCab(it,pos,ch,w)+'<div class="eqs">'+inp('atk',atk,sgn(atkA),'Ataque')+'<button class="tzd" data-tz="'+id+'" title="Tirar ataque">🎲</button>'+inp('dmg',dmg,dmgA,'Daño')+'<button class="tzd" data-tzd="'+id+'" title="Tirar daño">🎲</button>'+'<span><b>'+esc(tipo)+'</b>'+(conDx?' y '+dx.d+' de '+esc(dx.t):'')+'</span></div>';
  const l2=[];
  if(/\d+\s*d\s*\d+/.test(dmg))l2.push('Crítico: <b>'+esc(crit(dmg))+'</b>');
- if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(d.dano,flat))+'</b>');
+ if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(dado(d.dano),flat))+'</b>');
  l2.push('Usa '+(k==='fue'?'Fuerza':'Destreza')+' '+sgn(m)+(comp?' + comp. '+sgn(pb):' (sin competencia)')+(ba?' '+sgn(ba)+' de objetos':'')+(bd?' · daño '+sgn(bd)+' de objetos':'')+(gr?' · daño '+sgn(gr)+' de Maestro en armas pesadas':''));
  h+='<div class="eqv">'+l2.join(' · ')+'</div>';
  const opt='<label>Característica <select data-id="'+id+'" data-f="car"><option value="auto">Auto</option><option value="fue"'+(o.car==='fue'?' selected':'')+'>Fuerza</option><option value="des"'+(o.car==='des'?' selected':'')+'>Destreza</option></select></label>'+
@@ -799,6 +805,8 @@ function eqGen(it,pos){
  EQR.push({p:pos,ch:ch.filter(Boolean),w:w.trim(),x:ex.replace(/<[^>]+>/g,'').trim()});   // resumen para Combate
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+eqCab(it,pos,ch,w)+ex+(it.descripcion?'<div class="eqv">'+esc(uni(String(it.descripcion).slice(0,160)))+(String(it.descripcion).length>160?'…':'')+'</div>':'')+eqEfectos(it)+eqPie(it)+'</div>'}
 
+const desaR=p=>{const u=desa(),pb=pbf();return{r:{p,u:1,n:'Desarmado',a:sgn(u.m+pb),d:u.t,t:'contundente',cr:u.d?crit(u.t):'',bk:{k:u.des?'des':'fue',m:u.m,pb,dm:u.m,bd:u.d?0:1}},
+ h:'🖐 Desarmado <b>'+sgn(u.m+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+u.t+'</b> contundente'+(u.des?' <small>(🥋 con Destreza)</small>':'')}};
 function pintarEq(forzar){
  const box=document.getElementById('eqBox');if(!box)return;
  const a=document.activeElement;if(!forzar&&a&&box.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
@@ -817,14 +825,10 @@ function pintarEq(forzar){
  const vac=[];EQR=[];
  SLOTO.forEach(p=>{const it=eqAt(p);
   if(!it){
-   const fx=fueAt(),dx=fueAtN()==='Destreza'?' <small>(🥋 con Destreza)</small>':'';   // Ataques diestros
-   if(p===3||p===4)EQR.push({p,u:1,n:'Desarmado',a:sgn(fx+pb),d:String(1+fx),t:'contundente',bk:{k:fueAtN()==='Destreza'?'des':'fue',m:fx,pb,dm:fx,bd:1}});
-   if(p===3||p===4)h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · 🖐 Desarmado <b>'+sgn(fx+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+(1+fx)+'</b> contundente'+dx+'</div>';
+   if(p===3||p===4){const u=desaR(p);EQR.push(u.r);h+='<div class="eqc" style="--rc:#bbb"><b>'+SLOTN[p]+'</b>: vacía · '+u.h+'</div>'}
    else vac.push(SLOTN[p]);return}
   h+=esArma(it)?eqArma(it,p):eqGen(it,p)});   // un arma cuenta como arma en cualquier casillero
- if(!EQR.some(e=>e.u)){const fx=fueAt();   // con las dos manos ocupadas igual se puede pegar una patada o un cabezazo
-  EQR.push({p:3,sl:'Sin manos',u:1,n:'Desarmado',a:sgn(fx+pb),d:String(Math.max(0,1+fx)),t:'contundente',bk:{k:fueAtN()==='Destreza'?'des':'fue',m:fx,pb,dm:fx,bd:1}});
-  h+='<div class="eqc" style="--rc:#bbb"><b>Sin manos</b> · 🖐 Desarmado <b>'+sgn(fx+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+Math.max(0,1+fx)+'</b> contundente</div>'}
+ if(!EQR.some(e=>e.u)){const u=desaR(3);EQR.push({...u.r,sl:'Sin manos'});h+='<div class="eqc" style="--rc:#bbb"><b>Sin manos</b> · '+u.h+'</div>'}   // con las dos manos ocupadas igual se puede pegar una patada o un cabezazo
  if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
  box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box);eqResGuardar(ca)}
 /* resumen del equipo para Combate ("Mi personaje"): mismos números que la ficha, sin repetir las reglas allá */
@@ -887,7 +891,7 @@ function tzDe(t,k){const d=S.datos,pb=pbf();
  if(t=='muerte')return{l:'Salv. contra muerte',m:0};
  return null}
 function tzArma(b){
- if(b.dataset.tzu){tzTirar('x',null,{l:'Desarmado',m:fueAt()+pbf(),atq:1});return}
+ if(b.dataset.tzu){tzTirar('x',null,{l:'Desarmado',m:desa().m+pbf(),atq:1,...(desa().d?{dmg:desa().t,arma:'Desarmado'}:{})});return}
  const id=b.dataset.tz||b.dataset.tzd,it=(EQ||[]).find(x=>String(x.id)===id),nom=it?it.nombre:'arma',q=f=>b.parentNode.querySelector('input[data-f="'+f+'"]');
  const dmg=q('dmg')?q('dmg').value:'';
  if(b.dataset.tzd){tzDano(nom,dmg,false);return}
