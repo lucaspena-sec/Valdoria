@@ -20,6 +20,7 @@
 <h2>Panel del DM</h2>
 <div class="navdm"><a class="btn" href="dm-catalogo.html">📚 Catálogo</a><a class="btn" href="dm-mercaderes.html">🏪 Mercaderes</a><a class="btn" href="dm-criaturas.html">🐺 Criaturas</a><a class="btn" href="dm-conjuros.html">📜 Conjuros</a><a class="btn" href="dm-dotes.html">📗 Dotes</a><a class="btn" href="dm-limpiar.html">🧹 Limpiar datos</a><a class="btn" href="dm-escenarios.html">🎬 Escenarios</a><a class="btn" href="pistas.html?dm=1">📨 Pistas</a><a class="btn" href="diario.html?fin=1">🌙 Terminamos por hoy</a><a class="btn" href="diario.html">📖 Diario y crónicas</a><a class="btn" href="dm-novedades.html">📰 Novedades</a><a class="btn" id="nvReg" href="dm-registro.html">📋 Registro</a><button id="nvResp" onclick="respaldo()">💾 Copia de seguridad</button><button id="nvRest" onclick="rsf.click()">📥 Restaurar copia</button><input type="file" id="rsf" accept=".json,application/json" style="display:none" onchange="restaurarCopia(this)"></div>
 <div id="msg" class="err"></div>
+<div class="box" id="viDm" style="display:none"><b>🎒 La mesa está en la notebook</b> <small id="viDes"></small><p><small>La web de siempre queda solo para mirar hasta que hagas la vuelta en tu PC. Usá este botón <b>solo si la notebook falló</b> y quieren seguir jugando acá.</small></p><button id="viCan" onclick="viCancelar()">🆘 La notebook falló: seguir acá</button> <span id="viMsg"></span></div>
 <details class="box" id="anBox" style="display:none"><summary><b>✅ Antes de jugar</b> <small id="anCnt">qué falta para la próxima sesión</small></summary><div id="anIn"></div></details>
 <div id="cpAviso" class="box" style="display:none"></div>
 <div id="rsOut"></div>
@@ -390,7 +391,14 @@ async function fsBorrar(){const el=FS.filter(x=>x.on);if(!el.length)return;
  for(const b of Object.keys(gr))for(let i=0;i<gr[b].length;i+=100){fsIn.innerHTML='<p>Borrando… '+ok+' de '+el.length+'</p>';
   const r=await sb.storage.from(b).remove(gr[b].slice(i,i+100));if(r.error){mal=r.error.message;break}ok+=(r.data||[]).length}
  await fsBuscar();fsIn.insertAdjacentHTML('afterbegin','<p class="'+(mal?'err':'')+'">'+(mal?'⚠ '+esc(mal)+' · ':'')+'🗑 Se borraron '+ok+' archivo'+(ok==1?'':'s')+'.</p>')}
+async function viMirar(){const r=await sb.rpc('viaje_ver');if(r.error||!r.data){return}viDm.style.display=r.data.f?'':'none';if(r.data.d)viDes.textContent='desde el '+new Date(r.data.d).toLocaleString('es-AR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}
+async function viCancelar(){const t=prompt('Se sigue jugando en esta web, con los datos de ANTES de salir.\n\nLo que jugaron en la notebook (vida, oro, objetos) NO viene, y después ya no se puede traer.\n\nPara seguir, escribí VOLVER');if(t===null)return;
+ if(t.trim().toUpperCase()!=='VOLVER'){viMsg.textContent='No se hizo nada: había que escribir VOLVER.';return}
+ viCan.disabled=true;const r=await sb.rpc('viaje_cancelar',{p_seguro:'VOLVER'});viCan.disabled=false;
+ if(r.error){viMsg.textContent=/PGRST202|schema cache/i.test((r.error.code||'')+r.error.message)?'Falta correr setup_viaje_boton.sql en Supabase.':r.error.message;return}
+ viDm.innerHTML='<b>✔ Listo: ya se puede jugar acá.</b> <small>Avisales que vuelvan a la web de siempre y recarguen.</small>'}
 (async()=>{const p=await cabecera('Panel DM');if(!p)return;if(!p.master){location.href='main.html';return}
+ if(p.is_dm)viMirar();
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
  ANTES.iniciar();
  if(p.dirige){TVR.iniciar();HOY.oyentes.push(pintarDest);HOY.iniciar();await cargar();nvCargar();crCargar()}else{jug.style.display='none';noDir.style.display='block'}
