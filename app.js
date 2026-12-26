@@ -4,7 +4,7 @@ const SUPABASE_KEY = 'sb_publishable_gGf6x3H7-b0hqsm8YZ6f_g_ulNay1Sd';
 /* 📡 Conexión: si se corta internet, lo que solo LEE se vuelve a pedir solo (hasta unos 20 s) y sale un cartel. Antes, un corte de un segundo al abrir una
    página hacía creer que faltaba un SQL: apagaba funciones hasta recargar y decía "corré setup_…". Lo que ESCRIBE no se repite nunca (se podría hacer dos veces).
    Una función nueva de la base que solo lee se suma a RED.LEE. */
-const RED = { j: new Map(), v: new Map(), lenta: false, mal: 0, roto: false, LEE: new Set(('acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_avisos mis_personajes pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev pulso').split(' ')) };
+const RED = { j: new Map(), v: new Map(), lenta: false, mal: 0, roto: false, LEE: new Set(('viaje_ver acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_avisos mis_personajes pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev pulso').split(' ')) };
 /* De a una: si la misma lectura ya está en camino, las que llegan esperan y comparten UNA sola nueva cuando esa vuelve (nunca reciben un dato de antes de pedirlo).
    Sin esto, con la base lenta cada aviso sumaba otro pedido igual y se ahogaba sola (pasó jugando el 2026-12-26). */
 function redFetch(u, o) {
@@ -772,3 +772,16 @@ function mdPregunta(q, antes) {
     b.querySelector('form').noValidate = true; document.addEventListener('keydown', esc2, true); document.addEventListener('fullscreenchange', pone); pone(); const i = b.querySelector('input'); i.focus(); i.select();
   });
 }
+
+/* 🎒 Sesión en la notebook (setup_viaje.sql): mientras se juega allá, esta base queda solo para mirar y la traba está en el servidor. Esto es nada más que el cartel. */
+(() => {
+  if (/[?&]tv=1/.test(location.search) || window.top !== window) return; let u = 0, on = false;
+  const ver = async () => {
+    if (Date.now() - u < 20000) return; u = Date.now(); let r; try { r = await sb.rpc('viaje_ver'); } catch (e) { return; } if (r.error) return;
+    on = !!(r.data && r.data.f); let b = document.getElementById('viBox'); if (!on) { if (b) b.remove(); return; } if (b || !document.body) return;
+    b = document.createElement('div'); b.id = 'viBox'; b.setAttribute('role', 'status'); b.innerHTML = '🎲 <b>Estamos jugando en la notebook.</b> Acá se puede mirar, pero no se guarda nada.';
+    b.style.cssText = 'position:fixed;left:50%;bottom:calc(6px + var(--bn,0px));transform:translateX(-50%);z-index:70;width:max-content;max-width:94vw;box-sizing:border-box;background:#5a3b00;color:#fff;border:1px solid #ffc94d;border-radius:8px;padding:5px 10px;font:13px Tahoma,Verdana,sans-serif;text-align:center;pointer-events:none'; document.body.appendChild(b);
+  };
+  const va = () => { ver(); setInterval(() => { if (on && !document.hidden) ver(); }, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) ver(); }); };
+  if (document.readyState == 'loading') document.addEventListener('DOMContentLoaded', va); else va();
+})();
