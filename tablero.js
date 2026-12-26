@@ -749,7 +749,7 @@ function memAnotar(V){if(S.mem===false)return;
  if(MEMQ.size&&!tmMem)tmMem=setTimeout(memEnviar,900)}
 var MEMF=new Set();   // lo que ya se mandó y la base todavía no confirmó
 function memEnviar(){tmMem=null;if(!MEMQ.size)return;const Q=MEMQ,arr=celdasArr(Q);MEMQ=new Set();Q.forEach(k=>MEMF.add(k));
- const p=[];for(let i=0;i<arr.length;i+=3000)p.push(sb.rpc('tablero_explorar',{p_cells:arr.slice(i,i+3000)}).then(r=>{if(!r.error)rtPing('tablero')},()=>{}));
+ const p=[];for(let i=0;i<arr.length;i+=3000)p.push(sb.rpc('tablero_explorar',{p_cells:arr.slice(i,i+3000)}).then(()=>{},()=>{}));   // sin aviso: las demás pantallas lo traen en su próximo refresco (con aviso, cada zona descubierta hacía pedir el tablero a todos otra vez)
  Promise.all(p).then(()=>setTimeout(()=>Q.forEach(k=>MEMF.delete(k)),3000))}
 // el DM, al mover un PJ, anota lo que ese PJ ve desde su nuevo lugar (así queda explorado aunque el jugador no tenga el tablero abierto)
 function memDesdeDM(f){if(modo!=='dm'||!MEM_OK||!S.som||S.mem===false||f.tipo!=='pj'||!f.jugador||f.vis===false)return;
@@ -759,7 +759,9 @@ function memDesdeDM(f){if(modo!=='dm'||!MEM_OK||!S.som||S.mem===false||f.tipo!==
 var MEMV=0;   // sube solo si lo explorado que llega es distinto de lo que ya se ve
 const mismoSet=(a,b)=>{if(a.size!==b.size)return false;for(const k of a)if(!b.has(k))return false;return true};
 var MEMN=null,MEMD=true,MEMQK='',MEMCO=Promise.resolve();   // hasta dónde bajé lo explorado {n,b} · ¿la base sabe mandar solo lo nuevo? (setup_vision_rapida.sql) · de a una por vez
-function cargarMem(){return MEMCO=MEMCO.then(memBajar,memBajar)}
+function cargarMem(){if(!MEMN)return MEMCO=MEMCO.then(memBajar,memBajar);cadaTanto('mem',4000,()=>{MEMCO=MEMCO.then(memBajar,memBajar)})}
+// lo que no apura (historial, zonas exploradas): la primera vez al toque y después, como mucho, una cada tantos ms. La última siempre se hace
+var CTT={};function cadaTanto(k,ms,f){const c=CTT[k]||(CTT[k]={u:-1e9,t:0});if(c.t)return;const q=c.u+ms-performance.now(),ya=()=>{c.t=0;c.u=performance.now();f()};if(q<=0)ya();else c.t=setTimeout(ya,q)}
 async function memBajar(){const N=MEMN,tv=TV?'_tv':'';let r=MEMD?await sb.rpc('tablero_memoria_desde'+tv,{p_n:N?N.n:null,p_b:N?N.b:null}):null;
  if(r&&r.error&&r.error.code==='PGRST202'){MEMD=false;r=null}
  if(!r)r=await sb.rpc('tablero_memoria'+tv);
@@ -2180,7 +2182,7 @@ const efYo=z=>z.na||'quien lo lanzó';
 function efVel(f,v){let x=1;efV(f).forEach(z=>{v+=+z.ef.vel||0;x*=+z.ef.vx||1});return Math.max(0,Math.floor(v*x))}
 async function efCargar(){const k=++EXN;let r;try{r=await sb.rpc('efectos_ver')}catch(e){return}if(k!==EXN)return;if(r.error){EXK=null;return}
  const era=EFV;EFV=Array.isArray(r.data)?r.data:[];EFV.forEach(z=>{if(z.ef.pre&&z.d&&z.d.ya&&era.some(o=>o.id===z.id&&!(o.d&&o.d.ya)))avisoMapa('⏳ ¡Ahora! '+(z.na||'')+': '+z.ef.pre)});estIconos();pintarEfx();pintarMenu();pintarHl();dibujarAlcance();pintarCmb();cjPintar();if(modo==='dm')pintarAtOv()}
-function efMira(){EX_OK=!TV&&modo!=='local'&&!!ZON&&+ZON.v>=3;if(!EX_OK){EFV=[];pintarEfx();return}const k=(ZON.x||'')+'|'+(S.cmb?S.cmb.ronda+'|'+S.cmb.id:'')+'|'+(modo==='jug'?S.fichas.map(f=>f.id+f.a+','+f.b).join():'');if(k!==EXK){EXK=k;efCargar()}else pintarEfx();if(MS_OK===null&&EX_OK&&S.cmb&&(modo==='dm'||mtOn()))masInfo(masF())}
+function efMira(){EX_OK=!TV&&modo!=='local'&&!!ZON&&+ZON.v>=3;if(!EX_OK){EFV=[];pintarEfx();return}const k=(ZON.x||'')+'|'+(S.cmb?S.cmb.ronda+'|'+S.cmb.id:'')+'|'+(modo==='jug'?S.fichas.map(f=>f.id).join():'');if(k!==EXK){EXK=k;efCargar()}else pintarEfx();if(MS_OK===null&&EX_OK&&S.cmb&&(modo==='dm'||mtOn()))masInfo(masF())}
 const zn4=()=>!!ZON&&+ZON.v>=4;   // setup_habilidades.sql
 const efX=e=>{const x=EX_OK&&e?LECTOR.lee(e).ef||null:null;return x&&x.v4&&!zn4()?null:x};
 const efP=e=>{const x=efX(e);return x&&(x.q==='p'||x.vol&&CJT.vol===e.n)?x:null};   // se pone directo, sin salvación
@@ -2794,7 +2796,8 @@ function pintarHist(){
  $('histN').textContent=L.length;$('histTodo').innerHTML=L.map(f).join('')}
 $('histDad').onchange=e=>{HISTDAD=e.target.checked;try{localStorage.setItem('valdoriaHistDad',HISTDAD?'1':'0')}catch(x){}pintarHist()};
 function guardarLog(){try{localStorage.setItem(KEYLOG,JSON.stringify(HIST.slice(0,100)))}catch(e){}}
-async function cargarLog(){if(TV)return;const r=await sb.rpc('tablero_log');if(r.error||!Array.isArray(r.data))return;HIST=r.data;pintarHist()}
+function cargarLog(){if(!TV)cadaTanto('log',5000,bajarLog)}
+async function bajarLog(){const r=await sb.rpc('tablero_log');if(r.error||!Array.isArray(r.data))return;HIST=r.data;pintarHist()}
 $('bHistBorrar').onclick=()=>{
  if(!HIST.length){aviso('El historial ya está vacío.',true);return}
  if(!confirm('¿Borrar todo el historial de movimientos ('+HIST.length+')?'))return;
@@ -3403,10 +3406,14 @@ function refK(){return [S.W,S.H,OX(),OY(),S.size,S.forma,S.orient,S.ver,S.color,
 function refrescar(){const k=refK(),s=$('svg');
  if(primera||k!==REFK||!$('gridP')||s._k!==k){REFK=k;todo(false);s._k=k;return}
  pintarCapas();pintarSel();const f=ficha(sel);setHl('hs',f?huella(f):null);if(REG_ON)cjPintar();pintarFichas();syncUI()}
+var VERU=-1e9,VERD=0,VERF=0,VERT=0;   // cuándo volvió el último refresco, cuánto tardó, cuántos hay en camino y el que está esperando
 async function ver(forzar){
  if(modo==='local')return;
  if(!forzar&&(document.hidden||G||ocupado()))return;
- const np=NPASO,r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');if(r.error||!r.data)return;
+ if(!forzar){   // los avisos y la consulta de respaldo dejan aire entre uno y otro: cuanto más tarda la base, más se espera
+  const q=VERU+Math.min(8000,Math.max(800,VERD*3))-performance.now();
+  if(VERF||q>0){if(!VERT)VERT=setTimeout(()=>{VERT=0;ver()},Math.max(250,q));return}}
+ const np=NPASO,t0=performance.now();VERF++;let r;try{r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver')}finally{VERF--;VERU=performance.now();VERD=VERU-t0}if(r.error||!r.data)return;
  if(np!==NPASO&&!CAMINANDO&&forzar!=='todo')return;   // se pidió antes de una caminata que ya terminó: esa ya pidió uno más nuevo
  VERNP=np;
  const k=claveEf(r.data);if(!forzar&&k===ULT)return;ULT=k;if(forzar==='todo'){AGK=-1;NBK=null;MUK=null;MEMK=null;MEMN=null}   // solo 'todo' (falló algo o cambió el mapa) vuelve a bajar lo que no cambió de versión
