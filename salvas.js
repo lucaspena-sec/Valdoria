@@ -35,8 +35,8 @@ function pintar(){const L=lista(),P=L.filter(z=>z.ok==null),o0=document.getEleme
  const h='<div class="svh"><b>🔁 '+(P.length?'Salvación de fin de turno':'Resultado')+(PLEG&&P.length?' ('+P.length+')':'')+'</b>'+(P.length?'<button type="button" data-sv="plegar" title="'+(PLEG?'Abrir':'Achicar')+'">'+(PLEG?'▢':'➖')+'</button>':'<button type="button" data-sv="visto">OK</button>')+'</div>'+(ERR?'<div class="sve">⚠ '+esc(ERR)+'</div>':'')+
   (PLEG&&P.length?'':(D.dir&&cr.length>1?'<button type="button" class="svt" data-sv="todas"'+dis()+'>🎲 Tirar todas ('+cr.length+')</button>':'')+L.map(D.dir?filaDM:cartaJ).join(''));
  const o=caja();if(h!==SIG||o.hidden){SIG=h;o.innerHTML=h;o.hidden=false}ubicar()}
-async function cargar(){if(A.ok===false)return;let r;try{r=await sb.rpc('salvas_ver')}catch(e){return}
- if(r.error){if(falta(r.error))A.ok=false;return}A.ok=true;D=r.data;A.v2=!!(D&&D.v2);pintar()}
+async function cargar(){if(A.ok===false)return;let r;try{r=await sb.rpc('salvas_ver')}catch(e){return false}
+ if(r.error){if(falta(r.error)){A.ok=false;return}return false}A.ok=true;D=r.data;A.v2=!!(D&&D.v2);pintar();document.dispatchEvent(new Event('valdoria-salvas'))}   // el cartel 🛡 del Tablero muestra el segundo fallo con estos datos: que se redibuje si llegaron después
 function avisar(){try{['combate','tablero','dados'].forEach(c=>rtPing(c))}catch(e){}document.dispatchEvent(new Event('valdoria-salva'))}
 async function clic(ev){const b=ev.target.closest('button');if(!b||b.disabled||!D)return;const id=+b.dataset.id,k=b.dataset.sv;
  if(b.dataset.svm){MD[id]=b.dataset.svm;pintar();return}
@@ -56,7 +56,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t&&t.dataset;if(
   if(d.svd)s.cd=Math.max(1,Math.min(40,parseInt(t.value)||13));else if(t.value){s.sc=t.value;s.cd=+s.cd||13}else{delete s.sc;delete s.cd}
   er=(await sb.from('combatientes').update({salv:L}).eq('id',id)).error}
  if(er){ERR=er.message;pintar()}avisar();cargar()});
-function iniciar(){if(INI||Q.get('tv')==='1')return;INI=true;cargar();if(typeof rtIniciar=='function')['combate','conjuro'].forEach(c=>rtIniciar(c,cargar));
- document.addEventListener('valdoria-turno',()=>setTimeout(cargar,300));document.addEventListener('fullscreenchange',()=>pintar());document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()});
- setInterval(()=>{ubicar();if(document.hidden||A.ok===false)return;if(++n%(lista().some(z=>z.ok==null)?4:D&&D.act?6:25)===0)cargar()},1000)}
+function iniciar(){if(INI||Q.get('tv')==='1')return;INI=true;const oye=puOye('sv',cargar,{max:()=>lista().some(z=>z.ok==null)?12000:150000});cargar();if(typeof rtIniciar=='function')['combate','conjuro'].forEach(c=>rtIniciar(c,oye));
+ document.addEventListener('valdoria-turno',()=>setTimeout(cargar,300));document.addEventListener('fullscreenchange',()=>pintar());document.addEventListener('visibilitychange',()=>{if(!document.hidden)oye()});
+ setInterval(()=>{ubicar();if(document.hidden||A.ok===false||puVivo())return;if(++n%(lista().some(z=>z.ok==null)?4:D&&D.act?6:25)===0)cargar()},1000)}
 return A})();

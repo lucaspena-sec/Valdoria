@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Escenario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=35"></script><script src="rt.js?v=3"></script><script src="dados.js?v=8"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Escenario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=36"></script><script src="rt.js?v=3"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <div class="escayuda" style="margin-bottom:8px"><a class="btn" href="tablero.html">🗺 Tablero</a></div>
 <div id="vacio" class="box" style="text-align:center"><div style="font-size:42px">🎬</div><b>El DM todavía no mostró ninguna escena.</b><br><small>Cuando muestre una, aparece acá sola.</small><br><br><a class="btn" href="tablero.html"><b>🗺 Ir al Tablero</b></a><br><small>Consejo: quedate en el Tablero toda la sesión; ahí también aparecen las escenas.</small></div>
@@ -38,11 +38,11 @@ function cambiarImagen(u){
  const poner=()=>{if(u!==IMG)return;if(primera){ei.src=u;return}ei.style.opacity=0;setTimeout(()=>{if(u!==IMG)return;ei.src=u;ei.style.opacity=1},220)};
  pre.onload=poner;pre.onerror=()=>{ei.src=u;ei.style.opacity=1};pre.src=u}
 async function ver(){
- if(document.hidden)return;
+ if(document.hidden)return false;
  let r=await sb.rpc('escenario_ver',{p_tv:TV});
  if(r.error)r=await sb.rpc('escenario_ver'); /* sin el SQL nuevo */
  const{data,error}=r;
- if(error||!data)return;
+ if(error||!data)return false;
  const sus=(data.bloques||[]).filter(b=>b.s).map(b=>b.id);
  if(VISTOS&&!TV&&sus.some(i=>!VISTOS.includes(i))&&navigator.vibrate)navigator.vibrate([120,80,120]);
  VISTOS=sus;
@@ -58,8 +58,8 @@ async function pedirDespierto(){try{if(TV&&navigator.wakeLock)await navigator.wa
 (async()=>{
  const p=await cabecera('Escenario');if(!p)return;
  CHIN.iniciar({dm:!!p.dirige,tv:TV});if(TV)DMESA.iniciar();else{MESAD.iniciar({dm:!!p.dirige,boton:true});MESAD.tira(meTi,4,120)}
- await ver();rtIniciar('escenario',ver);setInterval(()=>{if(rtTocaPoll(10))ver()},3000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){ver();pedirDespierto()}});
+ const oye=puOye('es',ver);await ver();rtIniciar('escenario',oye);setInterval(()=>{if(!puVivo()&&rtTocaPoll(10))ver()},3000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){oye();pedirDespierto()}});
  pedirDespierto();
  if(TV){let t;const mostrar=()=>{fs.style.opacity=.55;document.body.style.cursor='';clearTimeout(t);t=setTimeout(()=>{fs.style.opacity=0;document.body.style.cursor='none'},3000)};document.addEventListener('mousemove',mostrar);mostrar()}
 })();

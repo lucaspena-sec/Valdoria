@@ -4,7 +4,7 @@ const SUPABASE_KEY = 'sb_publishable_gGf6x3H7-b0hqsm8YZ6f_g_ulNay1Sd';
 /* 📡 Conexión: si se corta internet, lo que solo LEE se vuelve a pedir solo (hasta unos 20 s) y sale un cartel. Antes, un corte de un segundo al abrir una
    página hacía creer que faltaba un SQL: apagaba funciones hasta recargar y decía "corré setup_…". Lo que ESCRIBE no se repite nunca (se podría hacer dos veces).
    Una función nueva de la base que solo lee se suma a RED.LEE. */
-const RED = { j: new Map(), v: new Map(), lenta: false, mal: 0, roto: false, LEE: new Set(('acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_avisos mis_personajes pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev').split(' ')) };
+const RED = { j: new Map(), v: new Map(), lenta: false, mal: 0, roto: false, LEE: new Set(('acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_avisos mis_personajes pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev pulso').split(' ')) };
 /* De a una: si la misma lectura ya está en camino, las que llegan esperan y comparten UNA sola nueva cuando esa vuelve (nunca reciben un dato de antes de pedirlo).
    Sin esto, con la base lenta cada aviso sumaba otro pedido igual y se ahogaba sola (pasó jugando el 2026-12-26). */
 function redFetch(u, o) {
@@ -56,6 +56,44 @@ function redPinta() {
 }
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: redFetch } });
 
+/* 💓 Pulso (setup_pulso.sql): una sola pregunta liviana, "¿cambió algo?", en vez de repetir diez consultas en vacío (casi 400 por minuto con cinco pantallas quietas).
+   pulso() devuelve una huella por tema; puOye(tema, fn) vuelve a llamar a fn SOLO si cambió la suya, y cada tanto igual (max) por lo que depende de la hora.
+   - puOye devuelve la función para los avisos en vivo y para cuando se vuelve a la pestaña: con el pulso andando pregunta primero; sin él pide como siempre.
+   - Si fn devuelve false (falló, o no podía en ese momento), se vuelve a intentar en el pulso siguiente: el cambio no se pierde.
+   - op.propia: la huella la pone la página con puSabe, cuando le llega el dato (el Tablero: viaja en tablero_ver().pl).
+   Sin el SQL puVivo() es false y siguen las consultas de antes: todo setInterval viejo empieza con if (puVivo()) return.
+   REGLA: una consulta periódica nueva va con puOye; si lee una tabla que no está en su tema, se la suma en pulso(). */
+const PU = { ok: null, v: null, u: 0, d: 0, L: [], va: false, otra: false, tm: 0, mal: 0 };
+const puVivo = () => PU.ok === true;
+function puOye(k, fn, op) {
+  const l = Object.assign({ k, fn, sig: PU.v ? PU.v[k] : undefined, t: Date.now(), max: () => 150000 }, op); if (l.propia) l.sig = undefined;
+  PU.L.push(l); puArranca(); return () => puVivo() ? (puYa(), undefined) : fn();
+}
+function puSabe(k, sig) { if (sig) PU.L.forEach(l => { if (l.k === k && l.propia) { l.sig = sig; l.t = Date.now(); } }); }
+const puTapada = () => document.hidden && !(document.body && document.body.classList.contains('tv'));   // la tele sigue aunque la ventana quede tapada
+function puArranca() {
+  if (PU.tm || PU.ok === false) return; puYa();
+  PU.tm = setInterval(() => {
+    if (PU.ok === false) { clearInterval(PU.tm); return; } if (puTapada()) return;
+    const c = typeof RT == 'undefined' || RT.ok ? 8000 : 3000;   // sin tiempo real, más seguido. Con la base lenta, más espaciado
+    if (performance.now() - PU.u >= Math.min(30000, Math.max(c, PU.d * 4, PU.mal * 5000))) puYa();
+  }, 500);
+}
+async function puYa() {
+  if (PU.ok === false) return; if (PU.va) { PU.otra = true; return; }
+  PU.va = true; const t0 = performance.now(); let r; try { r = await sb.rpc('pulso'); } catch (e) { r = { error: e }; }
+  PU.va = false; PU.u = performance.now(); PU.d = PU.u - t0;
+  if (r.error || !r.data) { if (r.error && (r.error.code == 'PGRST202' || /function public\.pulso/i.test(r.error.message || ''))) PU.ok = false; else PU.mal = Math.min(4, PU.mal + 1); PU.otra = false; return; }
+  PU.ok = true; PU.mal = 0; PU.v = r.data; const now = Date.now();
+  PU.L.forEach(l => {
+    const s = r.data[l.k]; if (l.va || (s !== undefined && s === l.sig && now - l.t < l.max())) return;
+    if (!l.propia) l.sig = s; l.t = now; let p; try { p = l.fn(); } catch (e) { p = false; }
+    if (p && p.then) { l.va = true; p.then(x => { l.va = false; if (x === false && !l.propia) l.sig = undefined; }, () => { l.va = false; if (!l.propia) l.sig = undefined; }); }
+    else if (p === false && !l.propia) l.sig = undefined;
+  });
+  if (PU.otra) { PU.otra = false; puYa(); }
+}
+
 // Escapa texto para meterlo en HTML (lo usan todas las páginas)
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
@@ -72,6 +110,7 @@ const mail = u => limpio(u) + '@valdoria.app';
 async function perfil(opc) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.href = 'index.html'; return null; }
+  puArranca();   // el primer pulso sale antes que las consultas de la página: así lo que se pide después ya es más nuevo
   let { data, error } = await sb.from('profiles').select('*').eq('cuenta_id', session.user.id).eq('es_actual', true).is('borrado_en', null).limit(1);
   if (error) { // base de datos todavía sin setup_personajes.sql: funciona como antes
     const r = await sb.from('profiles').select('*').eq('id', session.user.id).single();
@@ -180,15 +219,15 @@ document.addEventListener('fullscreenchange', () => carteles());
 const AV = { ok: true, l: [], k: '', n: 0, vis: 0 };   // vis = último id ya marcado como visto (por si llega una respuesta vieja)
 function avIniciar(p) {
   if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;   // el DM principal no juega; la TV no avisa
-  avVer();
-  setInterval(() => { if (!AV.ok || document.hidden) return; AV.n++; if (typeof RT != 'undefined' && RT.ok && AV.n % 3) return; avVer(); }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) avVer(); });
-  if (typeof rtIniciar == 'function') rtIniciar('avisos', avVer);
+  const oye = puOye('av', avVer); avVer();
+  setInterval(() => { if (!AV.ok || document.hidden || puVivo()) return; AV.n++; if (typeof RT != 'undefined' && RT.ok && AV.n % 3) return; avVer(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); });
+  if (typeof rtIniciar == 'function') rtIniciar('avisos', oye);
 }
 async function avVer() {
   if (!AV.ok) return;
-  let r; try { r = await sb.rpc('mis_avisos'); } catch (e) { return; }
-  if (r.error) { if (r.error.code == 'PGRST202' || /mis_avisos|schema cache/i.test(r.error.message || '')) AV.ok = false; return; }
+  let r; try { r = await sb.rpc('mis_avisos'); } catch (e) { return false; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /mis_avisos|schema cache/i.test(r.error.message || '')) AV.ok = false; return !AV.ok; }
   const d = r.data || {}, o = document.getElementById('oro');
   if (o && d.oro != null && o.textContent != String(d.oro)) o.textContent = d.oro;
   const l = (Array.isArray(d.l) ? d.l : []).filter(x => x.id > AV.vis), k = l.map(x => x.id).join(',');
@@ -257,17 +296,17 @@ const TU = { ok: false, d: null, n: 0, k: '', vis: '', box: null, tm: null, pasa
 function tuIniciar(p) {
   if (new URLSearchParams(location.search).get('tv') == '1') return;   // la TV no avisa
   TU.ok = true; try { TU.vis = localStorage.getItem('tuVisto') || ''; TU.min = localStorage.getItem('tuMin') == '1'; } catch (e) {}
-  tuVer(); setTimeout(carteles, 6100);
-  setInterval(() => { if (!TU.ok || document.hidden) return; TU.n++; const rt = typeof RT != 'undefined' && RT.ok, en = TU.d && TU.d.a;
+  const oye = puOye('tu', tuVer); tuVer(); setTimeout(carteles, 6100);
+  setInterval(() => { if (!TU.ok || document.hidden || puVivo()) return; TU.n++; const rt = typeof RT != 'undefined' && RT.ok, en = TU.d && TU.d.a;
     if (TU.n % (en ? (rt ? 6 : 1) : (rt ? 12 : 6))) return; tuVer(); }, 5000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tuVer(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); });
   document.addEventListener('fullscreenchange', () => { if (TU.box) tuPintar(true); });
-  if (typeof rtIniciar == 'function') rtIniciar('combate', tuVer);
+  if (typeof rtIniciar == 'function') rtIniciar('combate', oye);
 }
 async function tuVer() {
   if (!TU.ok) return;
-  let r; try { r = await sb.rpc('mi_turno'); } catch (e) { return; }
-  if (r.error) { if (r.error.code == 'PGRST202' || /mi_turno|schema cache/i.test(r.error.message || '')) { TU.ok = false; carteles(); } return; }
+  let r; try { r = await sb.rpc('mi_turno'); } catch (e) { return false; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /mi_turno|schema cache/i.test(r.error.message || '')) { TU.ok = false; carteles(); } return !TU.ok; }
   TU.d = r.data || { a: false };
   bnPunto('combate.html', TU.d.a && TU.d.yo);
   if (typeof alTurno == 'function') try { alTurno(TU.d); } catch (e) {}
@@ -358,16 +397,16 @@ async function tuPasar() {
 const DI = { ok: true, l: [], box: null, n: 0 };
 function diIniciar(p) {
   if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;
-  diVer();
-  setInterval(() => { if (!DI.ok || document.hidden) return; DI.n++; if (typeof RT != 'undefined' && RT.ok && DI.n % 5) return; diVer(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) diVer(); });
+  const oye = puOye('di', diVer); diVer();
+  setInterval(() => { if (!DI.ok || document.hidden || puVivo()) return; DI.n++; if (typeof RT != 'undefined' && RT.ok && DI.n % 5) return; diVer(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); });
   document.addEventListener('fullscreenchange', () => { if (DI.box) (document.fullscreenElement || document.body).appendChild(DI.box); });
-  if (typeof rtIniciar == 'function') rtIniciar('diario', diVer);
+  if (typeof rtIniciar == 'function') rtIniciar('diario', oye);
 }
 async function diVer() {
   if (!DI.ok) return;
-  let r; try { r = await sb.rpc('diario_pend'); } catch (e) { return; }
-  if (r.error) { if (r.error.code == 'PGRST202' || /diario_pend|schema cache/i.test(r.error.message || '')) DI.ok = false; return; }
+  let r; try { r = await sb.rpc('diario_pend'); } catch (e) { return false; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /diario_pend|schema cache/i.test(r.error.message || '')) DI.ok = false; return !DI.ok; }
   DI.l = Array.isArray(r.data) ? r.data : [];
   const hay = DI.l.length > 0, nav = document.querySelector('.nav a[href="diario.html"]'), app = document.querySelector('.app[href="diario.html"]');
   if (nav) nav.textContent = 'Diario' + (hay ? ' 🪶' : '');
@@ -395,15 +434,15 @@ async function diVer() {
 const PIS = { ok: true, n: 0, l: [], k: '', t: 0, box: null };
 function pisIniciar(p) {
   if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;
-  pisVer(); setInterval(() => { if (!PIS.ok || document.hidden || ++PIS.t % (typeof RT != 'undefined' && RT.ok ? 3 : 1)) return; pisVer(); }, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pisVer(); });
+  const oye = puOye('pi', pisVer); pisVer(); setInterval(() => { if (!PIS.ok || document.hidden || puVivo() || ++PIS.t % (typeof RT != 'undefined' && RT.ok ? 3 : 1)) return; pisVer(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); });
   document.addEventListener('fullscreenchange', () => { if (PIS.box) (document.fullscreenElement || document.body).appendChild(PIS.box); });
-  if (typeof rtIniciar == 'function') rtIniciar('pistas', pisVer);
+  if (typeof rtIniciar == 'function') rtIniciar('pistas', oye);
 }
 async function pisVer() {
   if (!PIS.ok) return;
-  let r; try { r = await sb.rpc('pistas_pend'); } catch (e) { return; }
-  if (r.error) { if (r.error.code == 'PGRST202' || /pistas_pend|schema cache/i.test(r.error.message || '')) PIS.ok = false; return; }
+  let r; try { r = await sb.rpc('pistas_pend'); } catch (e) { return false; }
+  if (r.error) { if (r.error.code == 'PGRST202' || /pistas_pend|schema cache/i.test(r.error.message || '')) PIS.ok = false; return !PIS.ok; }
   const d = r.data || {}; PIS.n = d.n || 0; PIS.l = Array.isArray(d.l) ? d.l : [];
   const t = 'Pistas' + (PIS.n ? ' 📩' : ''), nav = document.querySelector('.nav a[href="pistas.html"]'), app = document.querySelector('.app[href="pistas.html"]');
   if (nav && nav.textContent != t) nav.textContent = t; if (app) app.lastChild.textContent = t;
@@ -547,16 +586,16 @@ function bnPunto(href, on) { const a = document.querySelector('#bnav a[href="' +
 const PDJ = { ok: true, d: null, r: null, modo: 'n', id: 0, n: 0, err: '', hace: false, box: null, tm: 0 };
 function pdIniciar(p) {
   if (p.is_dm || new URLSearchParams(location.search).get('tv') == '1') return;
-  pdVer(); setInterval(() => { if (!PDJ.ok || document.hidden || ++PDJ.n % (typeof RT != 'undefined' && RT.ok ? 3 : 1)) return; pdVer(); }, 8000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pdVer(); });
+  const oye = puOye('pe', pdVer); pdVer(); setInterval(() => { if (!PDJ.ok || document.hidden || puVivo() || ++PDJ.n % (typeof RT != 'undefined' && RT.ok ? 3 : 1)) return; pdVer(); }, 8000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); });
   document.addEventListener('fullscreenchange', () => { if (PDJ.box) pdPintar(); });
-  if (typeof rtIniciar == 'function') rtIniciar('pedido', pdVer);
+  if (typeof rtIniciar == 'function') rtIniciar('pedido', oye);
 }
 async function pdVer() {
-  if (!PDJ.ok || PDJ.hace) return;
-  let r; try { r = await sb.rpc('pedido_mio'); } catch (e) { return; }
-  if (PDJ.hace) return;
-  if (r.error) { if (r.error.code == 'PGRST202' || /pedido_mio|schema cache/i.test(r.error.message || '')) PDJ.ok = false; return; }
+  if (!PDJ.ok) return; if (PDJ.hace) return false;
+  let r; try { r = await sb.rpc('pedido_mio'); } catch (e) { return false; }
+  if (PDJ.hace) return false;
+  if (r.error) { if (r.error.code == 'PGRST202' || /pedido_mio|schema cache/i.test(r.error.message || '')) PDJ.ok = false; return !PDJ.ok; }
   const d = r.data || null;
   if (d && d.id != PDJ.id) { PDJ.id = d.id; PDJ.modo = d.modo || 'n'; PDJ.man = false; PDJ.dado = ''; PDJ.r = null; PDJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
   const k = JSON.stringify(d); if (k === PDJ.k && PDJ.box) return; PDJ.k = k; PDJ.d = d; PDJ.bo = ''; pdPintar();

@@ -123,7 +123,7 @@ var TELON = (function () {
 
   /* ---------- datos ---------- */
   async function ver() {
-    if (!T.on || T.ocup || (document.hidden && !T.tv)) return; T.ocup = true;
+    if (!T.on) return; if (T.ocup || (document.hidden && !T.tv)) return false; T.ocup = true;
     try {
       const dm = T.modo === 'dm';
       let r = await sb.rpc('escenario_ver', { p_tv: T.tv || dm }); if (r.error) r = await sb.rpc('escenario_ver');
@@ -135,7 +135,7 @@ var TELON = (function () {
           if (id && id !== T.titId) { const t = await sb.from('escenas').select('titulo').eq('id', id).maybeSingle(); T.tit = t.data ? (t.data.titulo || '(sin título)') : ''; T.titId = id }
         }
       }
-      if (r.error || !r.data) { pintarPill(); return }
+      if (r.error || !r.data) { pintarPill(); return false }
       const d = r.data, ids = (d.bloques || []).map(b => b.id);
       T.nuevos = [];
       if (d.mostrando) {
@@ -352,9 +352,9 @@ var TELON = (function () {
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && ov.classList.contains('ab') && !T.tv) { if (T.prev) T.prev = false; else { T.min = true; ls('telMin', String(T.esc || '')) } T.k = ''; pintar() } });
     document.addEventListener('fullscreenchange', meter);
     if (T.tv) window.addEventListener('resize', () => { if (T.d) pintarOv() });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) ver() });
-    try { rtIniciar('escenario', ver) } catch (e) { }
-    setInterval(() => { try { if (rtTocaPoll(4, 'telon')) ver() } catch (e) { ver() } }, 4000);
+    const oye = puOye('es', ver); document.addEventListener('visibilitychange', () => { if (!document.hidden) oye() });
+    try { rtIniciar('escenario', oye) } catch (e) { }
+    setInterval(() => { if (puVivo()) return; try { if (rtTocaPoll(4, 'telon')) ver() } catch (e) { ver() } }, 4000);
     ver();
   }
 

@@ -85,8 +85,8 @@ var CHIN = (function () {
     return true;
   }
   async function ver() {
-    if (!S.on || S.ok === false || S.hace || (document.hidden && !S.tv)) return; ult = Date.now(); let r; try { r = await sb.rpc('chin_ver') } catch (e) { r = { error: e } }
-    if (S.hace) return; if (r.error) { if (falta(r.error)) { S.ok = false; pintar() } return }
+    if (!S.on || S.ok === false) return; if (S.hace || (document.hidden && !S.tv)) return false; ult = Date.now(); let r; try { r = await sb.rpc('chin_ver') } catch (e) { r = { error: e } }
+    if (S.hace) return false; if (r.error) { if (falta(r.error)) { S.ok = false; pintar(); return } return false }
     if (poner(r.data)) pintar(); S.nuevos = [];
   }
   async function mandar(fn, p) {
@@ -122,8 +122,8 @@ var CHIN = (function () {
       el.addEventListener('click', clic); el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'chN') { e.preventDefault(); el.querySelector('[data-ch=nmas]').click() } });
       document.addEventListener('keydown', e => { if (S.ab && e.key === 'Escape') { e.stopImmediatePropagation(); cerrar() } }, true); document.addEventListener('fullscreenchange', pintar);
     }
-    try { rtIniciar('chin', ver) } catch (e) { } document.addEventListener('visibilitychange', () => { if (!document.hidden) ver() });
-    tm = setInterval(() => { pildora(); const viva = S.d && S.d.id, c = typeof RT !== 'undefined' && RT.ok ? 12000 : viva ? 3000 : 9000; if (Date.now() - ult >= c) ver() }, 1500); ver();
+    const oye = puOye('ch', ver); try { rtIniciar('chin', oye) } catch (e) { } document.addEventListener('visibilitychange', () => { if (!document.hidden) oye() });
+    tm = setInterval(() => { pildora(); if (puVivo()) return; const viva = S.d && S.d.id, c = typeof RT !== 'undefined' && RT.ok ? 12000 : viva ? 3000 : 9000; if (Date.now() - ult >= c) ver() }, 1500); ver();
   }
   return { iniciar, abrir, cerrar, get ok() { return S.ok } };
 })();

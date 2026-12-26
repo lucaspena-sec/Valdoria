@@ -50,9 +50,9 @@ function cartel(x){if(document.body&&document.body.classList.contains('tv')&&x.p
  t.onclick=()=>t.remove();b.appendChild(t);while(b.children.length>3)b.firstChild.remove();
  setTimeout(()=>{t.style.transition='opacity .5s';t.style.opacity='0';setTimeout(()=>t.remove(),550)},7000)}
 
-async function cargar(){if(D.ok===false||D.cargando||typeof sb==='undefined')return;D.cargando=true;
+async function cargar(){if(D.ok===false||typeof sb==='undefined')return;if(D.cargando)return false;D.cargando=true;
  let r;try{r=await sb.rpc('dados_ver')}catch(x){r={error:x}}D.cargando=false;
- if(r.error){if(falta(r.error)){D.ok=false;avisar()}return}
+ if(r.error){if(falta(r.error)){D.ok=false;avisar();return}return false}
  D.ok=true;   /* la tele se abre con la cuenta del DM: lo privado (y lo de criaturas ocultas) se descarta acá, antes de que lo use nadie */
  const tele=!!document.body&&document.body.classList.contains('tv'),l=((r.data&&Array.isArray(r.data.l))?r.data.l:[]).filter(x=>!(tele&&x.p)),mx=l.reduce((a,x)=>Math.max(a,+x.id||0),0);
  const nuevos=D.primera?[]:l.filter(x=>x.id>D.ult&&(tele||!x.yo));D.primera=false;
@@ -60,10 +60,10 @@ async function cargar(){if(D.ok===false||D.cargando||typeof sb==='undefined')ret
  nuevos.slice(-3).forEach(cartel);nuevos.forEach(x=>D.alNuevo.forEach(f=>{try{f(x)}catch(e){}}));if(nuevos.length&&navigator.vibrate)try{navigator.vibrate(30)}catch(x){}
  if(cambio)avisar()}
 function avisar(){D.oyentes.forEach(f=>{try{f()}catch(x){}})}
-function iniciar(){if(D.ini)return;D.ini=true;cargar();
- try{if(typeof rtIniciar==='function'){rtIniciar('dados',()=>cargar());rtIniciar('combate',()=>cargar())}}catch(x){}
- setInterval(()=>{if(!document.hidden&&(typeof rtTocaPoll!=='function'||rtTocaPoll(6,'dados')))cargar()},5000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()});
+function iniciar(){if(D.ini)return;D.ini=true;const oye=puOye('da',cargar);cargar();
+ try{if(typeof rtIniciar==='function'){rtIniciar('dados',oye);rtIniciar('combate',oye)}}catch(x){}
+ setInterval(()=>{if(!puVivo()&&!document.hidden&&(typeof rtTocaPoll!=='function'||rtTocaPoll(6,'dados')))cargar()},5000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)oye()});
  document.addEventListener('fullscreenchange',()=>{const b=document.getElementById('dmToast');if(b)caja()})}
 async function tirar(pedido,et,priv,modo){if(D.ok===false)return {falta:true};
  let r;try{r=await sb.rpc('dados_tirar',{p_dados:pedido,p_etq:et||null,p_priv:!!priv,p_modo:modo||'n'})}catch(x){r={error:x}}
