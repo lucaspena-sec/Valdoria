@@ -27,7 +27,7 @@ function uno(n,txt,g,ex){
  let ar=null,F=X.frases(pre);const A=F.length?X.areas(pre,pre,F,null):null;
  if(A&&(A.m!=='radio'||!/, (?:una criatura|un humanoide)/.test(pre)))ar=A;
  const cr='(?:criaturas?|enemig[oa]s?|humanoides?|gigantes?|objetivos?)',al=new RegExp('(?:tod[oa]s? (?:l[oa]s )?|cada |cualquier )'+cr+'[^.]{0,90}?a (?:menos de )?(\\d+) pies').exec(pre),emi=/emanacion/.test(pre);
- if(ar)ar={m:ar.m,L:ar.L,W:ar.W||5,em:ar.m==='radio'&&(!!ar.em||emi)};else if(al&&!/de un punto|de ese punto/.test(pre))ar={m:'radio',L:+al[1],W:5,em:true};
+ if(ar)ar={m:ar.m,L:ar.L,W:ar.W||5,em:ar.m==='radio'&&(!!ar.em||emi),...(ar.H!=null?{H:ar.H}:{})};else if(al&&!/de un punto|de ese punto/.test(pre))ar={m:'radio',L:+al[1],W:5,em:true};
  if(!ar){const c=/\bcubo [^.]{0,30}?(\d+) pies/.exec(an);if(c)ar={m:'cubo',L:+c[1],W:5,em:false}}
  if(!ar&&/tod[oa]s las criaturas|cada criatura/.test(pre))nota.push('Afecta a varias: tocá en el mapa a cada una.');
  // daño, mitad y estado

@@ -61,7 +61,11 @@ function areas(t,raw,F,sv){const L=[],N='(\\d+(?:[.,]\\d+)?)',v=s=>Math.round(pa
   return true});
  if(!B.length)return null;
  const pun=a=>(a.pr||0)*10+(sv&&a.n===sv.n?5:0)+(a.em&&sv&&a.n!==sv.n?-1:0);
- return B.sort((a,b)=>pun(b)-pun(a)||a.p-b.p)[0]}
+ const g=B.sort((a,b)=>pun(b)-pun(a)||a.p-b.p)[0];g.H=alto(g,g.en?raw:(F[g.n]||{s:t}).s);return g}
+// ↕ alto de un cilindro o un muro, en pies; 0 = solo el suelo; undefined = lo da la forma (esfera, cubo, cono…)
+function alto(a,s){if(/^cuadrado de/.test(a.x))return 0;const p=/^hasta .* paneles cuadrados de (\d+)/.exec(a.x);if(p)return +p[1];
+ if(!(a.m==='radio'&&/cilindro|cylinder|\bpilar de luz/.test(s)||a.m==='linea'&&/\bmuro|\bwall/.test(s)))return undefined;
+ const m=/(\d+(?:[.,]\d+)?) pies de alt(?:o|ura)|(?:altura|alto) de (\d+(?:[.,]\d+)?) pies|(\d+)[- ]f(?:oo|ee)t[- ](?:high|tall)/.exec(s);return m?Math.max(5,Math.round(parseFloat((m[1]||m[2]||m[3]).replace(',','.')))):undefined}
 
 /* dados del texto: cada grupo {c:[{n,c,t}], fijo, mod, cura, extra (se suma a un ataque), si (depende de otra cosa), p, f frase} */
 function grupos(t,F){const G=[],re=/(\d+)d(\d+)/g;let m;
@@ -123,13 +127,13 @@ function leer(e){const{t,o}=texto(e.desc),raw=String(e.desc||'').replace(/\s+/g,
  if(!dn.length&&/(?:sufr|recib)[a-z]* [^.]{0,15}\d[^.]{0,15}dano/.test(t)&&(sv||at))rev.push('habla de daño y no encontré los dados');
  if(!e.conc&&/concentra/i.test(e.du||''))rev.push('la duración dice Concentración y la casilla está apagada');
  if(at&&sv&&!ar)rev.push('lleva ataque y también salvación');
- const R={ar:ar?{m:ar.m,L:ar.L,W:ar.W,em:!!ar.em}:null,at,sc:sv?sv.k:null,dS,dA:dA||cu,mi,es,er,rp:rp&&(!!es||!!sv),...sg,mv,ld,ray,aq,ot,ea,eu,vam,nota,rev,sup,t,auto:true};
+ const R={ar:ar?{m:ar.m,L:ar.L,W:ar.W,em:!!ar.em,...(ar.H!=null?{H:ar.H}:{})}:null,at,sc:sv?sv.k:null,dS,dA:dA||cu,mi,es,er,rp:rp&&(!!es||!!sv),...sg,mv,ld,ray,aq,ot,ea,eu,vam,nota,rev,sup,t,auto:true};
  // Hambre de Hadar viene cortado en el catálogo: se completan los números de las reglas
  const cort=/^hambre de hadar/.test(nom(e.n))&&!dn.length&&!sv;if(cort){R.sc='des';R.dS=grupo('2d6','ácido');nota.push('El texto del catálogo está cortado: usé 2d6 de frío al empezar el turno adentro y Destreza o 2d6 de ácido al terminarlo. Quien está adentro queda cegado: ponelo con 🩹.')}
  const aj=ajDe(e.n);R.tele=R.luz=null;R.cas=false;if(aj&&aj.a)aj.a(R);
  // lo corregido en el catálogo
  const c=corr(e);if(c&&typeof c==='object'){R.auto=false;R.rev=[];
-  if(c.ar!==undefined)R.ar=c.ar&&c.ar.m?{m:c.ar.m,L:+c.ar.L||20,W:+c.ar.W||5,em:!!(R.ar&&R.ar.em&&c.ar.m==='radio')}:null;if(!R.ar){R.mv=false;R.e=R.i=R.f=false}
+  if(c.ar!==undefined)R.ar=c.ar&&c.ar.m?{m:c.ar.m,L:+c.ar.L||20,W:+c.ar.W||5,em:!!(R.ar&&R.ar.em&&c.ar.m==='radio'),...(R.ar&&R.ar.H!=null&&R.ar.m===c.ar.m?{H:R.ar.H}:{})}:null;if(!R.ar){R.mv=false;R.e=R.i=R.f=false}
   if(c.at!==undefined)R.at=!!c.at;if(c.sc!==undefined){R.sc=c.sc||null;R.nota=[]}
   if(c.sc&&!dS&&R.dA&&!R.dA.cura&&!R.dA.extra&&!R.at){R.dS=R.dA;R.dA=null}else if(!R.sc&&R.dS){R.dA=R.dA||R.dS;R.dS=null}
   if(c.dd!==undefined){const g=c.dd?grupo(c.dd,c.dt):null,k=R.sc&&!(R.at&&!R.ar)?'dS':'dA';if(g){g.cura=!!(R[k]&&R[k].cura);if(c.dt===undefined&&R[k])g.c.forEach((x,i)=>x.t=(R[k].c[i]||R[k].c[0]).t)}R[k]=g}
@@ -156,7 +160,7 @@ function mapa(R){const t=R.t;let m;R.tira=R.nube=R.fic=null;R.esp=false;
  if(R.at&&R.aq&&R.aq.cerca&&R.ot){const f=fr('(?:mover|teletransport|move)[^.]{0,30}(?:fuerza|espiritu|arma|force|spirit|weapon)'),v=(f.match(/(\d+) (?:pies|feet)/)||[])[1];R.arm={v:v?+v:20,em:/feeric|\bfey\b/.test(t)?'🧚':'⚔️',n:/espiritu/.test(f)?'Espíritu':'Arma'}}
  if(R.ar&&R.sc&&R.dS&&/recupera/.test(t)&&/luz sanadora|healing light|cada criatura[^.]*elige/.test(t)){const g=R.gc;if(g)R.cu=g}
  if(R.sc)R.yo=!!(R.re&&R.re.pg)||/\((?:excepto|salvo) (?:tu|ti)\)|excepto tu\b|que no seas tu|other than you/.test(t)||!!R.emp;
- R.esp=!!(R.ar&&!R.at&&!R.sc&&R.dA&&!R.dA.cura&&/(?:por cada|for every|for each) (?:\d+|cinco|five) (?:pies|feet)[^.]*(?:avan|recorr|muev|despla|travel|move)|(?:avan|recorr|muev|despla|travel|move)[^.]*(?:por cada|for every|for each) (?:\d+|cinco|five) (?:pies|feet)/.test(t));R.dan=!R.esp&&!!(R.ar&&!R.at&&!R.sc&&R.dA&&!R.dA.cura&&!R.dA.extra&&(R.e||R.i||R.f));
+ R.esp=!!(R.ar&&!R.at&&!R.sc&&R.dA&&!R.dA.cura&&/(?:por cada|for every|for each) (?:\d+|cinco|five) (?:pies|feet)[^.]*(?:avan|recorr|muev|despla|travel|move)|(?:avan|recorr|muev|despla|travel|move)[^.]*(?:por cada|for every|for each) (?:\d+|cinco|five) (?:pies|feet)/.test(t));R.dan=!R.esp&&!!(R.ar&&!R.at&&!R.sc&&R.dA&&!R.dA.cura&&!R.dA.extra&&(R.e||R.i||R.f));if(R.esp)R.ar={...R.ar,H:0};
  if(R.ar&&R.sc&&R.dS&&/nube[^.]*tormenta|storm cloud/.test(t)&&/(?:volver a|otra vez|de nuevo|otro (?:relampago|rayo)|again)/.test(t)){m=t.match(/(\d+) pies de radio|radio de (\d+) pies|(\d+)[- ](?:foot|feet|pies)[- ]radi/);const L=m?+(m[1]||m[2]||m[3]):0;if(L>R.ar.L)R.nube={L}}
  if(R.sc&&R.dS&&/\bmanada\b|\bpack of\b/.test(t)&&/sin ocupar|desocupad|unoccupied/.test(t)&&(m=t.match(/(?:a |within )(\d+) (?:pies o menos|feet) (?:de (?:la manada|ella)|of (?:the pack|it))/g))){
   const v=Math.max(...m.map(x=>+x.match(/\d+/)[0])),k=t.match(/(?:mover|mueve|move)[^.]{0,30}?(\d+) (?:pies|feet)/);
@@ -254,7 +258,7 @@ const EFT=[
 const sacar=q=>({k:'saca',me:false,al:5,n:1,tot:0,q,g:{c:[],fijo:0,mod:false,cura:true}});
 const AJ=[
  [/^esfera de llamas$/,{a:R=>{R.ar={m:'radio',L:5,W:5,em:false};R.f=true;R.e=R.i=R.mv=false},z:R=>{R.re={k:'b',v:30};R.noi=true;R.nota.push('Si la movés al espacio de alguien, también salva: usá el conjuro de nuevo sin gastar.')}}],
- [/^grasa$/,{a:R=>{R.ar={m:'cubo',L:10,W:5,em:false};R.e=R.f=true;R.i=false},z:R=>{R.dif=true}}],
+ [/^grasa$/,{a:R=>{R.ar={m:'cubo',L:10,W:5,em:false,H:0};R.e=R.f=true;R.i=false},z:R=>{R.dif=true}}],
  [/^mano de bigby$/,{a:R=>{R.at=true;R.sc=R.dS=null;R.es='';R.mi=R.rp=false;R.dA=grupo('5d8','fuerza');R.aq={cerca:true};R.ot='b';R.rev=[]},z:R=>{R.arm={v:60,em:'✋',n:'Mano',t:4};R.emp=null;R.yo=false;R.nota=['Ataca con el puño. Agarrar (Destreza), empujar o interponerse: con el texto y 🩹 Estados.']}}],
  [/^(tanido (por|de) los muertos|toll the dead)$/,{z:R=>{R.nota.push('Si el objetivo ya perdió vida pega con d12: cambia solo si ves su vida o su sangre.')}}],
  [/^duelo forzado$/,{z:R=>{R.yo=false}}],

@@ -1592,37 +1592,85 @@ const ANOM={radio:'Radio',cubo:'Cubo',cono:'Cono',linea:'Línea'};
 let AREA_M='medir',AREA_L=20,AREA_W=5,AREA_O='celda',AREA=null,ACELDAS=[],AFEC=new Set();
 const pxFt=()=>(S.forma==='hex'?R3*S.size:S.size)/FT;
 // ¿el punto (x,y) del mundo está dentro del área? (se usa con el centro de cada celda y de cada ficha)
-function enArea(x,y){return enEf(AREA,AREA_L,AREA_W,x,y)}
-function enEf(A,LF,WF,x,y){const dx=x-A.x,dy=y-A.y,k=pxFt(),L=LF*k,e=Math.max(1,S.size*.02);
+// lv = a qué altura (pies, contando el suelo); sin lv o sin A.v se mira solo para los costados
+function enEf(A,LF,WF,x,y,lv){const dx=x-A.x,dy=y-A.y,k=pxFt(),L=LF*k,e=Math.max(1,S.size*.02),V3=lv==null||A.v&&A.v.h===0?null:A.v;
+ if(V3&&!(A.m==='linea'&&V3.h)){const en=h=>lv>=V3.z-.1&&lv<V3.z+h-.1,d=Math.hypot(dx,dy);
+  if(A.m==='radio'){if(V3.h)return en(V3.h)&&d<=L+e;const X=(V3.x||0)*k;return Math.hypot(Math.max(0,d-X),Math.max(0,V3.z-lv,lv-(V3.t!=null?V3.t:V3.z))*k)<=L-X+e}
+  if(A.m==='cubo')return en(V3.h||LF)&&Math.abs(dx)<=L/2+e&&Math.abs(dy)<=L/2+e;
+  const c=Math.cos(A.ang),s=Math.sin(A.ang),u0=dx*c+dy*s,v=dy*c-dx*s,i=V3.i||0,w=(lv-V3.z)*k,u=u0*Math.cos(i)+w*Math.sin(i),o=w*Math.cos(i)-u0*Math.sin(i);
+  return u>e&&u<=L+e&&(A.m==='cono'?Math.hypot(v,o)<=u/2+e:Math.abs(v)<=WF*k/2+e&&Math.abs(o)<=WF*k/2+e)}
+ if(V3&&!(lv>=V3.z-.1&&lv<V3.z+V3.h-.1))return false;
  if(A.m==='radio')return Math.hypot(dx,dy)<=L+e;
  if(A.m==='cubo')return Math.abs(dx)<=L/2+e&&Math.abs(dy)<=L/2+e;
  const ca=Math.cos(A.ang),sa=Math.sin(A.ang),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;
  if(A.m==='cono')return u>e&&u<=L+e&&Math.abs(v)<=u/2+e;
  return u>e&&u<=L+e&&Math.abs(v)<=WF*k/2+e}
 function celdasArea(){const A=AREA,c0=celdaEn(A.x,A.y),R=Math.ceil((A.m==='cubo'?AREA_L*.75:Math.max(AREA_L,A.m==='linea'?AREA_W:0))/FT*1.25)+3,out=[];
- for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enArea(c.x,c.y))out.push({a,b})}
+ for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enEf(A,AREA_L,AREA_W,c.x,c.y,A.v?elevC(a,b):null))out.push({a,b})}
  return out}
+/* ---------- ↕ altura de las áreas (setup_altura_areas.sql) ----------
+   AREA.v = {z altura del origen contando el suelo, t arriba de todo de quien la emite, x lo que mide desde su borde, h alto (cilindro, muro; 0 = solo el suelo), i inclinación en radianes}
+   Una ficha ocupa un piso de 5 pies cada uno (Grande 2, Enorme 3, Gargantuesco 4) y alcanza con que uno esté adentro, igual que las casillas para los costados.
+   Mismas cuentas que conjuro_toca del SQL: si cambia una, cambiar la otra. AREA_AL y AREA_I = altura y grados elegidos a mano (null = solos). AREA_H = alto (null = esfera, cubo o línea) */
+var ALZ_OK=false,AREA_AL=null,AREA_I=null,AREA_H=null,ELV={},ALTF=[];
+const altOn=()=>ALZ_OK||modo==='local',altCero=h=>{AREA_AL=AREA_I=null;AREA_H=h==null?null:+h};
+function elevC(a,b){if(ELV.s!==S.agr||ELV.k!==AGSIG){const m=new Map();S.agr.forEach(g=>{if(g.vis===false)return;const k=g.a+','+g.b;if(g.t==='altura')m.set(k,g.v|0);else if(g.t==='profundidad'&&!m.has(k))m.set(k,-(g.v|0))});ELV={s:S.agr,k:AGSIG,m}}return ELV.m.get(a+','+b)||0}
+const nivelF=f=>(f.al|0)+Math.max(...huella(f).map(c=>elevC(c.a,c.b))),pisosF=f=>clamp((f.talla||3)-2,1,4);
+const alzDe=(f,x)=>{const n=nivelF(f);return{z:n,t:n+5*(pisosF(f)-1),x:x||0}};
+function tocaEf(f,A,LF,WF){const v=A.v,cs=huella(f).map(c=>centroCelda(c.a,c.b));if(v&&v.h===0&&enAire(f))return false;
+ if(!v||v.h===0)return cs.some(p=>enEf(A,LF,WF,p.x,p.y));const n=nivelF(f);for(let i=0;i<pisosF(f);i++)if(cs.some(p=>enEf(A,LF,WF,p.x,p.y,n+5*i)))return true;return false}
+// la ficha que se ve en esa casilla (primero la que vuela más alto)
+const altFi=(c,no)=>S.fichas.filter(f=>f!==no&&!znF(f)&&!fichaTapada(f)&&!esMuerta(f)&&huella(f).some(h=>h.a===c.a&&h.b===c.b)).sort((a,b)=>(b.al|0)-(a.al|0))[0]||null;
+// cuánto hay que inclinar para apuntar de p (a la altura z) a lo que hay en w
+function altMira(p,z,w,no){const c=celdaEn(w.x,w.y),D=Math.hypot(w.x-p.x,w.y-p.y)/pxFt(),o=altFi(c,no);if(D<2.5)return 0;const n=o?nivelF(o):0,q=o?clamp(z,n,n+5*(pisosF(o)-1)):elevC(c.a,c.b),i=Math.atan2(q-z,D);return Math.abs(i)<.05?0:i}
+// al ubicar o apuntar: la altura sale sola de quien lanza, de quien vuela en esa casilla o del suelo
+function altAuto(w){if(!AREA)return;const c=celdaEn(AREA.x,AREA.y),F=CJT.x?cjFuente():null,q=F&&F.f,cq=q&&centroFicha(q),dir=AREA.m==='cono'||AREA.m==='linea',
+  o=dir&&q&&Math.hypot(cq.x-AREA.x,cq.y-AREA.y)<=anchoFicha(q)/2+S.size*.3?q:altFi(c);AREA.z0=o&&(dir||o.al>0)?nivelF(o):elevC(c.a,c.b);if(dir&&w)AREA.i0=altMira(AREA,AREA.z0,w,o)}
+// una emanación mide desde todo el cuerpo de quien la lanza
+function altEm(){const f=auAbierta();if(f)return f;if(!AREA||AREA.m!=='radio'||!CJT.x)return null;const F=cjFuente(),x=cjAbierto(F),a=x&&F.f&&cjArea(x.e);if(!a||!a.em)return null;const c=centroFicha(F.f);return Math.hypot(c.x-AREA.x,c.y-AREA.y)<2?F.f:null}
+function areaV(){if(!AREA||AREA.m==='medir'||!altOn()||znPideYa())return null;const c=celdaEn(AREA.x,AREA.y),g=elevC(c.a,c.b);if(AREA_H===0&&AREA.m!=='cono')return{z:g,h:0};
+ const f=AREA_AL==null&&AREA_H==null?altEm():null;if(f)return alzDe(f,AREA.ex);const dir=AREA.m==='cono'||AREA.m==='linea',v={z:AREA_AL!=null?g+AREA_AL:AREA.z0!=null?AREA.z0:g};
+ if(AREA_H!=null&&AREA.m!=='cono')v.h=AREA_H;else if(dir){const i=AREA_I!=null?AREA_I*Math.PI/180:AREA.i0||0;if(i)v.i=+i.toFixed(4)}return v}
+const altSobre=(A)=>{if(!A.v||A.v.h===0)return 0;const c=celdaEn(A.x,A.y);return Math.round(A.v.z-elevC(c.a,c.b))},altGr=v=>Math.round((v&&v.i||0)*180/Math.PI);
+const altTx=A=>{const n=altSobre(A),i=altGr(A.v);return(n?' ↕ '+valTxt(n):'')+(i?(i>0?' ↗ ':' ↘ ')+Math.abs(i)+'°':'')};
+// los botones: en la tira del celular van sin la forma
+function altH(tira){if(AREA_M==='medir'||znPideYa())return'';if(!altOn())return tira||modo!=='dm'?'':'<small class="cjnot">Para que las áreas cuenten la altura de quien vuela corré los tres SQL de altura.</small>';
+ const v=AREA&&AREA.v,m=AREA_M,dir=m==='cono'||m==='linea',B=(k,t,l)=>'<button type="button" data-alt="'+k+'" title="'+l+'" aria-label="'+l+'">'+t+'</button>';let h='';
+ if(tira&&!(v&&(altSobre(AREA)||altGr(v)||AREA_AL!=null||AREA_I!=null||ALTF.length||S.fichas.some(f=>f.al>0&&!fichaTapada(f)))))return'';
+ if(v){const e=AREA_AL==null&&AREA_H==null?altEm():null,i=altGr(v);
+  h+=v.h===0?'<span>⬇ Solo alcanza a quien está en el suelo</span>':e?'<span>↕ Sale de '+esc(e.nombre)+' para todos lados'+(e.al>0?' (vuela a '+valTxt(e.al)+')':'')+'</span>':
+   '<span>↕ '+(dir&&v.h==null?'Sale a':m==='cubo'||v.h!=null?'Base a':'Centro a')+' <b>'+valTxt(altSobre(AREA))+'</b></span>'+B('d','▼','Bajar 5 pies')+B('u','▲','Subir 5 pies')+
+   (dir&&v.h==null?'<span>Apunta <b>'+(i?(i>0?'↗ ':'↘ ')+Math.abs(i)+'°':'derecho')+'</b></span>'+B('id','▼','Apuntar más abajo')+B('iu','▲','Apuntar más arriba'):'')+(AREA_AL!=null||AREA_I!=null?B('r','↺','Volver a la altura automática'):'')}
+ if(!tira&&m!=='cono'){const k=AREA_H==null?'':AREA_H===0?'0':'h',O=[['',{radio:'Esfera',cubo:'Cubo',linea:'Línea'}[m]]];if(m!=='cubo')O.push(['h',m==='radio'?'Cilindro':'Muro']);O.push(['0','Solo el suelo']);
+  h+='<select data-altf aria-label="Forma en altura">'+O.map(o=>'<option value="'+o[0]+'"'+(o[0]===k?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>'+(k==='h'?'<label>Alto <input type="number" data-alth min="5" max="300" step="5" value="'+AREA_H+'"> pies</label>':'')}
+ return(h?'<div class="csr altR">'+h+'</div>':'')+(ALTF.length?'<small class="cjnot">↕ Por la altura no llega a: '+ALTF.map(f=>esc(f.nombre)).join(', ')+'</small>':'')}
+function altPintar(){['areaAlt','cjAlt'].forEach(i=>{const b=$(i);if(!b)return;const h=i==='areaAlt'&&CJT.x&&CJT.x.area?'':altH();if(b._h!==h&&!(b.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')){b._h=h;b.innerHTML=h}})}
+const altCambia=()=>{recalcArea();altPintar()};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-alt]');if(!b||!AREA||!AREA.v)return;const k=b.dataset.alt,d=k.endsWith('u')?1:-1;
+ if(k==='r')altCero(AREA_H);else if(k[0]==='i')AREA_I=clamp(Math.round(altGr(AREA.v)/15)*15+15*d,-90,90);else AREA_AL=clamp(Math.round(altSobre(AREA)/5)*5+5*d,-200,500);altCambia()});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.altf!==undefined){AREA_H=t.value===''?null:t.value==='0'?0:AREA_M==='radio'?40:20;t.blur();altCambia()}
+ else if(t.dataset.alth!==undefined){AREA_H=clamp(parseInt(t.value)||5,5,300);t.blur();altCambia()}});
 function origenEn(w){const c=celdaEn(w.x,w.y);
  if(S.forma==='cuad'&&AREA_O==='esquina'){const s=S.size;return{x:Math.round((w.x-OX())/s)*s+OX(),y:Math.round((w.y-OY())/s)*s+OY()}}
  return centroCelda(c.a,c.b)}
 function areaMover(w,ini){{const f=auAbierta();if(f){if(ini)estado('⭕ El área va con '+f.nombre+'. Para ubicarla en otro lado, destildá “Se mueve con”.');return}}
  if(w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;
- {const F=CJT.x&&REG_ON&&zn2()?cjFuente():null,y=F&&cjAbierto(F),R=y&&F.f&&LECTOR.lee(y.e);if(R&&R.re&&R.re.pg&&AREA_M==='linea'){const c=centroFicha(F.f);if(Math.hypot(w.x-c.x,w.y-c.y)<S.size*.4)return;const q=Math.PI/12,an=Math.atan2(w.y-c.y,w.x-c.x),n=Math.round(an/q);AREA={m:'linea',x:c.x,y:c.y,ang:Math.abs(an-n*q)<.087?n*q:an};recalcArea();return}}   // 💨 sale de quien la lanza: el toque solo la apunta
+ {const F=CJT.x&&REG_ON&&zn2()?cjFuente():null,y=F&&cjAbierto(F),R=y&&F.f&&LECTOR.lee(y.e);if(R&&R.re&&R.re.pg&&AREA_M==='linea'){const c=centroFicha(F.f);if(Math.hypot(w.x-c.x,w.y-c.y)<S.size*.4)return;const q=Math.PI/12,an=Math.atan2(w.y-c.y,w.x-c.x),n=Math.round(an/q);AREA={m:'linea',x:c.x,y:c.y,ang:Math.abs(an-n*q)<.087?n*q:an};altAuto(w);recalcArea();return}}   // 💨 sale de quien la lanza: el toque solo la apunta
  if(ini){const c=apSale();
-  if(c){const p=AREA&&AREA.mo?AREA:c,an=angIman(w.x-p.x,w.y-p.y),r=p===c?c.r:0;if(Math.hypot(w.x-p.x,w.y-p.y)<S.size*.4)return;AREA={m:AREA_M,x:p.x+Math.cos(an)*r,y:p.y+Math.sin(an)*r,ang:an,mo:p!==c};recalcArea();return}   // sale de quien lanza: el toque dice hacia dónde
-  const o=origenEn(w);AREA={m:AREA_M,x:o.x,y:o.y,ang:AREA?AREA.ang:0};recalcArea();return}
+  if(c){const p=AREA&&AREA.mo?AREA:c,an=angIman(w.x-p.x,w.y-p.y),r=p===c?c.r:0;if(Math.hypot(w.x-p.x,w.y-p.y)<S.size*.4)return;AREA={m:AREA_M,x:p.x+Math.cos(an)*r,y:p.y+Math.sin(an)*r,ang:an,mo:p!==c};altAuto(w);recalcArea();return}   // sale de quien lanza: el toque dice hacia dónde
+  const o=origenEn(w);AREA={m:AREA_M,x:o.x,y:o.y,ang:AREA?AREA.ang:0};altAuto(w);recalcArea();return}
  if(!AREA)return;
  if(AREA.m==='radio'||AREA.m==='cubo'){const o=origenEn(w);AREA.x=o.x;AREA.y=o.y}
  else{const dx=w.x-AREA.x,dy=w.y-AREA.y;
   if(Math.hypot(dx,dy)>pxFt()*FT*.5){let ang=Math.atan2(dy,dx);const q=Math.PI/12,n=Math.round(ang/q);if(Math.abs(ang-n*q)<.087)ang=n*q;AREA.ang=ang}}   // imán: cada 15° si estás a menos de 5°
- recalcArea()}
+ altAuto(w);recalcArea()}
 const angIman=(dx,dy)=>{const q=Math.PI/12,an=Math.atan2(dy,dx),n=Math.round(an/q);return Math.abs(an-n*q)<.087?n*q:an};   // cada 15° si estás a menos de 5°
 // 🤏 manijas del área: c = correrla, p = girar un cono o una línea. Arrastrar en cualquier otro lado mueve el mapa; un toque la ubica
 function apAsas(){if(!AREA||AREA.m==='medir'||auAbierta())return[];const F=CJT.x&&zn2()?cjFuente():null,y=F&&cjAbierto(F),R=y&&F.f&&LECTOR.lee(y.e),fija=AREA.m==='linea'&&!!(R&&R.re&&R.re.pg),L=AREA_L*pxFt(),A=[];   // 💨 la ráfaga sale siempre de quien la lanza
  if(AREA.m==='cono'||AREA.m==='linea')A.push({q:'p',x:AREA.x+Math.cos(AREA.ang)*L,y:AREA.y+Math.sin(AREA.ang)*L});
  if(!fija)A.push({q:'c',x:AREA.x,y:AREA.y});return A}
 function apAgarra(e){const w=aMundo(e.clientX,e.clientY),R=e.pointerType==='mouse'?17:30;return apAsas().find(h=>Math.hypot(h.x-w.x,h.y-w.y)*V.k<=R)||null}
-function areaCorre(w){if(!AREA||w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;const o=origenEn(w);if(o.x===AREA.x&&o.y===AREA.y)return;AREA.x=o.x;AREA.y=o.y;AREA.mo=true;recalcArea()}
+function areaCorre(w){if(!AREA||w.x<0||w.y<0||w.x>S.W||w.y>S.H)return;const o=origenEn(w);if(o.x===AREA.x&&o.y===AREA.y)return;AREA.x=o.x;AREA.y=o.y;AREA.mo=true;altAuto();recalcArea()}
 // de dónde sale un cono o una línea de alcance personal (o de una criatura): {x, y, r hasta su borde}; null = se ubica a mano
 function apSale(){if(AREA_M!=='cono'&&AREA_M!=='linea'||!CJT.x)return null;const F=cjFuente(),x=cjAbierto(F);if(!x||!F.f||!(x.e.acn||/^\s*(personal|self|lanzador|uno mismo|t[uú] mismo)/i.test(x.e.al||'')))return null;
  const c=centroFicha(F.f);return{x:c.x,y:c.y,r:F.f.talla>3?anchoFicha(F.f)/2-S.size*.4:0}}
@@ -1630,11 +1678,13 @@ const znPideYa=()=>{const F=CJT.x&&REG_ON?cjFuente():null,x=F&&cjAbierto(F);retu
 function marcarAfec(){document.querySelectorAll('#fichasEl .ficha').forEach(el=>{el.classList.toggle('afec',AFEC.has(el.dataset.id)||!!(CJT&&(CJT.ob.has(el.dataset.id)||CJT.aq.includes(el.dataset.id))));el.classList.toggle('efx',EFSET.has(el.dataset.id))})}
 function recalcArea(){
  const info=$('areaInfo'),ub=$('cjUb');setTimeout(apPintar,0);if(ub)setTimeout(()=>{ub.textContent=cjUbTxt();csAlcance();cqAlcance()},0);
+ setTimeout(altPintar,0);if(AREA)AREA.v=areaV();ALTF=[];
  if(!AREA){AFEC=new Set();ACELDAS=[];dibujarArea();marcarAfec();pintarDmg();if(info)info.textContent='';return}
  ACELDAS=celdasArea();
- const au=auAbierta(),aul=au?auLado(cjAbierto(cjFuente()).e):'t',fs=znPideYa()?[]:S.fichas.filter(f=>!znF(f)&&!(au&&(f.id===au.id||!auVa(aul,au,f)))&&tocaArea(f,enArea));AFEC=new Set(fs.map(f=>f.id));
+ const au=auAbierta(),aul=au?auLado(cjAbierto(cjFuente()).e):'t',va=f=>!znF(f)&&!(au&&(f.id===au.id||!auVa(aul,au,f))),fs=znPideYa()?[]:S.fichas.filter(f=>va(f)&&tocaEf(f,AREA,AREA_L,AREA_W));AFEC=new Set(fs.map(f=>f.id));
+ if(AREA.v){const P={...AREA,v:null};ALTF=S.fichas.filter(f=>!AFEC.has(f.id)&&va(f)&&!fichaTapada(f)&&!esMuerta(f)&&tocaEf(f,P,AREA_L,AREA_W))}
  dibujarArea();marcarAfec();pintarDmg();
- if(info)info.textContent=ANOM[AREA.m]+' de '+valTxt(AREA_L)+(AREA.m==='linea'?' × '+valTxt(AREA_W):'')+' · '+ACELDAS.length+' celda'+(ACELDAS.length==1?'':'s')+' · '+(fs.length?'afecta a '+fs.length+': '+fs.map(f=>(f.vis===false?'🙈 ':'')+f.nombre).join(', '):'no afecta a ninguna ficha')}
+ if(info)info.textContent=ANOM[AREA.m]+' de '+valTxt(AREA_L)+(AREA.m==='linea'?' × '+valTxt(AREA_W):'')+altTx(AREA)+' · '+ACELDAS.length+' celda'+(ACELDAS.length==1?'':'s')+(AREA.v&&altSobre(AREA)?' en el suelo':'')+' · '+(fs.length?'afecta a '+fs.length+': '+fs.map(f=>(f.vis===false?'🙈 ':'')+f.nombre).join(', '):'no afecta a ninguna ficha')}
 function dibujarArea(){const g=$('area');if(!g)return;if(!AREA){g.innerHTML='';return}
  const A=AREA,k=pxFt(),L=AREA_L*k,W=AREA_W*k,ca=Math.cos(A.ang),sa=Math.sin(A.ang),
   P=(u,v)=>(A.x+u*ca-v*sa).toFixed(1)+','+(A.y+u*sa+v*ca).toFixed(1),
@@ -1646,16 +1696,18 @@ function dibujarArea(){const g=$('area');if(!g)return;if(!AREA){g.innerHTML='';r
  const tip=P(L,0).split(',');
  const dir=(A.m==='cono'||A.m==='linea')?'<line x1="'+A.x+'" y1="'+A.y+'" x2="'+tip[0]+'" y2="'+tip[1]+'" stroke="#ff5722" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>':'';
  const cel=ACELDAS.length<=1500?'<g transform="translate('+OX()+' '+OY()+')">'+ACELDAS.map(c=>'<polygon points="'+poligono(c.a,c.b)+'" fill="rgba(255,87,34,.28)" stroke="none"/>').join('')+'</g>':'';
- g.innerHTML=cel+sh+dir+'<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(S.size*.12)+'" fill="#ff5722" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
+ const at=altTx(A).trim(),fz=Math.max(14,S.size*.3);
+ g.innerHTML=cel+sh+dir+(at?'<text x="'+A.x+'" y="'+(A.y-S.size*.3)+'" text-anchor="middle" font-size="'+fz+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(fz*.22)+'" paint-order="stroke" stroke-linejoin="round">'+esc(at)+'</text>':'')+'<circle cx="'+A.x+'" cy="'+A.y+'" r="'+(S.size*.12)+'" fill="#ff5722" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
   apAsas().map(h=>'<circle class="asa" data-q="'+h.q+'" cx="'+h.x+'" cy="'+h.y+'" r="'+(13/V.k)+'" fill="rgba(255,255,255,.38)" stroke="#ff5722" stroke-width="3" vector-effect="non-scaling-stroke"/>').join('')}
 /* ---------- habilidades compartidas (📣): un área lanzada que ven todos ---------- */
 // El servidor guarda la posición en "tamaños de celda" desde el origen de la cuadrícula: si cambia el tamaño, el efecto sigue en su lugar.
 const claveEf=d=>JSON.stringify(d&&Array.isArray(d.ef)?{...d,pl:0,ef:d.ef.map(x=>({...x,vs:x.vs==null?null:0}))}:d);
 const efFi=g=>g.sg&&g.sg.m?ficha(g.sg.m):null;   // ⭕ la ficha que lleva el área
-const efGeom=g=>{const f=efFi(g),c=f?centroFicha(f):{x:(+g.xs)*S.size+OX(),y:(+g.ys)*S.size+OY()};return{id:g.id,n:g.n,m:g.m,x:c.x,y:c.y,ang:+g.ang||0,L:+g.L,W:+g.W}};
+const efGeom=g=>{const f=efFi(g),c=f?centroFicha(f):{x:(+g.xs)*S.size+OX(),y:(+g.ys)*S.size+OY()};return{id:g.id,n:g.n,m:g.m,x:c.x,y:c.y,ang:+g.ang||0,L:+g.L,W:+g.W,v:!g.v?null:!f?g.v:g.m==='radio'?alzDe(f,abEx(f)):{...g.v,z:nivelF(f)}}};
 const efCol=x=>(znDe(x)||{}).z==='esp'?'#558b2f':(znDe(x)||{}).z==='nube'?'#5c7cc9':EFCOL[((x.id%8)+8)%8];
-function celdasEf(E){const c0=celdaEn(E.x,E.y),R=Math.ceil((E.m==='cubo'?E.L*.75:Math.max(E.L,E.m==='linea'?E.W:0))/FT*1.25)+3,out=[];
- for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enEf(E,E.L,E.W,c.x,c.y))out.push({a,b})}
+// al = a cuánto vuela quien pregunta (sin al: las que alcanza en el suelo)
+function celdasEf(E,al){if(E.v&&E.v.h===0&&al!=null)return[];const c0=celdaEn(E.x,E.y),R=Math.ceil((E.m==='cubo'?E.L*.75:Math.max(E.L,E.m==='linea'?E.W:0))/FT*1.25)+3,out=[];
+ for(let da=-R;da<=R;da++)for(let db=-R;db<=R;db++){const a=c0.a+da,b=c0.b+db,c=centroCelda(a,b);if(enEf(E,E.L,E.W,c.x,c.y,E.v?elevC(a,b)+(al||0):null))out.push({a,b})}
  return out}
 // guarda los efectos que mandó el servidor; el reloj de cada uno arranca la primera vez que lo vemos
 function setEf(arr){const ant=new Map(EF.map(x=>[x.id,x])),t=Date.now();
@@ -1665,7 +1717,7 @@ function programarEf(){clearTimeout(efTm);const f=EF.filter(x=>x.fin).map(x=>x.f
  efTm=setTimeout(()=>{const t=Date.now();EF=EF.filter(x=>!x.fin||x.fin>t);recalcEf();programarEf();if(modo!=='local')ver()},Math.max(100,Math.min(...f)-Date.now()+50))}
 function recalcEf(){
  EFAF={};const set=new Set();
- EF.forEach(g=>{const E=efGeom(g);const fi=efFi(g);EFAF[g.id]=['nube','arm','rep'].includes((znDe(g)||{}).z)?[]:S.fichas.filter(f=>!znF(f)&&!(fi&&(fi===f||!auVa(g.sg.l,fi,f)))&&tocaArea(f,(x,y)=>enEf(E,E.L,E.W,x,y)));EFAF[g.id].forEach(f=>set.add(f.id))});
+ EF.forEach(g=>{const E=efGeom(g);const fi=efFi(g);EFAF[g.id]=['nube','arm','rep'].includes((znDe(g)||{}).z)?[]:S.fichas.filter(f=>!znF(f)&&!(fi&&(fi===f||!auVa(g.sg.l,fi,f)))&&tocaEf(f,E,E.L,E.W));EFAF[g.id].forEach(f=>set.add(f.id))});
  EFSET=set;pintarAub();dibujarEf();marcarAfec();pintarEfBox();pintarDmg();pintarHab();pintarVis();pintarLuzF()}
 function dibujarEf(){const g=$('efc');if(!g)return;
  g.innerHTML=EF.map(x=>{
@@ -1682,12 +1734,12 @@ function dibujarEf(){const g=$('efc');if(!g)return;
    t=(txt,y,s)=>'<text x="'+cx.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+s+'" font-weight="bold" font-family="Tahoma,Verdana,sans-serif" fill="#fff" stroke="#000" stroke-width="'+(s*.22)+'" paint-order="stroke" stroke-linejoin="round">'+esc(txt)+'</text>';
   if((znDe(x)||{}).z==='nube'){cy=E.y-L+fs*1.4;return znNubeSvg(E.x,E.y,L,t('⛈ '+x.n,cy,fs)+(x.por?t(x.por,cy+fs*.95,fs*.7):''))}
   if(['arm','rep'].includes((znDe(x)||{}).z)){const r=(E.L+2)*k;return '<g class="efz"><circle cx="'+E.x+'" cy="'+E.y+'" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>'+t(efIc(x)+' '+x.n,E.y-r-fs*.3,fs*.8)+'</g>'}
-  return '<g class="efz">'+cel+sh+t(efIc(x)+' '+x.n,cy,fs)+(x.por?t(x.por,cy+fs*.95,fs*.7):'')+'</g>'}).join('')}
+  return '<g class="efz">'+cel+sh+t(efIc(x)+' '+x.n+altTx(E),cy,fs)+(x.por?t(x.por,cy+fs*.95,fs*.7):'')+'</g>'}).join('')}
 function pintarEfBox(){const b=$('efBox');if(!b)return;
  if(!EF.length){b.style.display='none';b.innerHTML='';return}
  b.style.display='';
  b.innerHTML='<b>📣 Habilidades en el tablero</b>'+EF.map(x=>{const af=EFAF[x.id]||[];
-  return '<div class="hl" style="border-left:6px solid '+efCol(x)+';padding-left:6px">'+efIc(x)+' <b>'+esc(x.n)+'</b>'+(x.por?' · '+esc(x.por):'')+' <small>'+ANOM[x.m]+' de '+valTxt(x.L)+(x.m==='linea'?' × '+valTxt(x.W):'')+(x.dur==='fija'?' · fija':x.vs!=null?' · 15 s':' · hasta que pase el turno')+'</small><br>'+(x.sg?'<small>'+[efAu(x.sg),efCu(x.sg)].filter(Boolean).map(esc).join('<br>')+'</small><br>':'')+
+  return '<div class="hl" style="border-left:6px solid '+efCol(x)+';padding-left:6px">'+efIc(x)+' <b>'+esc(x.n)+'</b>'+(x.por?' · '+esc(x.por):'')+' <small>'+ANOM[x.m]+' de '+valTxt(x.L)+(x.m==='linea'?' × '+valTxt(x.W):'')+altTx(efGeom(x))+(x.dur==='fija'?' · fija':x.vs!=null?' · 15 s':' · hasta que pase el turno')+'</small><br>'+(x.sg?'<small>'+[efAu(x.sg),efCu(x.sg)].filter(Boolean).map(esc).join('<br>')+'</small><br>':'')+
    (z=>z&&znEfTxt(z)?'<small>'+znEfTxt(z)+'</small><br>':'')(znDe(x))+
    (['nube','arm','rep'].includes((znDe(x)||{}).z)?'':af.length?'Alcanza a: '+af.map(f=>(f.vis===false?'🙈 ':f.oc&&f.oc.length?'👁 ':'')+esc(f.nombre)).join(', '):'No alcanza a ninguna ficha')+
    (' '+znEfBtn(x,znDe(x)))+((x.mio||modo==='dm')?' <button data-a="q" data-id="'+x.id+'">✖ Quitar</button>':'')+'</div>'}).join('')+
@@ -1704,7 +1756,7 @@ var HABPEND=null;
 function tomarHabPend(){try{const o=JSON.parse(localStorage.getItem('valdoriaHabPend')||'null');localStorage.removeItem('valdoriaHabPend');
  if(o&&o.n&&ANOM[o.m]&&Date.now()-(+o.t||0)<600000)HABPEND=o}catch(e){}}
 function aplicarHabPend(){const f=HABPEND;if(!f||!(modo==='local'||modo==='dm'||(EF_OK&&puedeLanzar())))return;HABPEND=null;
- AREA_M=f.m;AREA_L=clamp(+f.L||20,5,300);AREA_W=clamp(+f.W||5,5,300);RG=null;$('areaL').value=AREA_L;$('areaW').value=AREA_W;$('habNom').value=String(f.n).slice(0,40);
+ AREA_M=f.m;AREA_L=clamp(+f.L||20,5,300);AREA_W=clamp(+f.W||5,5,300);altCero();RG=null;$('areaL').value=AREA_L;$('areaW').value=AREA_W;$('habNom').value=String(f.n).slice(0,40);
  HAB_ON=true;if(AREA)AREA.m=f.m;pintarAreaUI();recalcArea();estado('📣 «'+f.n+'» preparada desde el combate: ubicá el área en el mapa y tocá 📣 Lanzar.')}
 function pintarHab(){const r=$('habRow');if(!r)return;if(HABPEND)setTimeout(aplicarHabPend,0);
  const m=AREA_M!=='medir',vis=m&&(modo==='local'||modo==='dm'||(EF_OK&&puedeLanzar()));
@@ -1715,11 +1767,11 @@ $('habOn').onchange=e=>{
 // habilidades recientes de este dispositivo
 function cargarHabs(){try{HABS=JSON.parse(localStorage.getItem('valdoriaHabs1')||'[]').filter(x=>x&&x.n&&ANOM[x.m]).slice(0,6)}catch(e){HABS=[]}}
 function pintarFavs(){$('habFav').innerHTML=HABS.map((f,i)=>'<button class="arb" data-i="'+i+'" title="Cargar esta habilidad">'+esc(f.n)+' · '+ANOM[f.m].toLowerCase()+' '+f.L+(f.m==='linea'?'×'+f.W:'')+'</button>').join('')}
-function guardarHab(n){const o={n,m:AREA.m,L:AREA_L,W:AREA_W};
+function guardarHab(n){const o={n,m:AREA.m,L:AREA_L,W:AREA_W,h:AREA_H};
  HABS=[o].concat(HABS.filter(x=>!(x.n===n&&x.m===o.m&&x.L===o.L&&x.W===o.W))).slice(0,6);
  try{localStorage.setItem('valdoriaHabs1',JSON.stringify(HABS))}catch(e){}pintarFavs()}
 $('habFav').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=HABS[+b.dataset.i];if(!f)return;
- AREA_M=f.m;AREA_L=f.L;AREA_W=f.W;RG=null;$('areaL').value=AREA_L;$('areaW').value=AREA_W;$('habNom').value=f.n;
+ AREA_M=f.m;AREA_L=f.L;AREA_W=f.W;altCero(f.h);RG=null;$('areaL').value=AREA_L;$('areaW').value=AREA_W;$('habNom').value=f.n;
  if(AREA)AREA.m=f.m;pintarAreaUI();recalcArea();estado('«'+f.n+'» cargada: ubicá el área en el mapa y tocá 📣 Lanzar.')};
 async function lanzarHab(){
  {const F=auAbierta()&&cjFuente();if(F)auPon(F,cjAbierto(F).e)}   // ⭕ siempre donde está la ficha ahora
@@ -1734,13 +1786,13 @@ async function lanzarHab(){
  const cs=cj&&modo!=='local'?csArmar(cj.F,cj.e):null;if(cs&&cs.mal){avisoMapa('⚠ '+cs.mal);return}   // 🛡 se arma antes de gastar el espacio y de borrar el área
  const cq=cj&&modo!=='local'&&cqOn(cj.F,cj.e)?cqObj(cj.F,cj.e):[];CJT.at=null;   // ⚔ además lleva ataque: va a quien está en el centro
  const sg=cs?csSg(cj.e):null,au=cj&&auMueve(cj.F,cj.e)?{f:cj.F.f.id,l:auLado(cj.e)}:null,dur=zk==='nube'?'seg':sg||au?'fija':$('habDur').value,c=celdaEn(AREA.x,AREA.y),
-  g={m:AREA.m,xs:(AREA.x-OX())/S.size,ys:(AREA.y-OY())/S.size,ang:AREA.ang||0,L:AREA_L,W:AREA_W};
+  g={m:AREA.m,xs:(AREA.x-OX())/S.size,ys:(AREA.y-OY())/S.size,ang:AREA.ang||0,L:AREA_L,W:AREA_W,...(AREA.v?{v:AREA.v}:{})};
  aviso('',true);if(!zk)guardarHab(nom);
  const R2=zk==='dan'?LECTOR.lee(cj.e):null,zp=zk==='esp'?znArma(cj.F,cj.e,nom,'esp',g,c,conc):R2?(x=>x&&{...x,e:R2.e,i:R2.i,f:R2.f,...(R2.re?{mk:R2.re.k,mv:R2.re.v}:{})})(znArma(cj.F,cj.e,nom,'dan',g,c,conc)):zk==='nube'&&!zn?znArma(cj.F,cj.e,nom,'nube',{m:'radio',xs:CJT.nub.xs,ys:CJT.nub.ys,ang:0,L:LECTOR.lee(cj.e).nube.L,W:5},c,conc):null;
  if((zk==='esp'||zk==='dan'||zk==='nube'&&!zn)&&!zp){avisoMapa('⚠ No entiendo los dados: escribilos como 2d4.');return}
  if(modo==='local'){setEf([{id:--LOCID,n:nom,por:'',mio:true,dur,vs:dur==='fija'?null:15,...g}]);AREA=null;recalcArea();recalcEf();estado('📣 '+nom+' lanzada (en modo local dura 15 segundos).');return}
  pend++;CJT.lz=true;let r;
- try{if(zp)r=await sb.rpc('conjuro_zona',{p:zp});if(zk!=='esp'&&zk!=='dan'&&!(r&&r.error))r=await sb.rpc('tablero_efecto_lanzar',{p_nombre:zk==='nube'?('⚡ '+nom).slice(0,40):nom,p_forma:g.m,p_xs:g.xs,p_ys:g.ys,p_ang:g.ang,p_largo:g.L,p_ancho:g.W,p_dur:dur,p_a:clamp(c.a,-500,500),p_b:clamp(c.b,-500,500)})}
+ try{if(zp)r=await sb.rpc('conjuro_zona',{p:zp});if(zk!=='esp'&&zk!=='dan'&&!(r&&r.error))r=await sb.rpc('tablero_efecto_lanzar',{p_nombre:zk==='nube'?('⚡ '+nom).slice(0,40):nom,p_forma:g.m,p_xs:g.xs,p_ys:g.ys,p_ang:g.ang,p_largo:g.L,p_ancho:g.W,p_dur:dur,p_a:clamp(c.a,-500,500),p_b:clamp(c.b,-500,500),...(g.v?{p_v:g.v}:{})})}
  catch(e){r={error:e}}
  finally{pend--;CJT.lz=false}
  if(r.error){const t=r.error.message||String(r.error);aviso(/tablero_efecto|PGRST202|could not find/i.test(t)?'Para compartir habilidades corré setup_tablero9.sql en Supabase.':t);ver(true);return}
@@ -1901,9 +1953,9 @@ function muMira(){if(modo!=='dm'||TV||!S.cmb)return;const F=S.fichas.filter(f=>f
  if(F.length)atCargar(F).then(()=>{if(muLista().length)pintarCmb()});const s=muLista().map(x=>x.c.id+x.e.uso).join('|');if(s!==MUSIG){MUSIG=s;pintarCmb()}}
 const muHtml=()=>muLista().slice(0,4).map(x=>'<div class="cmbRec">💥 '+esc(x.f.nombre)+' cayó: «'+esc(x.e.n)+'» <button type="button" data-mu="si" data-f="'+esc(x.f.id)+'" data-n="'+esc(x.e.uso)+'"'+(AC_YA?' disabled':'')+'>💥 Explota</button> <button type="button" data-mu="no" data-f="'+esc(x.f.id)+'" data-n="'+esc(x.e.uso)+'"'+(AC_YA?' disabled':'')+'>Ignorar</button></div>').join('');
 async function muUsar(id,n,on){const x=muLista().find(z=>z.f.id===id&&z.e.uso===n);if(!x||AC_YA)return;AC_YA=true;pintarCmb();
- try{if(on){const a=x.e.lee.ar,c=centroFicha(x.f),L=clamp((a?a.L:5)+abEx(x.f),5,300),g={m:'radio',xs:(c.x-OX())/S.size,ys:(c.y-OY())/S.size,ang:0,L,W:5};
+ try{if(on){const a=x.e.lee.ar,c=centroFicha(x.f),L=clamp((a?a.L:5)+abEx(x.f),5,300),g={m:'radio',xs:(c.x-OX())/S.size,ys:(c.y-OY())/S.size,ang:0,L,W:5,...(ALZ_OK?{v:alzDe(x.f,abEx(x.f))}:{})};
    if(!await acLanzar(x.f,x.e,{area:g,x:[x.f.id]}))return;
-   sb.rpc('tablero_efecto_lanzar',{p_nombre:x.e.n,p_forma:'radio',p_xs:g.xs,p_ys:g.ys,p_ang:0,p_largo:L,p_ancho:5,p_dur:'seg',p_a:x.f.a,p_b:x.f.b}).then(()=>{rtPing('tablero');ver()})}
+   sb.rpc('tablero_efecto_lanzar',{p_nombre:x.e.n,p_forma:'radio',p_xs:g.xs,p_ys:g.ys,p_ang:0,p_largo:L,p_ancho:5,p_dur:'seg',p_a:x.f.a,p_b:x.f.b,...(g.v?{p_v:g.v}:{})}).then(()=>{rtPing('tablero');ver()})}
   await acUsos(x.c,u=>{u['mu|'+n]=1})}finally{AC_YA=false;MUSIG='';pintarCmb()}}
 // abre las salvaciones de una acción sin pasar por la carta (al pegar, al morir). d = {area,x} o {obj}
 async function acLanzar(f,e,d){const p=(()=>{const z=LECTOR.dado(e,0,1,0,'S');return z&&!z.cura?{...cjExpr(z.x),t:z.tipos||z.tipo||''}:null})(),R=e.lee,seg=SALVA.v2&&R.seg;
@@ -1984,7 +2036,7 @@ const cjUbTxt0=()=>auAbierta()?'⭕ Va con '+auAbierta().nombre+'. Tocá '+cjVer
 function cjCartaT(F,x){const e=x.e,R0=LECTOR.lee(e),R=efP(e)?{...R0,at:false,ap:cuAp(e),nota:[]}:R0,a=cjAreaN(F,e),C=cjCostos(F,e),c=cjCosto(F,e),da=cjDadoP(F,e),dA=cjDado(F,e,'A'),ny=LECTOR.rayos(e,cjNvL(F,e),F.niv),atq=cjLlevaAtq(e),sv=cjSalva(e),cq=cqOn(F,e),cu=cuOn(F,e),md=CJT.man||cjModoAuto(F),dis=CJT.ocu?' disabled':'';
  const ya=e.conc&&S.cmb?cjYaConc(F):null,arm=CJT.arm&&(CJT.arm.k==='conc|'+e.n||CJT.arm.k==='cu|'+e.n)&&Date.now()-CJT.arm.t<6000,bAtq='<button type="button" data-cj="atq"'+dis+'>🎲 Ataque '+cjSg(F.atk)+'</button>';
  let h='<div class="cjcab"><button type="button" data-cj="volver" title="Volver a la lista">‹ Todos</button><b>'+esc(e.n)+'</b>'+(apMovil()&&apNec(F,e)?'<button type="button" data-cj="mapa" title="Achicar la carta para apuntar en el mapa">🗺 Al mapa</button>':'')+'<small>'+(e.acn?esc(ACCN.TIT[e.g]):+e.nv?'Nivel '+e.nv:'Truco')+'</small></div><div class="cjinf">'+
-  [a?cjIco(a)+' '+ANOM[a.m]+' de '+valTxt(a.L)+(a.m==='linea'?' × '+valTxt(a.W):''):'',sv&&!e.acn?'🛡 Salvación de '+CJNOM[sv]+(F.cd!=null?' <b>CD '+F.cd+'</b>':''):'',e.conc?'🧠 Concentración'+(cjRondas(e.du)?' ('+cjRondas(e.du)+' rondas)':''):'',e.rit?'🕯 Ritual':''].filter(Boolean).join(' · ')+(e.acn&&!e.ac?'':cjAcTag(e))+'</div>';
+  [a?cjIco(a)+' '+ANOM[a.m]+' de '+valTxt(a.L)+(a.m==='linea'?' × '+valTxt(a.W):'')+(a.H?' × '+valTxt(a.H)+' de alto':a.H===0?' en el suelo':''):'',sv&&!e.acn?'🛡 Salvación de '+CJNOM[sv]+(F.cd!=null?' <b>CD '+F.cd+'</b>':''):'',e.conc?'🧠 Concentración'+(cjRondas(e.du)?' ('+cjRondas(e.du)+' rondas)':''):'',e.rit?'🕯 Ritual':''].filter(Boolean).join(' · ')+(e.acn&&!e.ac?'':cjAcTag(e))+'</div>';
  if(e.acn&&e.sc)h+='<div class="csr">🛡 Salvación de <select data-css="scx" aria-label="Característica">'+['fue','des','con','int','sab','car'].map(k=>'<option value="'+k+'"'+(k===(CJT.scx||e.sc)?' selected':'')+'>'+CJNOM[k]+'</option>').join('')+'</select><label>CD <input type="number" data-css="cdx" min="1" max="40" value="'+cjCd(F,e)+'" aria-label="CD"></label></div>'+R.rev.map(n=>'<small class="cjnot">⚠ '+esc(n)+'.</small>').join('');
  if(C.some(o=>!o.sin))h+='<label class="cjpag">🔋 Gastar <select data-cjs="cost"><option value="no"'+(c?'':' selected')+'>nada'+(e.rit?' (ritual)':'')+'</option>'+C.map(o=>'<option value="'+esc(o.k)+'"'+(c&&c.k===o.k?' selected':'')+(o.q?'':' disabled')+'>'+esc(o.t)+' ('+o.q+'/'+o.mx+')</option>').join('')+'</select></label>';
  if(e.cad)h+='<small class="cjnot">⛓ Pacto de la Cadena: lo lanzás con tu Acción, sin gastar espacio.</small>';
@@ -1993,7 +2045,7 @@ function cjCartaT(F,x){const e=x.e,R0=LECTOR.lee(e),R=efP(e)?{...R0,at:false,ap:
  else if(c&&!c.q)h+='<small class="cjnot">⚠ Ya no quedan «'+esc(c.t)+'»: para lanzarlo otra vez elegí otro espacio (si no, no se gasta nada).</small>';
  if(C.some(o=>o.sin))h+='<small class="cjnot">Los usos se cuentan cuando '+esc(F.nom)+' está en el combate.</small>';
  if(ya&&!cjIgual(ya.x,e.n)&&!znNube(F,e))h+='<small class="cjnot">⚠ Al lanzarlo se pierde la 🧠 '+(ya.x?'de «'+esc(ya.x)+'»':'concentración actual')+'.</small>';
- if(a)h+='<small class="cjub" id="cjUb">'+cjUbTxt()+'</small>'+auCaja(F,e);
+ if(a)h+='<small class="cjub" id="cjUb">'+cjUbTxt()+'</small><div id="cjAlt"></div>'+auCaja(F,e);
  h+=znCaja(F,e);const zk=znK(F,e),zp=znPide(F,e),zn=znNube(F,e);
  if(ny>1&&!cq&&!cu)h+='<small class="cjnot">'+(R.ray.w==='dardos'?'🎯 ':'✴ ')+ny+' '+R.ray.w+(atq?': tirá el ataque y el daño una vez por cada uno.':': el daño ya está sumado (si los repartís, corregí los dados).')+'</small>';
  R.nota.forEach(n=>h+='<small class="cjnot">ℹ '+esc(n)+'</small>');
@@ -2042,7 +2094,7 @@ function apPintar(){const B=$('apBar');if(!B)return;const F=REG_ON&&!TV&&CJT.x?c
  const on=!!(APC&&x&&apMovil()&&apNec(F,x.e)&&(!SBK||SBK==='reg')&&!tlAbierto());
  if(on){const lz=$('cjIn').querySelector('.cjlz'),c=cjCosto(F,x.e),av=[...new Set([...$('cjIn').querySelectorAll('.cjnot,.no')].filter(n=>n.classList.contains('no')||n.textContent.startsWith('⚠')).map(n=>n.textContent.trim()))].join(' · '),
    h='<div class="apF"><div class="apT"><b>'+esc(x.e.n)+'</b><small>'+esc(apEst(F,x.e))+(c&&!c.sin?' · 🔋 '+esc(c.t):'')+'</small></div>'+(lz?'<button type="button" data-ap="lz" class="cjlz'+(lz.classList.contains('arm')?' arm':'')+'"'+(lz.disabled?' disabled':'')+'>'+lz.innerHTML+'</button>':'')+
-    '<button type="button" data-ap="ab" title="Ver la carta completa" aria-label="Ver la carta completa">▴</button><button type="button" data-ap="x" title="Dejar este conjuro" aria-label="Dejar este conjuro">✖</button></div>'+(fmPuede(F,x.e)&&(fmOn(F,x.e)||!fmLejos(F.f,fmFam(F)))?'<button type="button" data-ap="fm" class="apFm'+(fmOn(F,x.e)?' on':'')+'" aria-pressed="'+fmOn(F,x.e)+'"'+(CJT.ocu?' disabled':'')+'>'+(fmOn(F,x.e)?'✔ Lo entrega ':'👻 Que lo entregue ')+esc(fmFam(F).nombre)+'</button>':'')+(av?'<div class="apA">'+esc(av)+'</div>':'');
+    '<button type="button" data-ap="ab" title="Ver la carta completa" aria-label="Ver la carta completa">▴</button><button type="button" data-ap="x" title="Dejar este conjuro" aria-label="Dejar este conjuro">✖</button></div>'+(fmPuede(F,x.e)&&(fmOn(F,x.e)||!fmLejos(F.f,fmFam(F)))?'<button type="button" data-ap="fm" class="apFm'+(fmOn(F,x.e)?' on':'')+'" aria-pressed="'+fmOn(F,x.e)+'"'+(CJT.ocu?' disabled':'')+'>'+(fmOn(F,x.e)?'✔ Lo entrega ':'👻 Que lo entregue ')+esc(fmFam(F).nombre)+'</button>':'')+(CJT.x.area?altH(true):'')+(av?'<div class="apA">'+esc(av)+'</div>':'');
   if(B._h!==h){B._h=h;B.innerHTML=h}}
  if(B.hidden===on){B.hidden=!on;vista.classList.toggle('apun',on)}}
 $('apBar').addEventListener('click',e=>{const b=e.target.closest('[data-ap]');if(!b||b.disabled)return;const k=b.dataset.ap;
@@ -2052,7 +2104,7 @@ $('apBar').addEventListener('click',e=>{const b=e.target.closest('[data-ap]');if
  APC=false;if(MTK!=='mag'&&SBK!=='reg')menuCajon('reg');cjPintar(true);mtPintar();$(MTK==='mag'?'mtCu':'sdrwIn').scrollTop=0});
 ['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('apBar').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 addEventListener('resize',()=>{if(CJT.x)cjPintar()});
-function cjPintar(forzar){cjPintar0(forzar);apPintar()}
+function cjPintar(forzar){cjPintar0(forzar);altPintar();apPintar()}
 function cjPintar0(forzar){const b=$('cjDet');if(!b)return;
  if(TV||modo==='local'||!REG_ON||typeof cjCarta!=='function'){b.hidden=true;return}
  cjCargar();const F=cjFuente(),IN=$('cjIn'),q=$('cjQ'),foco=document.activeElement;
@@ -2071,7 +2123,7 @@ function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habD
 function cjAbrir(k){const F=cjFuente(),x=F&&F.lista.find(z=>z.k===k);if(!x)return;cjCerrar(true);const e=x.e,a=cjAreaN(F,e);CJT.x={f:F.id,k,area:!!a};
  if(a&&F.f&&(a.em||e.acn))CJT.sx.add(F.f.id);   // una emanación no afecta a quien la lanza
  if(e.acn&&e.lee.enem)S.fichas.forEach(g=>{if(g.tipo==='criatura')CJT.sx.add(g.id)});   // "cada enemigo"
- if(a){AREA_M=a.m;AREA_L=clamp(+a.L||20,5,300);AREA_W=clamp(+a.W||5,5,300);RG=null;dibujarRegla();$('areaL').value=AREA_L;$('areaW').value=AREA_W;AREA=null;
+ if(a){AREA_M=a.m;AREA_L=clamp(+a.L||20,5,300);AREA_W=clamp(+a.W||5,5,300);altCero(a.H);RG=null;dibujarRegla();$('areaL').value=AREA_L;$('areaW').value=AREA_W;AREA=null;
   $('habNom').value=String(e.n).slice(0,40);HAB_ON=true;$('habConc').checked=!!e.conc;
   CJT.x.dur=$('habDur').value;$('habDur').value=!e.acn&&e.conc||/ronda|minuto|hora|d[ií]a|round|minute|hour|\bday/i.test(String(e.du||''))?'fija':'turno';
   pintarAreaUI();recalcArea();znAbrir(F,e);if(auMueve(F,e))auPon(F,e);else if(e.acn)acPon(F,a);estado(e.acn?'💨 «'+e.n+'»: '+(AREA?'ya está ubicada; tocá el mapa si querés moverla':'ubicala en el mapa')+' y tocá 💨 Usar.':'✨ «'+e.n+'»: '+(auMueve(F,e)?'el área va con '+F.f.nombre+'. Tocá':'ubicá el área en el mapa y tocá')+' 📣 Lanzar.')}
@@ -2083,9 +2135,9 @@ function cjAbrir(k){const F=cjFuente(),x=F&&F.lista.find(z=>z.k===k);if(!x)retur
  try{if(SBK==='reg')$('sdrwIn').scrollTop=0;else $('cjDet').scrollIntoView({block:'nearest'})}catch(z){}}
 
 // deja el área puesta: lo que sale de la criatura va centrado en ella; un cono o una línea sale de su borde y apunta al personaje más cercano
-function acPon(F,a){const c=centroFicha(F.f);if(a.m==='radio'){if(!a.em)return;AREA_L=clamp(a.L+abEx(F.f),5,300);$('areaL').value=AREA_L;AREA={m:'radio',x:c.x,y:c.y,ang:0};recalcArea();return}
+function acPon(F,a){const c=centroFicha(F.f);if(a.m==='radio'){if(!a.em)return;AREA_L=clamp(a.L+abEx(F.f),5,300);$('areaL').value=AREA_L;AREA={m:'radio',x:c.x,y:c.y,ang:0,ex:abEx(F.f)};altAuto();recalcArea();return}
  if(a.m!=='cono'&&a.m!=='linea')return;let o=null,m=1e9;S.fichas.forEach(g=>{if(g.tipo!=='pj'||esMuerta(g))return;const p=centroFicha(g),d=Math.hypot(p.x-c.x,p.y-c.y);if(d>0&&d<m){m=d;o=p}});if(!o)return;
- const an=Math.atan2(o.y-c.y,o.x-c.x),r=F.f.talla>3?anchoFicha(F.f)/2-S.size*.4:0;AREA={m:a.m,x:c.x+Math.cos(an)*r,y:c.y+Math.sin(an)*r,ang:an};recalcArea()}
+ const an=Math.atan2(o.y-c.y,o.x-c.x),r=F.f.talla>3?anchoFicha(F.f)/2-S.size*.4:0;AREA={m:a.m,x:c.x+Math.cos(an)*r,y:c.y+Math.sin(an)*r,ang:an};altAuto(o);recalcArea()}
 
 /* tiradas: el jugador en el servidor; las de una criatura en el dispositivo de quien dirige (no las ven los jugadores, como en Combate) */
 const cjAzar=c=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%c+1};
@@ -2424,7 +2476,7 @@ function znCaja(F,e){const k=znK(F,e),R=LECTOR.lee(e);if(R.inv)return k==='inv'?
 // al abrir la carta: con la nube puesta se tira el rayo sin gastar y con los dados de cuando se lanzó
 function znAbrir(F,e){const n=znNube(F,e);if(!n)return;CJT.cost='no';CJT.dmg=znDD(n.z)||null;$('habConc').checked=false}
 function znRenub(){const F=cjFuente(),x=cjAbierto(F);if(!x)return;CJT.renub=true;CJT.nub=null;CJT.cost=CJT.dmg=null;$('habConc').checked=!!x.e.conc;znRadio(F,x.e)}
-function znRadio(F,e){const a=cjAreaN(F,e);AREA=null;AREA_M='radio';AREA_L=clamp(a.L,5,300);$('areaL').value=AREA_L;recalcArea();dibujarAlcance();cjPintar(true);mtPintar()}
+function znRadio(F,e){const a=cjAreaN(F,e);AREA=null;AREA_M='radio';altCero(a.H);AREA_L=clamp(a.L,5,300);$('areaL').value=AREA_L;recalcArea();dibujarAlcance();cjPintar(true);mtPintar()}
 // paso 1 → paso 2. true = se usó el toque del botón
 function znPaso(F,e){if(!znPide(F,e))return false;
  if(!AREA||AREA.m==='medir'){avisoMapa('⛈ Primero tocá el mapa para ubicar la nube.');return true}
@@ -2679,9 +2731,9 @@ function znGasta(z){const x=INI.d&&S.cmb&&INI.k===S.cmb.ronda+"|"+S.cmb.id&&INI.
 function znPaga(z){if(z.mk!=='a'&&z.mk!=='b'||!S.cmb)return;const f=ficha(z.fa),c=f&&cmbIdDe(f),x=INI.d&&INI.d.l.find(q=>String(q.c)===String(c));if(x&&String(S.cmb.id)===String(c)&&!(x.acc||{})[z.mk])accMarcar(x.c,z.mk)}
 function znAreaMover(id){const g=EF.find(g=>+g.id===+id),z=g&&znDe(g);if(!z||!z.p)return;if(REG_ON)$('bReg').click();if(MTK)mtCerrar();if(SBK)sbCerrar();GIR=null;ZNM={ef:g.id,mv:+z.mv||0};dibujarAlcance();pintarZn()}
 async function znAreaTap(w){const g=EF.find(g=>g.id===ZNM.ef),z=g&&znDe(g);if(!z){ZNM=null;pintarZn();return}
- const E=efGeom(g),u=S.size,p={p_ef:g.id,p_xs:(E.x-OX())/u,p_ys:(E.y-OY())/u};
- if(ZNM.mv){const o=origenEn(w),d=Math.hypot(o.x-E.x,o.y-E.y)/pxFt();if(d>ZNM.mv+2.5){avisoMapa('🔁 Ahí no llega: son '+valTxt(Math.round(d/5)*5)+' y se mueve hasta '+valTxt(ZNM.mv)+'.');return}p.p_xs=(o.x-OX())/u;p.p_ys=(o.y-OY())/u}
- else{const an=Math.atan2(w.y-E.y,w.x-E.x),q=Math.PI/12,n=Math.round(an/q);p.p_ang=Math.abs(an-n*q)<.087?n*q:an}
+ const E=efGeom(g),u=S.size,oc=celdaEn(E.x,E.y),p={p_ef:g.id,p_xs:(E.x-OX())/u,p_ys:(E.y-OY())/u};
+ if(ZNM.mv){const o=origenEn(w),nc=celdaEn(o.x,o.y),fl=E.v&&E.v.h==null?altFi(nc):null,z=E.v?fl&&fl.al>0?nivelF(fl):elevC(nc.a,nc.b)+E.v.z-elevC(oc.a,oc.b):0,d=Math.hypot(o.x-E.x,o.y-E.y,(E.v?z-E.v.z:0)*pxFt())/pxFt();if(E.v)p.p_v={...E.v,z};if(d>ZNM.mv+2.5){avisoMapa('🔁 Ahí no llega: son '+valTxt(Math.round(d/5)*5)+' y se mueve hasta '+valTxt(ZNM.mv)+'.');return}p.p_xs=(o.x-OX())/u;p.p_ys=(o.y-OY())/u}
+ else{const an=Math.atan2(w.y-E.y,w.x-E.x),q=Math.PI/12,n=Math.round(an/q);p.p_ang=Math.abs(an-n*q)<.087?n*q:an;if(E.v&&E.v.h==null)p.p_v={...E.v,i:+altMira(E,E.v.z,w,ficha(z.fa)).toFixed(4)}}
  if(ZN_YA)return;ZN_YA=true;ZNM=null;dibujarAlcance();pintarZn();let r;try{r=await sb.rpc('conjuro_area_mover',p)}catch(e){r={error:e}}ZN_YA=false;
  if(r.error){avisoMapa('⚠ '+(r.error.message||r.error));pintarZn();return}
  znPaga(z);avisoMapa('🔁 '+g.n+(p.p_ang!=null?' cambió de dirección.':' se movió.'));znGolpes();csPing();await ver(true);csCargar()}
@@ -2776,8 +2828,6 @@ function tallaDe(t){const a=String(t||'').normalize('NFD').replace(/[\u0300-\u03
  return /^dimin|^tiny/.test(a)?1:/^peque|^small/.test(a)?2:/^median|^medium/.test(a)?3:/^grande|^large/.test(a)?4:/^enorm|^huge/.test(a)?5:/^gargant|^gigant/.test(a)?6:3}
 // distancia desde el borde de la ficha (la celda suya más cercana) hasta una celda
 function distFicha(f,c){let m=1e9;huella(f).forEach(h=>{const d=distancia(h,c);if(d<m)m=d});return m}
-// ¿alguna celda de la ficha cae dentro del área? (fn recibe el centro de cada celda)
-function tocaArea(f,fn){return huella(f).some(c=>{const p=centroCelda(c.a,c.b);return fn(p.x,p.y)})}
 function choqueTxt(f){const mi=new Set(huella(f).map(c=>c.a+','+c.b)),ot=S.fichas.filter(g=>g.id!==f.id&&!znF(g)&&!znF(f)&&!ivJunto(f,g)&&!(f.talla===1&&g.talla===1)&&!esMuerta(f)&&!esMuerta(g)&&!fichaTapada(g)&&huella(g).some(c=>mi.has(c.a+','+c.b)));
  return ot.length?' ⚠ Comparte espacio con '+ot.map(g=>g.nombre).join(', ')+'.':''}
 function syncTam(){const s=$('tamSel');if(!s)return;const f=ficha(sel),hex=S.forma==='hex';
@@ -3005,7 +3055,7 @@ function rutCuenta(R,f,X){let a=R.a,b=R.b,n=0;const L=[];for(let i=0;i<R.cam.len
 function opPuede(f){if(!f||!opOn()||!S.cmb||OPO.r)return [];
  return S.fichas.filter(x=>x.id!==f.id&&(x.tipo==='criatura')!==(f.tipo==='criatura')&&!fichaTapada(x)&&!esMuerta(x)&&!esCaido(x)&&cmbEsta(x)&&!(estF(x)||[]).some(e=>e&&ETINC_OP.includes(e.k)))}
 function rutPel(f,AR){const O=mvDe(f)?opPuede(f).filter(x=>!AR.includes(x)):[],cer=new Map(),ce=(x,a,b)=>{const k=x.id+'|'+a+','+b;let v=cer.get(k);if(v===undefined)cer.set(k,v=mnDist(x,{...f,a,b})<=1);return v},Z=[],off=offsets(f.talla,f.rot);
- EF.forEach(g=>{const z=znDe(g),s=g.sg||{},fi=efFi(g);if(!(s.e||s.i||s.f||z&&z.m)||fi&&(fi===f||!auVa(s.l,fi,f)))return;Z.push({n:'🔥 '+g.n,s:new Set(celdasEf(efGeom(g)).map(c=>c.a+','+c.b))})});
+ EF.forEach(g=>{const z=znDe(g),s=g.sg||{},fi=efFi(g);if(!(s.e||s.i||s.f||z&&z.m)||fi&&(fi===f||!auVa(s.l,fi,f)))return;Z.push({n:'🔥 '+g.n,s:new Set(celdasEf(efGeom(g),enAire(f)?f.al|0:null).map(c=>c.a+','+c.b))})});
  if(!enAire(f))S.agr.forEach(x=>{if(x.t==='trampa')Z.push({n:'🪤 '+(x.n||'Trampa'),s:new Set([x.a+','+x.b])})});
  const en=(z,a,b)=>off.some(o=>z.s.has((a+o[0])+','+(b+o[1])));
  return{op:(a,b,c,d)=>O.filter(x=>ce(x,a,b)&&!ce(x,c,d)).map(x=>x.nombre),cel:(a,b,c,d)=>Z.filter(z=>en(z,c,d)&&!en(z,a,b)).map(z=>z.n),hay:O.length>0||Z.length>0}}
@@ -3444,7 +3494,7 @@ function aplicar(d){
  else if(modo==='jug'&&S.som&&AG_OK){const k=d.mu+'|'+S.luz+'|'+(S.vista||0)+'|'+JSON.stringify(S.lz)+'|'+S.fichas.filter(f=>f.tipo==='pj'&&(TV||S.vg||f.jugador===S.yo)).map(f=>f.a+','+f.b+','+(f.al|0)+','+voDe(f)+','+(f.talla|0)).join(';');if(k!==PJSIG){PJSIG=k;pideAgr=true}}
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
- if(sel&&!ficha(sel))sel=null;if(PAS_OK!==(d.pas!==undefined)){PAS_OK=d.pas!==undefined;OBJ_P=pasDef(OBJS[OBJ_I]);pintarObjOpts()}S.pas=d.pas||null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarOp();ZN_OK=d.zon!==undefined;ZON=d.zon||null;efMira();AUB=Array.isArray(d.aub)?d.aub:[];setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id]})));if(modo==='jug')concCargar();else concEfMira();if(ZNM&&!(ZNM.pon||(ZNM.ef?EF.some(g=>g.id===ZNM.ef):ficha(ZNM.id))))ZNM=null;pintarZn();
+ if(sel&&!ficha(sel))sel=null;if(PAS_OK!==(d.pas!==undefined)){PAS_OK=d.pas!==undefined;OBJ_P=pasDef(OBJS[OBJ_I]);pintarObjOpts()}S.pas=d.pas||null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarOp();ZN_OK=d.zon!==undefined;ZON=d.zon||null;efMira();AUB=Array.isArray(d.aub)?d.aub:[];ALZ_OK=d.efv!==undefined;setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id],v:(d.efv||{})[x.id]||null})));if(modo==='jug')concCargar();else concEfMira();if(ZNM&&!(ZNM.pon||(ZNM.ef?EF.some(g=>g.id===ZNM.ef):ficha(ZNM.id))))ZNM=null;pintarZn();
  if(bgCambio&&modo==='dm'&&!primera&&!pend){undoLimpiar();cargarMapas()}   // otra pantalla (o una escena) abrió otro mapa: ↶ no puede traer cosas del anterior
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encuadrar()}refrescar()}
@@ -4602,8 +4652,8 @@ $('bAgrLimp').onclick=()=>{if(!S.agr.length){aviso('No hay agregados.',true);ret
  aviso('',true);S.agr=[];dibujarAgr();if(modo==='dm')op(sb.rpc('tablero_agr_limpiar'));else guardarLocal();estado('Agregados quitados.')};
 function pintarAreaUI(){document.querySelectorAll('.arb').forEach(b=>b.classList.toggle('on',b.dataset.m===AREA_M));
  const m=AREA_M!=='medir';$('areaMed').style.display=m?'':'none';$('areaWl').style.display=AREA_M==='linea'?'':'none';
- $('areaOriL').style.display=(m&&S.forma==='cuad'&&(AREA_M==='radio'||AREA_M==='cubo'))?'':'none';$('areaAyuda').textContent=AAYUDA[AREA_M]||'';pintarHab();cjPintar()}
-function elegirArea(m){AREA_M=m;RG=null;dibujarRegla();
+ $('areaOriL').style.display=(m&&S.forma==='cuad'&&(AREA_M==='radio'||AREA_M==='cubo'))?'':'none';$('areaAyuda').textContent=AAYUDA[AREA_M]||'';pintarHab();cjPintar();altPintar()}
+function elegirArea(m){AREA_M=m;altCero();RG=null;dibujarRegla();
  if(m==='medir')AREA=null;else{AREA_L=ADEF[m];$('areaL').value=AREA_L;if(AREA)AREA.m=m}
  pintarAreaUI();recalcArea();estado(AAYUDA[m])}
 $('areaModos').innerHTML=AMODOS.map(([k,i,t])=>'<button class="arb" data-m="'+k+'">'+i+' '+t+'</button>').join('');
@@ -4611,7 +4661,7 @@ $('areaModos').onclick=e=>{const b=e.target.closest('.arb');if(b)elegirArea(b.da
 $('areaL').oninput=e=>{AREA_L=clamp(parseInt(e.target.value)||5,5,300);recalcArea()};
 $('areaW').oninput=e=>{AREA_W=clamp(parseInt(e.target.value)||5,5,300);recalcArea()};
 $('areaOri').onchange=e=>{AREA_O=e.target.value};
-$('bAreaX').onclick=()=>{AREA=null;recalcArea();estado(AAYUDA[AREA_M]||'')};
+$('bAreaX').onclick=()=>{AREA=null;altCero(AREA_H);recalcArea();estado(AAYUDA[AREA_M]||'')};
 function pintarReg(){dibujarAlcance();$('bReg').classList.toggle('on',REG_ON);$('vista').classList.toggle('reg',REG_ON||!!AG_TOOL);
  $('areaBar').style.display=REG_ON?'':'none';if(!REG_ON&&AREA){AREA=null;recalcArea()}if(REG_ON)pintarAreaUI();apPintar()}
 $('bReg').onclick=()=>{REG_ON=!REG_ON;if(REG_ON){AG_TOOL=null;pintarAgr();if(Date.now()-CJT.t>5000)cjCargar(true)}if(!REG_ON){RG=null;dibujarRegla();if(SBK==='reg')sbCerrar();if(MTK==='mag'){MTK=null;cjCerrar(true);mtDevolver();mtPintar()}}else if(!TV&&SBK!=='reg'&&MTK!=='mag')menuCajon('reg');pintarReg();
@@ -5858,7 +5908,7 @@ const auFuera=(F,e,g)=>auMueve(F,e)&&(g.id===F.f.id||!auVa(auLado(e),F.f,g));
 function auAbierta(){const F=cjFuente(),x=F&&cjAbierto(F);return x&&auMueve(F,x.e)?F.f:null}
 // deja el área centrada en la ficha (una ficha grande la mide desde su borde) o la devuelve a como era
 function auPon(F,e){const a=cjAreaN(F,e);if(!a||a.m!=='radio')return;const on=auMueve(F,e),ex=on?abEx(F.f):0;
- AREA_M='radio';AREA_L=clamp((+a.L||20)+ex,5,300);$('areaL').value=AREA_L;if(on){const c=centroFicha(F.f);AREA={m:'radio',x:c.x,y:c.y,ang:0}}else AREA=null;recalcArea()}
+ AREA_M='radio';AREA_L=clamp((+a.L||20)+ex,5,300);$('areaL').value=AREA_L;if(on){const c=centroFicha(F.f);AREA={m:'radio',x:c.x,y:c.y,ang:0,ex}}else AREA=null;recalcArea()}
 function auCaja(F,e){if(!auPuede(F,e))return'';const on=auMueve(F,e),l=auLado(e);
  return '<div class="csr"><label><input type="checkbox" data-css="mv"'+(on?' checked':'')+'> ⭕ <b>Se mueve con '+esc(F.f.nombre)+'</b></label>'+(on?'<label>Afecta a <select data-css="ld" aria-label="A quién afecta">'+Object.keys(AULD).map(k=>'<option value="'+k+'"'+(k===l?' selected':'')+'>'+AULD[k]+'</option>').join('')+'</select></label>':'')+'</div>'}
 const efIc=x=>znDe(x)&&znDe(x).z!=='area'?{esp:'🌵',nube:'⛈',man:znDe(x).es?'🌪':'🐾',arm:'⚔',rep:'🔁',dan:'🔥'}[znDe(x).z]||'📣':x.sg?x.sg.m?'⭕':'🔥':'📣';
@@ -5869,8 +5919,8 @@ var AB_OK=false,AUB=[],ABED=null,ABSIG='',ABLST='',ABDIB='',ABPJ={},AB_YA=false,
 const ABCOL={a:'#ffc107',e:'#ff5252',t:'#40c4ff'};
 const abEx=f=>f.talla===4?3:f.talla===5?5:f.talla===6?(S.forma==='hex'?10:8):0;   // una ficha grande la mide desde su borde
 const abVivas=()=>AUB.filter(u=>u.on&&!u.c&&ficha(u.f));
-function abAlc(u){const f=ficha(u.f);if(!f)return[];const c=centroFicha(f),A={m:'radio',x:c.x,y:c.y,ang:0},L=u.r+abEx(f);
- return S.fichas.filter(g=>auVa(u.l,f,g)&&!esMuerta(g)&&!fichaTapada(g)&&(g===f||tocaArea(g,(x,y)=>enEf(A,L,5,x,y))))}
+function abAlc(u){const f=ficha(u.f);if(!f)return[];const c=centroFicha(f),A={m:'radio',x:c.x,y:c.y,ang:0,v:alzDe(f,abEx(f))},L=u.r+abEx(f);
+ return S.fichas.filter(g=>auVa(u.l,f,g)&&!esMuerta(g)&&!fichaTapada(g)&&(g===f||tocaEf(g,A,L,5)))}
 // auras que le llegan a una ficha: las de acá y las de conjuros que van con alguien y no piden salvación (Aura de pureza…)
 function abDe(id){const f=ficha(id);if(!f)return[];const L=[];
  abVivas().forEach(u=>{if(abAlc(u).includes(f))L.push({n:u.n,x:u.x||'',f:ficha(u.f)})});
