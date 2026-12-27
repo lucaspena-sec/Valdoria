@@ -506,7 +506,7 @@ function visibles(){const O0=obsVista(),obs=O0.filter(o=>!o.s),ck=visCtxK(),k=ck
   if(!r){r=visObs(o,RV);VOBS.m.set(ko,r)}else{VOBS.m.delete(ko);VOBS.m.set(ko,r)}   // al final: es el más reciente
   r.n.forEach((n,kk)=>{if(n>(B.get(kk)||0))B.set(kk,n)});r.los.forEach(kk=>los.add(kk));if(PV)PV.forEach((s,p)=>{if(S.vg||p===o.j)r.n.forEach((n,kk)=>s.add(kk))})});
  if(VOBS.m.size>24)for(const kk of [...VOBS.m.keys()]){if(VOBS.m.size<=24)break;if(!usa.has(kk))VOBS.m.delete(kk)}   // se olvidan los más viejos
- O0.forEach(o=>{if(o.s){const kk=o.a+','+o.b;B.set(kk,3);los.add(kk);if(PV&&PV.has(o.j))PV.get(o.j).add(kk)}});
+ O0.forEach(o=>{if(o.s){const kk=o.a+','+o.b;B.set(kk,3);los.add(kk);if(PV&&PV.has(o.j))PV.get(o.j).add(kk);if(modo==='jug'&&!TV)visObs(o,RV).los.forEach(z=>los.add(z))}});
  const v=new Set(),nv=new Map();B.forEach((n,kk)=>{v.add(kk);if(n===1||n===2)nv.set(kk,n)});
  if(RV&&obs.length)S.fichas.forEach(f=>{if(f.vis===false)return;const hs=huella(f);if(hs.some(h=>obs.some(o=>distancia(o,h)*FT<=RV)))return;   // más lejos de lo calculado: se mira de a una
   hs.forEach(h=>{const kk=h.a+','+h.b,r=veNivel(X,h.a,h.b);if(r.los)los.add(kk);if(r.n>0)v.add(kk)})});
@@ -882,7 +882,7 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girD
  if(dm<=0){g.innerHTML='';return}
  const AR=arrDe(f),A=alcance(f,dm,VE,arrMult(f,AR),AR),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
  S.fichas.forEach(x=>{if(x.id===f.id||znF(x)||ivJunto(f,x)||AR.includes(x)||(f.talla===1&&x.talla===1)||esMuerta(x)||fichaTapada(x))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
- const VS=sombraOn()?visibles():null,X1=modo==='jug'&&!S.deleg&&!S.cmb&&VU_OK&&S.xp!==false&&S.xp1;
+ const V0=sombraOn()?visibles():null,M0=V0&&ivSolo(f)?memSet():null,VS=M0?{has:k=>V0.has(k)||M0.has(k)}:V0,X1=modo==='jug'&&!S.deleg&&!S.cmb&&VU_OK&&S.xp!==false&&S.xp1;
  let w='',d='';A.cost.forEach((c,k)=>{if(c===0)return;const p=k.split(','),a=+p[0],b=+p[1];if(off.some(o=>oc.has((a+o[0])+','+(b+o[1]))))return;
   if(modo==='jug'){const n=NBM.get(k);if(n&&n.ok===false)return}
   if(VS&&!VS.has(k))return;if(X1&&distancia(f,{a,b})>1)return;
@@ -2554,7 +2554,7 @@ function znNubeSvg(x,y,R,txt){const f=n=>n.toFixed(1),N=[[0,0,.62,.42],[-.5,-.3,
 /* ---------- 👻 criaturas invocadas (setup_invocar.sql) ----------
    Cada una tiene ficha (id 'iv-…', tipo npc: del lado de los personajes), vida y turno; la maneja quien la invocó. Qué sale de cada conjuro: INV en conjuros.js.
    IVF = lo que manda tablero_ver {id: {p dueño, t j junto al dueño|p propio|s sin turno, m quien la monta}} · IVL / IVD = las que manejo (quien dirige: todas), con su perfil en d */
-var IV3=false,IV_OK=false,IVF={},IVL=[],IVD={},IVS='',IV_YA=false,IVARM='';
+var IV3=false,IV4=false,IV_OK=false,IVF={},IVL=[],IVD={},IVS='',IV_YA=false,IVARM='';
 const ivDe=f=>f?IVF[f.id]||null:null,ivMia=f=>modo==='jug'&&!!S.yo&&!!ivDe(f)&&ivDe(f).p===S.yo;
 const ivSolo=f=>!!(ivDe(f)&&ivDe(f).nm);   // 👁 familiar por el que ahora no mira su dueño (setup_ojos.sql): de él se ve solo su casilla
 const esMia=f=>!!f&&(f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo||ivMia(f));
@@ -2562,7 +2562,8 @@ const cmbMio=()=>!!S.cmb&&!!S.yo&&(S.cmb.tipo==='pj'?S.cmb.jugador===S.yo:S.cmb.
 const crd=f=>!f?null:IVD[f.id]?{d:IVD[f.id].d||{},tp:''}:f.cid!=null&&CJT.CR[f.cid]||null;   // perfil de una criatura: invocada o del bestiario
 const ivAta=f=>!((IVD[f.id]||{}).d||{}).na;
 const ivJunto=(f,g)=>{const a=ivDe(f),b=ivDe(g);return !!(a&&a.m&&a.m===g.jugador||b&&b.m&&b.m===f.jugador)};   // jinete y montura comparten lugar
-function ivAplica(x){IVF=x.f||{};IV3=+x.v>=3;if(x.s!==IVS){IVS=x.s;ivCargar()}}
+function ivAplica(x){IVF=x.f||{};IV3=+x.v>=3;IV4=+x.v>=4;   // 4 = ve por el familiar solo con 👁 Mirar, también explorando (setup_mirar.sql)
+ if(x.s!==IVS){IVS=x.s;ivCargar()}}
 async function ivCargar(){let r;try{r=await sb.rpc('invocadas_ver')}catch(e){r={error:e}}if(r.error){IVS='';return}
  IVL=Array.isArray(r.data)?r.data:[];IVD={};IVL.forEach(i=>{IVD[i.id]=i});pintarIv();pintarZn();pintarMenu();mtPintar();if(modo==='dm')muMira()}
 /* la carta: qué forma, cuántas y dónde */
@@ -2600,8 +2601,10 @@ function fmCaja(F,e){if(!fmPuede(F,e))return'';const g=fmFam(F),on=fmOn(F,e),lj=
  return '<div class="csb"><label><input type="checkbox" data-fmt="1"'+(on?' checked':'')+(CJT.ocu||lj&&!on?' disabled':'')+'> 👻 <b>Que lo entregue '+esc(g.nombre)+'</b></label><br><small>'+(lj?'Está a más de '+valTxt(100)+': no llega.':'El toque sale de él, a '+valTxt(5)+(S.cmb?'. Gasta su Reacción'+(r?' <b>⚠ ya la usó</b>':''):'')+'.')+'</small></div>'+
   (L.length?'<small class="cjnot">⚠ '+esc(g.nombre)+' no llega a '+esc(L.join(', '))+': tiene que estar al lado.</small>':'')}
 $('cjIn').addEventListener('change',ev=>{const b=ev.target.closest('[data-fmt]');if(!b||CJT.ocu)return;const x=cjAbierto(cjFuente());if(!x)return;CJT.fmt=b.checked?x.e.n:null;cjPintar(true);mtPintar()});
-function famOjos(i){const f=ficha(i.id);if(!famEs(i)||!f||!S.cmb)return'';const v=IVF[i.id]||{},own=famOwn(i),dis=IV_YA?' disabled':'',B=(k,t,c)=>'<button type="button" data-iv="'+k+'" data-id="'+i.id+'"'+(c?' class="'+c+'"':'')+dis+'>'+t+'</button>';
- return '<div class="msF"><b>👁 Ver por sus ojos</b>'+(v.oj?'<div class="csr">'+B('fn','✖ Dejar de mirar')+'</div><small>'+(v.nm?'⚠ Está a más de '+valTxt(100)+': no llega la imagen.':'Hasta que empiece '+(modo==='dm'?'el próximo turno de su dueño.':'tu próximo turno.'))+'</small>':own?'<div class="csr">'+B('fo','👁 Mirar','atT')+'</div><small>Gasta '+(modo==='dm'?'la Adicional de su dueño':'tu Adicional')+(famAcc(i,'b')?' <b>⚠ ya la usaste</b>':'')+'. Dura hasta '+(modo==='dm'?'su':'tu')+' próximo turno.</small>':'<small>'+(S.cmb.f===i.id?'En su turno ves lo que ve.':'En '+(modo==='dm'?'el turno de su dueño':'tu turno')+', con la Adicional.')+'</small>')+'</div>'}
+// ¿mira sin gastar? sin combate, o si su dueño no está peleando
+const famLibre=i=>IV4&&(!S.cmb||!!(INI.d&&INI.d.l)&&!INI.d.l.some(z=>z.t==='pj'&&z.j===i.pj));
+function famOjos(i){const f=ficha(i.id);if(!famEs(i)||!f||!S.cmb&&!IV4)return'';const v=IVF[i.id]||{},lib=famLibre(i),own=lib||famOwn(i),dis=IV_YA?' disabled':'',B=(k,t,c)=>'<button type="button" data-iv="'+k+'" data-id="'+i.id+'"'+(c?' class="'+c+'"':'')+dis+'>'+t+'</button>';
+ return '<div class="msF"><b>👁 Ver por sus ojos</b>'+(v.oj?'<div class="csr">'+B('fn','✖ Dejar de mirar')+'</div><small>'+(v.nm?'⚠ Está a más de '+valTxt(100)+': no llega la imagen.':lib?'Hasta que lo apagues, se aleje más de '+valTxt(100)+' o empiece un combate.':'Hasta que empiece '+(modo==='dm'?'el próximo turno de su dueño.':'tu próximo turno.'))+'</small>':own?'<div class="csr">'+B('fo','👁 Mirar','atT')+'</div><small>'+(lib?'Sin combate no gasta nada. Mientras no mires, de él ves solo dónde está.':'Gasta '+(modo==='dm'?'la Adicional de su dueño':'tu Adicional')+(famAcc(i,'b')?' <b>⚠ ya la usaste</b>':'')+'. Dura hasta '+(modo==='dm'?'su':'tu')+' próximo turno.')+'</small>':'<small>'+(!IV4&&S.cmb.f===i.id?'En su turno ves lo que ve.':'En '+(modo==='dm'?'el turno de su dueño':'tu turno')+', con la Adicional.')+'</small>')+'</div>'}
 /* ---------- ⛓ el familiar del Pacto de la Cadena (setup_cadena.sql) ----------
    IVD[id].cad = 1 Pacto | 2 también la Inversión del Maestro (lo guarda la Ficha en datos.cad) · cdb = la CD de su brujo · res = golpe que puede hacerle resistir.
    Ataca en el turno del brujo: AT.fam = 'r' (tu Acción y su Reacción) | 'b' (tu Adicional), AT.dt = tipo de daño cambiado. El servidor pide la orden (fam_orden) y la gasta al tirar. */
@@ -2627,7 +2630,7 @@ function famHtml(i){const f=ficha(i.id);if(!i.cad||!f)return'';const dis=IV_YA?'
  return h}
 async function famClic(k,b,i){const f=ficha(i.id);if(!f||IV_YA)return;
  if(k==='fr'||k==='fb'){const o=ficha(MEF),ob=o&&o.id!==f.id&&masBando(f,o)?o.id:null;if(mtK())mtCerrar();if(SBK)sbCerrar();if(REG_ON)$('bReg').click();MEPL=false;await atAbrir(f.id,ob,null,k[1]);mtPintar();return}
- if(k==='fo'||k==='fn'){if(await ivHacer('fam_poder',{p:{id:i.id,k:'ojos',on:k==='fo'}},k==='fo'?'👁 Ves por los ojos de '+i.n+' hasta tu próximo turno.':'👁 Dejaste de mirar.')&&k==='fo'&&ficha(i.id))centrarEn(ficha(i.id));return}
+ if(k==='fo'||k==='fn'){if(await ivHacer('fam_poder',{p:{id:i.id,k:'ojos',on:k==='fo'}},k==='fo'?'👁 Ves por los ojos de '+i.n+(famLibre(i)?'.':' hasta tu próximo turno.'):'👁 Dejaste de mirar.')&&k==='fo'&&ficha(i.id))centrarEn(ficha(i.id));return}
  if(k==='fi'){await ivHacer('fam_poder',{p:{id:i.id,k:'invis'}},'👻 '+i.n+' se volvió invisible hasta que ataque.');EXK=null;ver(true);return}
  if(k==='ff'){await ivHacer('fam_poder',{p:{id:i.id,k:'forma',f:b.dataset.k}},b.dataset.k?'🎭 '+i.n+' tomó forma de '+b.dataset.k+'.':'🎭 '+i.n+' volvió a su forma.');return}
  if(k==='fu'){await ivHacer('fam_poder',{p:{id:i.id,k:'uso',n:b.dataset.k,on:false}},'↩ Devuelto.');return}
