@@ -302,7 +302,7 @@ function dibujarAgr(){const g=$('agr');if(!g)return;
 // 🌫 la pantalla del jugador destapa la niebla sola apenas se mueve su PJ (setup_niebla.sql le manda cuánto deja ver cada casilla). Misma cuenta que tablero_niebla.
 // NBL = tengo ese dato · NBH = última huella de lo que veo en la niebla · NBMOV = cambió algo en esta caminata · AGJUN = en qué caminata ya se pidieron los agregados
 var NBL=false,NBH=null,NBMOV=false,AGJUN=-1,VERNP=0,NPASO=0,CAMF=[],NBQ=null,NBQK='';
-function nbAlDia(){if(!NBL||modo!=='jug'||!S.nb.length)return false;
+function nbAlDia(){if(!NBL||modo!=='jug'||!S.nb.length||S.tvg)return false;   // en la tele lo decide la base: cuenta lo que ya vio cada uno
  const O=S.fichas.filter(f=>f.vis!==false&&(f.tipo==='pj'&&f.jugador&&(TV||f.jugador===S.yo)||IV3&&ivDe(f)&&(TV||ivDe(f).p===S.yo))),k=O.map(f=>f.a+','+f.b+(ivSolo(f)?'s':'')).join(';')+S.forma;if(NBQ===S.nb&&NBQK===k)return false;NBQ=S.nb;NBQK=k;let n=0;
  S.nb.forEach(c=>{const ok=O.some(f=>{const d=distancia(f,c);return d*FT<=c.v&&(!d||!ivSolo(f))});if(ok!==c.ok){c.ok=ok;n++}});if(n)NBMOV=true;return n>0}
 function setNb(arr){S.nb=arr;NBM=new Map(arr.map(c=>[c.a+','+c.b,c]))}
@@ -412,7 +412,14 @@ const ladoK=(a,b,l)=>{const c=ladoCanon(a,b,l);return c.a+','+c.b+','+c.l};
 const otraCelda=m=>S.forma==='hex'?{a:m.a+HED[m.l][0],b:m.b+HED[m.l][1]}:{a:m.a+(m.l===1?1:0),b:m.b+(m.l===2?1:0)};
 const sombraOn=()=>!!S.som&&(modo==='jug'||NB_PREV);   // el DM ve todo, salvo con "Ver como un jugador"
 // quiénes miran: el jugador, sus PJ; la TV, todos los PJ; el DM con la vista previa, el elegido o todos
-function obsVista(){return S.fichas.map(f=>ivDe(f)?{...f,tipo:'pj',jugador:ivDe(f).p}:f).filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV||S.vg?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||S.vg||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f),h:ojoDe(f),s:ivSolo(f)?1:0}))}
+function obsVista(){return S.fichas.map(f=>ivDe(f)?{...f,tipo:'pj',jugador:ivDe(f).p}:f).filter(f=>f.tipo==='pj'&&f.vis!==false&&(modo==='jug'?(TV&&S.tvg?S.tvg.g.includes(f.jugador):TV||S.vg?!!f.jugador:(!!S.yo&&f.jugador===S.yo)):(!PREV_J||S.vg||f.jugador===PREV_J))).map(f=>({a:f.a,b:f.b,vo:voDe(f),h:ojoDe(f),s:ivSolo(f)?1:0,j:f.jugador}))}
+// 📺 la tele muestra solo lo que ya descubrió el grupo entero (setup_tele.sql). S.tvg = {g ids de los que juegan, m mapa, c} · TVIS = lo que esta pantalla vio que miraba cada uno · MEMP = lo que exploró cada uno según la base
+var TVIS=new Map(),TVISM=null,TVT=0;const tvListo=()=>!CARGAS&&(!MU_OK||MULISTO);
+const tvTodos=kk=>MEMR.has(kk)||S.tvg.g.every(p=>{const a=TVIS.get(p),b=MEMP.get(p);return !!(a&&a.has(kk)||b&&b.has(kk))});
+const tvK=()=>S.tvg?'|tv'+[S.tvg.g.join(),S.tvg.m,MEMV,tvListo(),S.fichas.map(f=>f.id+f.a+','+f.b+','+(f.talla|0)+(f.rot|0)).join(';')].join('|'):'';
+// de lo que alguien ve ahora (V por casilla, P por jugador) queda lo que ya conocen todos, más el lugar de cada ficha que manda la base
+function tvFiltra(v,nv,P){if(tvListo()){if(TVISM!==S.tvg.m){TVISM=S.tvg.m;TVIS=new Map()}P.forEach((s,p)=>{let t=TVIS.get(p);if(!t)TVIS.set(p,t=new Set());s.forEach(k=>t.add(k))})}else if(!TVT)TVT=setTimeout(()=>{TVT=0;dibujarNiebla()},400);
+ let falta=0;v.forEach(k=>{if(!tvTodos(k)){v.delete(k);nv.delete(k);falta++}});S.fichas.forEach(f=>huella(f).forEach(h=>v.add(h.a+','+h.b)));return falta}
 // altura del suelo de una celda (altura +, profundidad −; solo lo visible) y de los ojos de una ficha (igual que tablero_elev / tablero_ojo)
 function elevDe(a,b){let v=null,p=null;for(const g of S.agr){if(g.a!==a||g.b!==b||g.vis===false)continue;if(g.t==='altura')v=g.v|0;else if(g.t==='profundidad')p=g.v|0}return v!=null?v:p!=null?-p:0}
 const ojoDe=f=>elevDe(f.a,f.b)+(f.al|0)+OJO[f.talla|0||3];
@@ -491,19 +498,19 @@ const luzSig=()=>S.luz+'|'+(S.vista||0)+'|'+(modo==='jug'?JSON.stringify(S.lz||[
 // Lo que ve cada observador se guarda aparte (VOBS): si se mueve un PJ, solo se recalcula el suyo y se junta con lo de los demás.
 var VOBS={k:null,X:null,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()};
 function visCtxK(){return[S.forma,S.orient,S.size,S.W,S.H,OX(),OY(),MUV,AGSIG,NBSIG,modo,S.som,luzSig(),S.fichas.filter(f=>f.al>0&&f.vis!==false).map(f=>f.id+f.al).join()].join('|')}
-function visibles(){const O0=obsVista(),obs=O0.filter(o=>!o.s),ck=visCtxK(),k=ck+'|'+O0.map(o=>o.a+','+o.b+','+o.vo+','+o.h+(o.s?'s':'')).join(';');
+function visibles(){const O0=obsVista(),obs=O0.filter(o=>!o.s),ck=visCtxK(),k=ck+'|'+O0.map(o=>o.a+','+o.b+','+o.vo+','+o.h+(o.s?'s':'')).join(';')+tvK();
  if(VISC.k===k)return VISC.v;
  if(VOBS.k!==ck){const X0=losCtx([]);X0.LC=new Map();X0.LF=new Map();VOBS={k:ck,X:X0,m:new Map(),cm:null,dm:null,seg:null,pm:new Map()}}
- const RV=vistaCalc(),X=Object.assign({},VOBS.X,{obs,RV}),B=new Map(),los=new Set(),usa=new Set();
+ const RV=vistaCalc(),X=Object.assign({},VOBS.X,{obs,RV}),B=new Map(),los=new Set(),usa=new Set(),PV=S.tvg?new Map(S.tvg.g.map(p=>[p,new Set()])):null;
  obs.forEach(o=>{const ko=o.a+','+o.b+','+o.vo+','+o.h+','+RV;usa.add(ko);let r=VOBS.m.get(ko);
   if(!r){r=visObs(o,RV);VOBS.m.set(ko,r)}else{VOBS.m.delete(ko);VOBS.m.set(ko,r)}   // al final: es el más reciente
-  r.n.forEach((n,kk)=>{if(n>(B.get(kk)||0))B.set(kk,n)});r.los.forEach(kk=>los.add(kk))});
+  r.n.forEach((n,kk)=>{if(n>(B.get(kk)||0))B.set(kk,n)});r.los.forEach(kk=>los.add(kk));if(PV)PV.forEach((s,p)=>{if(S.vg||p===o.j)r.n.forEach((n,kk)=>s.add(kk))})});
  if(VOBS.m.size>24)for(const kk of [...VOBS.m.keys()]){if(VOBS.m.size<=24)break;if(!usa.has(kk))VOBS.m.delete(kk)}   // se olvidan los más viejos
- O0.forEach(o=>{if(o.s){const kk=o.a+','+o.b;B.set(kk,3);los.add(kk)}});
+ O0.forEach(o=>{if(o.s){const kk=o.a+','+o.b;B.set(kk,3);los.add(kk);if(PV&&PV.has(o.j))PV.get(o.j).add(kk)}});
  const v=new Set(),nv=new Map();B.forEach((n,kk)=>{v.add(kk);if(n===1||n===2)nv.set(kk,n)});
  if(RV&&obs.length)S.fichas.forEach(f=>{if(f.vis===false)return;const hs=huella(f);if(hs.some(h=>obs.some(o=>distancia(o,h)*FT<=RV)))return;   // más lejos de lo calculado: se mira de a una
   hs.forEach(h=>{const kk=h.a+','+h.b,r=veNivel(X,h.a,h.b);if(r.los)los.add(kk);if(r.n>0)v.add(kk)})});
- VISC={k,v,los,nv,X};return v}
+ X.tvf=PV?tvFiltra(v,nv,PV):0;VISC={k,v,los,nv,X};return v}
 // lo que ve un solo observador: {n: Map celda→nivel (3 bien, 2 penumbra, 1 visión en la oscuridad), los: Set con línea de vista}
 function visObs(o,RV){const X=Object.assign({},VOBS.X,{obs:[o]}),n=new Map(),los=new Set();
  let cs,din;if(RV)cs=celdasCerca([o],RV/FT);else{if(!VOBS.cm){VOBS.cm=celdasMundo();VOBS.dm=new Set(VOBS.cm.map(c=>c.a+','+c.b))}cs=VOBS.cm;din=VOBS.dm}
@@ -527,7 +534,7 @@ function vsAlcanzables(X,cells,din){const dentro=din||new Set(cells.map(c=>c.a+'
    (visibles), que es lo mismo que calcula el servidor. Con alturas o niebla se usa el dibujo por celdas de siempre. ---------- */
 const VSN=[[0,-1],[1,0],[0,1],[-1,0]];
 const CANV_OK=typeof document.createElement('canvas').getContext==='function';
-function vsUsar(X){return !!X&&!X.hz&&!S.nb.length&&CANV_OK}
+function vsUsar(X){return !!X&&!X.tvf&&!X.hz&&!S.nb.length&&CANV_OK}
 // segmentos que cortan la vista: paredes y puertas cerradas, el borde de los objetos que tapan del todo y de la oscuridad mágica, y el borde del mapa
 function vsSegs(X){const s=S.size,seg=[],r=v=>Math.round(v*64)/64,add=(p,q)=>seg.push([r(p[0]),r(p[1]),r(q[0]),r(q[1])]);   // extremos redondeados: dos tramos que se tocan comparten el punto exacto (si no, la vista se cuela por la unión)
  X.W.forEach(k=>{const q=k.split(',').map(Number),c=centroLocal(q[0],q[1]),e=esquinas(c.x,c.y,s);add(e[q[2]],e[(q[2]+1)%e.length])});
@@ -734,6 +741,7 @@ function pasoMov(M,a,b,da,db){const w=l=>M.has(ladoK(a,b,l));
 /* ---------- memoria de lo explorado (sombras tanda 2) ---------- */
 // lo que se dibuja en gris: lo explorado (del jugador, del grupo o del elegido en la vista previa) más lo revelado por el DM
 function memSet(){const J=[];
+ if(S.tvg){const o=new Set(MEMR);if(S.mem!==false&&S.tvg.g.length){const p=S.tvg.g[0];[TVIS.get(p),MEMP.get(p)].forEach(s=>s&&s.forEach(k=>{if(tvTodos(k))o.add(k)}))}return o.size?o:null}   // 📺 lo que ya exploraron todos
  if(S.mem!==false){
   if(modo==='dm'){if(PREV_J&&!S.mg){const s=MEMP.get(PREV_J);if(s)J.push(s)}else MEMP.forEach(s=>J.push(s))}
   else J.push(MEMJ)}
@@ -774,6 +782,7 @@ async function memBajar(){const N=MEMN,tv=TV?'_tv':'';let r=MEMD?await sb.rpc('t
   L.forEach(([s,x])=>{if(!vi.has(x))nu=true;s.add(x)});
   if(nu){MEMV++;dibujarNiebla()}if(L.length)pintarSom();return}
  const ant=memSet()||new Set();
+ if(S.tvg&&N)TVIS=new Map();   // 🕳 el DM olvidó lo explorado
  MEMR=new Set((d.rev||[]).map(k));
  if(d.d){MEMP=new Map(Object.entries(d.pj||{}).map(([p,cs])=>[p,new Set(cs.map(k))]))}
  else{const s=new Set((d.c||[]).map(k));MEMQ.forEach(x=>s.add(x));MEMF.forEach(x=>s.add(x));MEMJ=s}
@@ -2765,14 +2774,24 @@ function marcaVis0(f){if(modo!=='jug'&&f.sg!=null)return(f.vis===false?'🙈':''
 // vista previa del DM ("Ver como un jugador"): también esconde lo que ese jugador no ve
 const ocultaPrev=f=>f.vis===false||!!(PREV_J&&f.oc&&f.oc.includes(PREV_J));
 // ¿se esconde esta ficha en ESTA pantalla? DM con vista previa: niebla/sombra y ocultas; jugador con sombras: lo que sus PJ no tienen a la vista (el servidor ya filtró; esto acompaña al moverse)
-const fichaTapada=f=>modo==='jug'?(sombraOn()&&!(f.jugador&&f.jugador===S.yo&&!TV)&&!fichaALaVista(f)):(NB_PREV&&(fogOcultaFicha(f)||ocultaPrev(f)));
+const fichaTapada=f=>modo==='jug'?(!S.tvg&&sombraOn()&&!(f.jugador&&f.jugador===S.yo&&!TV)&&!fichaALaVista(f)):(NB_PREV&&(fogOcultaFicha(f)||ocultaPrev(f)));
+// 📺 en la tele: quién falta descubrirla y el botón para darla por descubierta
+var TELE_OK=false,TELK='',TELN=0;
+async function telePintar(f,on){const b=$('visTele');if(!b)return;const si=f&&TELE_OK&&!(f.tipo==='pj'&&f.jugador)&&!(ivDe(f)&&ivDe(f).p);b.hidden=!si;if(!si){TELK='';return}
+ const n=++TELN,k=f.id;if(TELK!==k){TELK=k;b.innerHTML='<small>📺 Mirando qué muestra la tele…</small>'}
+ let r;try{r=await sb.rpc('tablero_tele',on==null?{p_id:k}:{p_id:k,p_on:on})}catch(e){r={error:{message:String(e.message||e)}}}if(n!==TELN||TELK!==k)return;
+ if(r.error){b.innerHTML='<small>📺 '+esc(r.error.message)+'</small>';return}if(on!=null){try{rtPing('tablero')}catch(e){}}
+ const d=r.data||{},q=d.q||[];b.innerHTML='<span>📺 '+(f.vis===false?'Está oculta: no sale en la tele.':d.f?'La diste por descubierta: sale en la tele cuando alguien la ve.':q.length?'No sale en la tele. Falta que la '+(q.length>1?'vean ':'vea ')+esc(q.join(', '))+'.':'Ya la descubrieron todos: sale en la tele cuando alguien la ve.')+'</span>'+
+  (d.f?'<button data-tel="0">↩ Deshacer</button>':q.length&&f.vis!==false?'<button data-tel="1">📺 Mostrar en la tele</button>':'')}
+$('visTele').addEventListener('click',e=>{const b=e.target.closest('[data-tel]'),f=ficha(sel);if(!b||!f)return;b.disabled=true;telePintar(f,b.dataset.tel==='1')});
+$('visBox').addEventListener('toggle',()=>{if($('visBox').open)telePintar(ficha(sel))});
 function pintarVis(){const b=$('visBox');if(!b||modo!=='dm')return;const f=ficha(sel);
  if(!f||!VIS_OK){b.hidden=true;return}
  b.hidden=false;
  const nad=f.vis===false,alg=!nad&&(f.oc.length>0||VISFORCE===f.id),
   lista=PJS.length?PJS:S.fichas.filter(x=>x.tipo==='pj'&&x.jugador).map(x=>({id:x.jugador,nombre:x.nombre})),
   sig=[f.id,f.nombre,nad,alg,f.oc.join(','),lista.map(p=>p.id+p.nombre).join(','),f.sg,MU_OK].join('|');
- if(sig===visSig)return;visSig=sig;
+ if(sig===visSig)return;visSig=sig;if(b.open)setTimeout(()=>telePintar(ficha(sel)),600);   // después de guardar el cambio
  $('visSgR').style.display=MU_OK?'':'none';$('visSg').checked=f.sg!=null;$('visCd').disabled=f.sg==null;if(f.sg!=null)$('visCd').value=f.sg;
  $('visNom').textContent=f.nombre;
  b.querySelectorAll('input[name=visM]').forEach(r=>{r.checked=r.value===(nad?'nadie':alg?'algunos':'todos')});
@@ -2865,7 +2884,7 @@ function pintarFichas(){
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
  [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia(nb);pintarMenu();if(typeof segMira==='function'){segMira();miniLuego()}}
 // si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
-let NBVK='';function nieblaAlDia(nb){if(!S.som){if(nb)dibujarNiebla();return}const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h+(o.s?'s':'')).join(';'):'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
+let NBVK='';function nieblaAlDia(nb){if(!S.som){if(nb)dibujarNiebla();return}const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h+(o.s?'s':'')).join(';')+tvK():'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
  $('bForma').textContent=S.forma==='hex'?'⬡ Hexágonos (tocá para cuadrados)':'▦ Cuadrados (tocá para hexágonos)';
  $('bOri').style.display=S.forma==='hex'?'':'none';
@@ -3465,10 +3484,11 @@ function aplicar(d){
  XP_OK=d.xp!==undefined;S.xp=d.xp!==false;S.xp1=!!d.xp1;VU_OK=d.vu!==undefined;RAS_OK=d.ras!==undefined;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&cmbMio()&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
+ {const a=S.tvg;S.tvg=TV&&d.tvg&&Array.isArray(d.tvg.g)?d.tvg:null;TELE_OK=!!d.tvg;if(S.tvg&&a&&a.c!==S.tvg.c)setTimeout(()=>iniCargar(true),50)}   // 📺 cambió quién tiene nombre en la iniciativa
  let pideAgr=false;   // una sola vez por refresco, al final
  if(AG_OK&&d.ag!==AGK){AGK=d.ag;pideAgr=true}
  NB_OK=d.nb!==undefined;
- {const k=d.nbv!==undefined?d.nbv:d.nb;if(NB_OK&&k!==NBK){NBK=k;cargarNiebla()}}   // con setup_niebla.sql solo se baja si el DM la cambió, no en cada paso
+ {const k=d.nbv!==undefined&&!(TV&&d.tvg)?d.nbv:d.nb;if(NB_OK&&k!==NBK){NBK=k;cargarNiebla()}}   // con setup_niebla.sql solo se baja si el DM la cambió, no en cada paso
  if(NB_OK&&d.nb!==NBH){NBH=d.nb;if(modo==='jug'&&AGJUN!==VERNP)pideAgr=true}if(AGJUN===VERNP)AGJUN=-1;   // lo que hay adentro de la niebla: si ya se pidió al terminar de caminar, no se repite
  if(modo==='dm'){pintarDeleg();if(d.tvc!==undefined)S.tvc=d.tvc||null;pintarTV()}
  S.tvv=d.tvv||null;
@@ -5258,7 +5278,7 @@ async function iniCargar(forzar){
  else{INI.ok=true;INI.k=k;INI.t=Date.now();INI.d=r.data&&r.data.a?r.data:null;pintarIni();pintarZn();pintarIv()}
  if(INI.otra){INI.otra=false;iniCargar(true)}}
 function iniFicha(x){if(!x)return null;return (x.f&&S.fichas.find(z=>z.id===x.f))||(x.t==='pj'&&x.j?S.fichas.find(z=>z.tipo==='pj'&&z.jugador===x.j):null)||null}
-function iniImg(x){const f=iniFicha(x);
+function iniImg(x){const f=iniFicha(x);if(x.n==='???')return '❔';   // 📺 todavía no la descubrieron todos
  if(f&&f.imagen)return '<img src="'+esc(f.imagen)+'" alt="">';
  if(f&&f.em)return esc(f.em);
  if(x.t==='pj'&&x.j)return '<img src="'+esc(retrato(x.j))+'" alt="" onerror="this.replaceWith(\'🧙\')">';
