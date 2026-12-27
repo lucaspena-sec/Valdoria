@@ -86,7 +86,7 @@ var TELON = (function () {
     if (T.nuevos.length) { const L = tx.querySelectorAll('.tlB.nv'), el = L[T.tv ? 0 : L.length - 1]; if (el) setTimeout(() => el.scrollIntoView({ block: T.tv ? 'start' : 'nearest', behavior: 'smooth' }), 60) }
     ov.querySelector('.tlBar').innerHTML = T.prev
       ? '<button type="button" data-tl="cprev">✖ Cerrar la vista previa</button>'
-      : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (T.dados ? '<button type="button" data-tl="tirar"><img src="img/ico-dados.svg" alt="" style="width:22px;height:22px;border-radius:4px;vertical-align:-6px"> <b>Tirar</b></button>' : '') + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
+      : '<button type="button" data-tl="min"><b>🗺 Ver el mapa</b></button>' + (T.dados ? '<button type="button" data-tl="tirar"><img src="img/ico-dados.svg" alt="" style="width:22px;height:22px;border-radius:4px;vertical-align:-6px"> <b>Tirar</b></button>' : '') + (!T.tv && typeof NOTAS !== 'undefined' ? '<button type="button" data-tl="notas"><b>📝 Notas</b></button>' : '') + (hay && d.imagen ? '<button type="button" data-tl="solo">' + (T.solo ? '📝 Ver los textos' : '🖼 Solo la imagen') + '</button>' : '');
   }
   // la tele: foto a toda la pantalla y el texto abajo, lo más grande que entre; si es largo, pasa a una columna al costado de la foto
   function acomodar(tx, d) {
@@ -181,6 +181,7 @@ var TELON = (function () {
   function clic(e) {
     const b = e.target.closest('[data-tl]'); if (!b || b.disabled) return; const a = b.dataset.tl;
     if (a === 'tirar') { MESAD.abrir(); return }
+    if (a === 'notas') { NOTAS.alternar(); return }
     if (a === 'min') { if (T.dados) { MESAD.cerrar(); CHIN.cerrar() } T.min = true; T.prev = false; ls('telMin', String(T.esc || '')); }
     else if (a === 'abrir') { T.min = false; ls('telMin', ''); }
     else if (a === 'solo') T.solo = !T.solo;

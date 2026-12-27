@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Diario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=37"></script><script src="rt.js?v=3"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Diario</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=38"></script><script src="rt.js?v=3"></script><script src="notas.js?v=1"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}.dtabs button{margin:0;min-height:46px;font-size:15px}.dtabs button.on{border-style:inset;background:#c9a227;font-weight:bold}
 .hoja{background:#efe6c8;border:3px double #3a3320;padding:10px 12px;margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.45}
@@ -19,8 +19,7 @@ textarea{width:100%;font:15px/1.4 Georgia,serif;padding:8px;border:2px inset #ff
 .nota1{border-top:1px dotted #8a7d55;padding:4px 0}.nota1 button{float:right;min-height:0;padding:2px 8px;margin:0 0 0 6px}
 .hoja details{margin-top:8px;border-top:1px solid #b3a778;padding-top:6px}.hoja summary{cursor:pointer;font-weight:bold;padding:4px 0}
 .pie{position:sticky;bottom:var(--bn,0px);background:#ece5cf;border-top:2px solid #9a8f6a;padding:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;z-index:5}.pie button{margin:0;min-height:46px}.pie .pri{flex:1;font-weight:bold;background:#c9a227}
-.dtabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.dtabs.t3 button{font-size:13px;padding:6px 2px}
-@media(min-width:761px){.dtabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:761px){.dtabs{grid-template-columns:repeat(5,minmax(0,1fr))}.dtabs.t3{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .hoja button.irc{min-height:0;margin:0;padding:3px 8px;font-size:13px;max-width:100%;text-align:left;overflow-wrap:anywhere}
 .obj1{border-top:1px dotted #8a7d55;padding:7px 0}.obj1 p{margin-bottom:4px}
 .sug:empty{display:none}.sug{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}.sug button{margin:0;min-height:38px;padding:4px 10px;overflow-wrap:anywhere}
@@ -33,7 +32,7 @@ textarea{width:100%;font:15px/1.4 Georgia,serif;padding:8px;border:2px inset #ff
 </div></div>
 <div id="zoom" onclick="this.style.display='none'"></div>
 <script>
-// 📖 Mi diario (entrada personal de cada PJ) y 📜 Crónicas del grupo (las escribe el cronista). SQL: setup_diario.sql, setup_diario2.sql y setup_conocidos.sql.
+// 📖 Mi diario (entrada personal de cada PJ) y 📜 Crónicas del grupo (las escribe el cronista). SQL: setup_diario.sql, setup_diario2.sql y setup_conocidos.sql. 📝 Notas: notas.js.
 // Todo sale de diario_ver(), ya filtrado por el servidor. ED = lo que se está escribiendo ahora (se guarda solo).
 let CON={c:[],o:[]},CN_OK=null,OPE=null,D=null,TAB='',ED=null,FIRMA='',GT=null,GP=Promise.resolve(),SUCIO=false,NOTA={},ABD=new Set();
 const el=id=>document.getElementById(id);
@@ -54,17 +53,19 @@ async function refrescar(){
  if(ED||FI||document.hidden||/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))return;
  if(!await traer()||ED||FI)return;const f=JSON.stringify([D,CON]);if(f===FIRMA)return;pintar()}
 function pintar(){
+ if(TAB!='n'||ED||FI)NOTAS.sale();
  FIRMA=JSON.stringify([D,CON]);
  if(FI){el('dcont').innerHTML=formFin();return}
  if(ED){el('dcont').innerHTML=ED.t=='d'?formDiario():formCronica();return}
  const mias=D.l.filter(x=>x.mio);if(!TAB)TAB=mias.length?'d':'c';
  const falta=mias.filter(x=>!x.mio.h).length,fc=D.l.filter(x=>x.soy&&!x.p).length;
  el('dcont').innerHTML=(D.dir?'<button style="width:100%;min-height:50px;font-size:16px;font-weight:bold" onclick="finAbrir()">🌙 Terminamos por hoy</button>':'')+tabsH(D.dir&&!mias.length,falta,fc)+
-  (TAB=='g'?conH():TAB=='o'?objH():TAB=='d'?(mias.map(cartaD).join('')||'<div class="hoja"><p><i>Tu diario está en blanco. Después de cada sesión que juegues va a aparecer acá una entrada nueva.</i></p></div>')
-   :(D.l.map(cartaC).join('')||'<div class="hoja"><p><i>Todavía no hay crónicas. La primera aparece cuando terminen de jugar la próxima vez.</i></p></div>'))}
+  (TAB=='n'?'<div id="ntPag"></div>':TAB=='g'?conH():TAB=='o'?objH():TAB=='d'?(mias.map(cartaD).join('')||'<div class="hoja"><p><i>Tu diario está en blanco. Después de cada sesión que juegues va a aparecer acá una entrada nueva.</i></p></div>')
+   :(D.l.map(cartaC).join('')||'<div class="hoja"><p><i>Todavía no hay crónicas. La primera aparece cuando terminen de jugar la próxima vez.</i></p></div>'));
+ if(TAB=='n')NOTAS.en(el('ntPag'),D.l.map(c=>({id:c.id,t:c.t})))}
 function irTab(t){TAB=t;aviso('');pintar()}
 function tabsH(sinD,falta,fc){const o=objetivos().filter(x=>!x.ok&&!x.fue).length,g=conocidos().length,r=' <b style="color:#b00020">●</b>',b=(k,t)=>'<button class="'+(TAB==k?'on':'')+'" aria-pressed="'+(TAB==k)+'" onclick="irTab(\''+k+'\')">'+t+'</button>';
- return '<div class="dtabs'+(sinD?' t3':'')+'">'+(sinD?'':b('d','📖 Mi diario'+(falta?r:'')))+b('c','📜 Crónicas'+(fc?r:''))+b('g','👥 Conocidos'+(g?' ('+g+')':''))+b('o','🎯 Objetivos'+(o?' ('+o+')':''))+'</div>'}
+ return '<div class="dtabs'+(sinD?' t3':'')+'">'+(sinD?'':b('d','📖 Mi diario'+(falta?r:'')))+b('n','📝 Notas')+b('c','📜 Crónicas'+(fc?r:''))+b('g','👥 Conocidos'+(g?' ('+g+')':''))+b('o','🎯 Objetivos'+(o?' ('+o+')':''))+'</div>'}
 
 /* ---- 👥 Conocidos y 🎯 Objetivos: se arman solos con las crónicas publicadas. setup_conocidos.sql suma foto, unir tarjetas y opiniones (CON) ---- */
 let GQ='',GORD='r';
@@ -259,7 +260,7 @@ function borrarC(id){if(confirm('¿Borrar «'+ent(id).t+'»? Se borran también 
 addEventListener('beforeunload',e=>{if(ED&&SUCIO){mandar(false);e.preventDefault()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ED&&SUCIO)mandar(false)}else refrescar()});
 (async()=>{const p=await cabecera('Diario');if(!p)return;if(!await traer())return;
- const q=new URLSearchParams(location.search),t=q.get('e');if(p.is_dm)TAB='c';
+ const q=new URLSearchParams(location.search),t=q.get('e');if(p.is_dm)TAB='c';if(q.get('t')=='n')TAB='n';NOTAS.iniciar({pj:p.id});
  if(q.get('fin')&&D.dir){history.replaceState(null,'','diario.html');finAbrir()}
  else if(t&&ent(q.get('id'))&&(t=='d'?ent(q.get('id')).mio:ent(q.get('id')).soy)){history.replaceState(null,'','diario.html');editar(t,q.get('id'))}else{pintar();if(ent(q.get('ver')))irCronica(q.get('ver'))}
  rtIniciar('diario',refrescar);setInterval(()=>{if(rtTocaPoll(4))refrescar()},20000)})();
