@@ -1244,7 +1244,7 @@ async function vueCaer(f,auto){if(VUE_YA||!((f.al|0)>0))return false;const h=f.a
    else{if(!auto)aviso(faltaFn(r.error)?'Para dejarse caer, el DM tiene que correr setup_caer.sql.':(r.error.message||String(r.error)));VUESIG='';pintarVue();return false}}
   else{const d=r.data||{};f.al=0;if(d.a!=null){f.a=d.a;f.b=d.b}
    // ✊ lo que tenía agarrado en el aire cayó con ella (setup_vuelo3)
-   if(Array.isArray(d.ar))d.ar.forEach(o=>{const g=ficha(o.id);if(g){g.al=0;CON.push([g,o.h|0])}});
+   if(Array.isArray(d.ar))d.ar.forEach(o=>{const g=ficha(o.id);if(g){g.al=0;if(o.a!=null){g.a=o.a;g.b=o.b}CON.push([g,o.h|0])}});
    try{rtPing('tablero')}catch(e){}ver(true)}}
  LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();
  estado('🪂 '+f.nombre+(auto?' se cayó ('+auto+')':' se dejó caer sin gastar movimiento')+': '+valTxt(h)+(mov?' · abajo había otra ficha: cayó en la casilla libre más cercana':'')+'.');
@@ -1260,36 +1260,39 @@ async function caerDano(f,h,auto){const n=h>=10?Math.min(20,Math.floor(h/10)):0;
   if(r&&r.data){const g=(r.data.d||[]).find(x=>x.c==6)||(r.data.d||[])[0];v=g&&Array.isArray(g.v)?g.v:null;t=r.data.t}}
  if(!v){const a=new Uint32Array(n);crypto.getRandomValues(a);v=[...a].map(x=>1+x%6);t=null}
  if(t==null)t=v.reduce((s,x)=>s+x,0);
+ await caeCargar();try{rtPing('conjuro')}catch(e){}
  caerCartel(f,h,auto,t,v)}
 // cartel de caída: una fila por caída (hasta 4). Quien dirige ve ❤ Descontar / Ignorar; los demás, dados y resultado.
 // ext = llegó de otro dispositivo por las tiradas de la mesa (DMESA.alNuevo): no se sabe la altura.
 var CAEL=[],CAEN=0;
-function caerCartel(f,h,auto,t,v,ext){
- CAEL.push({k:++CAEN,f:f&&f.id?f:null,nom:(f&&f.nombre)||'¿?',h,auto,t,v:v||[],ext:!!ext,st:'pend',m:''});
+function caerCartel(f,h,auto,t,v,ext,md){
+ if(t>0&&CAED.some(e=>caeIgual(e,(f&&f.nombre)||'',t,md))){pintarCae();return}   // le cayó encima a alguien: ya está en el cartel, con el reparto
+ CAEL.push({k:++CAEN,f:f&&f.id?f:null,nom:(f&&f.nombre)||'¿?',h,auto,t,v:v||[],ext:!!ext,md,st:'pend',m:''});
  while(CAEL.length>4)CAEL.shift();
  pintarCae();try{if(navigator.vibrate)navigator.vibrate([40,40,80])}catch(e){}}
 const caeDM=()=>modo==='dm'&&!TV;
-function caeCerrar(){const b=$('caeRes');if(b)b.hidden=true;CAEL=[]}
+function caeCerrar(){const b=$('caeRes');if(b)b.hidden=true;CAEL=[];CAED.forEach(e=>{if(!caeP(e))CAEV.add(caeK(e))});if(CAED.some(caeP))pintarCae()}
 function pintarCae(){const p=!TV&&document.fullscreenElement||document.body;let b=$('caeRes');
  if(!b){b=document.createElement('div');b.id='caeRes';
   b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:75;background:#2a1414f2;color:#fff;border:3px solid #e0533c;border-radius:12px;padding:10px 16px;font:15px Tahoma,Verdana,sans-serif;text-align:center;box-shadow:0 4px 16px #000a;cursor:pointer;width:min(92vw,420px);max-height:76vh;overflow:auto';if(TV)b.style.zoom=Math.max(1,innerHeight/560)}
- b.onclick=e=>{const x=e.target.closest('[data-cae]');
+ b.onclick=e=>{const c=e.target.closest('[data-cev]');if(c){e.stopPropagation();caeClic(c);return}const x=e.target.closest('[data-cae]');
+  if(x&&x.dataset.cae==='pl'){e.stopPropagation();CAEPL=!CAEPL;pintarCae();return}
   if(x){e.stopPropagation();const it=CAEL.find(z=>z.k==x.dataset.i);if(x.dataset.cae==='x'){caeCerrar();return}if(!it||it.st!=='pend')return;
    if(x.dataset.cae==='no'){it.st='no';pintarCae()}else caerAplicar(it);return}
-  if(!CAEL.some(z=>caeDM()&&z.st==='pend'&&z.t>0))caeCerrar()};
+  if(!CAED.some(caeP)&&!CAEL.some(z=>caeDM()&&z.st==='pend'&&z.t>0))caeCerrar()};
  if(b.parentNode!==p)p.appendChild(b);
- if(!CAEL.length){b.hidden=true;return}
- const dm=caeDM(),pend=dm&&CAEL.some(z=>z.st==='pend'&&z.t>0);
+ const EV=caeLis();if(!CAEL.length&&!EV.length){b.hidden=true;return}
+ const dm=caeDM(),pe=EV.some(caeP),pl=pe&&CAEPL,pend=pe||dm&&CAEL.some(z=>z.st==='pend'&&z.t>0);
  b.title=pend?'':'Tocá para cerrar';
- b.innerHTML='<div style="text-align:right;margin:-4px -8px -6px 0"><button type="button" data-cae="x" title="Cerrar" style="padding:0 8px">✖</button></div>'+
-  CAEL.map((it,i)=>'<div style="'+(i?'border-top:1px solid #e0533c88;margin-top:8px;padding-top:8px':'')+'">'+
+ const s0=b.scrollTop;b.innerHTML='<div style="text-align:right;margin:-4px -8px -6px 0">'+(pl?'<b style="float:left">'+(dm?'🪂 Caída por resolver':'🛡 ¡Te cayeron encima!')+'</b>':'')+'<button type="button" data-cae="'+(pe?'pl':'x')+'" title="'+(pl?'Abrir':pe?'Achicar':'Cerrar')+'" style="padding:0 8px">'+(pl?'▢':pe?'➖':'✖')+'</button></div>'+
+  (pl?'':EV.map(e=>'<div class="caeE">'+caeEv(e)+'</div>').join('')+CAEL.map((it,i)=>'<div style="'+(i||EV.length?'border-top:1px solid #e0533c88;margin-top:8px;padding-top:8px':'')+'">'+
   '🪂 <b>'+esc(it.nom)+'</b> '+(it.ext?'se cayó':(it.auto?'se cayó ('+esc(it.auto)+')':'se dejó caer'))+(it.h!=null?' desde <b>'+esc(valTxt(it.h))+'</b>':'')+'<br>'+
   (it.t==null?'<span style="font-size:18px">Menos de 10 pies: sin daño</span>':
    '<span style="font-size:40px;font-weight:bold;color:#ffd54a;line-height:1.2">'+it.t+'</span> <span style="font-size:18px">de daño</span><br><small style="opacity:.85">🎲 '+it.v.length+'d6: '+it.v.join(', ')+'</small>')+
   (it.t>0?'<br>'+(it.st==='ok'?'<b style="color:#8be08b">✔ Descontado'+(it.m?': '+esc(it.m):'')+'</b>':it.st==='no'?'<b style="opacity:.8">✖ Ignorado: no se descontó</b>':it.st==='err'?'<b style="color:#ff9d8a">⚠ '+esc(it.m)+'</b>':
    dm?(it.st==='ya'?'<small>Descontando…</small>':'<div class="trow" style="justify-content:center;margin-top:4px"><button type="button" data-cae="ok" data-i="'+it.k+'">❤ Descontar '+it.t+'</button><button type="button" data-cae="no" data-i="'+it.k+'">Ignorar</button></div>'):
-   '<small style="opacity:.75">El DM decide si se descuenta de la vida.</small>'):'')+'</div>').join('');
- b.hidden=false;clearTimeout(b._t);if(!pend)b._t=setTimeout(caeCerrar,15000)}
+   '<small style="opacity:.75">El DM decide si se descuenta de la vida.</small>'):'')+'</div>').join(''));
+ b.hidden=false;b.scrollTop=s0;clearTimeout(b._t);if(!pend)b._t=setTimeout(caeCerrar,15000)}
 async function caerAplicar(it){const f=it.f&&ficha(it.f.id)||S.fichas.find(g=>g.nombre===it.nom)||S.fichas.find(g=>g.nombre.startsWith(it.nom));
  if(!f){it.st='err';it.m='No encontré a '+it.nom+' en el tablero.';pintarCae();return}
  it.st='ya';pintarCae();
@@ -1303,10 +1306,50 @@ async function caerAplicar(it){const f=it.f&&ficha(it.f.id)||S.fichas.find(g=>g.
  catch(e){it.st='err';it.m=e.message||String(e)}
  pintarCae()}
 // lo que tiraron otros dispositivos: "🪂 Caída de X" en las tiradas de la mesa
-function caerDeMesa(x){const g0=(x&&x.d||[])[0]||{},et=String(x.e||g0.l||g0.dl||g0.et||''),P='🪂 Caída de ';
+async function caerDeMesa(x){const g0=(x&&x.d||[])[0]||{},et=String(x.e||g0.l||g0.dl||g0.et||''),P='🪂 Caída de ';
  if(!et.startsWith(P))return;const nom=et.slice(P.length).trim();if(!nom)return;
  const g=(x.d||[]).find(z=>z.c==6)||g0,f=S.fichas.find(z=>z.nombre===nom)||S.fichas.find(z=>z.nombre.startsWith(nom));
- caerCartel(f||{nombre:nom},null,null,x.t!=null?+x.t:null,Array.isArray(g.v)?g.v:[],true)}
+ await caeCargar();caerCartel(f||{nombre:nom},null,null,x.t!=null?+x.t:null,Array.isArray(g.v)?g.v:[],true,x.id)}
+// 🪂 caer sobre una criatura (setup_caer_encima): el servidor mira a quién le cae encima; acá se muestra y quien dirige confirma cada parte.
+var CAED=[],CAE_OK=null,CAEV=new Set(),CAE1=true,CAEPL=false,CAEMX=0,CAE_ES=false,CAEM={};
+const caeK=e=>e.id+':'+(e.no?'n':'')+(e.o?e.o.id+(e.o.ok==null?'?':e.o.ok):'')+(caeDM()?e.st:''),caeMia=e=>!!(e.o&&e.o.mio&&e.o.ok==null&&!e.no&&e.st==='abierto'),caeP=e=>caeDM()?e.st==='abierto':caeMia(e);
+const caeLis=()=>CAED.filter(e=>caeP(e)||!CAEV.has(caeK(e)));
+// la misma tirada llega también por la mesa: si ya está acá, no se repite
+const caeIgual=(e,nom,t,md)=>e.md!=null&&e.md===md||e.tot===t&&!!e.n&&!!nom&&(e.n.startsWith(nom)||nom.startsWith(e.n));
+async function caeCargar(){if(modo==='local'||CAE_OK===false)return;let r;try{r=await sb.rpc('caidas_ver',{p_tv:TV})}catch(e){return false}
+ if(r.error){if(faltaFn(r.error)){CAE_OK=false;return}return false}
+ CAE_OK=true;CAED=Array.isArray(r.data)?r.data:[];
+ if(CAE1){CAE1=false;CAED.forEach(e=>{if(!caeP(e))CAEV.add(caeK(e))})}
+ const n0=CAEL.length;CAEL=CAEL.filter(it=>it.st!=='pend'||!CAED.some(e=>caeIgual(e,it.nom,it.t,it.md)));
+ const mx=Math.max(0,...CAED.filter(caeP).map(e=>+e.id));if(mx>CAEMX){CAEMX=mx;CAEPL=false;try{navigator.vibrate&&navigator.vibrate([40,40,80])}catch(e){}}
+ if(caeLis().length||n0||$('caeRes')&&!$('caeRes').hidden)pintarCae()}
+function caeEv(e){const dm=caeDM(),o=e.o,p=e.p,ap=e.ap||{},hizo=Object.values(ap).includes('si'),dis=CAE_ES?' disabled':'',nom=e.n||'Algo',
+  bt=(k,v,t,on)=>'<button type="button" data-cev="'+k+'" data-i="'+e.id+'" data-v="'+esc(v)+'"'+(on?' class="on"':'')+dis+'>'+t+'</button>',fila=h=>'<div class="caeB">'+h+'</div>',
+  una=(k,n,x,t)=>'<div class="caeF"><b>'+esc(n)+'</b> <span>'+x+'</span>'+(ap[k]==='si'?'<b class="ok">✔ '+(k==='d'?'Puesto':'Descontado')+'</b>':ap[k]==='no'?'<b class="no">✖ Ignorado</b>':dm?fila(bt('si',k,t)+bt('nada',k,'Ignorar')):'')+'</div>';
+ let h='🪂 <b>'+esc(nom)+'</b> cayó'+(e.h!=null?' desde <b>'+esc(valTxt(e.h))+'</b>':'')+(o&&!e.no?' sobre <b>'+esc(o.n)+'</b>':'')+'<br><span class="caeT">'+e.tot+'</span> de daño<br><small>🎲 '+(e.v||[]).length+'d6: '+(e.v||[]).join(', ')+'</small>';
+ if(dm&&e.cs&&!hizo)h+='<div class="caeQ">¿Sobre quién cayó?</div>'+fila(e.cs.map(c=>bt('el',c.o,esc(c.n),o&&o.id===c.o&&!e.no)).join(''));
+ if(o&&!e.no){h+='<div class="caeQ">🛡 '+esc(o.n)+' · Destreza CD 15</div>'+
+   (o.ok==null?o.mio?fila([['n','Normal'],['v','⬆ Ventaja'],['d','⬇ Desventaja']].map(([k,t])=>bt('modo',k,t,(CSM[o.id]||o.md||'n')===k)).join(''))+abTxt(o.f||abYo(),true)+fila(bt('tirar',o.id,'🎲 Tirar salvación '+cjSg(o.m|0)))
+     :'<div>⏳ Falta la salvación'+(o.pj?': la tira su jugador':'')+'</div>'+(dm?abTxt(o.f)+fila(bt('tirar',o.id,'🎲 Tirarla yo '+cjSg(o.m|0)+(o.md==='v'?' ⬆':o.md==='d'?' ⬇':''))):'')
+    :'<div><b>'+(o.ok?'✅ La pasó':'❌ Falló')+'</b> <small>'+csTirT(o)+'</small></div>')}
+ if(dm&&!hizo&&(o||e.no))h+=fila((o?bt('ok','true','✅ Pasó',!e.no&&o.ok===true)+bt('ok','false','❌ Falló',!e.no&&o.ok===false):'')+bt('no',e.no?'false':'true','🚫 No le cayó encima',!!e.no));
+ if(p)h+=una('c',nom,'recibe <b>'+p.c+'</b>','❤ Descontar '+p.c)+(o&&!e.no?p.v>0?una('v',o.n,'recibe <b>'+p.v+'</b>','❤ Descontar '+p.v):o.ok?'<div class="caeF"><b>'+esc(o.n)+'</b> no recibe nada</div>':'':'')+(p.d&&o?una('d',o.n,'queda '+ETK.derribado.ic+' Derribado',ETK.derribado.ic+' Ponerlo'):'');
+ if(CAEM[e.id]&&dm)h+='<div class="caeM">⚠ '+esc(CAEM[e.id])+'</div>';
+ if(!dm&&e.st==='abierto'&&!caeMia(e))h+='<small class="caeN">El DM decide si se descuenta de la vida.</small>';
+ return h}
+async function caeClic(x){const id=+x.dataset.i,k=x.dataset.cev,v=x.dataset.v,e=CAED.find(z=>+z.id===id);if(!e||CAE_ES)return;
+ if(k==='modo'){CSM[e.o.id]=v;pintarCae();return}
+ let n,a;if(k==='tirar'){n='conjuro_salvar';a={p_obj:+v};if(!caeDM())a.p_modo=CSM[v]||e.o.md||'n'}
+ else if(k==='si'||k==='nada'){n='caida_aplicar';a={p_ev:id,p_q:v,p_on:k==='si'}}
+ else{n='caida_fijar';a={p_ev:id,p_k:k,p_v:v}}
+ CAE_ES=true;delete CAEM[id];pintarCae();let r;try{r=k==='si'?await vdO(sb.rpc(n,a)):await sb.rpc(n,a)}catch(z){r={error:z}}CAE_ES=false;
+ if(r.error)CAEM[id]=r.error.message||String(r.error);
+ else if(r.data&&r.data.sin)CAEM[id]=(v==='c'?e.n:e.o.n)+' no está en un combate: sumalo para llevar su vida y sus estados.';
+ else{try{['conjuro','dados'].concat(k==='si'?['combate','tablero']:[]).forEach(c=>rtPing(c))}catch(z){}
+  if(k==='si'){await vidaCargar(true);ESTSIG='';pintarEst();estIconos();dibujarAlcance();ver(true)}}
+ if(await caeCargar()===false||CAEM[id])pintarCae()}
+function caeIniciar(){if(modo==='local')return;const oye=puOye('cj',caeCargar);caeCargar();rtIniciar('conjuro',oye);setInterval(()=>{if(!puVivo()&&!document.hidden&&(S.cmb||CAED.length))caeCargar()},6000)}
+
 // caída automática: si una ficha en el aire queda Derribada, con velocidad 0 (Agarrada, Apresada, Paralizada, Petrificada, Inconsciente) o en 0 PG.
 // Solo al CAMBIAR el estado (si el DM la vuelve a subir con el mismo estado, se queda: sirve para las que flotan).
 // Lo hace quien dirige para cualquier ficha y cada jugador para su PJ (el servidor deja caer una sola vez).
@@ -5968,8 +6011,8 @@ function csOvEl(){let o=$('csOv');const p=document.fullscreenElement||document.b
 // los carteles de conjuros y ataques arrancan debajo de la tira del turno (no tapan ⏭)
 function csBajo(){const t=$('turnoT'),b=t&&t.offsetHeight?t.getBoundingClientRect().bottom+6:64;document.documentElement.style.setProperty('--tv',Math.round(Math.min(Math.max(64,b),Math.max(64,innerHeight*.45)))+'px')}
 ['fullscreenchange','valdoria-turno'].forEach(e=>document.addEventListener(e,()=>setTimeout(csBajo,150)));addEventListener('resize',()=>setTimeout(csBajo,150));
-function csLista(){if(modo==='dm')return CSL.filter(v=>v.t==='dm'&&v.l.length);
- return CSL.filter(e=>e.t==='sv'?e.ok==null||!CSV.has(csClave(e)):e.t==='yo'&&!CSV.has(csClave(e))&&e.l.length&&e.l.every(o=>o.r))}
+function csLista(){if(modo==='dm')return CSL.filter(v=>v.t==='dm'&&v.l.length);   // mo 'c' = la caída, va en su propio cartel
+ return CSL.filter(e=>e.mo==='c'?false:e.t==='sv'?e.ok==null||!CSV.has(csClave(e)):e.t==='yo'&&!CSV.has(csClave(e))&&e.l.length&&e.l.every(o=>o.r))}
 function pintarCs(forzar){if(TV||modo==='local')return;const dm=modo==='dm',L=csLista(),pend=dm||L.some(e=>e.t==='sv'&&e.ok==null),mx=Math.max(0,...L.filter(e=>e.t!=='yo').map(e=>+e.id));
  if(mx>CSMX){CSPL=false;CSMX=mx;try{navigator.vibrate&&navigator.vibrate(dm?[80]:[200,80,200])}catch(e){}}
  const o0=$('csOv'),a=document.activeElement;if(!forzar&&o0&&a&&a.tagName==='SELECT'&&o0.contains(a))return;
@@ -6052,7 +6095,7 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
  if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());
  rtIniciar('escenario',()=>{ver(true);mapaCambio()});   // al mostrar una escena puede abrirse su mapa
- insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
+ insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();caeIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
  if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon});
  if(window.TVR){if(TV)TVR.tele({vista:camVista,camara:()=>{CAMK='';camTV(true)},telon:on=>TELON.permitir(on),estado:()=>{const p=TVR.cam()&&document.getElementById('tvPausa'),e=window.TELON&&TELON.abierto();return p&&p.style.display!=='none'?{que:'pausa'}:e?{que:'escena',tit:TELON.titulo()}:{que:$('vista').style.display!=='none'?'mapa':'nada',cmb:!!S.cmb}}});
   else if(modo==='dm')TVR.iniciar({boton:$('tvAbrir'),vista:camVista})}if(modo==='dm'&&window.HOY){HOY.oyentes.push(()=>{ultPJ=0;cargarPJs();if(!$('cmbOv').hidden)CMBF.forEach((r,i)=>{const c=$('cf'+i);if(c&&r.k==='pj'&&!r.ya&&c.checked!==hoySi(r.f.jugador)){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}})});HOY.iniciar()}if(modo==='dm'&&!TV&&window.TINI)TINI.iniciar(()=>{ver(true);iniCargar(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
