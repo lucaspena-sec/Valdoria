@@ -131,7 +131,8 @@ const ficha=id=>S.fichas.find(f=>f.id===id);
 const elF=id=>$('fichasEl').querySelector('[data-id="'+id+'"]');
 // el delegado mueve todas las fichas visibles (PJ, criaturas y NPC); un jugador común, solo la suya y solo si el DM lo permitió
 const velDe=f=>f.vel==null?30:f.vel;
-const velBase=f=>{const v=vueDe(f);return efVel(f,f.al>0&&v>0?v:velDe(f))};   // 🪽 en el aire usa la velocidad de vuelo (si tiene)
+const enAire=f=>f.al>0||!!f.ra;   // f.ra = vuela a ras del suelo (a 0 pies, setup_vuelo_ras)
+const velBase=f=>{const v=vueDe(f);return efVel(f,enAire(f)&&v>0?v:velDe(f))};   // 🪽 en el aire usa la velocidad de vuelo (si tiene)
 const turnoOk=f=>!S.cmb||(ivDe(f)?S.cmb.f===f.id||ivDe(f).t==='s'&&S.cmb.tipo==='pj'&&S.cmb.jugador===ivDe(f).p:S.cmb.tipo==='pj'&&!!f.jugador&&S.cmb.jugador===f.jugador);   // con combate en curso, un PJ se mueve solo en su turno
 const puedeMover=f=>!!f&&(modo!=='jug'||(f.vis!==false&&(S.deleg||(S.mover&&esMia(f)&&turnoOk(f)))));
 
@@ -825,7 +826,7 @@ function guardarLuzF(f){
 /* ---------- combate: velocidad, alcance de movimiento y turnos ---------- */
 let MOV={},MOVKEY='',ALC_ON=true,CMB_OK=false;   // MOV = pies gastados este turno por ficha (solo modo local o sin setup_movimiento)
 // T7 (setup_movimiento): el servidor lleva el movimiento de la ficha del turno. MVI = {f ficha, c combatiente, g gastado, x extra por correr, r con qué corrió, v velocidad con estados}
-var MV_OK=false,XP_OK=false,MVI=null,CORRIENDO=false,VU_OK=false,ARR_ON=true;
+var MV_OK=false,XP_OK=false,MVI=null,CORRIENDO=false,VU_OK=false,RAS_OK=false,ARR_ON=true;
 const mvDe=f=>MV_OK&&modo!=='local'?(MVI&&MVI.f===f.id?MVI:null):null;
 // "9 m", "30 pies", "40 ft", "30" -> pies. Sin unidad, los números chicos (hasta 18) se toman como metros.
 function leerVel(t){if(t==null)return null;const m=String(t).replace(',','.').match(/(\d+(?:\.\d+)?)\s*(metros?\b|mts?\b|m\b|ft\b|feet\b|foot\b|pies?\b)?/i);if(!m)return null;
@@ -855,7 +856,7 @@ function alcance(f,tope,vel,mult,AR,mal,hasta){const V=vel!=null?vel:velDe(f),li
 const zn5=()=>!!ZON&&+ZON.v>=5;   // setup_estados3.sql
 // 🛌 derribado (o inconsciente) en combate: cada casilla cuesta 5 pies más (la misma regla que tablero_caminar)
 const gatea=f=>{if(!f||!S.cmb||!zn5()||(f.al|0)>0)return false;const E=estEf(estF(f));return E.dir.some(e=>e.k==='derribado')||E.der.includes('derribado')};
-function pasador(f,mult,AR){const fly=f.al>0,GA=gatea(f)?5:0,MU=mult||1,T=terrenoMapas(f),off=offsets(f.talla,f.rot),memo=new Map(),
+function pasador(f,mult,AR){const fly=enAire(f),GA=gatea(f)?5:0,MU=mult||1,T=terrenoMapas(f),off=offsets(f.talla,f.rot),memo=new Map(),
   M=bordesMov(),C=pasOn()&&!fly?bordesCob(false):new Set(),GE=genteDe(f,AR),dmv=modo==='dm',pasa=(a,b,da,db)=>!M.size||off.every(o=>pasoMov(M,a+o[0],b+o[1],da,db));   // paredes y puertas cerradas: toda la huella tiene que poder pasar
  // terreno bajo TODA la huella: si algo es difícil el paso cuesta doble; el nivel que cuenta es el más alto de la huella
  const ter=(a,b)=>{const k=a+','+b;let r=memo.get(k);if(!r){let d=false,n=-1e9,x=false;for(const o of off){const q=(a+o[0])+','+(b+o[1]),ge=GE.get(q);if(ge){if(ge.b&&!dmv)x=true;if(ge.d)d=true}if(T.dif.has(q))d=true;if(T.bl.has(q)&&(!fly||T.blH.get(q)>f.al))x=true;const v=T.niv.get(q)||0;if(v>n)n=v}r={d,n,x};memo.set(k,r)}return r},
@@ -901,8 +902,8 @@ async function levantar(){const f=MVI&&ficha(MVI.f);if(!f||LEV_YA)return;LEV_YA=
  if(r.error){avisoMapa(faltaFn(r.error)?'Para levantarse desde acá, el DM tiene que correr setup_estados3.sql.':r.error.message||String(r.error));pintarCmb();pintarAg();return}
  if(MVI&&MVI.f===f.id)Object.assign(MVI,{g:r.data.g,x:r.data.x,v:r.data.v});if(modo==='dm')await vidaCargar(true);avisoMapa('🧍 '+f.nombre+' se levanta (gastó '+valTxt(r.data.c)+').');
  try{rtPing('combate');rtPing('tablero')}catch(e){}await ver(true);pintarCmb();pintarAg();dibujarAlcance()}
-function corVel(f,md){return velEf({...f,al:md==='v'?Math.max(1,f.al|0):0,vux:md==='v'?vueDe(f):f.vux}).v}
-function corModo(f){const vu=vueDe(f)>0;if(!vu||!COR2)return 'c';return CORM||((f.al|0)>0?'v':'c')}
+function corVel(f,md){return velEf({...f,al:md==='v'?Math.max(1,f.al|0):0,ra:false,vux:md==='v'?vueDe(f):f.vux}).v}
+function corModo(f){const vu=vueDe(f)>0;if(!vu||!COR2)return 'c';return CORM||(enAire(f)?'v':'c')}
 function corModoHtml(f){if(!f||!COR2||!VU_OK||!(vueDe(f)>0))return '';const md=corModo(f);
  return '<span style="white-space:nowrap">Suma: <button type="button" data-corm="c" style="padding:1px 8px'+(md==='c'?';background:#c9a227;color:#000':'')+'">🚶 Caminando +'+valTxt(corVel(f,'c'))+'</button> <button type="button" data-corm="v" style="padding:1px 8px'+(md==='v'?';background:#c9a227;color:#000':'')+'">🪽 Volando +'+valTxt(corVel(f,'v'))+'</button></span> '}
 async function correr(k){if(!MVI||CORRIENDO)return;const on=!(MVI.r||'').includes(k),f=ficha(MVI.f);CORRIENDO=true;pintarCmb();
@@ -1197,37 +1198,38 @@ function vueFicha(f){if(!f||f.tipo!=='pj'||!f.jugador||(f.jugador in VUEF))retur
  sb.from('fichas').select('v:datos->>vuelo').eq('user_id',f.jugador).then(r=>{const d=r&&r.data&&(Array.isArray(r.data)?r.data[0]:r.data);VUEF[f.jugador]=((d&&d.v)||'').trim();if(VUEF[f.jugador]){VUESIG='';pintarVue()}},()=>{})}
 function pintarVue(){const b=$('vueBox');if(!b)return;const f=ficha(sel);
  if(!f||!vuePuede(f)){b.hidden=true;VUESIG='';return}
- const vu=vueDe(f),al=f.al|0,jug=modo==='jug'&&!S.deleg,sig=[f.id,vu,al,f.vux,modo,VUE_YA,!!S.cmb].join('|');b.hidden=false;
- $('vueRes').textContent=al?'· a '+valTxt(al)+' del suelo':'· en el suelo';
+ const vu=vueDe(f),al=f.al|0,jug=modo==='jug'&&!S.deleg,ras=!!f.ra&&!al,puRas=vu>0&&(RAS_OK||modo==='local'),sig=[f.id,vu,al,ras,puRas,f.vux,modo,VUE_YA,!!S.cmb].join('|');b.hidden=false;
+ $('vueRes').textContent=al?'· a '+valTxt(al)+' del suelo':ras?'· volando a ras del suelo':'· en el suelo';
  if(sig===VUESIG)return;const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&b.contains(ae))return;VUESIG=sig;
  const puede=!jug||vu>0,dis=VUE_YA?' disabled':'';if(jug&&!vu)vueFicha(f);
- $('vueIn').innerHTML='<div style="margin:2px 0">🪽 <b>'+esc(f.nombre)+'</b>: '+(al?'está a <b>'+valTxt(al)+'</b> del suelo'+(vu?' (vuela)':' (trepa o está arriba de algo)'):'está en el suelo')+'. '+
+ $('vueIn').innerHTML='<div style="margin:2px 0">🪽 <b>'+esc(f.nombre)+'</b>: '+(al?'está a <b>'+valTxt(al)+'</b> del suelo'+(vu?' (vuela)':' (trepa o está arriba de algo)'):ras?'vuela <b>a ras del suelo</b> (0 pies)':'está en el suelo')+'. '+
    (vu?'<small>Velocidad de vuelo '+valTxt(vu)+'.</small>':'<small>'+(jug?(VUEF[f.jugador]?'⚠ En tu ficha pusiste vuelo «'+esc(VUEF[f.jugador])+'», pero el tablero todavía no lo lee: el DM tiene que correr setup_vuelo2.sql.':'Tu personaje no tiene velocidad de vuelo. Si vuela, cargala en tu <a href="ficha.html" target="_blank">Ficha PJ</a> (campo 🪽 Vuelo, por ejemplo 18 m); si es por un conjuro o trepa, pedile al DM que te la ponga.'):'Sin velocidad de vuelo: lo podés subir igual (trepa) o ponérsela abajo (el conjuro Volar da 60 pies).')+'</small>')+'</div>'+
-  '<div class="trow">'+(al?'':'<button type="button" data-vu="5"'+(puede?'':' disabled')+dis+'>🪽 Volar</button>')+
-   (al?'<button type="button" data-vu="+5"'+(puede?'':' disabled')+dis+'>▲ +5</button><button type="button" data-vu="+30"'+(puede?'':' disabled')+dis+'>▲ +30</button><button type="button" data-vu="-5"'+dis+'>▼ −5</button><button type="button" data-vu="0"'+dis+'>⬇ Aterrizar</button><button type="button" data-caer="1"'+dis+' title="Cae al suelo sin gastar movimiento. Si abajo hay otra ficha, cae en la casilla libre más cercana.">🪂 Dejarse caer</button>':'')+'</div>'+
+  '<div class="trow">'+(al||ras?'':puRas?'<button type="button" data-vu="ras"'+dis+' title="Activa la velocidad de vuelo sin subir: después elegís si subís o seguís a ras del suelo">🪽 Volar</button>':'<button type="button" data-vu="5"'+(puede?'':' disabled')+dis+'>'+(vu||jug?'🪽 Volar':'▲ Subir 5')+'</button>')+
+   (al||ras?'<button type="button" data-vu="+5"'+(puede?'':' disabled')+dis+'>▲ +5</button><button type="button" data-vu="+30"'+(puede?'':' disabled')+dis+'>▲ +30</button>'+(al?'<button type="button" data-vu="-5"'+dis+'>▼ −5</button>':'')+'<button type="button" data-vu="0"'+dis+'>⬇ Aterrizar</button>'+(al?'<button type="button" data-caer="1"'+dis+' title="Cae al suelo sin gastar movimiento. Si abajo hay otra ficha, cae en la casilla libre más cercana.">🪂 Dejarse caer</button>':''):'')+'</div>'+
   (al?'<small>🪂 Dejarse caer no gasta movimiento (⬇ Aterrizar baja volando y sí gasta). Daño de caída: '+(al>=10?Math.min(20,Math.floor(al/10))+'d6':'ninguno (menos de 10 pies)')+'.</small><br>':'')+
-  (S.cmb&&jug?'<small>En combate subir o bajar gasta movimiento (1 pie por pie). En el aire no cuenta el terreno difícil y pasás por encima de los objetos más bajos.</small>':'<small>En el aire no cuenta el terreno difícil ni las subidas, y pasa por encima de los objetos más bajos que su altura.</small>')+
+  (S.cmb&&jug?'<small>En combate subir o bajar gasta movimiento (1 pie por pie)'+(puRas?'; empezar a volar y aterrizar desde 0 pies, no':'')+'. En el aire no cuenta el terreno difícil y pasás por encima de los objetos más bajos.</small>':'<small>En el aire no cuenta el terreno difícil ni las subidas, y pasa por encima de los objetos más bajos que su altura.</small>')+
   (modo!=='jug'&&(VU_OK||modo==='local')?'<div class="trow" style="align-items:center;margin-top:3px"><small style="flex:1 1 150px">Velocidad de vuelo a mano (vacío = la de la ficha o el bestiario'+(f.vu?': '+valTxt(f.vu):'')+')</small><input type="number" id="vueX" min="0" max="600" step="5" value="'+(f.vux==null?'':f.vux)+'" style="width:80px"><button type="button" data-vx="60" title="El conjuro Volar da 60 pies de vuelo">✨ Volar (60)</button>'+(f.vux!=null?'<button type="button" data-vx="">↺ Automática</button>':'')+'</div>':'')}
 var VUE3=true;   // false = falta setup_vuelo3.sql (tablero_volar sin p_lleva: lo agarrado no se va con quien vuela)
-async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;const antes=f.al|0;
- const m=mvDe(f),srv=modo!=='local'&&VU_OK&&(modo==='jug'||!!m);
+// ras = queda en el aire aunque sea a 0 pies
+async function vueAlto(f,n,ras){n=clamp(n|0,0,500);ras=!!ras&&!n&&vueDe(f)>0&&(RAS_OK||modo==='local');if(n===(f.al|0)&&ras===!!f.ra||VUE_YA)return;const antes=f.al|0;
+ const m=mvDe(f),srv=modo!=='local'&&VU_OK&&(modo==='jug'||!!m||RAS_OK);
  // ✊ lo que agarra sube y baja con ella (setup_vuelo3); en su turno, si eligió "lo soltás al moverte", lo suelta
- const AG=(VU_OK||modo==='local')&&S.cmb?agarradas(f):[],lleva=!srv||!m||ARR_ON;let LV=[],SU=[];
- if(!srv){f.al=n;LV=AG;LV.forEach(x=>{x.al=n});if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f].concat(LV));else{LV=[];op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:n})).then(()=>ver(true))}}
- else{VUE_YA=true;pintarVue();const pr={p_id:f.id,p_alt:n};if(VUE3)pr.p_lleva=lleva;
+ const AG=(VU_OK||modo==='local')&&S.cmb&&n!==antes?agarradas(f):[],lleva=!srv||!m||ARR_ON;let LV=[],SU=[];
+ if(!srv){f.al=n;f.ra=ras;LV=AG;LV.forEach(x=>{x.al=n;x.ra=false});if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f].concat(LV));else{LV=[];op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:n})).then(()=>ver(true))}}
+ else{VUE_YA=true;pintarVue();const pr={p_id:f.id,p_alt:n};if(VUE3)pr.p_lleva=lleva;if(ras)pr.p_ras=true;
   let r;try{r=await sb.rpc('tablero_volar',pr)}catch(e){r={error:e}}
   if(r.error&&VUE3&&faltaFn(r.error)){VUE3=false;delete pr.p_lleva;try{r=await sb.rpc('tablero_volar',pr)}catch(e){r={error:e}}}
   VUE_YA=false;
   if(r.error){aviso(r.error.message||String(r.error));VUESIG='';pintarVue();return}
-  const d=r.data||{};f.al=d.al!=null?d.al:n;if(m&&d.g!=null)m.g=d.g;
-  if(Array.isArray(d.lv))LV=d.lv.map(ficha).filter(Boolean);LV.forEach(x=>{x.al=f.al});if(Array.isArray(d.su))SU=d.su;
+  const d=r.data||{};f.al=d.al!=null?d.al:n;f.ra=!!d.ra;if(m&&d.g!=null)m.g=d.g;if(m&&d.v!=null)m.v=d.v;
+  if(Array.isArray(d.lv))LV=d.lv.map(ficha).filter(Boolean);LV.forEach(x=>{x.al=f.al;x.ra=false});if(Array.isArray(d.su))SU=d.su;
   if(d.op&&d.op.length)setTimeout(()=>avisoMapa(f.nombre+':'+opTxt(d)),50);
   if(modo==='dm'&&!VUE3&&AG.length&&lleva){LV=AG;LV.forEach(x=>{x.al=f.al});persistirF(LV)}
   if(SU.length){AGMIO={};AGRSIG=''}
   try{rtPing('tablero');if(SU.length)rtPing('combate')}catch(e){}ver(true)}
- LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();if(SU.length)pintarCmb();
- estado((n?'🪽 '+f.nombre+' '+(n>antes?'sube':'baja')+' a '+valTxt(n)+' del suelo':'🪽 '+f.nombre+' aterrizó')+
-  (LV.length?' llevando a '+LV.map(x=>x.nombre).join(', '):'')+(m&&srv?' (gastó '+valTxt(Math.abs(n-antes))+(LV.length&&arrMult(f,LV)>1?' ×2':'')+')':'')+'.'+
+ LUZFSIG='';VISC.k=null;VUESIG='';pintarVue();pintarLuzF();dibujarNiebla();pintarFichas();pintarHl();if(SU.length||m)pintarCmb();dibujarAlcance();rutMira();
+ estado((ras?'🪽 '+f.nombre+(antes?' baja y vuela':' vuela')+' a ras del suelo: velocidad '+valTxt(velEf(f).v):n?'🪽 '+f.nombre+' '+(n>antes?'sube':'baja')+' a '+valTxt(n)+' del suelo':'🪽 '+f.nombre+' aterrizó')+
+  (LV.length?' llevando a '+LV.map(x=>x.nombre).join(', '):'')+(m&&srv&&n!==antes?' (gastó '+valTxt(Math.abs(n-antes))+(LV.length&&arrMult(f,LV)>1?' ×2':'')+')':'')+'.'+
   (SU.length?' ✋ Soltó a '+SU.join(', ')+'.':'')+(AG.length&&lleva&&srv&&!VUE3&&modo==='jug'?' (Para que lo agarrado suba con '+f.nombre+', el DM tiene que correr setup_vuelo3.sql)':''))}
 // 🪂 dónde cae: donde está si no pisa otra ficha ni un objeto que bloquea; si no, la casilla libre más cercana (hasta 6)
 function caerDonde(f){const otros=new Set(),g0={...f,al:0};
@@ -1373,7 +1375,7 @@ async function caerMira(){if(TV||modo==='local'||!S.cmb||CAE_YA)return;const L=[
 $('vueIn').addEventListener('click',e=>{if(e.target.closest('[data-caer]')){const f=ficha(sel);if(f)vueCaer(f);return}
  const x=e.target.closest('[data-vx]');if(x){const i=$('vueX');if(i){i.value=x.dataset.vx;i.dispatchEvent(new Event('change',{bubbles:true}))}return}
  const t=e.target.closest('[data-vu]');if(!t)return;const f=ficha(sel);if(!f)return;const v=t.dataset.vu;
- vueAlto(f,/^[+-]/.test(v)?(f.al|0)+parseInt(v):parseInt(v))});
+ if(v==='ras')vueAlto(f,0,true);else vueAlto(f,/^[+-]/.test(v)?(f.al|0)+parseInt(v):parseInt(v),v.charAt(0)==='-')});   // ▼ hasta 0 pies sigue volando; ⬇ Aterrizar pisa el suelo
 $('vueIn').addEventListener('change',e=>{if(e.target.id!=='vueX')return;const f=ficha(sel);if(!f)return;const v=e.target.value.trim();
  f.vux=v===''?null:clamp(parseInt(v)||0,0,600);VUESIG='';if(modo==='local')guardarLocal();else persistirF([f]);pintarVue();pintarHl();
  estado('🪽 '+f.nombre+': '+(f.vux==null?'velocidad de vuelo automática.':'vuela '+valTxt(f.vux)+'.'))});
@@ -2703,7 +2705,7 @@ async function znEmpuja(id,L){if(!zn2()||!(L||[]).some(x=>x.ok===false))return;c
 
 /* ---------- visibilidad por ficha: oculta para todos o para ciertos jugadores (solo DM) ---------- */
 // f.vis=false -> nadie la ve; f.oc = ids de personajes que NO la ven (aunque sea visible para el resto). Lo oculto no sale del servidor.
-function marcaVis(f){return(f.al>0?'🪽'+f.al+' ':'')+marcaVis0(f)}
+function marcaVis(f){return(f.al>0?'🪽'+f.al+' ':f.ra?'🪽 ':'')+marcaVis0(f)}
 function marcaVis0(f){if(modo!=='jug'&&f.sg!=null)return(f.vis===false?'🙈':'')+'🥷'+f.sg+' ';
  if(f.vis===false)return '🙈 ';
  if(modo==='dm'&&f.oc&&f.oc.length){const t=PJS.length;return '👁 '+(t?Math.max(0,t-f.oc.length)+'/'+t+' ':'')}
@@ -2866,7 +2868,7 @@ const cfgFila=()=>({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ve
 function flushCfg(){tmC=null;const n=cfgFila(),d={};for(const k in n)if(!CFGB||JSON.stringify(n[k])!==JSON.stringify(CFGB[k]))d[k]=n[k];
  CFGB=n;if(Object.keys(d).length)op(sb.from('tablero_estado').update({...d,actualizado:new Date().toISOString()}).eq('id',1))}
 function persistirCfg(){if(modo==='local')guardarLocal();else if(modo==='dm'){clearTimeout(tmC);tmC=setTimeout(flushCfg,400)}}
-const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{}),...(VU_OK?{vuela:f.vux==null?null:f.vux}:{})});
+const aFila=f=>({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen||'',tam:f.talla>=4?2:1,a:f.a,b:f.b,jugador:f.jugador||null,criatura_id:f.cid||null,visible:f.vis!==false,vel:velDe(f),...(VIS_OK?{ocultar_a:f.oc||[]}:{}),...(TALLA_OK?{talla:f.talla,rot:f.rot}:{}),...(MU_OK?{sigilo:f.sg==null?null:f.sg}:{}),...(LUZ_OK?{luz_b:f.lb|0,luz_t:f.lt|0,vo:f.vx==null?null:f.vx}:{}),...(ALT_OK?{alt:f.al|0}:{}),...(VU_OK?{vuela:f.vux==null?null:f.vux}:{}),...(RAS_OK?{raso:!!f.ra&&!(f.al>0)}:{})});
 function persistirF(lista){if(modo==='local')guardarLocal();else if(modo==='dm'&&lista.length)op(sb.from('tablero_fichas').upsert(lista.map(aFila)))}
 function moverRemoto(f,c0,d){
  const h={id:'t'+Date.now(),t:new Date().toISOString(),n:f.nombre,ty:f.tipo,p:modo==='local'?'':'DM',a0:c0.a,b0:c0.b,a1:f.a,b1:f.b,c:d};
@@ -3004,7 +3006,7 @@ function opPuede(f){if(!f||!opOn()||!S.cmb||OPO.r)return [];
  return S.fichas.filter(x=>x.id!==f.id&&(x.tipo==='criatura')!==(f.tipo==='criatura')&&!fichaTapada(x)&&!esMuerta(x)&&!esCaido(x)&&cmbEsta(x)&&!(estF(x)||[]).some(e=>e&&ETINC_OP.includes(e.k)))}
 function rutPel(f,AR){const O=mvDe(f)?opPuede(f).filter(x=>!AR.includes(x)):[],cer=new Map(),ce=(x,a,b)=>{const k=x.id+'|'+a+','+b;let v=cer.get(k);if(v===undefined)cer.set(k,v=mnDist(x,{...f,a,b})<=1);return v},Z=[],off=offsets(f.talla,f.rot);
  EF.forEach(g=>{const z=znDe(g),s=g.sg||{},fi=efFi(g);if(!(s.e||s.i||s.f||z&&z.m)||fi&&(fi===f||!auVa(s.l,fi,f)))return;Z.push({n:'🔥 '+g.n,s:new Set(celdasEf(efGeom(g)).map(c=>c.a+','+c.b))})});
- if(!(f.al>0))S.agr.forEach(x=>{if(x.t==='trampa')Z.push({n:'🪤 '+(x.n||'Trampa'),s:new Set([x.a+','+x.b])})});
+ if(!enAire(f))S.agr.forEach(x=>{if(x.t==='trampa')Z.push({n:'🪤 '+(x.n||'Trampa'),s:new Set([x.a+','+x.b])})});
  const en=(z,a,b)=>off.some(o=>z.s.has((a+o[0])+','+(b+o[1])));
  return{op:(a,b,c,d)=>O.filter(x=>ce(x,a,b)&&!ce(x,c,d)).map(x=>x.nombre),cel:(a,b,c,d)=>Z.filter(z=>en(z,c,d)&&!en(z,a,b)).map(z=>z.n),hay:O.length>0||Z.length>0}}
 // el camino que elegiría solo: el más corto; con avisos, primero uno que esquive lo que se ve, si le alcanza
@@ -3086,7 +3088,7 @@ async function caminarRemoto(f,c0,cam,cs,AR,suelta){const box=$('fichasEl');CAMI
  const su=Array.isArray(x.su)?x.su:[],ok=(t)=>/[.!?…]$/.test(t)?t:t+'.';if(x.m&&/^⚠/.test(x.m))try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  const m=mvDe(f);if(m&&x.g!=null)m.g=x.g;
  pintarHl();pintarCmb();dibujarAlcance();
- const p=x.p|0;estado(f.nombre+(f.al>0?' voló ':' caminó ')+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+ok(x.m):'')+(x.av&&x.av.length?' ⚠ Pasó por la casilla de '+x.av.join(', ')+': por las reglas le cierra el paso.':'')+(x.ar?' 🔗 Arrastró a '+AR.map(o=>o.nombre).join(', ')+'.':'')+(su.length?' ✋ Soltó a '+su.join(', ')+' (ya no está Agarrado).':'')+opTxt(x)+choqueTxt(f));
+ const p=x.p|0;estado(f.nombre+(enAire(f)?' voló ':' caminó ')+p+' casilla'+(p==1?'':'s')+(x.g!=null?' ('+valTxt(x.c|0)+(m?'; le quedan '+valTxt(movResto(f,m.v|0).w):'')+')':'')+'.'+(m&&x.g!=null&&x.g>(m.v|0)+(m.x|0)?' ⚠ Se pasó '+valTxt(x.g-(m.v|0)-(m.x|0))+' de su movimiento.':'')+(x.m?' '+ok(x.m):'')+(x.av&&x.av.length?' ⚠ Pasó por la casilla de '+x.av.join(', ')+': por las reglas le cierra el paso.':'')+(x.ar?' 🔗 Arrastró a '+AR.map(o=>o.nombre).join(', ')+'.':'')+(su.length?' ✋ Soltó a '+su.join(', ')+' (ya no está Agarrado).':'')+opTxt(x)+choqueTxt(f));
  if(x.op&&x.op.length)avisoMapa(f.nombre+':'+opTxt(x));
  if(x.esp){avisoMapa(x.esp);znGolpes();try{navigator.vibrate&&navigator.vibrate([90,50,90])}catch(e){}}
  if(su.length){if(modo==='dm')vidaCargar(true);try{rtPing('combate')}catch(e){}}
@@ -3410,7 +3412,7 @@ function aplicar(d){
  if(!mostrar||!d.cfg){if(modo==='jug')S.activo=false;if(EF.length||AUB.length){EF=[];AUB=[];recalcEf()}return}
  AG_OK=d.ag!==undefined;S.deleg=!!d.deleg;if(d.delegado!==undefined)S.delegado=d.delegado||null;
  S.cmb=d.cmb||null;{const k=S.cmb?S.cmb.ronda+'|'+S.cmb.id+'|'+(d.efe||0):'';if(k!==CSTU){CSTU=k;if(k&&CS_OK===true)setTimeout(csCargar,50)}}if(modo==='dm'&&S.cmb&&S.cmb.m!==undefined)setTimeout(cmbVincular,300);CMB_OK=d.cmb!==undefined;EF_OK=d.ef!==undefined;VIS_OK=d.vf!==undefined;TALLA_OK=d.vt!==undefined;
- XP_OK=d.xp!==undefined;S.xp=d.xp!==false;S.xp1=!!d.xp1;VU_OK=d.vu!==undefined;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
+ XP_OK=d.xp!==undefined;S.xp=d.xp!==false;S.xp1=!!d.xp1;VU_OK=d.vu!==undefined;RAS_OK=d.ras!==undefined;MV_OK='mv' in d;if(!CORRIENDO)MVI=d.mv&&d.mv.f?d.mv:null;
  {const k=S.cmb?S.cmb.ronda+':'+S.cmb.id:'';if(k!==MOVKEY){MOVKEY=k;MOV={};if(k&&modo==='jug'&&!S.deleg&&cmbMio()&&navigator.vibrate)navigator.vibrate([200,100,200])}}
  if(modo==='jug'){document.body.classList.toggle('m-deleg',S.deleg);$('panel').style.display=S.deleg?'block':'none';if(!S.deleg&&AG_TOOL){AG_TOOL=null;pintarAgr()}}
  let pideAgr=false;   // una sola vez por refresco, al final
@@ -3425,7 +3427,7 @@ function aplicar(d){
  if(d.inv)ivAplica(d.inv);IV_OK=!!d.inv;const c=d.cfg,bgCambio=(c.bg.url||'')!==(S.bg.url||'')||(c.bg.tipo||'')!==(S.bg.tipo||'');
  Object.assign(S,{forma:c.forma,orient:c.orient,size:c.size,ox:c.ox,oy:c.oy,ver:c.ver,color:c.color,alpha:+c.alpha,activo:!!d.activo,mover:!!d.mover,yo:d.yo||null});
  DIM_OK=c.ancho!==undefined;S.cw=c.ancho==null?null:+c.ancho;S.ch=c.alto==null?null:+c.alto;S.ex=c.ex|0;S.ey=c.ey|0;S.fit=!!c.fit;medidas();
- S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg,lb:f.lb,lt:f.lt,vo:f.vo,vx:f.vx,al:f.al,vu:f.vv|0,vux:f.vux==null?null:f.vux|0}));
+ S.fichas=(d.fichas||[]).map(f=>normFicha({id:f.id,tipo:f.tipo,nombre:f.nombre,em:f.em,imagen:f.imagen,tam:f.tam,talla:f.talla,rot:f.rot,a:f.a,b:f.b,jugador:f.jugador,cid:f.cid,vis:f.vis,vel:f.vel,oc:f.oc,sg:f.sg,lb:f.lb,lt:f.lt,vo:f.vo,vx:f.vx,al:f.al,ra:!!f.ra,vu:f.vv|0,vux:f.vux==null?null:f.vux|0}));
  if(CAMINANDO)S.fichas=S.fichas.map(x=>{const f=CAMF.find(y=>y.id===x.id);return f?Object.assign(f,x,{a:f.a,b:f.b}):x});   // la que está caminando no vuelve atrás con un dato de antes del paso
  ALT_OK=d.alt!==undefined;
  MU_OK=d.mu!==undefined;{const s=!!d.som;if(s!==S.som){S.som=s;VISC.k=null}}
@@ -4404,7 +4406,7 @@ $('luzBox').onchange=e=>{const f=ficha(sel);if(!f||!puedeLuz(f))return;const t=e
  if(t.id==='luzF'){const v=+t.value;if(v===-1){f.lb=0;f.lt=0}else if(v>=0){f.lb=LUZPRE[v][2];f.lt=LUZPRE[v][3]}else if(f.lb+f.lt===0){f.lb=20;f.lt=20}}
  else if(t.id==='luzFb'||t.id==='luzFt'){f.lb=clamp(parseInt($('luzFb').value)||0,0,120);f.lt=clamp(parseInt($('luzFt').value)||0,0,120)}
  else if(t.id==='voF'){f.vx=t.value===''?null:clamp(parseInt(t.value)||0,0,300)}
- else if(t.id==='altF'){f.al=clamp(parseInt(t.value)||0,0,500);LUZFSIG='';pintarLuzF();VISC.k=null;
+ else if(t.id==='altF'){f.al=clamp(parseInt(t.value)||0,0,500);f.ra=false;LUZFSIG='';pintarLuzF();VISC.k=null;
   if(modo==='local')guardarLocal();else if(modo==='dm')persistirF([f]);else op(sb.rpc('tablero_ficha_alto',{p_id:f.id,p_alt:f.al})).then(()=>ver(true));
   dibujarNiebla();pintarFichas();estado(f.al?'🪽 '+f.nombre+' está a '+f.al+' pies del suelo (vuela, trepa o está arriba de algo).':'🪽 '+f.nombre+' está en el suelo.');return}
  else return;
