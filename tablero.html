@@ -23,12 +23,13 @@
 .mosr button{margin:0;padding:3px 6px;flex:none}
 #mosEd{border:2px solid #00acc1;border-radius:6px;padding:4px 6px;margin:4px 0;background:#eefcfd}
 #svg{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none}
-#fichasEl{position:absolute;inset:0;pointer-events:none}
+#fichasEl{position:absolute;inset:0;pointer-events:none;z-index:0}
 .ficha{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--c);background:#000b;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;touch-action:none}
 #fichasEl.mov .ficha{transition:left .15s,top .15s}
 .ficha.turnoF{box-shadow:0 0 0 4px #c9a227,0 0 18px 7px #c9a227}
 .ficha.sel{box-shadow:0 0 0 3px #ffd54a,0 0 16px 5px #ffd54a}
-.ficha.muerta{filter:grayscale(1)}
+.ficha{z-index:2}.ficha.caido{z-index:1}.ficha.muerta{filter:grayscale(1);z-index:0}   /* el cuerpo, siempre debajo de quien está de pie */
+.ficha.pisada{border-width:2px}.ficha.pisada .nm,.ficha.pisada .es{display:none}
 .ficha.muerta::after{content:'💀';position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:calc(var(--w,40px)*.6);line-height:1;pointer-events:none}
 .ficha.caido{filter:saturate(.25) brightness(.8)}
 .ficha.sangra{box-shadow:0 0 0 3px #c62828,0 0 10px 2px rgba(198,40,40,.75)}
@@ -833,5 +834,5 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="mapOv" hidden><div id="mapVBox"></div></div><div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=35"></script><script src="conjuros.js?v=16"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=3"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=15"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=13"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=143
+<script src="comun.js?v=35"></script><script src="conjuros.js?v=16"></script><script src="acciones.js?v=4"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=3"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="mipj.js?v=15"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=13"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=144
 "></script></body></html>

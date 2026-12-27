@@ -871,7 +871,7 @@ function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girD
  const m=mvDe(f),VE=m?m.v|0:velEf(f).v,R=movResto(f,VE),wm=R.w,dm=Math.min(600,wm+(R.corre?VE:0));
  if(dm<=0){g.innerHTML='';return}
  const AR=arrDe(f),A=alcance(f,dm,VE,arrMult(f,AR),AR),oc=new Set(),off=offsets(f.talla,f.rot),cel=(a,b)=>'M'+poligono(a,b).split(' ').join('L')+'Z';
- S.fichas.forEach(x=>{if(x.id===f.id||znF(x)||ivJunto(f,x)||AR.includes(x)||(f.talla===1&&x.talla===1)||fichaTapada(x))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
+ S.fichas.forEach(x=>{if(x.id===f.id||znF(x)||ivJunto(f,x)||AR.includes(x)||(f.talla===1&&x.talla===1)||esMuerta(x)||fichaTapada(x))return;huella(x).forEach(h=>oc.add(h.a+','+h.b))});   // no se pinta donde la huella pisaría a otra ficha
  const VS=sombraOn()?visibles():null,X1=modo==='jug'&&!S.deleg&&!S.cmb&&VU_OK&&S.xp!==false&&S.xp1;
  let w='',d='';A.cost.forEach((c,k)=>{if(c===0)return;const p=k.split(','),a=+p[0],b=+p[1];if(off.some(o=>oc.has((a+o[0])+','+(b+o[1]))))return;
   if(modo==='jug'){const n=NBM.get(k);if(n&&n.ok===false)return}
@@ -1172,7 +1172,7 @@ async function mnOvClick(ev){const b=ev.target.closest('button');if(!b)return;
 // 🫸 alejar 5 pies: la casilla vecina libre que más se aleja de quien empuja (no cruza paredes ni objetos que bloquean)
 async function mnEmpujar(fa,fo){const A=ficha(fa),O=ficha(fo);if(!O){aviso('No encuentro la ficha empujada en este mapa: movela a mano.');return}
  const dirs=S.forma==='hex'?HED:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],M=bordesMov(),d0=A?mnDist(A,O):0,ca=A?centroFicha(A):null;
- const otros=new Set();S.fichas.forEach(g=>{if(g.id!==O.id&&!(g.talla<=1&&O.talla<=1))huella(g).forEach(c=>otros.add(c.a+','+c.b))});
+ const otros=new Set();S.fichas.forEach(g=>{if(g.id!==O.id&&!esMuerta(g)&&!(g.talla<=1&&O.talla<=1))huella(g).forEach(c=>otros.add(c.a+','+c.b))});
  let best=null,bs=-1;
  dirs.forEach(([da,db])=>{const g={...O,a:O.a+da,b:O.b+db};
   if(A&&mnDist(A,g)<=d0)return;if(!pasoMov(M,O.a,O.b,da,db))return;if(objBloquea(g,g))return;
@@ -1231,7 +1231,7 @@ async function vueAlto(f,n){n=clamp(n|0,0,500);if(n===(f.al|0)||VUE_YA)return;co
   (SU.length?' ✋ Soltó a '+SU.join(', ')+'.':'')+(AG.length&&lleva&&srv&&!VUE3&&modo==='jug'?' (Para que lo agarrado suba con '+f.nombre+', el DM tiene que correr setup_vuelo3.sql)':''))}
 // 🪂 dónde cae: donde está si no pisa otra ficha ni un objeto que bloquea; si no, la casilla libre más cercana (hasta 6)
 function caerDonde(f){const otros=new Set(),g0={...f,al:0};
- S.fichas.forEach(g=>{if(g.id!==f.id&&!(g.talla<=1&&f.talla<=1))huella(g).forEach(c=>otros.add(c.a+','+c.b))});
+ S.fichas.forEach(g=>{if(g.id!==f.id&&!esMuerta(g)&&!(g.talla<=1&&f.talla<=1))huella(g).forEach(c=>otros.add(c.a+','+c.b))});
  const libre=c=>!huella({...g0,a:c.a,b:c.b}).some(x=>otros.has(x.a+','+x.b))&&!objBloquea(g0,c);
  if(libre(f))return {a:f.a,b:f.b};let best=null,bd=99;
  for(let da=-6;da<=6;da++)for(let db=-6;db<=6;db++){const c={a:f.a+da,b:f.b+db},d=distancia(f,c);if(d<1||d>6||d>=bd)continue;if(libre(c)){best=c;bd=d}}
@@ -2768,7 +2768,7 @@ function dibujarHuellas(){const g=$('hue');if(!g)return;let h='';
  S.fichas.forEach(f=>{if(f.talla<4)return;
   if(fichaTapada(f))return;
   const cs=huella(f),col=COL[f.tipo]||'#888';
-  h+='<g opacity="'+(f.vis===false?.5:1)+'"><path d="'+pathCeldas(cs)+'" fill="'+col+'" fill-opacity=".16" stroke="none"/><path d="'+contorno(cs)+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>'});
+  h+='<g opacity="'+(esMuerta(f)?.35:f.vis===false?.5:1)+'"><path d="'+pathCeldas(cs)+'" fill="'+col+'" fill-opacity=".16" stroke="none"/><path d="'+contorno(cs)+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>'});
  g.innerHTML=h}
 function tallaDe(t){const a=String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  return /^dimin|^tiny/.test(a)?1:/^peque|^small/.test(a)?2:/^median|^medium/.test(a)?3:/^grande|^large/.test(a)?4:/^enorm|^huge/.test(a)?5:/^gargant|^gigant/.test(a)?6:3}
@@ -2776,7 +2776,7 @@ function tallaDe(t){const a=String(t||'').normalize('NFD').replace(/[\u0300-\u03
 function distFicha(f,c){let m=1e9;huella(f).forEach(h=>{const d=distancia(h,c);if(d<m)m=d});return m}
 // ¿alguna celda de la ficha cae dentro del área? (fn recibe el centro de cada celda)
 function tocaArea(f,fn){return huella(f).some(c=>{const p=centroCelda(c.a,c.b);return fn(p.x,p.y)})}
-function choqueTxt(f){const mi=new Set(huella(f).map(c=>c.a+','+c.b)),ot=S.fichas.filter(g=>g.id!==f.id&&!znF(g)&&!znF(f)&&!ivJunto(f,g)&&!(f.talla===1&&g.talla===1)&&!fichaTapada(g)&&huella(g).some(c=>mi.has(c.a+','+c.b)));
+function choqueTxt(f){const mi=new Set(huella(f).map(c=>c.a+','+c.b)),ot=S.fichas.filter(g=>g.id!==f.id&&!znF(g)&&!znF(f)&&!ivJunto(f,g)&&!(f.talla===1&&g.talla===1)&&!esMuerta(f)&&!esMuerta(g)&&!fichaTapada(g)&&huella(g).some(c=>mi.has(c.a+','+c.b)));
  return ot.length?' ⚠ Comparte espacio con '+ot.map(g=>g.nombre).join(', ')+'.':''}
 function syncTam(){const s=$('tamSel');if(!s)return;const f=ficha(sel),hex=S.forma==='hex';
  s.value=f?String(f.talla):'';
@@ -2790,13 +2790,19 @@ function esSangra(f){const c=S.cmb;if(!c||esMuerta(f)||esCaido(f))return false;r
 // escriben solo si cambió (y no cierran un desplegable abierto)
 function poneT(el,t){if(el.textContent!==t)el.textContent=t}
 function poneH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
+// 💀 un cuerpo nunca tapa a quien está de pie: va siempre atrás y, si alguien lo pisa y lo cubriría entero, asoma chiquito por una esquina
+// (así se lo puede seguir tocando). Es solo el dibujo: la ficha no cambia de casilla. Devuelve id -> {x,y,w}
+function cuerposBajo(){const R=new Map(),M=S.fichas.filter(f=>esMuerta(f)&&!fichaTapada(f));if(!M.length)return R;
+ const V=S.fichas.filter(f=>!esMuerta(f)&&!znF(f)&&!fichaTapada(f)).map(f=>({f,c:posFicha(f),r:anchoFicha(f)/2})),n=new Map(),E=[[-1,-1],[-1,1],[1,1]];
+ M.forEach(m=>{const c=posFicha(m),r=anchoFicha(m)/2,v=V.find(v=>Math.hypot(v.c.x-c.x,v.c.y-c.y)+r<=v.r*1.35);if(!v)return;
+  const i=n.get(v.f.id)|0,e=E[i%3];n.set(v.f.id,i+1);R.set(m.id,{x:v.c.x+e[0]*v.r*.8,y:v.c.y+e[1]*v.r*.8,w:Math.min(r*2,Math.max(v.r*.9,S.size*.4))})});return R}
 function pintarFichas(){
- const box=$('fichasEl'),vivas=new Set(),nb=nbAlDia();   // primero la niebla: el alcance se dibuja solo en lo destapado
+ const box=$('fichasEl'),vivas=new Set(),nb=nbAlDia(),CB=cuerposBajo();   // primero la niebla: el alcance se dibuja solo en lo destapado
  S.fichas.forEach(f=>{vivas.add(f.id);let el=elF(f.id);
   if(!el){el=document.createElement('div');el.className='ficha';el.dataset.id=f.id;
    el.innerHTML='<span class="em"></span><span class="nm"></span>';box.appendChild(el);
    if(!primera&&modo==='jug'){el.classList.add('nuevo');setTimeout(()=>el.classList.remove('nuevo'),2200)}}   // destello al aparecer (revelada o fuera de la niebla)
-  const c=posFicha(f),w=anchoFicha(f);
+  const cb=CB.get(f.id),c=cb||posFicha(f),w=cb?cb.w:anchoFicha(f);el.classList.toggle('pisada',!!cb);
   el.style.left=c.x+'px';el.style.top=c.y+'px';el.style.width=w+'px';el.style.height=w+'px';
   el.style.setProperty('--c',COL[f.tipo]||'#888');
   const em=el.firstChild,nm=el.lastChild;poneT(em,f.em);em.style.fontSize=(w*.55)+'px';
@@ -5321,6 +5327,7 @@ $('bSeg').onclick=()=>{if(SEG){segOff();return}const f=segFicha();if(!f){sbCentr
 window.addEventListener('resize',()=>{MINIV='';miniLuego()});
 function menuDe(f){if(!f||TV||fichaTapada(f)||znF(f)&&modo==='jug')return [];const L=[],dm=modo==='dm',c=!!S.cmb,mio=f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo;
  if(modo==='jug'){if(ivMia(f)){if(c&&ivAta(f)&&!S.deleg)L.push(['ata','⚔','Atacar']);L.push(['inv','👻','Invocada']);return L}if(!c||!miPJ())return L;
+  if(!mio&&esMuerta(f))return L;   // tocar un cuerpo no abre ⚔: así se puede caminar a su casilla
   L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}
  if(dm&&c){L.push(['ata','⚔','Atacar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar']);if(MS_OK!==null)L.push(['mas','⋯','Más'])}
  if(dm&&ivDe(f)){L.push(['inv','👻','Invocada']);if(acDe(f).length)L.push(['acc','💨','Acciones'])}
