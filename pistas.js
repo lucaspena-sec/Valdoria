@@ -81,7 +81,7 @@ window.PISTAS = (() => {
     const n = 'pista-' + crypto.randomUUID() + '.' + r.ext, b = sb.storage.from('items'), z = await b.upload(n, r.blob, { contentType: r.blob.type }); if (z.error) throw z.error; return b.getPublicUrl(n).data.publicUrl;
   }
   async function guardar(dar) {
-    if (OC) return; if (!ED.t.trim()) { MS = '⚠ Ponele un título.'; pinta(); return } if (!ED.x.trim() && !ED.u && !ED.arch) { MS = '⚠ Escribí algo o poné una foto.'; pinta(); return }
+    if (OC || !ED) return; if (!ED.t.trim()) { MS = '⚠ Ponele un título.'; pinta(); return } if (!ED.x.trim() && !ED.u && !ED.arch) { MS = '⚠ Escribí algo o poné una foto.'; pinta(); return }
     OC = true; MS = ''; pinta(); let nueva = null;
     try { if (ED.arch) nueva = await sube(ED.arch); const u = nueva || ED.u, r = await rpc('pista_guardar', { p: Object.assign({ id: ED.id, k: ED.k, t: ED.t, x: ED.x, u, c: ED.c }, D.v >= 2 ? { o: ED.o, e: ED.e } : {}) }); if (fal(r)) throw new Error(fal(r));
       if (ED.u0 && ED.u0 !== u) tira(ED.u0); if (ED.q) ping(); const id = r.data; ED = null; EN = dar ? { id, s: new Set() } : null; MS = dar ? '' : '✔ Guardada.'; OC = false; if (!dar && listo()) { aviso(); return } await trae(); aviso() }
