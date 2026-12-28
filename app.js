@@ -146,7 +146,7 @@ async function cabecera(titulo) {
 // CA, ataques, iniciativa, crítico… los calcula ficha.html y quedan guardados: Combate y el Tablero usan eso. Si cambia una regla de cálculo, sin esto
 // cada jugador tenía que abrir su Ficha. Al entrar a cualquier página se recalcula solo, una vez por versión, personaje y dispositivo, en un marco escondido.
 // Subir CALV cada vez que cambie un cálculo de la ficha.
-const CALV = 7;
+const CALV = 8;
 function calIniciar(p) {
   if (p.is_dm || /^(ficha|equipo|personajes|clave)\.html$/.test(location.pathname.split('/').pop())) return;
   const k = CALV + '|' + p.id; try { if (localStorage.getItem('fichaCalc') === k) return; } catch (e) { return; }
@@ -638,8 +638,9 @@ async function pdTirar(i, dado) {
 function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }
 
 // ===== 🛡 Te pegaron: reaccionar a un golpe (setup_picaro.sql) =====
-// Al jugador, en cualquier página, si su ficha tiene Esquiva asombrosa o Duelista defensivo. El daño ya está descontado: reaccionar devuelve lo que corresponda.
-const GPJ = { ok: true, l: [], r: null, box: null, hace: false, n: 0, k: '', id: 0, fin: 0, tm: 0, err: '' };
+// Al jugador, en cualquier página, si su ficha tiene con qué: Esquiva asombrosa, Duelista defensivo, Desviar ataques (y devolver el golpe), Caída lenta,
+// Aguante de la piedra o Reprensión infernal (setup_reacciones.sql). El daño ya está descontado: reaccionar devuelve lo que corresponda.
+const GPJ = { ok: true, l: [], r: null, box: null, hace: false, n: 0, k: '', id: 0, fin: 0, tm: 0, err: '', pre: '' };
 function gpIniciar(p) {
   if (p.is_dm || p.dirige || new URLSearchParams(location.search).get('tv') == '1') return;
   const oye = puOye('gp', gpVer); gpVer(); setInterval(() => { if (!GPJ.ok || document.hidden || puVivo() || ++GPJ.n % 2) return; gpVer(); }, 4000);
@@ -666,10 +667,23 @@ function gpPintar() {
   }
   if (GPJ.box.parentNode !== padre) { padre.appendChild(GPJ.box); carteles(); }
   if (r) { GPJ.box.innerHTML = '<b>' + esc(r) + '</b><div><button onclick="GPJ.r=null;gpPintar()">OK</button></div>'; GPJ.tm = setTimeout(() => { GPJ.r = null; gpPintar(); }, 9000); return; }
+  if (x.dv) {   // 🔁 desvió el golpe entero
+    const z = x.dv, no = GPJ.hace ? ' disabled' : ''; GPJ.box.setAttribute('aria-label', 'Devolver el golpe');
+    GPJ.box.innerHTML = (GPJ.pre ? '<div>' + esc(GPJ.pre) + '</div>' : '') + '<b style="font-size:17px">🔁 ¿Le devolvés el golpe a alguien?</b><div><small>Gasta 1 punto de concentración. Salva Destreza CD ' + z.cd + ' o recibe 2d' + z.md + (+z.m ? ' ' + mdSg(+z.m) : '') + '.</small></div>' + (GPJ.err ? '<div style="color:#b00">⚠ ' + esc(GPJ.err) + '</div>' : '') +
+      ((z.l || []).slice(0, 8).map(o => '<button data-gd="' + esc(o.id) + '" onclick="gpDevolver(' + x.id + ',this.dataset.gd)"' + no + ' style="display:block;width:100%;font-size:16px;padding:9px;margin:6px 0 0"><b>A ' + esc(o.n) + '</b></button>').join('') || '<div>No ves a nadie a ' + (z.c ? '5' : '60') + ' pies o menos.</div>') +
+      '<button data-gp="nodv" onclick="gpDevolver(' + x.id + ',null)"' + no + ' style="margin-top:8px">No devolverlo</button>';
+    GPJ.tm = setTimeout(gpPintar, Math.max(300, x.h - Date.now())); return;
+  }
+  GPJ.box.setAttribute('aria-label', 'Te pegaron: podés reaccionar');
+  const sg = n => (+n ? ' ' + (n < 0 ? '−' : '+') + ' ' + Math.abs(n) : ''), tit = x.or == 'k' ? '🪂 La caída te hizo ' + x.dn + ' de daño' : x.or == 't' ? '🪤 La trampa te hizo ' + x.dn + ' de daño' : x.or == 'c' ? '✨ ' + esc(x.ar || 'Un conjuro') + (x.na ? ' de ' + esc(x.na) : '') + ': ' + x.dn + ' de daño' : x.or == 'x' ? '💔 Recibiste ' + x.dn + ' de daño' : '🛡 ' + esc(x.na || 'Alguien que no ves') + ' te pegó' + (x.ar ? ' con ' + esc(x.ar) : '') + ': ' + x.dn + ' de daño';
   const dis = GPJ.hace ? ' disabled' : '', b = (k, t, s) => '<button data-gp="' + k + '" onclick="gpUsar(' + x.id + ',\'' + k + '\')"' + dis + ' style="display:block;width:100%;font-size:16px;padding:9px;margin:6px 0 0"><b>' + t + '</b><br><small>' + s + '</small></button>';
-  GPJ.box.innerHTML = '<b style="font-size:17px">🛡 ' + esc(x.na || 'Alguien que no ves') + ' te pegó' + (x.ar ? ' con ' + esc(x.ar) : '') + ': ' + x.dn + ' de daño</b>' + (x.cae ? '<div>💀 Te dejó en 0 PG, pero todavía podés reaccionar.</div>' : '') + (GPJ.err ? '<div style="color:#b00">⚠ ' + esc(GPJ.err) + '</div>' : '') +
+  GPJ.box.innerHTML = '<b style="font-size:17px">' + tit + '</b>' + (x.cae ? '<div>💀 Te dejó en 0 PG, pero todavía podés reaccionar.</div>' : '') + (GPJ.err ? '<div style="color:#b00">⚠ ' + esc(GPJ.err) + '</div>' : '') +
     (x.esq != null ? b('esq', 'Esquiva asombrosa', 'El daño baja de ' + x.dn + ' a ' + x.esq) : '') +
     (x.due ? b('due', 'Duelista defensivo +' + x.due + ' CA', x.fa ? 'Ese golpe falla, y te cubre cuerpo a cuerpo hasta tu próximo turno' : 'No alcanza para frenar este golpe, pero te cubre cuerpo a cuerpo hasta tu próximo turno') : '') +
+    (x.des != null ? b('des', 'Desviar ataques', 'Baja 1d10' + sg(x.des) + '. Si lo dejás en 0, podés devolverlo') : '') +
+    (x.cai ? b('cai', 'Caída lenta', 'El daño baja de ' + x.dn + ' a ' + Math.max(0, x.dn - x.cai)) : '') +
+    (x.agu != null ? b('agu', 'Aguante de la piedra', 'Baja 1d12' + sg(x.agu) + ' · te ' + (x.aq == 1 ? 'queda 1 uso' : 'quedan ' + x.aq + ' usos')) : '') +
+    (x.rep && x.q ? '<button data-gp="rep" onclick="gpRep(' + x.id + ')"' + dis + ' style="display:block;width:100%;font-size:16px;padding:9px;margin:6px 0 0"><b>🔥 Reprensión infernal</b><br><small>Abre el conjuro contra ' + esc(x.na || 'quien te lastimó') + '</small></button>' : '') +
     '<button data-gp="no" onclick="gpUsar(' + x.id + ',\'no\')"' + dis + ' style="margin-top:8px">Dejarlo pasar</button><div><small>Gasta tu Reacción. Tenés un minuto.</small></div>';
   GPJ.tm = setTimeout(gpPintar, Math.max(300, x.h - Date.now()));
 }
@@ -678,9 +692,24 @@ async function gpUsar(id, k) {
   try { r = await sb.rpc('golpe_reaccion', { p_id: id, p_k: k }); } catch (e) { r = { error: e }; } GPJ.hace = false;
   if (r.error) { GPJ.err = r.error.message || String(r.error); gpPintar(); return; }
   const d = r.data || {}; GPJ.l = k == 'no' ? GPJ.l.filter(z => z.id != id) : [];
-  if (k != 'no' && d.v != null) GPJ.r = (k == 'esq' ? '🛡 Esquiva asombrosa: ' + d.dn + ' → ' + d.v + ' de daño.' : d.fa ? '🛡 ¡El golpe de ' + (x.na || 'quien te atacó') + ' falla!' : '🛡 +' + (x.due || '') + ' CA cuerpo a cuerpo hasta tu próximo turno.') + ' Tenés ' + d.hp + '/' + d.mx + ' PG.' + (d.cn ? ' Al caer perdiste la concentración en ' + d.cn + ': avisale al DM.' : '');
+  const baja = ' = ' + Math.max(0, d.di + d.m) + '. Daño: ' + d.dn + ' → ' + d.v + '.', dado = d.di + (d.m ? ' ' + (d.m < 0 ? '−' : '+') + ' ' + Math.abs(d.m) : '');
+  if (k != 'no' && d.v != null) GPJ.r = (k == 'esq' ? '🛡 Esquiva asombrosa: ' + d.dn + ' → ' + d.v + ' de daño.' : k == 'des' ? '🛡 Desviar ataques: ' + dado + baja : k == 'agu' ? '🪨 Aguante de la piedra: ' + dado + baja + ' Te ' + (d.aq == 1 ? 'queda 1 uso.' : 'quedan ' + d.aq + ' usos.') : k == 'cai' ? '🪂 Caída lenta: ' + d.dn + ' → ' + d.v + ' de daño.' : d.fa ? '🛡 ¡El golpe de ' + (x.na || 'quien te atacó') + ' falla!' : '🛡 +' + (x.due || '') + ' CA cuerpo a cuerpo hasta tu próximo turno.') + ' Tenés ' + d.hp + '/' + d.mx + ' PG.' + (d.cn ? ' Al caer perdiste la concentración en ' + d.cn + ': avisale al DM.' : '');
+  if (d.dv) { GPJ.pre = GPJ.r; GPJ.r = null; await gpVer(); if (!GPJ.l.length) { GPJ.r = GPJ.pre; } }
   gpPintar(); try { if (typeof rtPing == 'function') ['golpe', 'combate', 'tablero'].forEach(c => rtPing(c)); } catch (e) {}
   document.dispatchEvent(new Event('valdoria-golpe'));
+}
+async function gpDevolver(id, fo) {
+  if (GPJ.hace) return; GPJ.hace = true; GPJ.err = ''; gpPintar(); let r;
+  try { r = await sb.rpc('golpe_devolver', { p_id: id, p_fo: fo }); } catch (e) { r = { error: e }; } GPJ.hace = false;
+  if (r.error) { GPJ.err = r.error.message || String(r.error); gpPintar(); return; }
+  const d = r.data || {}; GPJ.pre = ''; GPJ.l = GPJ.l.filter(z => z.id != id);
+  if (d.n) { GPJ.r = '🔁 ' + d.n + ' tiene que salvar o recibe ' + d.tot + ' de daño. Te ' + (d.q == 1 ? 'queda 1 punto' : 'quedan ' + d.q + ' puntos') + ' de concentración.'; try { if (typeof rtPing == 'function') ['conjuro', 'dados', 'combate', 'tablero'].forEach(c => rtPing(c)); } catch (e) {} document.dispatchEvent(new Event('valdoria-golpe')); }
+  gpPintar();
+}
+// 🔥 Reprensión infernal: el conjuro se lanza desde el Tablero, con quien lo lastimó ya elegido. El golpe queda contestado
+async function gpRep(id) {
+  const x = GPJ.l.find(z => z.id == id); if (!x || GPJ.hace) return; await gpUsar(id, 'no'); if (GPJ.err) return;
+  const e = new CustomEvent('valdoria-rep', { detail: x.q, cancelable: true }); if (document.dispatchEvent(e)) location.href = 'tablero.html?rep=' + encodeURIComponent(x.q);
 }
 
 // ===== 🔮 Dados psiónicos: Don psirreforzado y Susurros psíquicos (setup_picaro.sql) =====
@@ -710,7 +739,7 @@ async function psiSusurro() { const r = await psiPide('psi_susurro'); if (r) psi
 // Interruptor en el menú (por dispositivo). Prendido, antes de cada tirada suya se le pregunta qué salió y se manda con con_dados;
 // apagado no cambia nada. Todo pasa por sb.rpc: una tirada NUEVA del jugador se suma en mdQue() y en la lista de con_dados.
 const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null, ev: {} };
-const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos' };
+const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos', golpe_reaccion: '🛡 Reaccionar', golpe_devolver: '🔁 Golpe devuelto' };
 // qué dados hay que tirar: {t título, d {caras: cuántos}, m modo} o null si esa llamada no tira nada suyo
 async function mdQue(f, a) {
   const d20 = (t, m) => ({ t, d: { 20: 1 }, m }), p = a.p || {}, jn = o => { const r = {}; Object.entries(o || {}).forEach(([k, n]) => { if (+n > 0) r[k] = +n; }); return Object.keys(r).length ? r : null; };
@@ -727,6 +756,8 @@ async function mdQue(f, a) {
   else if (f == 'conjuro_dar') { if (p.tot == null) d = jn(p.dd); t = p.n; if (d && p.k == 'dano') { const n = (p.obj || []).reduce((s, o) => s + Math.max(1, +o.c || 1), 0); Object.keys(d).forEach(k => d[k] *= n); } }
   else if (f == 'nivel_tirar') d = { [a.p_dado]: 1 };
   else if (f == 'pocion_usar') { if (!a.p_max && typeof CURA != 'undefined' && CURA) { d = {}; CURA.x.t.replace(/(\d*)d(\d+)/g, (_, n, c) => { d[c] = (d[c] || 0) + (+n || 1); return ''; }); d = jn(d); t = '🧪 ' + CURA.c.n; } }
+  else if (f == 'golpe_reaccion') { if (a.p_k == 'des') { d = { 10: 1 }; t = '🛡 Desviar ataques'; } else if (a.p_k == 'agu') { d = { 12: 1 }; t = '🪨 Aguante de la piedra'; } }
+  else if (f == 'golpe_devolver') { const x = GPJ.l.find(z => z.id == a.p_id); if (a.p_fo && x && x.dv) d = { [x.dv.md]: 2 }; }
   else if (/^psi_/.test(f)) { const D = await mdDatos(), z = psiFila(D.cmb), n = +D.nivel || 1; if (z && (z.act > 0 || f == 'psi_susurro')) d = { [+(/\bd(4|6|8|10|12)\b/.exec(D.cmb[z.i].n) || [])[1] || (n > 16 ? 12 : n > 10 ? 10 : n > 4 ? 8 : 6)]: 1 }; }
   else if (f == 'descanso_corto') { if (a.p_n > 0) { const r = await sb.from('fichas').select('dg:datos->dg,dgx:datos->dgx').eq('user_id', MD.pj).maybeSingle(), x = r.data || {}, c = +((x.dg || {}).d || x.dgx); if (c) d = { [c]: +a.p_n }; } }
   return d ? { t, d, m: 'n' } : null;
@@ -772,6 +803,8 @@ async function mdBono(f, a) {
   else if (f == 'salva_tirar') { x = id(((await rpc('salvas_ver')) || {}).l); if (x && x.m != null) l = mdPrueba(D, 's', x.sc, x.m); }
   else if (f == 'trampa_salvar') { x = id(await rpc('trampas_ev')); if (x) l = mdPrueba(D, 's', x.sc); }
   else if (f == 'maniobra_salvar') { x = id(await rpc('maniobras_ev')); if (x) l = mdPrueba(D, 's', a.p_car, a.p_car == 'fue' ? x.sf : x.sd); }
+  else if (f == 'golpe_reaccion') { x = id(GPJ.l); if (x) l = a.p_k == 'agu' ? [['Constitución', x.agu]] : [['Destreza y nivel de monje', x.des]]; }
+  else if (f == 'golpe_devolver') { x = id(GPJ.l); if (x && x.dv) l = [['Destreza', x.dv.m]]; }
   else if (f == 'conc_salvar') l = mdPrueba(D, 's', 'con', +a.p_mod || 0);
   else if (f == 'agarre_escapar') { x = await rpc('agarre_info', { p_c: a.p_c }); if (x) l = mdPrueba(D, 'h', a.p_h == 'atl' ? 2 : 0, x[a.p_h]); }
   else if (f == 'accion_hacer') { x = await rpc('accion_info', { p_fa: p.fa }); if (x && x.s != null) l = /^iv-/.test(p.fa) ? [['su Sigilo', x.s]] : mdPrueba(D, 'h', 15, x.s); }

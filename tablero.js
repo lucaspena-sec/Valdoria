@@ -1308,14 +1308,15 @@ function pintarCae(){const p=!TV&&document.fullscreenElement||document.body;let 
    dm?(it.st==='ya'?'<small>Descontando…</small>':'<div class="trow" style="justify-content:center;margin-top:4px"><button type="button" data-cae="ok" data-i="'+it.k+'">❤ Descontar '+it.t+'</button><button type="button" data-cae="no" data-i="'+it.k+'">Ignorar</button></div>'):
    '<small style="opacity:.75">El DM decide si se descuenta de la vida.</small>'):'')+'</div>').join(''));
  b.hidden=false;b.scrollTop=s0;clearTimeout(b._t);if(!pend)b._t=setTimeout(caeCerrar,15000)}
+const caeG=f=>f.tipo==='pj'?{or:'k'}:null;   // el daño viene de una caída (Caída lenta del monje)
 async function caerAplicar(it){const f=it.f&&ficha(it.f.id)||S.fichas.find(g=>g.nombre===it.nom)||S.fichas.find(g=>g.nombre.startsWith(it.nom));
  if(!f){it.st='err';it.m='No encontré a '+it.nom+' en el tablero.';pintarCae();return}
  it.st='ya';pintarCae();
- try{if(S.cmb){await vidaAplicar([{f,d:-it.t}]);const v=hpDe(f);
+ try{if(S.cmb){await vidaAplicar([{f,d:-it.t,g:caeG(f)}]);const v=hpDe(f);
    if(v&&v.hp!=null){it.st='ok';it.m=f.nombre+' '+hpTxt(v)}
    else if(v){it.st='ok'}
    else{it.st='err';it.m=f.nombre+' no está en el combate: no tiene PG que descontar.'}}
-  else if(f.tipo==='pj'&&f.jugador){const r=await vdO(sb.rpc('dm_hp',{p_user:f.jugador,p_delta:-it.t}));
+  else if(f.tipo==='pj'&&f.jugador){const r=await vdO(PK_OK===true?sb.rpc('pj_golpe',{p:{...caeG(f),fo:f.id,n:it.t}}):sb.rpc('dm_hp',{p_user:f.jugador,p_delta:-it.t}));if(r.data&&r.data.id)try{rtPing('golpe')}catch(e){}
    if(r.error){it.st='err';it.m=r.error.message}else{it.st='ok';try{rtPing('combate')}catch(e){}}}
   else{it.st='err';it.m='Sin combate en curso '+f.nombre+' no tiene PG: sumala al combate para llevar su vida.'}}
  catch(e){it.st='err';it.m=e.message||String(e)}
@@ -4147,7 +4148,7 @@ async function vidaAplicar(L){if(VIDA_YA)return;VIDA_YA=true;
    else{const nh=clamp((v.c.hp|0)+x.d,0,v.c.hp_max|0);r=await vdO(sb.from('combatientes').update({hp:nh}).eq('id',v.c.id));if(!r.error)v.c.hp=nh}
    if(r&&r.error){res.push(x.f.nombre+': '+r.error.message);continue}
    res.push(x.f.nombre+' '+(x.d<0?'−'+(-x.d):'+'+x.d))}
-  try{rtPing('combate')}catch(e){}
+  try{rtPing('combate');if(L.some(x=>x.f.tipo==='pj'&&x.d<0))rtPing('golpe')}catch(e){}
   await vidaCargar(true);
   const fin=L.map(x=>{const v=hpDe(x.f);return v&&v.hp!=null?x.f.nombre+' '+hpTxt(v):null}).filter(Boolean);
   estado((L.length>1?'⚔ ':L[0].d<0?'🗡 ':'💚 ')+res.join(' · ')+(fin.length?'  →  '+fin.join(' · '):''));
@@ -5718,18 +5719,25 @@ if(window.MPJ)MPJ.grande={on:()=>!!fgEf(),async ir(){const f=miPJ(),z=fgEf();if(
 var PK_OK=null,PKM=[],PKX=null;
 // ¿ese ataque es cuerpo a cuerpo? (el +CA de Duelista defensivo es solo contra esos)
 const pkMe=(f,o,w)=>!!(f&&o&&w)&&(!!w.op||!!w.al&&w.al.me>0&&atPies(f,o)<=Math.max(5,w.al.me));
-const pkG=(f,o,w,R)=>{if(!f||!o||o.tipo!=='pj')return null;const me=pkMe(f,o,w),ca=cobCA(atCA(o,me),R.cob|0);return{fa:f.id,na:f.nombre,ar:String(w.n||'').trim(),t:R.t,nat:R.nat,me,...(R.cr?{cr:true}:{}),ca:ca===Infinity?null:ca}};
+const pkG=(f,o,w,R)=>{if(!f||!o||o.tipo!=='pj')return null;const me=pkMe(f,o,w),ca=cobCA(atCA(o,me),R.cob|0);return{fa:f.id,na:f.nombre,ar:String(w.n||'').trim(),t:R.t,nat:R.nat,me,...(R.cr?{cr:true}:{}),ti:String(R.ti??rdTipo(w)??'').slice(0,60),ca:ca===Infinity?null:ca}};
 async function pkVer(){if(PK_OK===false)return;let r;
  if(modo==='dm'){try{r=await sb.rpc('golpes_mios')}catch(e){return false}if(r.error){if(faltaFn(r.error))PK_OK=false;return PK_OK===false}PK_OK=true;const L=Array.isArray(r.data)?r.data:[],mx=Math.max(0,...L.map(x=>+x.id)),N=PKX===null?[]:L.filter(x=>!PKX.has(+x.id));
   PKX=new Set(L.map(x=>+x.id));if(!N.length)return;await vidaCargar(true);ver(true);iniCargar(true);
-  avisoMapa(N.map(x=>{const o=ficha(x.fo),n=o?o.nombre:'El personaje';return x.k==='esq'?'🛡 '+n+' usó Esquiva asombrosa: '+x.dn+' → '+x.v+' de daño.':'🛡 '+n+' usó Duelista defensivo: '+(x.v?'el golpe igual pega.':'el golpe falla. Si le había dejado algo más, sacáselo.')}).join(' '));return}
+  avisoMapa(N.map(x=>{const o=ficha(x.fo),n=o?o.nombre:'El personaje';const N2={esq:'🛡 '+n+' usó Esquiva asombrosa',des:'🛡 '+n+' usó Desviar ataques',agu:'🪨 '+n+' usó Aguante de la piedra',cai:'🪂 '+n+' usó Caída lenta'}[x.k];return N2?N2+': '+x.dn+' → '+x.v+' de daño.':'🛡 '+n+' usó Duelista defensivo: '+(x.v?'el golpe igual pega.':'el golpe falla. Si le había dejado algo más, sacáselo.')}).join(' '));return}
  if(modo!=='jug')return;if(PK_OK===true&&!PKM.length)return;
  try{r=await sb.rpc('mis_ataques')}catch(e){return false}if(r.error){if(faltaFn(r.error))PK_OK=false;return PK_OK===false}PK_OK=true;
  const M=new Map((r.data||[]).map(x=>[+x.id,x])),L=PKM.filter(x=>M.has(+x.ev));if(!L.length)return;PKM=PKM.filter(x=>!M.has(+x.ev));let t='';
  L.forEach(x=>{const ok=M.get(+x.ev).ok;if(x.xs){if(ok)RASGOS.cobrar(x.xs.map(k=>EXC[k]).filter(Boolean));else RASGOS.uso(x.xs.map(exG),0)}if(!ok&&x.fk&&FURT===x.fk){FURT='';try{localStorage.setItem('valdoriaFurT','')}catch(e){}t=' El furtivo no se gastó.'}
   if(AT&&AT.res&&+AT.res.ev===+x.ev)AT.res.pg=ok;avisoMapa((ok?'✅ ¡Le pegaste a '+x.on+'!'+(x.ret?' 🏃 Podés alejarte sin que te peguen.':''):'❌ No le pegaste a '+x.on+'.')+t)});
  try{navigator.vibrate&&navigator.vibrate(L.some(x=>M.get(+x.ev).ok)?[60,40,60]:40)}catch(e){}pintarMenu();if(L.some(x=>x.ret))ver(true)}
-function pkIniciar(){if(TV||modo==='local')return;const oye=puOye(modo==='dm'?'gp':'at',pkVer,{max:()=>PKM.length?12000:150000});pkVer();rtIniciar(modo==='dm'?'golpe':'ataque',oye);setInterval(()=>{if(!puVivo()&&!document.hidden&&S.cmb&&(modo==='dm'||PKM.length))pkVer()},4000);document.addEventListener('valdoria-golpe',()=>{ver(true);iniCargar(true)})}
+// 🔥 Reprensión infernal desde "Te pegaron" (app.js): abre ✨ con el conjuro y quien lo lastimó ya elegido
+let REPED=new URLSearchParams(location.search).get('rep');
+async function repAbrir(fa){for(let i=0;i<25;i++){const o=ficha(fa);if(modo==='jug'&&S.cmb&&miAct()&&o){if(MTK!=='mag'){if(AT)atCerrar();mtAbrir('mag')}if(!CJT.F)cjCargar(true);
+   const F=cjFuente(),x=F&&F.lista.find(z=>/repre(n)?sion infernal|hellish rebuke/.test(sinTil(z.e.n)));
+   if(x){cjAbrir(x.k);if(!CJT.ob.has(fa))CJT.ob.add(fa);marcarAfec();cjPintar(true);estado('🔥 «'+x.e.n+'» contra '+o.nombre+': tocá Lanzar.');return}}
+  await new Promise(z=>setTimeout(z,300))}avisoMapa('No pude abrir Reprensión infernal: lanzala desde ✨ Magia.')}
+document.addEventListener('valdoria-rep',e=>{if(modo!=='jug')return;e.preventDefault();repAbrir(e.detail)});
+function pkIniciar(){if(REPED&&modo==='jug'){const q=REPED;REPED=null;history.replaceState(null,'','tablero.html');repAbrir(q)}if(TV||modo==='local')return;const oye=puOye(modo==='dm'?'gp':'at',pkVer,{max:()=>PKM.length?12000:150000});pkVer();rtIniciar(modo==='dm'?'golpe':'ataque',oye);setInterval(()=>{if(!puVivo()&&!document.hidden&&S.cmb&&(modo==='dm'||PKM.length))pkVer()},4000);document.addEventListener('valdoria-golpe',()=>{ver(true);iniCargar(true)})}
 // las otras maestrías, al descontar: Debilitar, Ralentizar, Empujar (elige quien atacó) y Derribar (salvación)
 async function maePone(f,o,w,n){const pon=async(N,ef)=>{const r=await efPone(f.id,N,{d:{t:'ini',o:'q'}},ef,[o.id]);if(r.err){avisoAt(r.err);return''}EXK=null;efCargar();try{rtPing('tablero')}catch(e){}return' · '+N};
  if(w.ma==='sap')return pon('Debilitar',{am:'d',una:1});if(w.ma==='slow')return pon('Ralentizar',{vel:-10});if(w.ma==='push')return(o.talla||3)<=4?exEmp(f,o,'Maestría Empujar',10,4):'';
