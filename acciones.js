@@ -118,9 +118,16 @@ function rasgos(d){if(!d||typeof d!=='object')return{au:[]};if(CR2.has(d))return
   if(/emanacion de 10 pies[^.]*aliad[^.]*ventaja en las tiradas de ataque/.test(t))R.aut=x.n;
   if(/^evasion/.test(n))R.eva=x.n;
   if((m=/recupera (\d+)(d\d+)?[^.]{0,30}(?:principio|comienzo|inicio) de (?:cada|sus|su)/.exec(t))&&!m[2])R.reg={n:x.n,g:+m[1],x:String(x.t).replace(/\s+/g,' ')};
-  if(!/salvacion/.test(t)&&(m=/(final|principio|comienzo|inicio) de cada (?:uno de los turnos|turno) del?[^.]*emanacion de (\d+) pies[^.]*?(\d+d\d+(?: ?\+ ?\d+)?)[^.]{0,25}/.exec(t))){const p=/(acido|frio|fuego|necrotico|radiante|relampago|trueno|veneno|psiquico)/.exec(m[0]);R.au.push({n:x.n,L:+m[2],g:m[3].replace(/ /g,''),t:p?p[1]:'',w:m[1]==='final'?'f':'i'})}})}catch(x){console.warn('rasgos',x)}
+  if(!/salvacion/.test(t)&&(m=/(final|principio|comienzo|inicio) de cada (?:uno de los turnos|turno) del?[^.]*emanacion de (\d+) pies[^.]*?(\d+d\d+(?: ?\+ ?\d+)?)[^.]{0,25}/.exec(t))){const p=/(acido|frio|fuego|necrotico|radiante|relampago|trueno|veneno|psiquico)/.exec(m[0]);R.au.push({n:x.n,L:+m[2],g:m[3].replace(/ /g,''),t:p?p[1]:'',w:m[1]==='final'?'f':'i'})}})
+  // reacción que sube la CA contra un golpe (Parada, Contraataque) y cuántos ataques hace con Ataque múltiple
+  ;(Array.isArray(d.reacciones)?d.reacciones:[]).forEach(x=>{if(!x||R.par)return;const t=sin(String(x.t||'').replace(/\s+/g,' ')),m=/(?:suma|anade|adds?) (\d+) ?(?:a|to) (?:su|its) (?:ca|ac)\b/.exec(t);if(m)R.par={n:x.n,v:+m[1],m:/cuerpo a cuerpo|melee/.test(t),x:/si falla,/.test(t)?String(x.t).replace(/\s+/g,' ').replace(/^.*?(?=si falla,)/i,''):''}});
+  (Array.isArray(d.acciones)?d.acciones:[]).concat(Array.isArray(d.rasgos)?d.rasgos:[]).forEach(x=>{if(!x||R.mul||!/^(ataques? multiples?|multiataque|multiattack)/.test(sin(x.n)))return;R.mul={n:cuantos(x.t),t:String(x.t||'').replace(/\s+/g,' ').trim()}})}catch(x){console.warn('rasgos',x)}
  CR2.set(d,R);return R}
+// "dos ataques con sus garras y uno con su aguijón" → 3 (0 = no se sabe, p. ej. uno por cabeza)
+const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6};
+function cuantos(x){const t=sin(String(x||'').replace(/\s+/g,' ')).split(/[.;]| o (?:bien|realiza|hace|usa)| en (?:vez|lugar) de| o (?:un|dos|tres|cuatro) (?:ataques|si )/)[0],N='(una?|uno|dos|tres|cuatro|cinco|seis)';if(/por cada/.test(t))return 0;let n=0;
+ for(const m of t.matchAll(new RegExp('\\b'+N+' (?:att?aques?\\b|ve(?:z|ces)\\b)','g')))n+=NUM[m[1]];for(const m of t.matchAll(new RegExp('\\by '+N+' (?:con|de)\\b','g')))n+=NUM[m[1]];return n}
 const clampR=n=>Math.max(2,Math.min(6,n));
 const C=new WeakMap();
 function lista(d){if(!d||typeof d!=='object')return[];if(!C.has(d)){let L=[];try{L=leer(d)}catch(x){console.warn('acciones',x)}C.set(d,L)}return C.get(d)}
-return{lista,golpe,rasgos,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();
+return{lista,golpe,rasgos,cuantos,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();

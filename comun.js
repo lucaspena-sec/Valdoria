@@ -441,9 +441,17 @@ function crEqHtml(dat,o){o=o||{};dat=dat||{};const all=dat.equipo||[],cb=o.cb||(
    La vuelta (legVta) sube sola cuando empieza el turno de la criatura: lo gastado en una vuelta anterior ya no cuenta. */
 const LEGD={};   // id de criatura → {n, g, t: nombres de sus acciones} (se pide una vez por página; se renueva a los 60 s)
 async function legCargar(cids){const l=[...new Set(cids)].filter(i=>i!=null&&!(LEGD[i]&&Date.now()-LEGD[i].ts<60000));if(!l.length)return false;
- const{data,error}=await sb.from('criaturas').select('id,leg:datos->leg,l:datos->legendarias').in('id',l);if(error)return false;
+ const{data,error}=await sb.from('criaturas').select('id,leg:datos->leg,l:datos->legendarias,r:datos->rasgos').in('id',l);if(error)return false;
  l.forEach(i=>{LEGD[i]={ts:Date.now(),n:0,g:0,t:''}});
- (data||[]).forEach(x=>{const g=x.leg||{},a=Array.isArray(x.l)?x.l:[],n=+g.n||(a.length?3:0);LEGD[x.id]={ts:Date.now(),n,g:+g.g||0,t:a.map(e=>e&&e.n).filter(Boolean).join(' · ')}});return true}
+ (data||[]).forEach(x=>{const g=x.leg||{},a=Array.isArray(x.l)?x.l:[],n=+g.n||(a.length?3:0);LEGD[x.id]={ts:Date.now(),n,g:+g.g||0,t:a.map(e=>e&&e.n).filter(Boolean).join(' · '),...resLee(x.r)}});return true}
+/* 🛡 Resistencia legendaria: "(3/día, o 4/día en la guarida)" → {r 3, rg 4}. Lo gastado va en conj_usos.rl y dura todo el combate */
+function resLee(l){for(const e of Array.isArray(l)?l:[]){const n=e&&String(e.n||'')||'';if(!/resistencia legendaria|legendary resistance/i.test(n))continue;const m=n.match(/\d+/g)||String(e.t||'').match(/\d+(?=\s*(?:\/|veces|per))/g)||[3];return{r:+m[0],rg:/guarida|lair/i.test(n)&&m[1]?+m[1]:0}}return{r:0,rg:0}}
+function resSt(c){const d=c&&c.tipo!='pj'&&c.criatura_id!=null&&LEGD[c.criatura_id];if(!d||!d.r)return null;const u=c.conj_usos||{},mx=u.legg&&d.rg?d.rg:d.r;return{mx,q:Math.max(0,mx-(+u.rl||0))}}
+const resBtns=(c,s)=>'<span class="legc" title="Resistencia legendaria: si falla una salvación, puede elegir salvar"><span style="white-space:nowrap">🛡 Resist. <b>'+s.q+'/'+s.mx+'</b></span> <span style="white-space:nowrap"><button type="button" style="padding:2px 9px;margin:0" onclick="resMover('+c.id+',1)"'+(s.q?'':' disabled')+' title="Gastar una">−</button><button type="button" style="padding:2px 9px;margin:0 0 0 3px" onclick="resMover('+c.id+',-1)"'+(s.q<s.mx?'':' disabled')+' title="Devolver una">+</button></span></span>';
+async function resMover(id,dl){if(LEG_YA)return;LEG_YA=true;let err=null;
+ try{const a=await sb.from('combatientes').select('conj_usos').eq('id',id).single();err=a.error;if(!err){const u={...(a.data.conj_usos||{})},n=Math.max(0,(+u.rl||0)+dl);if(n)u.rl=n;else delete u.rl;err=(await sb.from('combatientes').update({conj_usos:u}).eq('id',id)).error}if(!err)rtPing('combate')}
+ catch(e){err=e}finally{LEG_YA=false}
+ document.dispatchEvent(new CustomEvent('valdoria-leg',{detail:err?err.message:''}))}
 const legOrd=(a,b)=>((b.ini||0)-(a.ini||0))||((b.dex||0)-(a.dex||0))||((a.tipo=='pj'?0:1)-(b.tipo=='pj'?0:1))||(a.id-b.id);   // el mismo orden que pasar_turno
 function legVta(c,L,turno,ronda){const t=L.find(x=>x.id==turno);return !t||t.id==c.id||legOrd(c,t)<0?ronda:ronda-1}
 // {mx, q: las que quedan, gua: en su guarida, puede: tiene usos de guarida} o null si no es legendaria
