@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=42"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=43"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=2"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -793,7 +793,7 @@ function eqArma(it,pos){
   (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
   (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
  const ma=maeDe(d.maestria);
- EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='vex'||ma==='graze'?ma:'',sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd:bd+du,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
+ EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='nk'?'':ma,sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd:bd+du,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -814,9 +814,9 @@ const desaR=p=>{const u=desa(),pb=pbf();return{r:{p,u:1,n:'Desarmado',a:sgn(u.m+
    fur dados de Ataque furtivo · ga CD de Golpe astuto (gx cuántos efectos) · pun Puntería firme · cu cuchillas psíquicas · fg Forma grande
    mo nivel de monje (md su dado · atu CD de Golpe aturdidor) · ta nivel de guerrero (as Acción súbita) · cc Campeón · am nivel de brujo · at ataques por Acción · nm sin conjuros: los usa rasgos.js
    psi dados psiónicos · esq Esquiva asombrosa · due lo que suma Duelista defensivo (con un arma sutil en la mano) · nub Excursión de las nubes */
-// maestrías que el Tablero resuelve solo (vex = Molestar, nk = Mella, graze = Rozar), si su clase las tiene
+// maestrías que el Tablero resuelve solo (vex = Molestar, nk = Mella, graze = Rozar, sap, slow, push, topple, cleave), si su clase las tiene
 const maeDe=t=>{t=cjNorm(t);const d=S.datos;if(!/barbar|guerrer|paladin|explorad|picar/.test(cjNorm(d.clase))&&!['rasgosClase','dotes'].some(k=>(d[k]||[]).some(e=>e&&/maestria (con|en) (las )?armas|weapon master/.test(cjNorm(e.n)))))return '';
- return /molest|hostig|\bvex/.test(t)?'vex':/mella|\bnick\b/.test(t)?'nk':/\broza|\bgraze/.test(t)?'graze':''};
+ return /hend|\bcleave/.test(t)?'cleave':/empuj|\bpush/.test(t)?'push':/debilit|\bsap/.test(t)?'sap':/ralent|\bslow/.test(t)?'slow':/derrib|\btopple/.test(t)?'topple':/molest|hostig|\bvex/.test(t)?'vex':/mella|\bnick\b/.test(t)?'nk':/\broza|\bgraze/.test(t)?'graze':''};
 function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1)),pic=/picar|rogue/.test(cjNorm(d.clase)),R={},
  tn=re=>['rasgosClase','rasgosSub','rasgosEsp','dotes'].some(k=>(d[k]||[]).some(e=>e&&re.test(cjNorm(e.n))));
  if(pic||tn(/ataque furtivo|sneak attack/)){R.fur=Math.ceil(niv/2);
@@ -836,6 +836,13 @@ function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1
  if(C==='Brujo'&&niv>=2)R.am=niv;
  const at=C==='Guerrero'?niv>=20?4:niv>=11?3:niv>=5?2:1:['Monje','Bárbaro','Paladín','Explorador'].includes(C)&&niv>=5||C==='Bardo'&&niv>=6&&/espada|sword|valor/.test(sb)?2:1;if(at>1)R.at=at;
  if((R.mo||R.ta)&&!(d.conjuros||[]).length)R.nm=1;
+ // extras al pegar: mm Manos de la Misericordia (modificador de Sabiduría) · ap Golpear y agarrar · mt Matón de Taberna · sal Atacante salvaje · av Avasallar · fl dado de las Florituras · cue CD de Cuernos de embestida · emb Embestir · ic Impacto certero
+ if(C==='Monje'&&niv>=3&&/misericordi|mercy/.test(sb))R.mm=mc('sab');
+ if(tn(/apresador|agarrador|grappler/))R.ap=1;if(dtTiene('maton')||tn(/maton de taberna|tavern brawler/))R.mt=1;
+ if(tn(/atacante salvaje|savage attacker/))R.sal=1;if(dtTiene('granarma'))R.av=1;
+ if(C==='Bardo'&&niv>=3&&/espada|sword/.test(sb))R.fl=niv>=15?12:niv>=10?10:niv>=5?8:6;
+ if(tn(/cuernos de embestida|hammering horns/))R.cue=8+mc('fue')+pbf();if(tn(/^embestir|^embestida|goring rush/))R.emb=1;
+ if(d.conj&&(d.conjuros||[]).some(e=>e&&/impacto certero|golpe certero|true strike/.test(cjNorm(e.n))))R.ic={m:mc(d.conj),...(niv>=5?{x:niv>=17?'3d6':niv>=11?'2d6':'1d6'}:{})};
  return R}
 // 🔮 las cuchillas no son un objeto: aparecen solas en la mano. La segunda (1d4) va con la acción adicional
 function rgCuchillas(){const t=bonTot(),k=mc('fue')>mc('des')?'fue':'des',m=mc(k),pb=pbf(),oc=[3,4].filter(p=>eqAt(p)).length,
