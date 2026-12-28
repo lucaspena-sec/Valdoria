@@ -98,7 +98,7 @@ function cDM(c){const pj=c.tipo=='pj',f=pj?PF[c.jugador]:null,p=pj?PERF.find(x=>
 // La ficha completa se pide recién al abrir 📜 Ficha (verFichaPJ)
 const FPF='user_id,hp,hp_max,hp_temp,nombre:datos->>nombre,nivel:datos->nivel,car:datos->car,salv:datos->salv,scon:datos->scon,inib:datos->inib,concV:datos->concV,muerte:datos->muerte';
 async function cargarDM(){
- const[e,c,f,p]=await Promise.all([sb.from('combate_estado').select('*').eq('id',1).maybeSingle(),sb.from('combatientes').select('*'),sb.from('fichas').select(FPF),sb.from('profiles').select('id,username,nombre,is_dm,es_actual,borrado_en').order('username')]);
+ const[e,c,f,p]=await Promise.all([sb.from('combate_estado').select('*').eq('id',1).maybeSingle(),sb.from('combatientes').select('*'),sb.from('fichas').select(FPF),sb.from('profiles').select('id,username,nombre,is_dm,es_actual,borrado_en').order('username'),fsCarga()]);
  if(e.error||c.error){aviso(e.error||c.error);return false}
  ES=e.data||{activo:false,ronda:1,turno:null};CB=c.data||[];PF={};(f.data||[]).forEach(({user_id,hp,hp_max,hp_temp,...datos})=>PF[user_id]={user_id,hp,hp_max,hp_temp,datos});PERF=(p.data||[]).filter(x=>x.es_actual!==false&&!x.borrado_en);
  LISTA=CB.map(cDM).sort(ord);await legCargar(CB.map(c=>c.criatura_id));return true}
@@ -474,7 +474,7 @@ function concCtl(it){if(!CONC_OK)return '';const e=concDe(it),id=it.id;
 function concNom(id,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k=='conc');if(!e)return;v=v.trim().slice(0,40);if(v)e.x=v;else delete e.x;upd(id,{estados:a})}
 /* bonificador de la salvación de Constitución (la ficha guarda datos.scon con los bonos de objetos) */
 function concMod(it){if(!it)return 0;
- if(it.tipo=='pj'){const f=DM?PF[it.jugador]:F,d=(f&&f.datos)||{};if(d.scon!=null&&isFinite(+d.scon))return +d.scon;
+ if(it.tipo=='pj'){const f=DM?PF[it.jugador]:F,d=(f&&f.datos)||{},fs=FSC[DM?it.jugador:ME.id];if(fs)return +fs.ov.scon||0;if(d.scon!=null&&isFinite(+d.scon))return +d.scon;
   const pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1;return md((d.car||{}).con??10)+((d.salv||{}).con?pb:0)}
  const d=cjDeCr(it.cid)||{};return md((d.car||{}).con??10)+((d.salv||{}).con?pbVD(d.vd):0)}
 // modo de la salvación: el que tocó el jugador o, si no, Ventaja si el PJ tiene la dote Lanzador de guerra (la ficha guarda datos.concV)
@@ -566,8 +566,10 @@ function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+esc(uni(v))+'</p>':'';
   (c.desc?'<p style="white-space:pre-wrap">'+esc(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+esc(uni(c.sup))+'</p>':'')+'</div>'}
 // La ficha entera (con todos los conjuros copiados puede pesar 270 KB) se baja al abrir, al volver a la pestaña y cada 3 minutos; en cada refresco, solo lo que cambia peleando
 const MIOL='hp,hp_max,hp_temp,compartida,cmb:datos->cmb,muerte:datos->muerte,dg:datos->dg,cmbEq:datos->cmbEq';let MIOT=0;
+// 🐾 Forma salvaje (setup_forma.sql): {personaje: {n, ov}} mientras dura; el jugador ve la suya y quien dirige todas
+let FSC={},FSCX=false;async function fsCarga(){if(FSCX)return;const r=await sb.from('formas').select('pj,n,ov').eq('activa',true);if(r.error){if(/formas|find/i.test(r.error.message||''))FSCX=true;return}FSC={};(r.data||[]).forEach(x=>FSC[x.pj]=x)}
 async function cargarMio(){if(pend||MIN)return;const s0=MIS,lig=!!(F&&F.datos&&Date.now()-MIOT<180000);
- let[{data,error},,eq]=await Promise.all([sb.from('fichas').select(lig?MIOL:'*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo'),cargarConcMia()]);
+ let[{data,error},,eq]=await Promise.all([sb.from('fichas').select(lig?MIOL:'*').eq('user_id',ME.id).maybeSingle(),cargarCin(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',ME.id).eq('lugar','equipo'),cargarConcMia(),fsCarga()]);
  if(MIN||s0!=MIS)return;   // tocó algo mientras se leía: esa lectura ya es vieja
  if(error&&F)return;   // se cortó la conexión: queda lo que ya se veía
  if(lig&&data){const{cmb,muerte,dg,cmbEq,...v}=data,d={...F.datos};Object.entries({cmb,muerte,dg,cmbEq}).forEach(([k,x])=>{if(x==null)delete d[k];else d[k]=x});data={...F,...v,datos:d}}else MIOT=data?Date.now():0;
@@ -613,7 +615,8 @@ function cxExpr(s){const d={};let m=0,hay=false;   // igual que tzExpr de la fic
  String(s||'').replace(/[−–]/g,'-').replace(/([+-]?)\s*(?:(\d*)\s*d\s*(\d+)|(\d+))/gi,(_,sg,a,c,f)=>{const neg=sg=='-';
   if(c){c=+c;if(!neg&&[4,6,8,10,12,20,100].includes(c)){d[c]=(d[c]||0)+(+a||1);hay=true}}else if(f)m+=neg?-f:+f;return ''});
  return hay?{d,m}:null}
-function eqHtml(d){const r=d.cmbEq;
+function eqHtml(d){const r=d.cmbEq,fs=FSC[ME.id];
+ if(fs)return '<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b> <small>🐾 '+esc(fs.n)+' · CA '+esc(fs.ov.ca)+'</small></summary><i>Estás transformada en '+esc(fs.n)+': atacá desde el <a href="tablero.html">Tablero</a>, tocando al enemigo en el mapa.</i></details>';
  if(!r||!Array.isArray(r.l))return '<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b></summary><i>Abrí tu ficha una vez para ver acá tu equipo, tu CA y tus ataques.</i></details>';
  let h='<details id="mdEq" class="mdet"><summary><b>⚔ Combate</b> <small>CA '+esc(r.ca)+'</small></summary>';
  if(MIEQ&&cxFirma(MIEQ)!==r.s)h+='<div class="mdav">⚠ Cambió tu equipo: abrí tu ficha para actualizar estos números.</div>';

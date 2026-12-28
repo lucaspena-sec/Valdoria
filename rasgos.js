@@ -8,7 +8,12 @@ const RASGOS = (() => {
   const RX = { ki: /^(puntos? de )?(concentracion|ki|chi|enfoque|foco|focus)\b/, me: /^metabolismo/, ta: /tomar aliento|second wind|nuevas? energias?/, as: /accion subita|oleada de accion|action surge/, am: /astucia magica|magical cunning/, bi: /inspiracion bardica|bardic inspiration/, fs: /forma salvaje|wild shape/, rs: /resurgi(r|miento) salvaje|wild resurgence/ };
   const T = { ki: 'puntos de concentración', me: 'Metabolismo', ta: 'Tomar aliento', as: 'Acción súbita', am: 'Astucia mágica', fs: 'Forma salvaje' };
   const EST = { ea: 'arq', ec: 'cal', ed: 'dra' }, ESN = { arq: '🏹 Arquero', cal: '🏆 Cáliz', dra: '🐉 Dragón' };   // ✨ Forma estelar (setup_estelar.sql)
-  const LIBRE = ['ta', 'ea', 'ec', 'ed', 'ef', 'r1', 'r2'];   // se pueden usar sin combate
+  const LIBRE = ['ta', 'ea', 'ec', 'ed', 'ef', 'r1', 'r2', 'fz', 'fv'];   // se pueden usar sin combate
+  let FL = null, ft = 0;   // 🐾 Forma salvaje (setup_forma.sql): FL = [{id, n, img, d}] las que eligió en su Ficha; false = falta el SQL
+  async function formas(forzar) {
+    if (FL === false || !forzar && Date.now() - ft < 60000) return; ft = Date.now();
+    try { const r = await sb.rpc('formas_lista', {}); if (r.error) { if (X().falta(r.error)) FL = false; return; } const k = ((r.data || {}).k || []).map(Number); FL = ((r.data || {}).l || []).filter(c => k.includes(+c.id)); avisa(); X().pintar(); } catch (e) { }
+  }
   let CMB = null, HP = null, ya = false, t0 = 0, ST = {};
   const X = () => R.ctx, yo = () => X() && X().yo();
   try { ST = JSON.parse(localStorage.getItem('valdoriaRas') || '{}'); } catch (e) { ST = {}; }
@@ -51,7 +56,9 @@ const RASGOS = (() => {
     ed: ['🐉', 'Dragón', '9 o menos vale 10 en concentración y en pruebas de Inteligencia y Sabiduría', 1, 'fs'],
     fl: ['🏹', 'Flecha estelar', '', 1],
     r1: ['🌿', 'Recuperar una Forma salvaje', 'gastando un espacio de conjuro, sin acción', 0],
-    r2: ['🌿', 'Espacio de nivel 1', 'a cambio de una Forma salvaje, sin acción · una vez por descanso largo', 0]
+    r2: ['🌿', 'Espacio de nivel 1', 'a cambio de una Forma salvaje, sin acción · una vez por descanso largo', 0],
+    fz: ['🐾', 'Forma salvaje', '', 1, 'fs'],
+    fv: ['🙋', 'Volver a tu cuerpo', 'conservás la vida que tenés', 1]
   };
   let PICR = false;   // 🌿 eligiendo qué espacio gastar
   const esp = () => (CMB || []).map((c, i) => ({ i, c, nv: c && (c.max | 0) > 0 ? X().espacio(c.n) | 0 : 0 })).filter(z => z.nv > 0);
@@ -79,6 +86,7 @@ const RASGOS = (() => {
   async function ir(k, w0) {
     let a0 = ''; if (k === 'r1') { PICR = !PICR; return X().pintar(); } if (/^r1:/.test(k)) { a0 = k.slice(3); k = 'r1'; PICR = false; }
     if (k === 'mc') { PICK = !PICK; return X().pintar(); } if (/^mc:/.test(k)) { a0 = k.slice(3); k = 'mc'; PICK = false; }
+    let cid = 0; if (/^fz:/.test(k)) { cid = +k.slice(3); k = 'fz'; }
     const f = X().ficha(); if (ya || !f) return; const rg = X().rg(f), enC = X().enCombate(), mio = X().mio(); ya = true; X().pintar();
     try {
       await cargar(true); if (!CMB) throw new Error('No pude leer tu ficha. Probá de nuevo.');
@@ -93,6 +101,9 @@ const RASGOS = (() => {
         await cargar(true); await X().efectos(); try { rtPing('tablero'); } catch (e) { }
         if (k === 'ea' && enC && !r.gratis) { ya = false; X().ping(); await X().golpear('arq'); return X().aviso('🏹 Arquero: tocá a quién le tirás la primera flecha. Dura 10 minutos.'); }
         X().aviso('✨ Forma estelar: ' + ESN[EST[k]] + '. Dura 10 minutos' + (r.q != null ? ' · te ' + (r.q === 1 ? 'queda' : 'quedan') + ' ' + r.q + ' de Forma salvaje' : '') + '.'); }
+      if (k === 'fz') { const r = await rpc('forma_salvaje', { p_id: f.id, p_cid: cid }); await cargar(true); await X().efectos(); try { rtPing('tablero'); rtPing('combate'); } catch (e) { }
+        X().aviso('🐾 Te transformás en ' + r.n + ': +' + r.tmp + ' de vida temporal. Dura ' + r.h + (r.h > 1 ? ' horas' : ' hora') + ' · te ' + (r.q === 1 ? 'queda' : 'quedan') + ' ' + r.q + ' de Forma salvaje.'); }
+      if (k === 'fv') { await rpc('forma_salvaje', { p_id: f.id, p_cid: null }); await X().efectos(); try { rtPing('tablero'); rtPing('combate'); } catch (e) { } X().aviso('🙋 Volvés a tu cuerpo.'); }
       if (k === 'fl') { ya = false; return await X().golpear('arq'); }
       if (k === 'r1') { const e = esp().find(z => String(z.i) === a0); if (!e || !(e.c.act > 0)) throw new Error('No te queda ese espacio.'); await cambio([{ i: e.i, d: -1 }, { i: fila('fs').i, d: 1 }]); if (enC) { s.us.r1 = 1; guarda(); } X().aviso('🌿 Recuperaste una Forma salvaje a cambio de un espacio de nivel ' + e.nv + '.'); }
       if (k === 'r2') { const p = [{ i: fila('fs').i, d: -1 }, { i: esp().find(z => z.nv === 1).i, d: 1 }], u = fila('rs'); p.push(u ? { i: u.i, d: -1 } : nueva('Resurgir salvaje')); await cambio(p); X().aviso('🌿 Recuperaste un espacio de nivel 1 a cambio de una Forma salvaje.'); }
@@ -131,20 +142,25 @@ const RASGOS = (() => {
   function druida(rg, a) {
     const e = rg.es && X().est(), u = fila('fs'); let h = '<div class="rasKi">Forma salvaje <b>' + (u ? u.act + '</b>/' + u.max : '—</b>') + (e ? ' · ✨ <b>' + ESN[e] + '</b> <button type="button" data-ras="ef"' + (ya ? ' disabled' : '') + ' title="Terminar la Forma estelar (gratis)">✖ Terminar</button>' : '') + '</div>';
     if (rg.es) h += (e === 'arq' ? '<div class="rasL">' + boton('fl', rg, a) + '</div>' : '') + '<div class="rasN">✨ Forma estelar' + (e ? rg.es.x > 1 ? ': cambiar gratis' : ': volver a usarla' : '') + '</div><div class="rasL">' + ['ea', 'ec', 'ed'].map(k => boton(k, rg, a)).join('') + '</div>';
+    if (FL !== false && rg.dr >= 2) { const z = X().forma(), w = traba('fz', rg, a); formas();
+      const H = '<div class="rasN">🐾 Forma salvaje' + (z ? ': sos ' + e_(z.n) + ' · CA ' + e_(z.d.ca) : '') + '</div>' + (z ? '<div class="rasL">' + boton('fv', rg, a) + '</div>' : '') +
+        (!FL ? '<i>Cargando…</i>' : !FL.length ? '<small>Elegí tus bestias en la <a href="ficha.html" target="_blank" rel="noopener">Ficha PJ</a> › Combate › 🐾 Forma salvaje.</small>' : (w ? '<small>⚠ ' + e_(w[0].toUpperCase() + w.slice(1)) + '</small>' : '') + '<div class="rasL rasF">' + FL.filter(c => !z || +c.id !== +z.cid).map(c =>
+          '<button type="button" data-ras="fz:' + c.id + '"' + (w || ya ? ' disabled' : '') + '>' + (c.img ? '<img src="' + e_(c.img) + '" alt="" onerror="this.remove()">' : '') + '<span><b>' + e_(c.n) + '</b><small>CA ' + e_(c.d.ca) + ' · ' + e_(X().texto(c.d.vel || '')) + '</small></span></button>').join('') + '</div>'); if (z) { const i = h.indexOf('</div>') + 6; h = h.slice(0, i) + H + h.slice(i); } else h += H; }   // transformada, volver va primero
     if (rg.dr >= 5) h += '<div class="rasN">🌿 Resurgir salvaje</div><div class="rasL">' + ['r1', 'r2'].map(k => boton(k, rg, a)).join('') + '</div>' + (PICR && !traba('r1', rg, a) ? '<div class="rasN">¿Qué espacio gastás?</div><div class="atM">' + esp().filter(z => z.c.act > 0).map(z => '<button type="button" data-ras="r1:' + z.i + '">Nivel ' + z.nv + ' (' + z.c.act + ')</button>').join('') + '</div>' : '');
     return h;
   }
 
   const R = {
     ctx: null, cargar, ir, golpes,
-    hay: rg => !!(rg && (rg.mo || rg.ta || rg.es || rg.dr >= 5)),
+    hay: rg => !!(rg && (rg.mo || rg.ta || rg.es || rg.dr >= 5 || rg.dr >= 2 && FL !== false)),
+    formas: () => { if (FL !== false) formas(); return FL || []; }, forma: () => X() ? X().forma() : null, olvida() { ft = 0; },
     est: () => X() ? X().est() : null, nomEst: k => ESN[k] || '', flecha,
     puntos: () => { const u = fila('ki'); return u ? u.act : null; },
     gastar: (k, n) => cargar(true).then(() => mover(k, -(n || 1))).then(() => { avisa(); X().refrescar(); }),
     html() {
       const f = X().ficha(), rg = f && X().rg(f); if (!rg || !CMB) { cargar(true).then(() => X().pintar()); return '<i>Cargando…</i>'; }
       const a = X().acc() || {}, u = fila('ki');
-      return (rg.mo > 1 && u ? '<div class="rasKi">Concentración <b>' + u.act + '</b>/' + u.max + (rg.atu ? ' <small>· 💫 Golpe aturdidor se elige al tirar el daño</small>' : '') + '</div>' : '') + (rg.es || rg.dr >= 5 ? druida(rg, a) : '') + '<div class="rasL">' + lista(rg).map(k => boton(k, rg, a)).join('') + '</div>' + (PICK && rg.mm != null && !traba('mc', rg, a) ? '<div class="rasN">🤲 ¿A quién tocás?</div><div class="atM">' + X().cerca().map(z => '<button type="button" data-ras="mc:' + e_(z.id) + '">' + e_(z.n) + '</button>').join('') + '</div>' : '');
+      return (rg.mo > 1 && u ? '<div class="rasKi">Concentración <b>' + u.act + '</b>/' + u.max + (rg.atu ? ' <small>· 💫 Golpe aturdidor se elige al tirar el daño</small>' : '') + '</div>' : '') + (rg.es || rg.dr >= 2 ? druida(rg, a) : '') + '<div class="rasL">' + lista(rg).map(k => boton(k, rg, a)).join('') + '</div>' + (PICK && rg.mm != null && !traba('mc', rg, a) ? '<div class="rasN">🤲 ¿A quién tocás?</div><div class="atM">' + X().cerca().map(z => '<button type="button" data-ras="mc:' + e_(z.id) + '">' + e_(z.n) + '</button>').join('') + '</div>' : '');
     },
     // en ⚔ Atacar: los golpes de la adicional y cuántos ataques van
     enAtaque(f, dis) {

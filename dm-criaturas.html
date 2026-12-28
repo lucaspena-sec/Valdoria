@@ -17,6 +17,7 @@
   <label>Dados de golpe<input id="c_dados" placeholder="2d8 + 2"></label><label>Iniciativa (vacío = automática)<input type="number" id="c_ini"></label>
   <label>Velocidad<input id="c_vel" placeholder="40 pies, volar 60 pies"></label>
  </div>
+ <label title="Un druida puede elegir para su Forma salvaje las bestias compartidas de su nivel. Tildalo para sacar esta"><input type="checkbox" id="c_nofs" style="width:auto"> 🐾 Si es una bestia, que los druidas no la puedan elegir</label>
  <h4>Características</h4><div class="car" id="c_car"></div>
  <h4>Salvaciones con competencia</h4><div class="chk" id="c_salv"></div>
  <h4>Habilidades <small>(○ sin competencia · ● competente · ◆ maestría)</small></h4><div id="c_hab"></div>
@@ -277,7 +278,7 @@ const quitarE=(k,i)=>{LST[k].splice(i,1);pintarGr(k)};
 function editar(id,pre){
  const c=pre||(id?CR.find(x=>x.id==id):{id:'',nombre:'',tipo:'Humanoide',rareza:'comun',imagen:'',datos:{}}),D=DEFC(),d={...D,...c.datos,car:{...D.car,...(c.datos||{}).car}};
  ed.style.display='block';c_id.value=c.id;c_nombre.value=c.nombre;c_tipo.value=c.tipo;c_rz.value=c.rareza;c_img.value=c.imagen||'';
- c_desc.value=d.desc;c_tam.value=d.tamano;c_alin.value=d.alin;c_vd.value=d.vd;c_ca.value=d.ca;c_canota.value=d.caNota;c_pg.value=d.pg;c_dados.value=d.dados;c_ini.value=d.ini??'';c_vel.value=d.vel;
+ c_desc.value=d.desc;c_tam.value=d.tamano;c_alin.value=d.alin;c_vd.value=d.vd;c_ca.value=d.ca;c_canota.value=d.caNota;c_pg.value=d.pg;c_dados.value=d.dados;c_ini.value=d.ini??'';c_vel.value=d.vel;c_nofs.checked=!!d.nofs;
  c_vul.value=d.vul;c_res.value=d.res;c_inmd.value=d.inmD;c_inme.value=d.inmE;c_sent.value=d.sentidos;c_idi.value=d.idiomas;NOTAOC=c.id&&!notaMia(c)&&!YO.is_dm?(d.notas||''):null;c_notas.value=NOTAOC===null?d.notas:'';c_notas.placeholder=NOTAOC===null?'':'Las notas del autor son privadas y no se tocan. Lo que escribas acá se le agrega al final.';
  AB.forEach(([k])=>{document.getElementById('cc_'+k).value=d.car[k];document.getElementById('cs_'+k).checked=!!(d.salv||{})[k]});
  HB=Array.from({length:18},(_,i)=>(d.hab||[])[i]||0);pintarHB();
@@ -306,6 +307,7 @@ async function guardar(){
  if(epend.length){if(!confirm('Estos objetos no están en el catálogo y no se pueden guardar en el equipo:\n\n'+epend.map(e=>'• '+e.n+(e.q>1?' ×'+e.q:'')).join('\n')+'\n\nSi seguís, quedan anotados en las notas del DM. ¿Guardar igual?'))return;
   d.notas+=(d.notas?'\n':'')+'Equipo sin cargar: '+epend.map(e=>e.n+(e.q>1?' ×'+e.q:'')).join(', ')}
  if(NOTAOC!==null)d.notas=NOTAOC+(NOTAOC&&d.notas.trim()?'\n':'')+d.notas.trim();
+ if(c_nofs.checked)d.nofs=true;
  const eqs=EQL.filter(e=>!e.pend).map(e=>{const o={...e};if(!o.k)delete o.k;o.q=Math.max(1,+o.q||1);return o});if(eqs.length)d.equipo=eqs;
  const cjs=CJL.filter(e=>!e.pend).map(e=>{const o={...e};if(o.fr=='d')o.mx=Math.max(1,+o.mx||1);else delete o.mx;return o});
  if(cjs.length||g('cj_ab')){const esp={};cjs.filter(e=>e.fr=='e').forEach(e=>{const n=Math.max(1,+e.nv||1);esp[n]=+CJESP[n]||0});

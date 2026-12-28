@@ -50,8 +50,9 @@ function resultado(data,txt,boton,local){
 
 /* ---------- datos ---------- */
 async function cargar(){if(!M.yo||typeof sb==='undefined')return;const n=++M.carga;
- const[f,eq]=await Promise.all([sb.from('fichas').select('hp,hp_max,hp_temp,datos').eq('user_id',M.yo).maybeSingle(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',M.yo).eq('lugar','equipo'),cargarCin()]);
- if(n!==M.carga||M.gn)return;M.F=f&&!f.error?f.data:null;M.EQ=eq&&!eq.error?(eq.data||[]):null;pintar()}
+ const[f,eq,,fs]=await Promise.all([sb.from('fichas').select('hp,hp_max,hp_temp,datos').eq('user_id',M.yo).maybeSingle(),sb.from('inventario').select('id,nombre,datos,pos').eq('user_id',M.yo).eq('lugar','equipo'),cargarCin(),sb.from('formas').select('n,d,ov').eq('pj',M.yo).eq('activa',true).maybeSingle()]);
+ if(n!==M.carga||M.gn)return;M.F=f&&!f.error?f.data:null;M.fs=fs&&!fs.error&&fs.data||null;
+ if(M.F&&M.F.datos&&M.fs)M.F.datos={...M.F.datos,...M.fs.ov,cmbEq:{...(M.F.datos.cmbEq||{}),ca:M.fs.ov.ca,cad:'🐾 '+M.fs.n,l:[]}};/* 🐾 transformada: sus números (de acá solo se guardan los usos) */M.EQ=eq&&!eq.error?(eq.data||[]):null;pintar()}
 async function cargarCin(){if(!M.CIN_OK)return;const{data,error}=await sb.rpc('cinturon_ver');if(error){M.CIN_OK=false;M.CIN=null;return}M.CIN=data||[]}
 const armas=()=>{const r=M.F&&M.F.datos&&M.F.datos.cmbEq;return r&&Array.isArray(r.l)?r.l:[]};
 
@@ -153,7 +154,8 @@ function htmlDados(){const L=armas(),m=modoEf();
  let h='<div class="mdmodo">Tirar d20: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button data-a="modo" data-k="'+k+'" class="'+(m==k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
   (!M.man&&m!='n'?'<small>Elegido solo por tus estados (podés cambiarlo).</small>':'')+'<div class="mpres">'+M.res+'</div>';
  h+='<details id="mpA" class="mdet" open><summary><b>⚔ Ataques de tu equipo</b>'+(M.F&&M.F.datos&&M.F.datos.cmbEq?' <small>CA '+e_(M.F.datos.cmbEq.ca)+'</small>':'')+'</summary>';
- if(!M.F)h+='<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
+ if(M.fs)h+='<i>🐾 Estás transformada en '+e_(M.fs.n)+': atacá con ⚔ Atacar, tocando al enemigo en el mapa.</i>';
+ else if(!M.F)h+='<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
  else if(!M.F.datos||!M.F.datos.cmbEq)h+='<i>Abrí tu Ficha PJ una vez para ver acá tus ataques.</i>';
  else{if(M.EQ&&firma(M.EQ)!==M.F.datos.cmbEq.s)h+='<div class="mdav">⚠ Cambió tu equipo: abrí tu ficha para actualizar estos números.</div>';
   const ar=L.map((e,i)=>[e,i]).filter(([e])=>e.a!=null);
@@ -185,7 +187,8 @@ const botPsi=()=>!rgM().psi||typeof psiTirar!=='function'?'':'<button data-a="ps
 // 💪 Tomar aliento y Astucia mágica (rasgos.js)
 // ✨ Forma estelar y 🌿 Resurgir salvaje, en la fila de Forma salvaje
 function botEst(g,c){const b=(k,t,q,no)=>'<button data-a="ras" data-k="'+k+'"'+(no?' disabled':'')+' title="'+q+'">'+t+'</button>',e=g.es?RASGOS.est():null,sin=!!c&&!(c.act>0);
- return(e?'<small>✨ '+RASGOS.nomEst(e)+'</small> '+b('ef','✖','Terminar la Forma estelar'):g.es?b('ea','🏹','Forma estelar: Arquero',sin)+b('ec','🏆','Forma estelar: Cáliz',sin)+b('ed','🐉','Forma estelar: Dragón',sin):'')+(g.dr>=5&&!sin?b('r2','🌿 Nv 1','Resurgir salvaje: una Forma salvaje por un espacio de nivel 1, una vez por descanso largo'):'')}
+ const z=g.dr>=2?RASGOS.forma():null,fz=g.dr>=2?z?'<small>🐾 '+e_(z.n)+'</small> '+b('fv','✖','Volver a tu cuerpo'):RASGOS.formas().map(q=>b('fz:'+q.id,'🐾 '+e_(q.n),'Transformarte en '+e_(q.n),sin)).join(''):'';
+ return fz+(e?'<small>✨ '+RASGOS.nomEst(e)+'</small> '+b('ef','✖','Terminar la Forma estelar'):g.es?b('ea','🏹','Forma estelar: Arquero',sin)+b('ec','🏆','Forma estelar: Cáliz',sin)+b('ed','🐉','Forma estelar: Dragón',sin):'')+(g.dr>=5&&!sin?b('r2','🌿 Nv 1','Resurgir salvaje: una Forma salvaje por un espacio de nivel 1, una vez por descanso largo'):'')}
 function botRas(n,c){const k=typeof RASGOS!=='undefined'&&RASGOS.ctx&&RASGOS.deFila(n),g=((((M.F||{}).datos||{}).cmbEq||{}).rg)||{};if(k==='fs')return botEst(g,c);return !k||!(k==='ta'?g.ta:g.am)?'':'<button data-a="ras" data-k="'+k+'"'+(c&&!(c.act>0)?' disabled':'')+' title="'+(k==='ta'?'Recuperás 1d10 + '+g.ta+' de vida':'Rito de 1 minuto: recuperás la mitad de tus espacios de pacto')+'">'+(k==='ta'?'💚 Usar':'🌑 Usar')+'</button>'}
 function htmlUsos(cmb,ab){const nu=filaDe(RXNUB),ps=typeof psiFila==='function'?(psiFila(cmb)||{i:-1}).i:-1,us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim()),fg=filaFg(),b=botFg();const nb=(nu<0&&botNub(null)?'<div class="mprow"><b>☁ Excursión de las nubes</b><span>'+botNub(null)+'</span></div>':'')+(!(cmb||[]).some(c=>c&&/astucia magica|magical cunning/.test(String(c.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&botRas('astucia magica',null)?'<div class="mprow"><b>🌑 Astucia mágica</b><span>'+botRas('astucia magica',null)+'</span></div>':'');if(!us.length)return (b?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb;
  return '<details id="mpUs'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
