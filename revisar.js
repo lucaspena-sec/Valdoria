@@ -26,6 +26,7 @@ const REV = (() => {
       if (l && n >= 3) uno(l[0], l[1], 1, 'l'); if (l && n >= 5) uno(l[2], l[3], 1, 'l');
     }
     if (sub == 'Círculo de las Estrellas' && n >= 3) uno('Saeta guía (Mapa estelar)', /saeta guia|mapa estelar/, Math.max(1, mc('sab')), 'l');
+    if (sub == 'Patrón Archihada' && n >= 3) uno('Pasos de las hadas (Paso brumoso)', /pasos? de las? hadas?|paso brumoso/, Math.max(1, mc('car')), 'l');
     if (sub == 'Cuchilla del Alma' && n >= 3) uno('Dados de energía psiónica', /energia|psionic/, n >= 17 ? 12 : n >= 13 ? 10 : n >= 9 ? 8 : n >= 5 ? 6 : 4, 'l');
     return o;
   }
@@ -55,7 +56,11 @@ const REV = (() => {
       if (v.comp === false && w.comp === 'Simple' && !/mag|hechic|druid/.test(nr(c.n))) mas('comp' + it.id, '<b>' + esc(it.nombre) + '</b> es un arma simple: tu clase es competente (+' + pbf() + ' al ataque) y la tenés sin competencia.', 'Marcar competente', quita('comp'));
       if (v.car === 'des' && !pr.includes('Sutil') && !pr.includes('Distancia') && !pr.includes('Munición') && w.tipoArma !== 'A distancia' && !(monjeD() || dtTiene('diestro')) && w.dano) mas('car' + it.id, '<b>' + esc(it.nombre) + '</b> no es Sutil: se usa con Fuerza y la tenés con Destreza.', 'Pasar a automático', quita('car'));
     });
-    if (Array.isArray(EQ) && String(d.ca || '').trim()) { const t = eqCA().tot, a = parseInt(d.ca); if (a && a != t) mas('ca' + a + ':' + t, 'Tu CA anotada es ' + a + ' y con lo que tenés puesto da <b>' + t + '</b> <small>(' + esc(eqCA().det) + ')</small>.', 'Poner ' + t, () => campo('ca', String(t))); }
+    // conjuros preparados: si faltan. Los de la subclase van aparte, así que de más no se avisa
+    if (c.pre && z) { const q = c.pre(n), p = (d.conjuros || []).filter(x => x && (x.nv | 0) > 0 && x.prep).length; if (p && p < q) mas('prep' + n + ':' + p, 'Tenés <b>' + p + '</b> conjuros preparados y a tu nivel podés <b>' + q + '</b>, más los de tu subclase.', '', null); }
+    // la CA de Armadura de mago (13 + Destreza) no es un error: la lanza en el Tablero
+    const mago = (d.conjuros || []).some(x => x && /armadura de mago|mage armor/.test(nr(x.n))) && Array.isArray(EQ) && !eqAt(1) && parseInt(d.ca) === eqCA().tot + 3;
+    if (Array.isArray(EQ) && String(d.ca || '').trim() && !mago) { const t = eqCA().tot, a = parseInt(d.ca); if (a && a != t) mas('ca' + a + ':' + t, 'Tu CA anotada es ' + a + ' y con lo que tenés puesto da <b>' + t + '</b> <small>(' + esc(eqCA().det) + ')</small>.', 'Poner ' + t, () => campo('ca', String(t))); }
     return o;
   }
   function pintar(forzar) {

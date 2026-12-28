@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=40"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=41"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=2"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -791,7 +791,7 @@ function eqArma(it,pos){
   (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
   (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
  const ma=maeDe(d.maestria);
- EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='vex'?ma:'',sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
+ EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='vex'||ma==='graze'?ma:'',sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -811,9 +811,9 @@ const desaR=p=>{const u=desa(),pb=pbf();return{r:{p,u:1,n:'Desarmado',a:sgn(u.m+
 /* 🗡 rasgos que pesan al atacar en el Tablero (cmbEq.rg). Se reconocen por el rasgo anotado, o por la clase y el nivel si todavía no lo anotó:
    fur dados de Ataque furtivo · ga CD de Golpe astuto (gx cuántos efectos) · pun Puntería firme · cu cuchillas psíquicas · fg Forma grande
    psi dados psiónicos · esq Esquiva asombrosa · due lo que suma Duelista defensivo (con un arma sutil en la mano) · nub Excursión de las nubes */
-// maestrías que el Tablero resuelve solo (vex = Molestar, nk = Mella), si su clase las tiene
+// maestrías que el Tablero resuelve solo (vex = Molestar, nk = Mella, graze = Rozar), si su clase las tiene
 const maeDe=t=>{t=cjNorm(t);const d=S.datos;if(!/barbar|guerrer|paladin|explorad|picar/.test(cjNorm(d.clase))&&!['rasgosClase','dotes'].some(k=>(d[k]||[]).some(e=>e&&/maestria (con|en) (las )?armas|weapon master/.test(cjNorm(e.n)))))return '';
- return /molest|hostig|\bvex/.test(t)?'vex':/mella|\bnick\b/.test(t)?'nk':''};
+ return /molest|hostig|\bvex/.test(t)?'vex':/mella|\bnick\b/.test(t)?'nk':/\broza|\bgraze/.test(t)?'graze':''};
 function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1)),pic=/picar|rogue/.test(cjNorm(d.clase)),R={},
  tn=re=>['rasgosClase','rasgosSub','rasgosEsp','dotes'].some(k=>(d[k]||[]).some(e=>e&&re.test(cjNorm(e.n))));
  if(pic||tn(/ataque furtivo|sneak attack/)){R.fur=Math.ceil(niv/2);
@@ -825,6 +825,8 @@ function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1
  if((d.dotes||[]).some(e=>e&&/duelista defensiv|defensive duelist/.test(cjNorm(e.n)))&&[3,4].some(p=>{const it=eqAt(p);return it&&esArma(it)&&(eqD(it).props||[]).includes('Sutil')}))R.due=pbf();
  if(tn(/(excursion|salto|paso) de las nu[bv]es|cloud.?s jaunt/))R.nub=1;
  if(niv>=5&&tn(/^forma grande|^large form/))R.fg=1;
+ if(tn(/tacticas? de (?:la )?manada|(?:atacar|ataque) en manada|pack tactics/))R.man=1;   // ventaja con un aliado al lado del objetivo
+ if(tn(/lanzador (?:de conjuros )?preciso|(?:francotirador|tirador) de conjuros|spell sniper/))R.prec=1;
  return R}
 // 🔮 las cuchillas no son un objeto: aparecen solas en la mano. La segunda (1d4) va con la acción adicional
 function rgCuchillas(){const t=bonTot(),k=mc('fue')>mc('des')?'fue':'des',m=mc(k),pb=pbf(),oc=[3,4].filter(p=>eqAt(p)).length,
