@@ -1834,7 +1834,7 @@ function concCargar(forzar){if(modo==='local'||TV)return;
  sb.rpc('conc_mias').then(r=>{if(r.error){CONC_OK=false;CONCMIA=[];return}CONC_OK=true;CONCMIA=Array.isArray(r.data)?r.data:[];pintarConcT();concEfMira()},()=>{})}
 function concPendT(){if(!CONC_OK||!S.cmb||TV)return[];
  if(modo==='dm')return VIDA.cb.filter(c=>Array.isArray(c.conc_p)&&c.conc_p.length&&concDeT(c.estados)).flatMap(c=>c.conc_p.map(p=>({c,x:concDeT(c.estados).x,p})));
- return CONCMIA.flatMap(r=>(r.p||[]).map(p=>({c:{id:r.c,tipo:'pj',jugador:S.yo},x:r.x,p})))}
+ return CONCMIA.flatMap(r=>(r.p||[]).filter(p=>p.t==null).map(p=>({c:{id:r.c,tipo:'pj',jugador:S.yo},x:r.x,p})))}
 // bonificador de la salvación de Constitución: PJ = fichas.datos.scon (la ficha lo guarda con bonos) o Con + PB; criatura = Con + PB por VD si salva Con
 const pbV=v=>{const p=String(v||'0').split('/'),n=p.length>1?p[0]/p[1]:+p[0];return n<5?2:n<9?3:n<13?4:n<17?5:n<21?6:n<25?7:n<29?8:9};
 const mdV=s=>Math.floor(((+s||10)-10)/2);
@@ -1874,6 +1874,7 @@ $('concOv').addEventListener('click',async e=>{const b=e.target.closest('button'
  if(r.error){aviso(r.error.message||String(r.error));return}
  CONCM=null;const d=r.data||{},dm=modo==='dm';
  if(d.ya)CONCR='Esa salvación ya estaba resuelta.';
+ else if(d.esp){CONCR='🎲 <b>'+d.t+'</b> contra CD '+d.cd+'<br>❌ '+(dm?esc(nomComb(c)||'?')+' no llegó, pero tiene una 🎵 Inspiración bárdica: esperá a que decida, o tocá ✖ Falló.':'No llegaste, pero podés sumar tu 🎵 Inspiración: decidilo en el cartel verde.')}
  else{const g=d.d&&d.d[0],nom=esc(nomComb(c)||'?'),xx=d.x?' en <i>'+esc(d.x)+'</i>':'';
   CONCR=(g?'🎲 '+g.v.map((v,j)=>j===g.e?'<b>'+v+'</b>':'<s>'+v+'</s>').join(' / ')+(g.m?(g.m>0?' + ':' − ')+Math.abs(g.m):'')+(g.x?' − '+(-g.x)+' agot.':'')+(g.b?' '+esc(g.b):'')+' = <b>'+d.t+'</b> contra CD '+d.cd+'<br>':'')+
    (d.ok?'✅ '+(dm?nom+' mantiene la concentración'+xx+'.':'¡Mantenés la concentración'+xx+'!'):'❌ '+(dm?nom+' pierde la concentración'+xx+'.':'Perdiste la concentración'+xx+'.'))}
@@ -5716,7 +5717,11 @@ if(window.MPJ)MPJ.grande={on:()=>!!fgEf(),async ir(){const f=miPJ(),z=fgEf();if(
 /* ---------- 🗡 lo que necesita setup_picaro.sql ----------
    PK_OK: null no se sabe, true está. PKM = ataques de este jugador que el DM todavía no cerró [{ev, f, o, on, fk turno del furtivo}]: mis_ataques dice si pegaron.
    Quien dirige descuenta los golpes a un PJ con pj_golpe (vidaAplicar, x.g) para que pueda reaccionar (app.js, GPJ) y acá se entera de lo que contestó. */
-var PK_OK=null,PKM=[],PKX=null;
+var PK_OK=null,PKM=[],PKX=null,PKO=[];   // PKO = los que ya cerró: con 🎵 Inspiración un fallo puede volver a la pantalla del DM
+document.addEventListener('valdoria-insp',e=>{const{k,id,r}=e.detail;ver(true);
+ if(k==='at'){const p=PKO.find(x=>+x.ev===+id);if(p){PKO=PKO.filter(x=>x!==p);PKM=PKM.concat(p);if(p.fk){FURT=p.fk;try{localStorage.setItem('valdoriaFurT',FURT)}catch(z){}}if(p.xs)RASGOS.uso(p.xs.map(exG),1)}
+  if(AT&&AT.res&&+AT.res.ev===+id){AT.res.pg=null;AT.res.t=r.t}pintarMenu();mtPintar()}
+ else if(k==='cj')csCargar();else if(k==='tr')trEvCargar();else if(k==='mn')mnCargar();else if(k==='sv')SALVA.cargar();else if(k==='co')concCargar(true);else if(k==='mu')mueCargar(true)});
 // ¿ese ataque es cuerpo a cuerpo? (el +CA de Duelista defensivo es solo contra esos)
 const pkMe=(f,o,w)=>!!(f&&o&&w)&&(!!w.op||!!w.al&&w.al.me>0&&atPies(f,o)<=Math.max(5,w.al.me));
 const pkG=(f,o,w,R)=>{if(!f||!o||o.tipo!=='pj')return null;const me=pkMe(f,o,w),ca=cobCA(atCA(o,me),R.cob|0);return{fa:f.id,na:f.nombre,ar:String(w.n||'').trim(),t:R.t,nat:R.nat,me,...(R.cr?{cr:true}:{}),ti:String(R.ti??rdTipo(w)??'').slice(0,60),ca:ca===Infinity?null:ca}};
@@ -5726,7 +5731,7 @@ async function pkVer(){if(PK_OK===false)return;let r;
   avisoMapa(N.map(x=>{const o=ficha(x.fo),n=o?o.nombre:'El personaje';const N2={esq:'🛡 '+n+' usó Esquiva asombrosa',des:'🛡 '+n+' usó Desviar ataques',agu:'🪨 '+n+' usó Aguante de la piedra',cai:'🪂 '+n+' usó Caída lenta'}[x.k];return N2?N2+': '+x.dn+' → '+x.v+' de daño.':'🛡 '+n+' usó Duelista defensivo: '+(x.v?'el golpe igual pega.':'el golpe falla. Si le había dejado algo más, sacáselo.')}).join(' '));return}
  if(modo!=='jug')return;if(PK_OK===true&&!PKM.length)return;
  try{r=await sb.rpc('mis_ataques')}catch(e){return false}if(r.error){if(faltaFn(r.error))PK_OK=false;return PK_OK===false}PK_OK=true;
- const M=new Map((r.data||[]).map(x=>[+x.id,x])),L=PKM.filter(x=>M.has(+x.ev));if(!L.length)return;PKM=PKM.filter(x=>!M.has(+x.ev));let t='';
+ const M=new Map((r.data||[]).map(x=>[+x.id,x])),L=PKM.filter(x=>M.has(+x.ev));if(!L.length)return;PKM=PKM.filter(x=>!M.has(+x.ev));PKO=L.concat(PKO).slice(0,8);let t='';
  L.forEach(x=>{const ok=M.get(+x.ev).ok;if(x.xs){if(ok)RASGOS.cobrar(x.xs.map(k=>EXC[k]).filter(Boolean));else RASGOS.uso(x.xs.map(exG),0)}if(!ok&&x.fk&&FURT===x.fk){FURT='';try{localStorage.setItem('valdoriaFurT','')}catch(e){}t=' El furtivo no se gastó.'}
   if(AT&&AT.res&&+AT.res.ev===+x.ev)AT.res.pg=ok;avisoMapa((ok?'✅ ¡Le pegaste a '+x.on+'!'+(x.ret?' 🏃 Podés alejarte sin que te peguen.':''):'❌ No le pegaste a '+x.on+'.')+t)});
  try{navigator.vibrate&&navigator.vibrate(L.some(x=>M.get(+x.ev).ok)?[60,40,60]:40)}catch(e){}pintarMenu();if(L.some(x=>x.ret))ver(true)}
@@ -6129,7 +6134,7 @@ const parH=(e,ca,q)=>{const p=parDe(e,ca);return!p?'':p.si?'<div class="atM"><bu
 function pintarAtOv(){if(modo!=='dm'||TV)return;const GL=geLista(),L=S.cmb?ATEV.filter(e=>+e.id>ATMIN):[],mx=Math.max(0,...L.map(e=>+e.id));
  const VI=L.slice(-10),li=VI.filter(e=>e.d!=null&&atPega(e,evCA(e))===true&&hpDe(ficha(e.fo)||{})),h=(li.length>1?'<div class="atM"><button type="button" class="atT" data-ao="t"'+(AT_YA?' disabled':'')+'>❤ Descontar los '+li.length+' que pegaron ('+li.reduce((a,e)=>a+evRd(e).n,0)+')</button></div>':'')+VI.map(e=>{const nt=atNota(e),o=ficha(e.fo),cb=evCob(e),ca=evCA(e),p=atPega(e,ca),v=o&&hpDe(o),z=evRd(e),q=' data-id="'+e.id+'"'+(AT_YA?' disabled':'');
   return '<div class="trE"><div><b>'+esc(e.na||'?')+'</b> → <b>'+esc(o?o.nombre:e.no||'?')+'</b> <small>'+esc(e.ar||'')+(v&&v.hp!=null?' · '+hpTxt(v):'')+'</small></div>'+
-   '<div class="atN">🎲 <b>'+e.t+'</b> contra CA <b>'+cobCAt(atCA(o),cb.n)+'</b> '+atVeo(e,ca)+(e.cr&&e.nat!==1?' 💥':'')+' <small>(d20: '+e.nat+')</small></div>'+(cb.n?'<div class="cobT">'+cobTxt(cb)+'</div>':'')+(e.nat===1?'':cobBtns(cb.n,'data-ao="c" data-id="'+e.id+'"',AT_YA))+parH(e,ca,q)+(nt.k?'<div><small>🩹 Si pega queda '+ETK[nt.k].ic+' '+ETK[nt.k].n+(nt.eu?' hasta el '+(nt.eu==='ini'?'principio':'final')+' del próximo turno de '+esc(e.na||'?'):'')+'.</small></div>':'')+(nt.r?'<div><small class="no">'+esc(nt.r)+'</small></div>':'')+
+   '<div class="atN">🎲 <b>'+e.t+'</b> contra CA <b>'+cobCAt(atCA(o),cb.n)+'</b> '+atVeo(e,ca)+(e.cr&&e.nat!==1?' 💥':'')+' <small>(d20: '+e.nat+')</small></div>'+(cb.n?'<div class="cobT">'+cobTxt(cb)+'</div>':'')+(e.nat===1?'':cobBtns(cb.n,'data-ao="c" data-id="'+e.id+'"',AT_YA))+parH(e,ca,q)+(/🎵/.test(e.nt||'')?'<div><small>🎵 Le sumó su Inspiración bárdica ('+esc((/🎵(\+\d+)/.exec(e.nt)||[])[1]||'')+').</small></div>':'')+(nt.k?'<div><small>🩹 Si pega queda '+ETK[nt.k].ic+' '+ETK[nt.k].n+(nt.eu?' hasta el '+(nt.eu==='ini'?'principio':'final')+' del próximo turno de '+esc(e.na||'?'):'')+'.</small></div>':'')+(nt.r?'<div><small class="no">'+esc(nt.r)+'</small></div>':'')+
    (e.d!=null?'<div>Daño: <b>'+e.d+'</b> '+esc(rdTi(e.ti))+'</div>'+gaTxt(e)+z.h+'<div class="atM">'+(v?'<button type="button" data-ao="1"'+q+' class="'+(p===false?'':'atT')+'">'+rdBot(z,nt.k?' y '+ETK[nt.k].ic:'')+'</button>'+(z.h?'<button type="button" data-ao="3"'+q+'>Entero ('+e.d+')</button>':'')+'<button type="button" data-ao="2"'+q+'>½ ('+Math.floor(e.d/2)+')</button>':'<small>No está en el combate.</small>')+'<button type="button" data-ao="0"'+q+' class="'+(p===false?'atT':'')+'">Ignorar</button>'+gzBtn(e,p,q)+'</div>':
     '<div class="atM">'+(p===false?'':'<small>⏳ Falta que tire el daño.</small>')+'<button type="button" data-ao="0"'+q+'>'+(p===false?'OK':'Cerrar')+'</button>'+gzBtn(e,p,q)+'</div>')+'</div>'}).join('')+geHtml(GL),gx=Math.max(0,...GL.map(e=>+e.id));
  if(gx>GEMX){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}GEMX=gx}
@@ -6330,7 +6335,7 @@ function csFila(o,v){const f=ficha(o.f),hp=f&&hpDe(f),dis=CS_YA?' disabled':'',q
  const fx=csFac(o,v);
  return '<div class="csf">'+nom+'<button type="button" data-cs="'+(o.ok?'mal':'ok')+'"'+q+' class="'+(o.ok?'ok':'no')+'" title="Tocá para cambiarlo">'+(o.ok?'✅ salvó':'❌ falló')+'</button>'+
   (v.tot?'<select data-csx="'+o.id+'" aria-label="Cuánto daño recibe"'+dis+'>'+[...([0,.5,1,2].includes(fx)?[]:[[fx,'solo una parte']]),[1,'normal'],[.5,'½ resiste'],[0,'nada'],[2,'×2 vulnerable']].map(([n,t])=>'<option value="'+n+'"'+(n===fx?' selected':'')+'>'+t+'</option>').join('')+'</select><b class="csd">'+(csPG(o,v)?'−'+csPG(o,v):'0')+'</b>':'')+
-  (!o.ok&&v.es?'<button type="button" data-cs="est"'+q+' class="'+(csEstV(o,v)?'on':'off')+'" title="'+esc(ETK[v.es].n)+(csEstV(o,v)?': tocá para no ponérselo':': no se le pone')+'">'+ETK[v.es].ic+'</button>':'')+csCobH(o,v,q)+sacar+(rl&&rl.q?'<button type="button" data-cs="res"'+q+' class="on" title="Resistencia legendaria: elige salvar">👑 Resistir ('+rl.q+'/'+rl.mx+')</button>':'')+csCobT(o,v)+'<small class="csx">'+csTirT(o)+'</small></div>'}
+  (!o.ok&&v.es?'<button type="button" data-cs="est"'+q+' class="'+(csEstV(o,v)?'on':'off')+'" title="'+esc(ETK[v.es].n)+(csEstV(o,v)?': tocá para no ponérselo':': no se le pone')+'">'+ETK[v.es].ic+'</button>':'')+csCobH(o,v,q)+sacar+(rl&&rl.q?'<button type="button" data-cs="res"'+q+' class="on" title="Resistencia legendaria: elige salvar">👑 Resistir ('+rl.q+'/'+rl.mx+')</button>':'')+csCobT(o,v)+(o.in?'<small class="csx">🎵 Todavía puede sumar su Inspiración: dale un momento antes de aplicar.</small>':'')+'<small class="csx">'+csTirT(o)+'</small></div>'}
 function csCartaD(v){const P=v.l.filter(o=>o.ok==null&&!o.ap),N=P.filter(o=>!o.pj),J=P.filter(o=>o.pj),R=v.l.filter(o=>o.ok!=null&&!o.ap),q=' data-ev="'+v.id+'"'+(CS_YA?' disabled':'');
  return '<div class="trE"><div>'+(v.mo?'🔥 '+(v.mo==='e'?'Entró en':(v.mo==='i'?'Empezó':'Terminó')+' su turno en'):'✨')+' <b>'+esc(v.n)+'</b> de <b>'+esc(v.q)+'</b> <small>· '+CJNOM[v.sc]+' CD '+v.cd+'</small></div><div>'+
   [v.tot?'💥 <b>'+v.tot+'</b> '+esc(v.dt||'')+(v.mi?' (½ si salva)':'')+' <small>'+csDet(v.tir,v.dm)+'</small>':'',v.es?'si falla: '+csNomE(v.es,v.er)+(SALVA.seg(v.id)?' 🔁 y al segundo fallo '+csNomE(SALVA.seg(v.id).k,SALVA.seg(v.id).r):SALVA.rep(v.id)?' 🔁':''):''].filter(Boolean).join(' · ')+'</div>'+

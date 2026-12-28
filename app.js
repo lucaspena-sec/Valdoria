@@ -138,7 +138,7 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span><span class="tbs">⚔ </span>${titulo}</span><span class="tbu"><span class="tbn">${p.nombre&&p.nombre!==p.username&&!p.is_dm?`<span class="tbs">👤 ${p.username}</span>`:"👤 "+p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?'<span class="tbs"> ·</span> 🧙 '+p.nombre.replace(/[<>&"]/g,''):''}</span><span class="tbs"> · </span><span class="oroT">💰 <span id="oro">${p.gold}</span> po</span></span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="pistas.html">Pistas</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); gpIniciar(p); pisIniciar(p); calIniciar(p);
+  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); gpIniciar(p); pisIniciar(p); calIniciar(p); biIniciar(p);
   return p;
 }
 
@@ -146,7 +146,7 @@ async function cabecera(titulo) {
 // CA, ataques, iniciativa, crítico… los calcula ficha.html y quedan guardados: Combate y el Tablero usan eso. Si cambia una regla de cálculo, sin esto
 // cada jugador tenía que abrir su Ficha. Al entrar a cualquier página se recalcula solo, una vez por versión, personaje y dispositivo, en un marco escondido.
 // Subir CALV cada vez que cambie un cálculo de la ficha.
-const CALV = 8;
+const CALV = 9;
 function calIniciar(p) {
   if (p.is_dm || /^(ficha|equipo|personajes|clave)\.html$/.test(location.pathname.split('/').pop())) return;
   const k = CALV + '|' + p.id; try { if (localStorage.getItem('fichaCalc') === k) return; } catch (e) { return; }
@@ -712,6 +712,64 @@ async function gpRep(id) {
   const e = new CustomEvent('valdoria-rep', { detail: x.q, cancelable: true }); if (document.dispatchEvent(e)) location.href = 'tablero.html?rep=' + encodeURIComponent(x.q);
 }
 
+// ===== 🎵 Inspiración bárdica: el dado que me dio un compañero (setup_inspiracion.sql) =====
+// Al jugador, en cualquier página. Se ofrece solo cuando falló algo: lo que resuelve la base llega en bardica_mia().l; una tirada suelta (Ficha, Mis dados) la agrega biSuelta.
+// d = {id, d caras, de, h minutos, l fallos}. Avisa a la página con el evento 'valdoria-insp' {k, id, r}
+const BI = { ok: true, d: null, lo: null, r: null, box: null, hace: false, err: '', no: {}, n: 0, nu: 0, tm: 0 };
+const BIQ = /^(pedido_tirar|ataque_tirar|salva_tirar|conjuro_salvar|conc_salvar|trampa_salvar|maniobra_salvar|muerte_tirar)$/;
+function biIniciar(p) {
+  if (p.is_dm || p.dirige || new URLSearchParams(location.search).get('tv') == '1') return;
+  const ori = sb.rpc.bind(sb);
+  sb.rpc = (f, a, o) => {   // apenas tira algo suyo se mira si falló
+    if (!BI.d || !(BIQ.test(f) || /^(tirar_prueba|mesa_tirar|agarre_escapar)$/.test(f))) return ori(f, a, o);
+    const r = Promise.resolve(ori(f, a, o)); r.then(x => { if (x && !x.error) { if (BIQ.test(f)) setTimeout(biVer, 200); else biSuelta(f, a || {}, x.data); } }, () => {}); return r;
+  };
+  const oye = puOye('in', biVer, { max: () => BI.d ? 8000 : 150000 }); biVer(); setInterval(() => { if (!BI.ok || document.hidden || puVivo() || ++BI.n % (BI.d ? 2 : 8)) return; biVer(); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); }); document.addEventListener('fullscreenchange', () => { if (BI.box) biPintar(); });
+  if (typeof rtIniciar == 'function') { rtIniciar('inspira', () => biVer()); rtIniciar('ataque', () => { if (BI.d) setTimeout(biVer, 400); }); }
+}
+async function biVer() {
+  if (!BI.ok) return; if (BI.hace) return false; let r; try { r = await sb.rpc('bardica_mia'); } catch (e) { return false; }
+  if (BI.hace) return false; if (r.error) { if (r.error.code == 'PGRST202' || /bardica_mia|schema cache/i.test(r.error.message || '')) BI.ok = false; return !BI.ok; }
+  const d = r.data && r.data.d ? r.data : null, era = BI.d; BI.d = d; if (!d) BI.lo = null;
+  if (d) { let v = ''; try { v = localStorage.getItem('biVisto'); } catch (e) {} if (v != d.id) { try { localStorage.setItem('biVisto', d.id); } catch (e) {} BI.nu = 1; BI.r = '🎵 ' + d.de + ' te inspiró: tenés 1d' + d.d + ' durante una hora. Cuando falles un ataque, una salvación o una prueba te va a aparecer para sumarlo.'; try { if (navigator.vibrate) navigator.vibrate([60, 50, 60]); } catch (e) {} } }
+  if (!!era != !!d) document.dispatchEvent(new Event('valdoria-insp0')); biPintar();
+}
+function biSuelta(f, a, d) {
+  if (!d || !BI.d) return; const g = (d.d || [])[0] || {}, n = (g.v || [])[g.e | 0]; if (d.ok === true || n == 20 && d.ok !== false || n == 1 && /^Ataque/.test(a.p_etiqueta || '')) return;
+  BI.lo = { k: '', id: Date.now(), t: a.p_etiqueta || g.l || 'tu tirada', tot: d.t, q: d.ok === false ? null : 1, h: Date.now() + 25000 }; biPintar();
+}
+const biOferta = () => { if (BI.lo && BI.lo.h < Date.now()) BI.lo = null; return BI.d ? BI.lo || (BI.d.l || []).find(x => !BI.no[x.k + x.id]) : null; };
+function biPintar() {
+  clearTimeout(BI.tm); const x = biOferta(); if (x && BI.nu) { BI.r = null; BI.nu = 0; }   // lo que falló no espera al aviso de que se la dieron
+  const r = BI.r, padre = document.fullscreenElement || document.body;
+  if (!x && !r) { if (BI.box) { BI.box.remove(); BI.box = null; } return; }
+  if (!BI.box) {
+    BI.box = document.createElement('div'); BI.box.id = 'biBox'; BI.box.setAttribute('role', 'dialog'); BI.box.setAttribute('aria-label', 'Inspiración bárdica');
+    BI.box.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--bn,0px) + 96px);transform:translateX(-50%);width:min(330px,calc(100vw - 20px));box-sizing:border-box;z-index:87;background:#e8f7ec;color:#0f3d1e;border:3px solid #2e8b57;box-shadow:0 4px 20px #000b;padding:9px 12px;text-align:center;font:15px Tahoma,Verdana,sans-serif';
+    ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => BI.box.addEventListener(v, e => e.stopPropagation(), { passive: true }));
+  }
+  if (BI.box.parentNode !== padre) padre.appendChild(BI.box);
+  if (r) { BI.box.innerHTML = '<b>' + esc(r) + '</b><div><button data-bi="ok" onclick="BI.r=null;biPintar()">OK</button></div>'; BI.tm = setTimeout(() => { BI.r = null; biPintar(); }, 12000); return; }
+  const dis = BI.hace ? ' disabled' : '';
+  BI.box.innerHTML = '<b style="font-size:16px">🎵 ' + (x.q ? '¿Fallaste? ' : 'Fallaste: ') + esc(x.t) + (x.tot != null ? ' (sacaste ' + x.tot + ')' : '') + '</b>' + (BI.err ? '<div style="color:#b00">⚠ ' + esc(BI.err) + '</div>' : '') +
+    '<button data-bi="si" onclick="biUsar()"' + dis + ' style="display:block;width:100%;font-size:16px;padding:9px;margin:6px 0 0"><b>Sumar 1d' + BI.d.d + '</b><br><small>Inspiración de ' + esc(BI.d.de) + ' · se gasta aunque no alcance</small></button>' +
+    '<button data-bi="no" onclick="biUsar(true)"' + dis + ' style="margin-top:7px">' + (x.k == 'co' ? 'No: pierdo la concentración' : 'No, la guardo') + '</button>';
+  if (x === BI.lo) BI.tm = setTimeout(biPintar, Math.max(300, x.h - Date.now()));
+}
+async function biUsar(no) {
+  const x = biOferta(); if (!x || BI.hace) return; if (no && x.k != 'co') { if (x === BI.lo) BI.lo = null; else BI.no[x.k + x.id] = 1; BI.err = ''; biPintar(); return; }
+  BI.hace = true; BI.err = ''; biPintar(); let r; try { r = await sb.rpc('bardica_usar', { p_k: x.k || null, p_id: x.k ? x.id : null, p_no: !!no }); } catch (e) { r = { error: e }; } BI.hace = false;
+  if (r.error) { BI.err = r.error.message || String(r.error); biPintar(); setTimeout(() => { BI.err = ''; biVer(); }, 3000); return; }
+  BI.nu = 0; const d = r.data || {}, tt = d.t != null ? d.t : x.tot != null ? x.tot + d.n : null; BI.lo = null; if (!no) BI.d = null;
+  BI.r = no ? '🧠 Perdiste la concentración' + (d.x ? ' en ' + d.x : '') + '. Guardaste tu Inspiración.' : '🎵 +' + d.n + (tt != null ? ': ' + (tt - d.n) + ' → ' + tt : '') + '. ' + (d.g === true ? '✅ ¡Con eso te alcanzó!' : d.g === false ? '❌ No alcanzó.' : x.k == 'at' ? 'El DM ve si con eso le pegás.' : 'Decile al DM cuánto te dio.');
+  biPintar(); try { if (navigator.vibrate) navigator.vibrate(d.g ? [60, 40, 60] : 60); } catch (e) {}
+  try { if (typeof rtPing == 'function') [{ at: 'ataque', cj: 'conjuro', ped: 'pedido', tr: 'trampa', mn: 'maniobra' }[x.k], 'dados', 'combate', 'tablero'].filter(Boolean).forEach(c => rtPing(c)); } catch (e) {}
+  document.dispatchEvent(new CustomEvent('valdoria-insp', { detail: { k: x.k, id: x.id, r: d } }));
+}
+// 🎵 usarlo sin que la web sepa en qué (🎒 Usar)
+function biLibre() { if (!BI.d) return; BI.lo = { k: '', id: Date.now(), t: 'sumalo a lo que falló', q: null, h: Date.now() + 25000 }; biPintar(); }
+
 // ===== 🔮 Dados psiónicos: Don psirreforzado y Susurros psíquicos (setup_picaro.sql) =====
 const PSI = { hace: false, d: null };
 const psiFila = l => { const i = (l || []).findIndex(c => c && /dado/i.test(c.n || '') && /energ[ií]a|psi[oó]nic/i.test(c.n)); return i < 0 ? null : { i, act: +l[i].act || 0, max: +l[i].max || 0 }; };
@@ -739,7 +797,7 @@ async function psiSusurro() { const r = await psiPide('psi_susurro'); if (r) psi
 // Interruptor en el menú (por dispositivo). Prendido, antes de cada tirada suya se le pregunta qué salió y se manda con con_dados;
 // apagado no cambia nada. Todo pasa por sb.rpc: una tirada NUEVA del jugador se suma en mdQue() y en la lista de con_dados.
 const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null, ev: {} };
-const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos', golpe_reaccion: '🛡 Reaccionar', golpe_devolver: '🔁 Golpe devuelto' };
+const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos', golpe_reaccion: '🛡 Reaccionar', golpe_devolver: '🔁 Golpe devuelto', bardica_usar: '🎵 Inspiración bárdica' };
 // qué dados hay que tirar: {t título, d {caras: cuántos}, m modo} o null si esa llamada no tira nada suyo
 async function mdQue(f, a) {
   const d20 = (t, m) => ({ t, d: { 20: 1 }, m }), p = a.p || {}, jn = o => { const r = {}; Object.entries(o || {}).forEach(([k, n]) => { if (+n > 0) r[k] = +n; }); return Object.keys(r).length ? r : null; };
@@ -758,6 +816,7 @@ async function mdQue(f, a) {
   else if (f == 'pocion_usar') { if (!a.p_max && typeof CURA != 'undefined' && CURA) { d = {}; CURA.x.t.replace(/(\d*)d(\d+)/g, (_, n, c) => { d[c] = (d[c] || 0) + (+n || 1); return ''; }); d = jn(d); t = '🧪 ' + CURA.c.n; } }
   else if (f == 'golpe_reaccion') { if (a.p_k == 'des') { d = { 10: 1 }; t = '🛡 Desviar ataques'; } else if (a.p_k == 'agu') { d = { 12: 1 }; t = '🪨 Aguante de la piedra'; } }
   else if (f == 'golpe_devolver') { const x = GPJ.l.find(z => z.id == a.p_id); if (a.p_fo && x && x.dv) d = { [x.dv.md]: 2 }; }
+  else if (f == 'bardica_usar') { if (!a.p_no && BI.d) d = { [BI.d.d]: 1 }; }
   else if (/^psi_/.test(f)) { const D = await mdDatos(), z = psiFila(D.cmb), n = +D.nivel || 1; if (z && (z.act > 0 || f == 'psi_susurro')) d = { [+(/\bd(4|6|8|10|12)\b/.exec(D.cmb[z.i].n) || [])[1] || (n > 16 ? 12 : n > 10 ? 10 : n > 4 ? 8 : 6)]: 1 }; }
   else if (f == 'descanso_corto') { if (a.p_n > 0) { const r = await sb.from('fichas').select('dg:datos->dg,dgx:datos->dgx').eq('user_id', MD.pj).maybeSingle(), x = r.data || {}, c = +((x.dg || {}).d || x.dgx); if (c) d = { [c]: +a.p_n }; } }
   return d ? { t, d, m: 'n' } : null;
@@ -805,6 +864,7 @@ async function mdBono(f, a) {
   else if (f == 'maniobra_salvar') { x = id(await rpc('maniobras_ev')); if (x) l = mdPrueba(D, 's', a.p_car, a.p_car == 'fue' ? x.sf : x.sd); }
   else if (f == 'golpe_reaccion') { x = id(GPJ.l); if (x) l = a.p_k == 'agu' ? [['Constitución', x.agu]] : [['Destreza y nivel de monje', x.des]]; }
   else if (f == 'golpe_devolver') { x = id(GPJ.l); if (x && x.dv) l = [['Destreza', x.dv.m]]; }
+  else if (f == 'bardica_usar') l = [];
   else if (f == 'conc_salvar') l = mdPrueba(D, 's', 'con', +a.p_mod || 0);
   else if (f == 'agarre_escapar') { x = await rpc('agarre_info', { p_c: a.p_c }); if (x) l = mdPrueba(D, 'h', a.p_h == 'atl' ? 2 : 0, x[a.p_h]); }
   else if (f == 'accion_hacer') { x = await rpc('accion_info', { p_fa: p.fa }); if (x && x.s != null) l = /^iv-/.test(p.fa) ? [['su Sigilo', x.s]] : mdPrueba(D, 'h', 15, x.s); }

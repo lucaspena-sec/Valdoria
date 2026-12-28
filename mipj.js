@@ -189,8 +189,11 @@ const botPsi=()=>!rgM().psi||typeof psiTirar!=='function'?'':'<button data-a="ps
 function botEst(g,c){const b=(k,t,q,no)=>'<button data-a="ras" data-k="'+k+'"'+(no?' disabled':'')+' title="'+q+'">'+t+'</button>',e=g.es?RASGOS.est():null,sin=!!c&&!(c.act>0);
  const z=g.dr>=2?RASGOS.forma():null,fz=g.dr>=2?z?'<small>🐾 '+e_(z.n)+'</small> '+b('fv','✖','Volver a tu cuerpo'):RASGOS.formas().map(q=>b('fz:'+q.id,'🐾 '+e_(q.n),'Transformarte en '+e_(q.n),sin)).join(''):'';
  return fz+(e?'<small>✨ '+RASGOS.nomEst(e)+'</small> '+b('ef','✖','Terminar la Forma estelar'):g.es?b('ea','🏹','Forma estelar: Arquero',sin)+b('ec','🏆','Forma estelar: Cáliz',sin)+b('ed','🐉','Forma estelar: Dragón',sin):'')+(g.dr>=5&&!sin?b('r2','🌿 Nv 1','Resurgir salvaje: una Forma salvaje por un espacio de nivel 1, una vez por descanso largo'):'')}
-function botRas(n,c){const k=typeof RASGOS!=='undefined'&&RASGOS.ctx&&RASGOS.deFila(n),g=((((M.F||{}).datos||{}).cmbEq||{}).rg)||{};if(k==='fs')return botEst(g,c);return !k||!(k==='ta'?g.ta:g.am)?'':'<button data-a="ras" data-k="'+k+'"'+(c&&!(c.act>0)?' disabled':'')+' title="'+(k==='ta'?'Recuperás 1d10 + '+g.ta+' de vida':'Rito de 1 minuto: recuperás la mitad de tus espacios de pacto')+'">'+(k==='ta'?'💚 Usar':'🌑 Usar')+'</button>'}
-function htmlUsos(cmb,ab){const nu=filaDe(RXNUB),ps=typeof psiFila==='function'?(psiFila(cmb)||{i:-1}).i:-1,us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim()),fg=filaFg(),b=botFg();const nb=(nu<0&&botNub(null)?'<div class="mprow"><b>☁ Excursión de las nubes</b><span>'+botNub(null)+'</span></div>':'')+(!(cmb||[]).some(c=>c&&/astucia magica|magical cunning/.test(String(c.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&botRas('astucia magica',null)?'<div class="mprow"><b>🌑 Astucia mágica</b><span>'+botRas('astucia magica',null)+'</span></div>':'');if(!us.length)return (b?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb;
+// 🎵 Inspiración bárdica: un botón por compañero y, si gastó alguno, recuperar uno con el espacio más bajo
+function botBar(g,c){if(!g.ib)return'';const b=(k,t,q,no)=>'<button data-a="ras" data-k="'+k+'"'+(no?' disabled':'')+' title="'+e_(q)+'">'+t+'</button>',sin=!!c&&!(c.act>0),z=g.ib.u&&c&&c.act<c.max?RASGOS.bajo():null;
+ return RASGOS.comp().map(p=>b('ib:'+e_(p.id),'🎵 '+e_(p.n),p.ya?'Ya tiene un dado':'Darle 1d'+g.ib.d+' durante una hora',sin||p.ya)).join('')+(z?b('r3:'+z.i,'↩ Nv '+z.nv,'Recuperar un uso gastando un espacio de nivel '+z.nv):'')}
+function botRas(n,c){const k=typeof RASGOS!=='undefined'&&RASGOS.ctx&&RASGOS.deFila(n),g=((((M.F||{}).datos||{}).cmbEq||{}).rg)||{};if(k==='fs')return botEst(g,c);if(k==='bi')return botBar(g,c);return !k||!(k==='ta'?g.ta:g.am)?'':'<button data-a="ras" data-k="'+k+'"'+(c&&!(c.act>0)?' disabled':'')+' title="'+(k==='ta'?'Recuperás 1d10 + '+g.ta+' de vida':'Rito de 1 minuto: recuperás la mitad de tus espacios de pacto')+'">'+(k==='ta'?'💚 Usar':'🌑 Usar')+'</button>'}
+function htmlUsos(cmb,ab){const nu=filaDe(RXNUB),ps=typeof psiFila==='function'?(psiFila(cmb)||{i:-1}).i:-1,us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim()),fg=filaFg(),b=botFg();const nb=(typeof BI!=='undefined'&&BI.d?'<div class="mprow"><b>🎵 Inspiración de '+e_(BI.d.de)+'</b><span><button data-a="bi" title="Se ofrece sola cuando fallás algo. Esto es para cuando la web no se entera">Sumar 1d'+BI.d.d+'</button></span></div>':'')+(nu<0&&botNub(null)?'<div class="mprow"><b>☁ Excursión de las nubes</b><span>'+botNub(null)+'</span></div>':'')+(!(cmb||[]).some(c=>c&&/astucia magica|magical cunning/.test(String(c.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&botRas('astucia magica',null)?'<div class="mprow"><b>🌑 Astucia mágica</b><span>'+botRas('astucia magica',null)+'</span></div>':'');if(!us.length)return (b?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb;
  return '<details id="mpUs'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
   us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span>'+(i===fg?b:i===nu?botNub(c):i===ps?botPsi():botRas(c.n,c))+'<button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+(b&&fg<0?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb+'</details>'}
 function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
@@ -239,6 +242,7 @@ function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.cont
  else if(A==='fg')fgIr();
  else if(A==='nub')MPJ.nubes.ir();
  else if(A==='ras')RASGOS.ir(b.dataset.k);
+ else if(A==='bi')biLibre();
  else if(A==='psi')psiTirar(null);
  else if(A==='sus')psiSusurro();
  else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)
@@ -263,7 +267,7 @@ window.MPJ={
  gastarUso(re){const i=filaDe(re||RXNUB);if(i>=0)usoCambiar(i,-1)},
  gastarMun,   // la usa ⚔ Atacar del Tablero: gasta 1 munición del cinturón y devuelve el aviso
  alCerrar:null};
-['valdoria-psi','valdoria-golpe','valdoria-ras'].forEach(e=>document.addEventListener(e,()=>{if(M.el)cargar()}));
+['valdoria-psi','valdoria-golpe','valdoria-ras','valdoria-insp','valdoria-insp0'].forEach(e=>document.addEventListener(e,()=>{if(M.el)cargar()}));
 document.addEventListener('fullscreenchange',()=>{if(M.ov){(document.fullscreenElement||document.body).appendChild(M.ov)}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mpEtq')M.etq=e.target.value});
 // la lista de "Tiradas de la mesa" se actualiza sola (dados.js)

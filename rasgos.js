@@ -6,9 +6,9 @@ const RASGOS = (() => {
   const nr = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const e_ = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const RX = { ki: /^(puntos? de )?(concentracion|ki|chi|enfoque|foco|focus)\b/, me: /^metabolismo/, ta: /tomar aliento|second wind|nuevas? energias?/, as: /accion subita|oleada de accion|action surge/, am: /astucia magica|magical cunning/, bi: /inspiracion bardica|bardic inspiration/, fs: /forma salvaje|wild shape/, rs: /resurgi(r|miento) salvaje|wild resurgence/ };
-  const T = { ki: 'puntos de concentración', me: 'Metabolismo', ta: 'Tomar aliento', as: 'Acción súbita', am: 'Astucia mágica', fs: 'Forma salvaje' };
+  const T = { ki: 'puntos de concentración', me: 'Metabolismo', ta: 'Tomar aliento', as: 'Acción súbita', am: 'Astucia mágica', fs: 'Forma salvaje', bi: 'Inspiración bárdica' };
   const EST = { ea: 'arq', ec: 'cal', ed: 'dra' }, ESN = { arq: '🏹 Arquero', cal: '🏆 Cáliz', dra: '🐉 Dragón' };   // ✨ Forma estelar (setup_estelar.sql)
-  const LIBRE = ['ta', 'ea', 'ec', 'ed', 'ef', 'r1', 'r2', 'fz', 'fv'];   // se pueden usar sin combate
+  const LIBRE = ['ta', 'ea', 'ec', 'ed', 'ef', 'r1', 'r2', 'fz', 'fv', 'ib', 'r3'];   // se pueden usar sin combate
   let FL = null, ft = 0;   // 🐾 Forma salvaje (setup_forma.sql): FL = [{id, n, img, d}] las que eligió en su Ficha; false = falta el SQL
   async function formas(forzar) {
     if (FL === false || !forzar && Date.now() - ft < 60000) return; ft = Date.now();
@@ -58,8 +58,16 @@ const RASGOS = (() => {
     r1: ['🌿', 'Recuperar una Forma salvaje', 'gastando un espacio de conjuro, sin acción', 0],
     r2: ['🌿', 'Espacio de nivel 1', 'a cambio de una Forma salvaje, sin acción · una vez por descanso largo', 0],
     fz: ['🐾', 'Forma salvaje', '', 1, 'fs'],
-    fv: ['🙋', 'Volver a tu cuerpo', 'conservás la vida que tenés', 1]
+    fv: ['🙋', 'Volver a tu cuerpo', 'conservás la vida que tenés', 1],
+    ib: ['🎵', 'Dar Inspiración', '', 1, 'bi'],
+    r3: ['🎵', 'Recuperar un uso', 'gastando un espacio de conjuro, sin acción', 0]
   };
+  let CL = null, clt = 0;   // 🎵 compañeros a los que puede inspirar [{id, n, ya}]: los dice la base, porque alcanza con que lo oigan
+  async function comp(forzar) {
+    if (!forzar && Date.now() - clt < 8000) return; clt = Date.now();
+    try { const r = await sb.rpc('bardica_comp'), v = JSON.stringify(CL); if (r.error) { if (X().falta(r.error)) { clt = Date.now() + 9e6; CL = []; } } else CL = r.data || []; if (JSON.stringify(CL) !== v) { avisa(); X().pintar(); } } catch (e) { }
+  }
+  let PICI = false, PIC3 = false;   // 🎵 eligiendo a quién inspirar, o qué espacio gastar
   let PICR = false;   // 🌿 eligiendo qué espacio gastar
   const esp = () => (CMB || []).map((c, i) => ({ i, c, nv: c && (c.max | 0) > 0 ? X().espacio(c.n) | 0 : 0 })).filter(z => z.nv > 0);
   const tiro = () => X().enCombate() && st().us.arq0 === 1;   // el tiro que viene con la transformación
@@ -72,6 +80,7 @@ const RASGOS = (() => {
     if (EST[k]) { const e = X().est(); if (e === EST[k]) return rg.es.x > 1 ? 'es la que tenés' : ''; if (e && rg.es.x > 1) return ''; }
     if (k === 'fl') return a.b && !tiro() ? 'ya usaste la Acción adicional' : '';
     if (k === 'r1') { const f = fila('fs'); return !f ? 'no tenés la fila «Forma salvaje» en Usos' : f.act ? 'solo cuando no te quedan Formas salvajes' : X().enCombate() && st().us.r1 ? 'una vez por turno' : !esp().some(z => z.c.act > 0) ? 'no te quedan espacios' : ''; }
+    if (k === 'r3') { const f = fila('bi'); return !f ? 'no tenés la fila «Inspiración bárdica» en Usos' : f.act >= f.max ? 'tenés todos los usos' : !esp().some(z => z.c.act > 0) ? 'no te quedan espacios' : ''; }
     if (k === 'r2') { const f = fila('fs'), r = fila('rs'), e = esp().find(z => z.nv === 1); return r && !r.act ? 'vuelve con un descanso largo' : !f || !f.act ? 'no te quedan Formas salvajes' : !e ? 'no tenés la fila de espacios de nivel 1' : e.c.act >= e.c.max ? 'tenés todos los de nivel 1' : ''; }
     const u = B[k][4] && fila(B[k][4]); if (B[k][4] && !u) return 'no tenés la fila «' + T[B[k][4]] + '» en Usos: 🔎 Revisar, en tu Ficha, la agrega';
     if (u && !u.act) return 'ya no te quedan usos'; if (B[k][3] && a.b) return 'ya usaste la Acción adicional';
@@ -79,13 +88,15 @@ const RASGOS = (() => {
   }
   const flecha = rg => rg.es.x + 'd8' + (rg.es.m < 0 ? '' : '+') + rg.es.m;
   function boton(k, rg, a, at) {
-    const b = B[k], w = traba(k, rg, a), u = b[4] && fila(b[4]), q = k === 'ta' ? '1d10 + ' + rg.ta + (rg.ta > 4 ? ' de vida, y media velocidad sin que te peguen' : ' de vida') : k === 'mc' ? 'cura 1d' + (rg.md || 6) + ' + ' + rg.mm + ' al tocar, ' + (enRaf() ? 'en lugar de un golpe' : 'con tu Acción') : k === 'ra' ? golpes(rg) + ' ' + b[2] : k === 'gx' ? b[2] + ' 1d' + (rg.md || 6) : k === 'ea' ? 'flecha de ' + flecha(rg) + ' radiante a ' + X().pies(60) + ', ahora y en cada turno' : k === 'ec' ? 'al curar con un espacio, cura ' + flecha(rg) + ' a otro' : k === 'fl' ? flecha(rg) + ' radiante' + (tiro() ? ' · viene con la transformación' : '') : b[2];
+    const b = B[k], w = traba(k, rg, a), u = b[4] && fila(b[4]), q = k === 'ta' ? '1d10 + ' + rg.ta + (rg.ta > 4 ? ' de vida, y media velocidad sin que te peguen' : ' de vida') : k === 'mc' ? 'cura 1d' + (rg.md || 6) + ' + ' + rg.mm + ' al tocar, ' + (enRaf() ? 'en lugar de un golpe' : 'con tu Acción') : k === 'ra' ? golpes(rg) + ' ' + b[2] : k === 'gx' ? b[2] + ' 1d' + (rg.md || 6) : k === 'ea' ? 'flecha de ' + flecha(rg) + ' radiante a ' + X().pies(60) + ', ahora y en cada turno' : k === 'ib' ? '1d' + rg.ib.d + ' para un compañero a ' + X().pies(60) + ', por si falla algo en la próxima hora' : k === 'ec' ? 'al curar con un espacio, cura ' + flecha(rg) + ' a otro' : k === 'fl' ? flecha(rg) + ' radiante' + (tiro() ? ' · viene con la transformación' : '') : b[2];
     return '<button type="button" ' + (at ? 'data-at="ras" data-k' : 'data-ras') + '="' + k + '"' + (w || ya ? ' disabled' : '') + ' title="' + e_(w || q) + '"><b>' + b[0] + ' ' + b[1] + '</b><small>' + e_(q) + (b[4] ? ' · ' + (b[4] === 'ki' ? k === 'mc' && enRaf() ? 'gratis' : '1 punto' : u ? u.act + '/' + u.max : '') : b[3] && rg.mo ? ' · gratis' : '') + (w && !at ? '<br>⚠ ' + e_(w) : '') + '</small></button>';
   }
 
   async function ir(k, w0) {
     let a0 = ''; if (k === 'r1') { PICR = !PICR; return X().pintar(); } if (/^r1:/.test(k)) { a0 = k.slice(3); k = 'r1'; PICR = false; }
     if (k === 'mc') { PICK = !PICK; return X().pintar(); } if (/^mc:/.test(k)) { a0 = k.slice(3); k = 'mc'; PICK = false; }
+    if (k === 'ib') { PICI = !PICI; PIC3 = false; if (PICI) comp(true); return X().pintar(); } if (/^ib:/.test(k)) { a0 = k.slice(3); k = 'ib'; PICI = false; }
+    if (k === 'r3') { PIC3 = !PIC3; PICI = false; return X().pintar(); } if (/^r3:/.test(k)) { a0 = k.slice(3); k = 'r3'; PIC3 = false; }
     let cid = 0; if (/^fz:/.test(k)) { cid = +k.slice(3); k = 'fz'; }
     const f = X().ficha(); if (ya || !f) return; const rg = X().rg(f), enC = X().enCombate(), mio = X().mio(); ya = true; X().pintar();
     try {
@@ -106,6 +117,8 @@ const RASGOS = (() => {
       if (k === 'fv') { await rpc('forma_salvaje', { p_id: f.id, p_cid: null }); await X().efectos(); try { rtPing('tablero'); rtPing('combate'); } catch (e) { } X().aviso('🙋 Volvés a tu cuerpo.'); }
       if (k === 'fl') { ya = false; return await X().golpear('arq'); }
       if (k === 'r1') { const e = esp().find(z => String(z.i) === a0); if (!e || !(e.c.act > 0)) throw new Error('No te queda ese espacio.'); await cambio([{ i: e.i, d: -1 }, { i: fila('fs').i, d: 1 }]); if (enC) { s.us.r1 = 1; guarda(); } X().aviso('🌿 Recuperaste una Forma salvaje a cambio de un espacio de nivel ' + e.nv + '.'); }
+      if (k === 'ib') { const r = await rpc('bardica_dar', { p_pj: a0 }); await cargar(true); await comp(true); await X().efectos(); try { rtPing('inspira'); rtPing('tablero'); } catch (e) { } X().aviso('🎵 Inspiraste a ' + r.n + ': tiene 1d' + r.d + ' durante una hora. Te ' + (r.q === 1 ? 'queda 1 uso.' : 'quedan ' + r.q + ' usos.')); }
+      if (k === 'r3') { const e = esp().find(z => String(z.i) === a0); if (!e || !(e.c.act > 0)) throw new Error('No te queda ese espacio.'); await cambio([{ i: e.i, d: -1 }, { i: fila('bi').i, d: 1 }]); X().aviso('🎵 Recuperaste un uso de Inspiración a cambio de un espacio de nivel ' + e.nv + '.'); }
       if (k === 'r2') { const p = [{ i: fila('fs').i, d: -1 }, { i: esp().find(z => z.nv === 1).i, d: 1 }], u = fila('rs'); p.push(u ? { i: u.i, d: -1 } : nueva('Resurgir salvaje')); await cambio(p); X().aviso('🌿 Recuperaste un espacio de nivel 1 a cambio de una Forma salvaje.'); }
       if (k === 'av' || k === 'em' || k === 'hen') { if (k !== 'hen') await X().marcar('b', true); else s.us.hen = 1; s.raf = s.rt = 1; s.rk = k; s.rw = w0 || s.ul || ''; guarda(); ya = false; await X().golpear(k, s.rw); return X().aviso(B[k][0] + ' ' + B[k][1] + ': ' + (k === 'hen' ? 'tocá al otro objetivo, el que está al lado.' : 'este ataque no gasta la Acción.')); }
       if (k === 'mc') { const gr = enRaf(), r = await rpc('conjuro_dar', { p: { fa: f.id, n: 'Mano de curación', k: 'cura', dd: { [rg.md || 6]: 1 }, dm: Math.max(0, rg.mm), obj: [{ id: a0 }] } });
@@ -139,6 +152,12 @@ const RASGOS = (() => {
     return '🌑 Astucia mágica: recuperaste ' + n + (n > 1 ? ' espacios' : ' espacio') + ' de pacto.';
   }
 
+  function bardo(rg, a) {
+    const u = fila('bi'), L = CL || [], w = traba('ib', rg, a);
+    return '<div class="rasKi">Inspiración bárdica <b>' + (u ? u.act + '</b>/' + u.max : '—</b>') + '</div><div class="rasL">' + ['ib'].concat(rg.ib.u ? ['r3'] : []).map(k => boton(k, rg, a)).join('') + '</div>' +
+      (PICI && !w ? '<div class="rasN">🎵 ¿A quién inspirás?</div><div class="atM">' + (L.map(z => '<button type="button" data-ras="ib:' + e_(z.id) + '"' + (ya || z.ya ? ' disabled title="Ya tiene un dado"' : '') + '>' + e_(z.n) + (z.ya ? ' 🎵' : '') + '</button>').join('') || !CL && '<i>Cargando…</i>' || '<small>No hay ningún compañero a ' + X().pies(60) + ' o menos.</small>') + '</div>' : '') +
+      (PIC3 && !traba('r3', rg, a) ? '<div class="rasN">¿Qué espacio gastás?</div><div class="atM">' + esp().filter(z => z.c.act > 0).map(z => '<button type="button" data-ras="r3:' + z.i + '">Nivel ' + z.nv + ' (' + z.c.act + ')</button>').join('') + '</div>' : '');
+  }
   function druida(rg, a) {
     const e = rg.es && X().est(), u = fila('fs'); let h = '<div class="rasKi">Forma salvaje <b>' + (u ? u.act + '</b>/' + u.max : '—</b>') + (e ? ' · ✨ <b>' + ESN[e] + '</b> <button type="button" data-ras="ef"' + (ya ? ' disabled' : '') + ' title="Terminar la Forma estelar (gratis)">✖ Terminar</button>' : '') + '</div>';
     if (rg.es) h += (e === 'arq' ? '<div class="rasL">' + boton('fl', rg, a) + '</div>' : '') + '<div class="rasN">✨ Forma estelar' + (e ? rg.es.x > 1 ? ': cambiar gratis' : ': volver a usarla' : '') + '</div><div class="rasL">' + ['ea', 'ec', 'ed'].map(k => boton(k, rg, a)).join('') + '</div>';
@@ -152,7 +171,8 @@ const RASGOS = (() => {
 
   const R = {
     ctx: null, cargar, ir, golpes,
-    hay: rg => !!(rg && (rg.mo || rg.ta || rg.es || rg.dr >= 5 || rg.dr >= 2 && FL !== false)),
+    comp: () => { comp(); return CL || []; }, bajo: () => { const L = esp().filter(z => z.c.act > 0).sort((x, y) => x.nv - y.nv); return L[0] ? { i: L[0].i, nv: L[0].nv } : null; },
+    hay: rg => !!(rg && (rg.ib || rg.mo || rg.ta || rg.es || rg.dr >= 5 || rg.dr >= 2 && FL !== false)),
     formas: () => { if (FL !== false) formas(); return FL || []; }, forma: () => X() ? X().forma() : null, olvida() { ft = 0; },
     est: () => X() ? X().est() : null, nomEst: k => ESN[k] || '', flecha,
     puntos: () => { const u = fila('ki'); return u ? u.act : null; },
@@ -160,7 +180,7 @@ const RASGOS = (() => {
     html() {
       const f = X().ficha(), rg = f && X().rg(f); if (!rg || !CMB) { cargar(true).then(() => X().pintar()); return '<i>Cargando…</i>'; }
       const a = X().acc() || {}, u = fila('ki');
-      return (rg.mo > 1 && u ? '<div class="rasKi">Concentración <b>' + u.act + '</b>/' + u.max + (rg.atu ? ' <small>· 💫 Golpe aturdidor se elige al tirar el daño</small>' : '') + '</div>' : '') + (rg.es || rg.dr >= 2 ? druida(rg, a) : '') + '<div class="rasL">' + lista(rg).map(k => boton(k, rg, a)).join('') + '</div>' + (PICK && rg.mm != null && !traba('mc', rg, a) ? '<div class="rasN">🤲 ¿A quién tocás?</div><div class="atM">' + X().cerca().map(z => '<button type="button" data-ras="mc:' + e_(z.id) + '">' + e_(z.n) + '</button>').join('') + '</div>' : '');
+      return (rg.mo > 1 && u ? '<div class="rasKi">Concentración <b>' + u.act + '</b>/' + u.max + (rg.atu ? ' <small>· 💫 Golpe aturdidor se elige al tirar el daño</small>' : '') + '</div>' : '') + (rg.ib ? bardo(rg, a) : '') + (rg.es || rg.dr >= 2 ? druida(rg, a) : '') + '<div class="rasL">' + lista(rg).map(k => boton(k, rg, a)).join('') + '</div>' + (PICK && rg.mm != null && !traba('mc', rg, a) ? '<div class="rasN">🤲 ¿A quién tocás?</div><div class="atM">' + X().cerca().map(z => '<button type="button" data-ras="mc:' + e_(z.id) + '">' + e_(z.n) + '</button>').join('') + '</div>' : '');
     },
     // en ⚔ Atacar: los golpes de la adicional y cuántos ataques van
     enAtaque(f, dis) {
@@ -191,7 +211,7 @@ const RASGOS = (() => {
     critico: f => !!X().rg(f).cc && X().mio() && !st().cr,
 
     // botón para la fila de Usos (🎒 Usar y Mi ficha)
-    deFila: n => RX.ta.test(nr(n)) ? 'ta' : RX.am.test(nr(n)) ? 'am' : RX.fs.test(nr(n)) ? 'fs' : ''
+    deFila: n => RX.ta.test(nr(n)) ? 'ta' : RX.am.test(nr(n)) ? 'am' : RX.fs.test(nr(n)) ? 'fs' : RX.bi.test(nr(n)) ? 'bi' : ''
   };
   return R;
 })();
