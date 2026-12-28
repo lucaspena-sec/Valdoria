@@ -4,7 +4,7 @@ const SUPABASE_KEY = 'sb_publishable_gGf6x3H7-b0hqsm8YZ6f_g_ulNay1Sd';
 /* 📡 Conexión: si se corta internet, lo que solo LEE se vuelve a pedir solo (hasta unos 20 s) y sale un cartel. Antes, un corte de un segundo al abrir una
    página hacía creer que faltaba un SQL: apagaba funciones hasta recargar y decía "corré setup_…". Lo que ESCRIBE no se repite nunca (se podría hacer dos veces).
    Una función nueva de la base que solo lee se suma a RED.LEE. */
-const RED = { j: new Map(), v: new Map(), lenta: false, mal: 0, roto: false, LEE: new Set(('viaje_ver acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_avisos mis_personajes notas_buscar notas_ver pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev pulso').split(' ')) };
+const RED = { j: new Map(), v: new Map(), lenta: false, mal: 0, roto: false, LEE: new Set(('viaje_ver acceso_ver accion_info agarre_info agarre_mios ataques_ev bestiario_ficha bestiario_lista chin_ver cinturon_ver combate_orden combate_ver combate_ver2 combate_ver3 combate_vis conc_mias conjuro_parcial conjuros_ev conocidos_ver crear_cfg cronica_fotos_hoy cronicas_fotos cura_destinos dados_ver diario_pend diario_ver efectos_ver escenario_ver ficha_ver fichas_compartidas golpes_mios golpes_ver hoy_ver ini_ver inicio_ver inv_espacios invocadas_ver maniobras_ev mesa_info mi_rol mi_solicitud mi_turno mis_ataques mis_avisos mis_personajes notas_buscar notas_ver pedido_grupo pedido_mio pedido_ver personajes_activos pistas_dm pistas_mias pistas_pend salvas_ver solicitudes_lista subdms_lista tablero_agregados tablero_agregados_tv tablero_bg_usos tablero_log tablero_mapa_versiones tablero_mapas_lista tablero_memoria tablero_memoria_desde tablero_memoria_desde_tv tablero_memoria_tv tablero_muros tablero_muros_tv tablero_niebla tablero_niebla_tv tablero_ver tablero_ver_tv tienda_ver tiradas_ver trampas_cfg trampas_ev pulso').split(' ')) };
 /* De a una: si la misma lectura ya está en camino, las que llegan esperan y comparten UNA sola nueva cuando esa vuelve (nunca reciben un dato de antes de pedirlo).
    Sin esto, con la base lenta cada aviso sumaba otro pedido igual y se ahogaba sola (pasó jugando el 2026-12-26). */
 function redFetch(u, o) {
@@ -138,7 +138,7 @@ async function cabecera(titulo) {
   document.getElementById('cab').innerHTML =
    `<div class="tb"><span><span class="tbs">⚔ </span>${titulo}</span><span class="tbu"><span class="tbn">${p.nombre&&p.nombre!==p.username&&!p.is_dm?`<span class="tbs">👤 ${p.username}</span>`:"👤 "+p.username}${p.is_dm?' 👑 DM':p.subdm?' 🎭 Sub-DM':''}${p.nombre&&p.nombre!==p.username?'<span class="tbs"> ·</span> 🧙 '+p.nombre.replace(/[<>&"]/g,''):''}</span><span class="tbs"> · </span><span class="oroT">💰 <span id="oro">${p.gold}</span> po</span></span></div>
     <div class="nav"><a href="main.html">Inicio</a><a href="tienda.html">Tienda</a><a href="equipo.html">Equipamiento</a><a href="ficha.html">Ficha PJ</a><a href="combate.html">Combate</a><a href="escenario.html">Escenario</a><a href="tablero.html">Tablero</a><a href="bestiario.html">Bestiario</a><a href="diario.html">Diario</a><a href="pistas.html">Pistas</a><a href="novedades.html">Novedades</a><a href="torre.html">Torre</a>${p.master?'<a href="dm.html">Panel DM'+(p.pendientes?' 🔔'+p.pendientes:'')+'</a>':''}${p.is_dm?'':'<a href="personajes.html?cambiar=1">🔄 Personaje</a>'}<a href="clave.html">🔑 Mi clave</a><a href="#" onclick="salir();return false">Salir</a><span class="uni">📏 <label><input type="radio" name="un" style="width:auto" ${getU()=='ft'?'checked':''} onchange="cambiarUnidad('ft')"> Pies</label> <label><input type="radio" name="un" style="width:auto" ${getU()=='m'?'checked':''} onchange="cambiarUnidad('m')"> Metros</label></span></div>${p.mesa?'<div class="mesabar">🎬 Dirige la mesa: <b>'+String(p.mesa).replace(/[<>&"]/g,'')+'</b>'+(p.dirige&&!p.is_dm?' (vos)':'')+'</div>':''}${p.espia?'<div class="mesabar espia">🕵 Modo espía activo hasta '+new Date(p.espiaHasta).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+' · <a href="#" style="color:#ffd54a" onclick="espiaOff();return false">Desactivar</a></div>':''}`;
-  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); pisIniciar(p); calIniciar(p);
+  mdIniciar(p); mnuIniciar(); bnIniciar(p); avIniciar(p); tuIniciar(p); diIniciar(p); pdIniciar(p); gpIniciar(p); pisIniciar(p); calIniciar(p);
   return p;
 }
 
@@ -146,7 +146,7 @@ async function cabecera(titulo) {
 // CA, ataques, iniciativa, crítico… los calcula ficha.html y quedan guardados: Combate y el Tablero usan eso. Si cambia una regla de cálculo, sin esto
 // cada jugador tenía que abrir su Ficha. Al entrar a cualquier página se recalcula solo, una vez por versión, personaje y dispositivo, en un marco escondido.
 // Subir CALV cada vez que cambie un cálculo de la ficha.
-const CALV = 2;
+const CALV = 3;
 function calIniciar(p) {
   if (p.is_dm || /^(ficha|equipo|personajes|clave)\.html$/.test(location.pathname.split('/').pop())) return;
   const k = CALV + '|' + p.id; try { if (localStorage.getItem('fichaCalc') === k) return; } catch (e) { return; }
@@ -197,7 +197,7 @@ function carteles() {
   const g = i => document.getElementById(i), pd = g('pdBox'), tu = g('tuBox'), grande = tu && !tu.classList.contains('tumin'), fs = document.fullscreenElement;
   if (tu) tu.style.visibility = pd && grande ? 'hidden' : '';
   const espera = TU.ok && (TU.d ? !!(TU.d.a && TU.d.en) : performance.now() < 6000);   // hasta saber si hay combate, espera un poco
-  let libre = !pd && !grande;
+  let libre = !pd && !grande && !g('gpBox');
   const fila = [['piBox', true], ['avBox', !espera], ['diBox', !espera]].map(([i, ok]) => ({ b: g(i), ok })).filter(x => x.b);
   fila.sort((x, y) => (y.b.style.display != 'none') - (x.b.style.display != 'none'));   // el que ya se está leyendo no se cambia por otro
   fila.forEach(({ b, ok }) => {
@@ -613,7 +613,7 @@ function pdPintar() {
   const sg = n => n < 0 ? '− ' + -n : '+ ' + n, err = PDJ.err ? '<div style="color:#b00">⚠ ' + esc(PDJ.err) + '</div>' : '';
   if (r) {
     const g = (r.d || [])[0] || {}, v = g.v || [], n = v[v.length > 1 ? (g.e | 0) : 0];
-    PDJ.box.innerHTML = '<div>' + esc(g.l || '') + '</div><div style="font-size:44px;font-weight:bold;line-height:1.1">' + r.t + '</div><small>🎲 ' + v.join(' / ') + (g.k == 'v' ? ' ⬆' : g.k == 'd' ? ' ⬇' : '') + ' ' + sg(g.m || 0) + (g.x ? ' − ' + -g.x + ' agot.' : '') + (g.b ? ' ' + esc(g.b) : '') + (n == 20 ? ' · ✨ 20 natural' : n == 1 ? ' · 💀 1 natural' : '') + '</small><div><button onclick="pdOk()">OK</button></div>';
+    PDJ.box.innerHTML = '<div>' + esc(g.l || '') + '</div><div style="font-size:44px;font-weight:bold;line-height:1.1">' + r.t + '</div><small>🎲 ' + v.join(' / ') + (g.k == 'v' ? ' ⬆' : g.k == 'd' ? ' ⬇' : '') + ' ' + sg(g.m || 0) + (g.x ? ' − ' + -g.x + ' agot.' : '') + (g.b ? ' ' + esc(g.b) : '') + (n == 20 ? ' · ✨ 20 natural' : n == 1 ? ' · 💀 1 natural' : '') + '</small>' + (r.psi ? '<div><button onclick="const i=PDJ.r.ped,t=PDJ.r.t;pdOk();psiTirar(i,t)" style="font-size:14px">🔮 ¿Fallaste? Sumá tu dado psiónico</button></div>' : '') + '<div><button onclick="pdOk()">OK</button></div>';
     return;
   }
   PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.man=true;PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' +
@@ -630,18 +630,87 @@ async function pdTirar(i, dado) {
   let r; try { r = dado ? await sb.rpc('ini_tirar', { p_d: dado }) : await sb.rpc('pedido_tirar',{ p_id: PDJ.d.id, p_op: i, p_modo: PDJ.man && PDJ.modo == 'n' ? 'N' : PDJ.modo }); } catch (e) { r = { error: e }; }
   PDJ.hace = false;
   if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
-  PDJ.r = r.data; PDJ.d = null; PDJ.k = 'null'; pdPintar(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+  PDJ.r = r.data; if (PDJ.r && PDJ.d) PDJ.r.ped = PDJ.d.id; PDJ.d = null; PDJ.k = 'null'; pdPintar(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
   try { if (typeof rtPing == 'function') { rtPing('pedido'); rtPing('dados'); rtPing('combate'); if (r.data.emp !== undefined) rtPing('tablero'); } } catch (e) {}
   if (r.data.emp && typeof tuVer == 'function') setTimeout(tuVer, 900);
-  clearTimeout(PDJ.tm); PDJ.tm = setTimeout(pdOk, 12000);
+  clearTimeout(PDJ.tm); PDJ.tm = setTimeout(pdOk, r.data.psi ? 30000 : 12000);
 }
 function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }
+
+// ===== 🛡 Te pegaron: reaccionar a un golpe (setup_picaro.sql) =====
+// Al jugador, en cualquier página, si su ficha tiene Esquiva asombrosa o Duelista defensivo. El daño ya está descontado: reaccionar devuelve lo que corresponda.
+const GPJ = { ok: true, l: [], r: null, box: null, hace: false, n: 0, k: '', id: 0, fin: 0, tm: 0, err: '' };
+function gpIniciar(p) {
+  if (p.is_dm || p.dirige || new URLSearchParams(location.search).get('tv') == '1') return;
+  const oye = puOye('gp', gpVer); gpVer(); setInterval(() => { if (!GPJ.ok || document.hidden || puVivo() || ++GPJ.n % 2) return; gpVer(); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) oye(); });
+  document.addEventListener('fullscreenchange', () => { if (GPJ.box) gpPintar(); });
+  if (typeof rtIniciar == 'function') rtIniciar('golpe', oye);
+}
+async function gpVer() {
+  if (!GPJ.ok) return; if (GPJ.hace) return false;
+  let r; try { r = await sb.rpc('golpes_mios'); } catch (e) { return false; }
+  if (GPJ.hace) return false;
+  if (r.error) { if (r.error.code == 'PGRST202' || /golpes_mios|schema cache/i.test(r.error.message || '')) GPJ.ok = false; return !GPJ.ok; }
+  GPJ.l = (Array.isArray(r.data) ? r.data : []).map(x => Object.assign(x, { h: Date.now() + x.s * 1000 }));
+  const u = Math.max(0, ...GPJ.l.map(x => +x.id)); if (u > GPJ.id) { GPJ.id = u; GPJ.r = null; GPJ.err = ''; try { if (navigator.vibrate) navigator.vibrate([200, 80, 200]); } catch (e) {} }
+  gpPintar();
+}
+function gpPintar() {
+  clearTimeout(GPJ.tm); GPJ.l = GPJ.l.filter(x => x.h > Date.now()); const x = GPJ.l[GPJ.l.length - 1], r = GPJ.r, padre = document.fullscreenElement || document.body;
+  if (!x && !r) { if (GPJ.box) { GPJ.box.remove(); GPJ.box = null; carteles(); } return; }
+  if (!GPJ.box) {
+    GPJ.box = document.createElement('div'); GPJ.box.id = 'gpBox'; GPJ.box.setAttribute('role', 'alertdialog'); GPJ.box.setAttribute('aria-label', 'Te pegaron: podés reaccionar');
+    GPJ.box.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(340px,calc(100vw - 20px));box-sizing:border-box;z-index:86;background:#ffe3df;color:#4a0d06;border:3px solid #b3261e;box-shadow:0 4px 20px #000b;padding:10px 12px;text-align:center;font:15px Tahoma,Verdana,sans-serif';
+    ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => GPJ.box.addEventListener(v, e => e.stopPropagation(), { passive: true }));
+  }
+  if (GPJ.box.parentNode !== padre) { padre.appendChild(GPJ.box); carteles(); }
+  if (r) { GPJ.box.innerHTML = '<b>' + esc(r) + '</b><div><button onclick="GPJ.r=null;gpPintar()">OK</button></div>'; GPJ.tm = setTimeout(() => { GPJ.r = null; gpPintar(); }, 9000); return; }
+  const dis = GPJ.hace ? ' disabled' : '', b = (k, t, s) => '<button data-gp="' + k + '" onclick="gpUsar(' + x.id + ',\'' + k + '\')"' + dis + ' style="display:block;width:100%;font-size:16px;padding:9px;margin:6px 0 0"><b>' + t + '</b><br><small>' + s + '</small></button>';
+  GPJ.box.innerHTML = '<b style="font-size:17px">🛡 ' + esc(x.na || 'Alguien que no ves') + ' te pegó' + (x.ar ? ' con ' + esc(x.ar) : '') + ': ' + x.dn + ' de daño</b>' + (x.cae ? '<div>💀 Te dejó en 0 PG, pero todavía podés reaccionar.</div>' : '') + (GPJ.err ? '<div style="color:#b00">⚠ ' + esc(GPJ.err) + '</div>' : '') +
+    (x.esq != null ? b('esq', 'Esquiva asombrosa', 'El daño baja de ' + x.dn + ' a ' + x.esq) : '') +
+    (x.due ? b('due', 'Duelista defensivo +' + x.due + ' CA', x.fa ? 'Ese golpe falla, y te cubre cuerpo a cuerpo hasta tu próximo turno' : 'No alcanza para frenar este golpe, pero te cubre cuerpo a cuerpo hasta tu próximo turno') : '') +
+    '<button data-gp="no" onclick="gpUsar(' + x.id + ',\'no\')"' + dis + ' style="margin-top:8px">Dejarlo pasar</button><div><small>Gasta tu Reacción. Tenés un minuto.</small></div>';
+  GPJ.tm = setTimeout(gpPintar, Math.max(300, x.h - Date.now()));
+}
+async function gpUsar(id, k) {
+  if (GPJ.hace) return; const x = GPJ.l.find(z => z.id == id) || {}; GPJ.hace = true; GPJ.err = ''; gpPintar(); let r;
+  try { r = await sb.rpc('golpe_reaccion', { p_id: id, p_k: k }); } catch (e) { r = { error: e }; } GPJ.hace = false;
+  if (r.error) { GPJ.err = r.error.message || String(r.error); gpPintar(); return; }
+  const d = r.data || {}; GPJ.l = k == 'no' ? GPJ.l.filter(z => z.id != id) : [];
+  if (k != 'no' && d.v != null) GPJ.r = (k == 'esq' ? '🛡 Esquiva asombrosa: ' + d.dn + ' → ' + d.v + ' de daño.' : d.fa ? '🛡 ¡El golpe de ' + (x.na || 'quien te atacó') + ' falla!' : '🛡 +' + (x.due || '') + ' CA cuerpo a cuerpo hasta tu próximo turno.') + ' Tenés ' + d.hp + '/' + d.mx + ' PG.' + (d.cn ? ' Al caer perdiste la concentración en ' + d.cn + ': avisale al DM.' : '');
+  gpPintar(); try { if (typeof rtPing == 'function') ['golpe', 'combate', 'tablero'].forEach(c => rtPing(c)); } catch (e) {}
+  document.dispatchEvent(new Event('valdoria-golpe'));
+}
+
+// ===== 🔮 Dados psiónicos: Don psirreforzado y Susurros psíquicos (setup_picaro.sql) =====
+const PSI = { hace: false, d: null };
+const psiFila = l => { const i = (l || []).findIndex(c => c && /dado/i.test(c.n || '') && /energ[ií]a|psi[oó]nic/i.test(c.n)); return i < 0 ? null : { i, act: +l[i].act || 0, max: +l[i].max || 0 }; };
+function psiCartel(h, tm) {
+  let b = document.getElementById('psBox'); clearTimeout(PSI.tm); if (!h) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'psBox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Dado psiónico'); b.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);width:min(320px,calc(100vw - 20px));box-sizing:border-box;z-index:84;background:#efe6ff;color:#2a1650;border:3px solid #7b4fd0;box-shadow:0 4px 20px #000b;padding:10px 12px;text-align:center;font:15px Tahoma,Verdana,sans-serif'; ['pointerdown', 'wheel', 'touchstart', 'dblclick', 'contextmenu'].forEach(v => b.addEventListener(v, e => e.stopPropagation(), { passive: true })); }
+  const padre = document.fullscreenElement || document.body; if (b.parentNode !== padre) padre.appendChild(b); b.innerHTML = h; if (tm) PSI.tm = setTimeout(() => psiCartel(''), tm);
+}
+async function psiPide(f, a) {
+  if (PSI.hace) return null; PSI.hace = true; let r; try { r = await sb.rpc(f, a); } catch (e) { r = { error: e }; } PSI.hace = false;
+  if (r.error) { psiCartel('⚠ ' + esc(r.error.code == 'PGRST202' ? 'El DM tiene que correr el SQL del pícaro.' : r.error.message || String(r.error)) + '<div><button onclick="psiCartel(\'\')">OK</button></div>', 9000); return null; }
+  try { if (typeof rtPing == 'function') { rtPing('dados'); rtPing('pedido'); rtPing('combate'); } } catch (e) {} document.dispatchEvent(new Event('valdoria-psi')); return r;
+}
+const psiNum = (t, n, s) => '<div>' + t + '</div><div style="font-size:42px;font-weight:bold;line-height:1.1">' + n + '</div>' + (s ? '<small>' + s + '</small>' : ''), psiOk = '<div><button onclick="psiCartel(\'\')">OK</button></div>';
+// ped = pedido del DM (la base sabe si alcanza) o null (lo dice el jugador); t = lo que había sacado
+async function psiTirar(ped, t) {
+  const r = await psiPide('psi_dado', { p_ped: ped || null }); if (!r) return; const d = r.data, h = psiNum('🔮 Don psirreforzado', '+' + d.n, t != null ? t + ' + ' + d.n + ' = <b>' + (t + d.n) + '</b>' : 'Sumáselo a la prueba que fallaste.');
+  if (d.g != null) psiCartel(h + '<div><b>' + (d.g ? '✅ ¡Con eso pasaste! Se gastó el dado (te quedan ' + d.q + ').' : 'El dado no se gastó: solo se gasta si convierte un fallo en éxito.') + '</b></div>' + psiOk, 15000);
+  else psiCartel(h + '<div>¿Con eso la prueba salió bien?</div><div style="display:flex;gap:6px"><button data-ps="si" onclick="psiGasta()" style="flex:1">✔ Sí: gastarlo</button><button data-ps="no" onclick="psiCartel(\'\')" style="flex:1">No: no se gasta</button></div>');
+}
+async function psiGasta() { const r = await psiPide('psi_gasta'); if (r) psiCartel('🔮 Gastaste un dado psiónico. Te quedan <b>' + r.data + '</b>.' + psiOk, 6000); }
+async function psiSusurro() { const r = await psiPide('psi_susurro'); if (r) psiCartel(psiNum('🔮 Susurros psíquicos', r.data.n + (r.data.n == 1 ? ' hora' : ' horas'), 'Elegí a quiénes que veas, hasta tantos como tu bono de competencia: hablan con vos en silencio a 1 milla o menos.') + '<div>' + (r.data.gr ? 'La primera vez después de un descanso largo es gratis.' : 'Gastó un dado: te quedan ' + r.data.q + '.') + '</div>' + psiOk, 20000); }
 
 // ===== 🎲 Tiro mis dados: para el jugador que tira de verdad en la mesa (setup_dados_propios.sql) =====
 // Interruptor en el menú (por dispositivo). Prendido, antes de cada tirada suya se le pregunta qué salió y se manda con con_dados;
 // apagado no cambia nada. Todo pasa por sb.rpc: una tirada NUEVA del jugador se suma en mdQue() y en la lista de con_dados.
 const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null, ev: {} };
-const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción' };
+const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos' };
 // qué dados hay que tirar: {t título, d {caras: cuántos}, m modo} o null si esa llamada no tira nada suyo
 async function mdQue(f, a) {
   const d20 = (t, m) => ({ t, d: { 20: 1 }, m }), p = a.p || {}, jn = o => { const r = {}; Object.entries(o || {}).forEach(([k, n]) => { if (+n > 0) r[k] = +n; }); return Object.keys(r).length ? r : null; };
@@ -658,6 +727,7 @@ async function mdQue(f, a) {
   else if (f == 'conjuro_dar') { if (p.tot == null) d = jn(p.dd); t = p.n; if (d && p.k == 'dano') { const n = (p.obj || []).reduce((s, o) => s + Math.max(1, +o.c || 1), 0); Object.keys(d).forEach(k => d[k] *= n); } }
   else if (f == 'nivel_tirar') d = { [a.p_dado]: 1 };
   else if (f == 'pocion_usar') { if (!a.p_max && typeof CURA != 'undefined' && CURA) { d = {}; CURA.x.t.replace(/(\d*)d(\d+)/g, (_, n, c) => { d[c] = (d[c] || 0) + (+n || 1); return ''; }); d = jn(d); t = '🧪 ' + CURA.c.n; } }
+  else if (/^psi_/.test(f)) { const D = await mdDatos(), z = psiFila(D.cmb), n = +D.nivel || 1; if (z && (z.act > 0 || f == 'psi_susurro')) d = { [+(/\bd(4|6|8|10|12)\b/.exec(D.cmb[z.i].n) || [])[1] || (n > 16 ? 12 : n > 10 ? 10 : n > 4 ? 8 : 6)]: 1 }; }
   else if (f == 'descanso_corto') { if (a.p_n > 0) { const r = await sb.from('fichas').select('dg:datos->dg,dgx:datos->dgx').eq('user_id', MD.pj).maybeSingle(), x = r.data || {}, c = +((x.dg || {}).d || x.dgx); if (c) d = { [c]: +a.p_n }; } }
   return d ? { t, d, m: 'n' } : null;
 }
@@ -705,13 +775,13 @@ async function mdBono(f, a) {
   else if (f == 'conc_salvar') l = mdPrueba(D, 's', 'con', +a.p_mod || 0);
   else if (f == 'agarre_escapar') { x = await rpc('agarre_info', { p_c: a.p_c }); if (x) l = mdPrueba(D, 'h', a.p_h == 'atl' ? 2 : 0, x[a.p_h]); }
   else if (f == 'accion_hacer') { x = await rpc('accion_info', { p_fa: p.fa }); if (x && x.s != null) l = /^iv-/.test(p.fa) ? [['su Sigilo', x.s]] : mdPrueba(D, 'h', 15, x.s); }
-  else if (f == 'muerte_tirar') l = [];
+  else if (f == 'muerte_tirar' || /^psi_/.test(f)) l = [];
   else if (f == 'conjuro_lanzar') l = mdArma(D, null, +p.dm || 0, true);
   else if (f == 'conjuro_dar') { l = mdArma(D, null, +p.dm || 0, true); const n = p.k == 'dano' ? (p.obj || []).reduce((s, o) => s + Math.max(1, +o.c || 1), 0) : 1; if (n > 1) l = l.map(z => [z[0] + ' ×' + n, z[1] * n]); }
   else if (f == 'pocion_usar' && CURA) { let m = 0; CURA.x.t.replace(/\s/g, '').replace(/[−–]/g, '-').replace(/\d*d\d+/g, '').replace(/[+-]\d+/g, z => { m += +z; }); l = [['de la poción', m]]; }
   else if (f == 'descanso_corto') { x = D.mcon != null ? +D.mcon : mdPrueba(D, 'c', 'con')[0][1]; l = [['Constitución' + (a.p_n > 1 ? ' ×' + a.p_n : ''), x * a.p_n]]; }
   else if (f == 'nivel_tirar') l = [['Constitución', D.mcon != null ? +D.mcon : mdPrueba(D, 'c', 'con')[0][1]]];
-  if (l && !/dano|dar|lanzar$|pocion|descanso|nivel/.test(f) && !/^iv-/.test(a.p_fa || p.fa || '') && TU.d && TU.d.a) { const g = (TU.d.e || []).find(z => z.k == 'agotado'); if (g) l.push(['Agotado', -2 * Math.max(1, Math.min(6, +g.n || 1))]); }
+  if (l && !/dano|dar|lanzar$|pocion|descanso|nivel|^psi/.test(f) && !/^iv-/.test(a.p_fa || p.fa || '') && TU.d && TU.d.a) { const g = (TU.d.e || []).find(z => z.k == 'agotado'); if (g) l.push(['Agotado', -2 * Math.max(1, Math.min(6, +g.n || 1))]); }
   return l;
 }
 function mdBonoTxt(l) {

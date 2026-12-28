@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=39"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=7"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=40"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=7"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=1"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -790,7 +790,8 @@ function eqArma(it,pos){
   '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
   (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
   (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
- EQR.push({p:pos,a:atk,d:dmg,t:tipo,px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
+ const ma=maeDe(d.maestria);
+ EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='vex'?ma:'',sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -808,18 +809,26 @@ function eqGen(it,pos){
 const desaR=p=>{const u=desa(),pb=pbf();return{r:{p,u:1,n:'Desarmado',a:sgn(u.m+pb),d:u.t,t:'contundente',cr:u.d?crit(u.t):'',bk:{k:u.des?'des':'fue',m:u.m,pb,dm:u.m,bd:u.d?0:1}},
  h:'🖐 Desarmado <b>'+sgn(u.m+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+u.t+'</b> contundente'+(u.des?' <small>(🥋 con Destreza)</small>':'')}};
 /* 🗡 rasgos que pesan al atacar en el Tablero (cmbEq.rg). Se reconocen por el rasgo anotado, o por la clase y el nivel si todavía no lo anotó:
-   fur dados de Ataque furtivo · ga CD de Golpe astuto (gx cuántos efectos) · pun Puntería firme · cu cuchillas psíquicas · fg Forma grande */
+   fur dados de Ataque furtivo · ga CD de Golpe astuto (gx cuántos efectos) · pun Puntería firme · cu cuchillas psíquicas · fg Forma grande
+   psi dados psiónicos · esq Esquiva asombrosa · due lo que suma Duelista defensivo (con un arma sutil en la mano) · nub Excursión de las nubes */
+// maestrías que el Tablero resuelve solo (vex = Molestar, nk = Mella), si su clase las tiene
+const maeDe=t=>{t=cjNorm(t);const d=S.datos;if(!/barbar|guerrer|paladin|explorad|picar/.test(cjNorm(d.clase))&&!['rasgosClase','dotes'].some(k=>(d[k]||[]).some(e=>e&&/maestria (con|en) (las )?armas|weapon master/.test(cjNorm(e.n)))))return '';
+ return /molest|hostig|\bvex/.test(t)?'vex':/mella|\bnick\b/.test(t)?'nk':''};
 function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1)),pic=/picar|rogue/.test(cjNorm(d.clase)),R={},
  tn=re=>['rasgosClase','rasgosSub','rasgosEsp','dotes'].some(k=>(d[k]||[]).some(e=>e&&re.test(cjNorm(e.n))));
  if(pic||tn(/ataque furtivo|sneak attack/)){R.fur=Math.ceil(niv/2);
   if(pic&&niv>=5||tn(/golpe astuto|cunning strike/)){R.ga=8+mc('des')+pbf();if(niv>=11)R.gx=2}
   if(pic&&niv>=3||tn(/punteria (firme|certera|fija|estable)|steady aim/))R.pun=1}
  if(tn(/cuchillas? psiquicas?|psychic blades?/)||niv>=3&&/cuchillas? del alma|rebanaalmas|soul ?knife/.test(cjNorm(d.sub)))R.cu=1;
+ if(R.cu||tn(/psirreforzad|psi.?bolster/))R.psi=1;
+ if(pic&&niv>=5||tn(/esquiva (asombrosa|prodigiosa|increible|inexplicable)|uncanny dodge/))R.esq=1;
+ if((d.dotes||[]).some(e=>e&&/duelista defensiv|defensive duelist/.test(cjNorm(e.n)))&&[3,4].some(p=>{const it=eqAt(p);return it&&esArma(it)&&(eqD(it).props||[]).includes('Sutil')}))R.due=pbf();
+ if(tn(/(excursion|salto|paso) de las nu[bv]es|cloud.?s jaunt/))R.nub=1;
  if(niv>=5&&tn(/^forma grande|^large form/))R.fg=1;
  return R}
 // 🔮 las cuchillas no son un objeto: aparecen solas en la mano. La segunda (1d4) va con la acción adicional
 function rgCuchillas(){const t=bonTot(),k=mc('fue')>mc('des')?'fue':'des',m=mc(k),pb=pbf(),oc=[3,4].filter(p=>eqAt(p)).length,
- una=(n,dd,p,sl,av)=>{const x=dmgTxt(dd,m+t.dmg);return{p,sl,rg:p===20?'cu1':'cu2',n,a:sgn(m+pb+t.atk),d:x,t:'psíquico',ch:['Cuerpo a cuerpo','Simple','Sutil','Arrojadiza','Maestría: Molestar',uni('Alcance 60/120 pies')],
+ una=(n,dd,p,sl,av)=>{const x=dmgTxt(dd,m+t.dmg);return{p,sl,rg:p===20?'cu1':'cu2',ma:'vex',n,a:sgn(m+pb+t.atk),d:x,t:'psíquico',ch:['Cuerpo a cuerpo','Simple','Sutil','Arrojadiza','Maestría: Molestar',uni('Alcance 60/120 pies')],
   w:'Aparece sola en la mano libre y se desvanece al atacar.'+(p===21?' Solo si en este turno ya atacaste con la primera.':'')+(av?' ⚠ '+av:''),av,cr:crit(x),bk:{k,m,pb,ba:t.atk,dm:m,bd:t.dmg}}};
  return[una('Cuchilla psíquica','1d6',20,'🔮 Rasgo',oc>1?'Tenés las dos manos ocupadas: guardá algo.':''),una('Segunda cuchilla psíquica','1d4',21,'🔮 Adicional',oc?'La otra mano tiene que estar libre: guardá lo que tengas.':'')]}
 function pintarEq(forzar){
@@ -902,7 +911,7 @@ const tzD20=(v,s,col)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" st
 function tzDe(t,k){const d=S.datos,pb=pbf();
  if(t=='car'){const a=AB.find(x=>x[0]==k);return{l:a[1],m:md(carE(k))}}
  if(t=='sal'){const a=AB.find(x=>x[0]==k);return{l:'Salv. '+a[1],m:vSal(k)}}
- if(t=='hab'){const[n]=HAB[k];return{l:n,m:vHab(k)}}
+ if(t=='hab'){const[n]=HAB[k];return{l:n,m:vHab(k),psi:+(d.hab||[])[k]>0}}
  if(t=='ini')return{l:'Iniciativa',m:vIni()};
  if(t=='conj'){if(!d.conj)return null;return{l:'Ataque de conjuro',m:vCatk(),atq:1}}
  if(t=='muerte')return{l:'Salv. contra muerte',m:0};
@@ -985,7 +994,9 @@ function tzMostrar(res,ex){
  if(ex.dmg&&nat!=1&&tzExpr(ex.dmg)){TZULT={nom:ex.arma,dmg:ex.dmg,cr};
   h+='<div style="margin:6px 0 2px"><button onclick="event.stopPropagation();tzDanoUlt()" style="margin:0;font-weight:bold">'+(cr?'💥 Tirar daño crítico':'🎲 Tirar daño')+' ('+esc(tzExprTxt(tzExpr(ex.dmg),cr))+')</button></div>'}
  h+='<div class="tzx">'+(res.local?'🎲 Tirada en tu dispositivo (corré setup_tiradas2.sql para que la vea el DM)':res.cmb?'⚔ Se ve en tu carta del combate':'')+'</div>';
- tzRes.innerHTML=h;tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,TZULT?20000:9000)}
+ const psi=ex.psi&&!RO&&(rgLee().psi)&&typeof psiFila=='function'&&(psiFila(S.datos.cmb)||{}).act>0;
+ if(psi)h+='<div style="margin:6px 0 2px"><button onclick="event.stopPropagation();tzCerrar();psiTirar(null,'+res.t+')" style="margin:0">🔮 ¿Fallaste? Sumá tu dado psiónico</button></div>';
+ tzRes.innerHTML=h;tzRes.classList.add('on');clearTimeout(TZT);TZT=setTimeout(tzCerrar,TZULT||psi?20000:9000)}
 function tzMuerte(g,tot){   // reglas 2024: 20 natural = 1 PG; 1 natural = dos fallos; 10 o más = éxito
  const m=S.datos.muerte,nat=g.v[g.e];let t;
  if(nat==20){S.hp=Math.max(S.hp,1);S.datos.muerte={ok:0,fail:0};pintarHp();vida({min:1});t='¡Recuperás 1 PG y volvés en ti!'}
@@ -1012,7 +1023,7 @@ async function tzTirar(t,k,dat){
  if(navigator.vibrate)try{navigator.vibrate(nat==20?[60,40,60,40,120]:nat==1?[200]:30)}catch(e){}
  if(sv){if(sv.hp>0){S.hp=sv.hp;HPS++;pintarHp()}muDe(sv.m)}
  const extra=sv?MUERTE.texto(sv):t=='muerte'?tzMuerte(g,res.t):r.mun?await munGastar(r.arma):'';
- tzMostrar(res,{atq:r.atq,extra,dmg:r.dmg,arma:r.arma});
+ tzMostrar(res,{atq:r.atq,extra,dmg:r.dmg,arma:r.arma,psi:r.psi});
  if(modo!='n'||TZMAN)tzModo('n');   // la ventaja o desventaja vale para una sola tirada
  const ah=new Date();TZHIST.unshift({l:g.l,t:res.t,det:tzDetalle(g),k:g.k,h:String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')});
  TZHIST=TZHIST.slice(0,10);tzGuardarHist();
