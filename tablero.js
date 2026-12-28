@@ -2002,8 +2002,9 @@ function cjFuente(){if(TV||modo==='local')return null;
   mod:st.ab?mdV((d.car||{})[st.ab]):0,esp:st.esp||{},lista:(d.conjuros||[]).map((e,i)=>({k:'c'+f.cid+'_'+i,e})).filter(x=>x.e&&x.e.n&&!x.e.pend).concat(acL(f,d).map((e,i)=>({k:'a'+f.cid+'_'+i,e}))),av:'',otros:L,hay:true}}
 const cjAbierto=F=>F&&CJT.x&&CJT.x.f===F.id?F.lista.find(x=>x.k===CJT.x.k)||null:null;
 // con qué se paga: espacios de ese nivel o más (PJ: filas de Usos y espacios; criatura: espacios o usos por día). otro = fila que no parece un espacio
+// cs = Compañero salvaje: el familiar también se paga con una Forma salvaje
 function cjCostos(F,e){const nv=+e.nv||0;
- if(F.pj){if(!nv||e.cad)return[];const R=(F.d.cmb||[]).map((c,i)=>({k:'f'+i,i,n:String((c&&c.n)||'').trim(),q:(c&&c.act)|0,mx:(c&&c.max)|0})).filter(c=>c.n&&c.mx>0).map(c=>{const s=cjSlotNv(c.n),pro=s==null&&sinTil(c.n).includes(sinTil(e.n).trim());return{...c,t:c.n,nv:pro?nv:s,otro:s==null&&!pro,pro}});   // pro = fila con el nombre del conjuro: el uso gratis de la especie o del Mapa estelar va primero
+ if(F.pj){if(!nv||e.cad)return[];const cs=rgDe(F.f).dr>=2&&(LECTOR.invDe(e.n)||{}).fam,R=(F.d.cmb||[]).map((c,i)=>({k:'f'+i,i,n:String((c&&c.n)||'').trim(),q:(c&&c.act)|0,mx:(c&&c.max)|0})).filter(c=>c.n&&c.mx>0).map(c=>{const s=cjSlotNv(c.n),pro=s==null&&sinTil(c.n).includes(sinTil(e.n).trim());return cs&&s==null&&/forma salvaje|wild shape/.test(sinTil(c.n).toLowerCase())?{...c,t:'Compañero salvaje (Forma salvaje)',n:c.n,nv,otro:false,pro:true,fs:1}:{...c,t:c.n,nv:pro?nv:s,otro:s==null&&!pro,pro}});   // pro = fila con el nombre del conjuro: el uso gratis de la especie o del Mapa estelar va primero
   return R.filter(c=>!c.otro&&c.nv>=nv).sort((a,b)=>b.pro-a.pro||a.nv-b.nv).concat(R.filter(c=>c.otro))}
  const u=F.c&&F.c.conj_usos,q=(k,mx)=>Math.max(0,mx-(+(u||{})[k]||0)),sin=!u;
  if(e.fr==='r'){const k='r|'+e.uso;return[{k,t:'Recarga '+ACCN.recTxt(e),nv,q:q(k,1),mx:1,sin}]}
@@ -2079,7 +2080,7 @@ function cjCartaT(F,x){const e=x.e,R0=LECTOR.lee(e),R=efP(e)?{...R0,at:false,ap:
  h+='</div>';
  if(atq&&F.atk!=null&&!cq)h+='<div class="mdmodo">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button type="button" data-cj="modo" data-k="'+k+'" class="'+(md===k?'on':'')+'">'+t+'</button>').join('')+(!CJT.man&&md!=='n'?' <small>por '+(F.pj?'tus':'sus')+' estados</small>':'')+'</div>';
  if(CJT.at)h+=cqRes();
- if(CJT.res)h+='<div class="cjres">'+CJT.res+'</div>';
+ if(CJT.res)h+='<div class="cjres">'+CJT.res+calHtml()+'</div>';
  if(cq)h+='<details class="cjot" data-cjd="otras"'+(CJT.otras?' open':'')+'><summary>Tirar sin objetivo</summary><div class="cjbs">'+bAtq+(dA?'<button type="button" data-cj="danoa"'+dis+'>'+(CJT.cr?'💥 Daño crítico ':'🎲 Daño ')+esc(dA.x)+'</button>':'')+'</div></details>';
  else if(!e.acn&&!cu&&zk!=='inv'&&((!atq&&F.atk!=null)||(!da&&!rs)))h+='<details class="cjot" data-cjd="otras"'+(CJT.otras?' open':'')+'><summary>Otras tiradas</summary><div class="cjbs">'+(!atq&&F.atk!=null?bAtq:'')+
   (!da&&!rs?'<button type="button" data-cj="dano"'+dis+'>'+(CJT.cr?'💥 Dados (crítico)':'🎲 Dados')+'</button><input type="text" data-cjs="dmg" maxlength="24" placeholder="2d6+3" value="'+esc(CJT.dmg||'')+'" aria-label="Dados">':'')+'</div></details>';
@@ -2131,7 +2132,7 @@ function cjPintar0(forzar){const b=$('cjDet');if(!b)return;
  const h=(F.otros?x?'<small>🧙 '+esc(F.nom)+'</small>':'<label class="cjpag">🧙 Lanza <select data-cjs="who">'+F.otros.map(f=>'<option value="'+esc(f.id)+'"'+(f.id===F.id?' selected':'')+'>'+esc(f.nombre)+'</option>').join('')+'</select></label>':'')+
   (F.av?'<small class="cjnot">'+F.av+'</small>':'')+cjConcH(F)+(x?cjCartaT(F,x):cjLista(F));
  if(IN._h!==h){IN._h=h;IN.innerHTML=h}}
-function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=CJT.mi=CJT.es=CJT.er=CJT.rp=CJT.si=CJT.sf=CJT.se=CJT.mv=CJT.ld=CJT.cdx=CJT.scx=CJT.e2=CJT.r2=CJT.p2=CJT.nub=CJT.mp=CJT.el=CJT.iv=null;CJT.renub=false;if($('alc'))setTimeout(dibujarAlcance,0);CJT.cr=false;CJT.rs=true;CJT.sx.clear();CJT.at=null;CJT.cob={};CJT.cup={};CJT.cuh=false;if(CJT.ob.size||CJT.aq.length){CJT.ob.clear();CJT.aq=[];marcarAfec()}
+function cjCerrar(callado){const a=CJT.x&&CJT.x.area;if(CJT.x&&CJT.x.dur)$('habDur').value=CJT.x.dur;CJT.x=null;CJT.res='';CJT.cal=null;CJT.cost=CJT.dmg=CJT.man=CJT.arm=CJT.dev=CJT.mi=CJT.es=CJT.er=CJT.rp=CJT.si=CJT.sf=CJT.se=CJT.mv=CJT.ld=CJT.cdx=CJT.scx=CJT.e2=CJT.r2=CJT.p2=CJT.nub=CJT.mp=CJT.el=CJT.iv=null;CJT.renub=false;if($('alc'))setTimeout(dibujarAlcance,0);CJT.cr=false;CJT.rs=true;CJT.sx.clear();CJT.at=null;CJT.cob={};CJT.cup={};CJT.cuh=false;if(CJT.ob.size||CJT.aq.length){CJT.ob.clear();CJT.aq=[];marcarAfec()}
  if(a){HAB_ON=false;$('habConc').checked=false;$('habNom').value='';if(AREA_M!=='medir'){AREA_M='medir';AREA=null;recalcArea();pintarAreaUI()}}
  dibujarAlcance();if(!callado)cjPintar(true)}
 function cjAbrir(k){const F=cjFuente(),x=F&&F.lista.find(z=>z.k===k);if(!x)return;cjCerrar(true);const e=x.e,a=cjAreaN(F,e);CJT.x={f:F.id,k,area:!!a};
@@ -2193,7 +2194,7 @@ async function cjGastar(F,c,d){
  const v=VIDA&&VIDA.cb.find(z=>z.id===F.c.id);if(v)v.conj_usos=u;F.c.conj_usos=u;try{rtPing('combate')}catch(z){}return c.mx-n}
 // después de lanzar: gasta lo elegido y deja el resultado en la carta. Devuelve el texto
 async function cjTrasLanzar(F,e){APR='';if(mtOn()&&F.pj&&(e.ac||/acci|action/i.test(e.tc||'')))accUsar(mtMio()?cjAc(e):'r');   // ✅ se tacha sola
- const c=cjCosto(F,e);let t='';CJT.dev=null;
+ const c=cjCosto(F,e);let t='';CJT.dev=null;CJT.cal=null;if(c&&c.fs&&mtOn()&&mtMio())accUsar('a');   // Compañero salvaje: acción de Magia
  if(e.acn){const cb=F.c,su=cb&&S.cmb&&S.cmb.id==cb.id,ac=e.ac;
   if(c&&!c.sin&&c.q>0){CJT.dev=c;if(await acUsos(cb,u=>{u[c.k]=(+u[c.k]||0)+1;if(e.rec&&su)u['rx|'+e.uso]=S.cmb.ronda})){t=e.rec?' 🎲 Queda sin recargar ('+ACCN.recTxt(e)+').':' 🔋 Le quedan '+(c.q-1)+'/'+c.mx+'.';CJT.cost=c.k}else CJT.dev=null}
   if(cb&&ac&&(su||ac==='r')){const x=INI.d&&INI.d.l.find(z=>z.c===cb.id);if(x&&!(x.acc||{})[ac])accMarcar(cb.id,ac)}
@@ -2291,8 +2292,10 @@ function efV(f){if(!f||!EFV||!EFV.length)return [];const c=f.tipo==='pj'?null:cm
 function efN(f,k){return efV(f).reduce((a,z)=>Math.max(a,+z.ef[k]||0),0)}
 const efYo=z=>z.na||'quien lo lanzó';
 function efVel(f,v){let x=1;efV(f).forEach(z=>{v+=+z.ef.vel||0;x*=+z.ef.vx||1});return Math.max(0,Math.floor(v*x))}
+// fuera del combate la Forma estelar se va por reloj: si ya no está y la ficha sigue iluminada, el servidor le devuelve su luz
+var ESTL=0;function estVence(){const f=modo==='jug'?miPJ():null;if(!f||f.lb!==10||f.lt!==10||!rgDe(f).es||estDe(f)||Date.now()-ESTL<600000)return;ESTL=Date.now();sb.rpc('forma_estelar',{p_id:f.id,p_k:null}).then(()=>{rtPing('tablero');ver()},()=>{})}
 async function efCargar(){const k=++EXN;let r;try{r=await sb.rpc('efectos_ver')}catch(e){return}if(k!==EXN)return;if(r.error){EXK=null;return}
- const era=EFV;EFV=Array.isArray(r.data)?r.data:[];EFV.forEach(z=>{if(z.ef.pre&&z.d&&z.d.ya&&era.some(o=>o.id===z.id&&!(o.d&&o.d.ya)))avisoMapa('⏳ ¡Ahora! '+(z.na||'')+': '+z.ef.pre)});estIconos();pintarEfx();pintarMenu();pintarHl();dibujarAlcance();pintarCmb();cjPintar();if(modo==='dm')pintarAtOv()}
+ const era=EFV;EFV=Array.isArray(r.data)?r.data:[];estVence();EFV.forEach(z=>{if(z.ef.pre&&z.d&&z.d.ya&&era.some(o=>o.id===z.id&&!(o.d&&o.d.ya)))avisoMapa('⏳ ¡Ahora! '+(z.na||'')+': '+z.ef.pre)});estIconos();pintarEfx();pintarMenu();pintarHl();dibujarAlcance();pintarCmb();cjPintar();if(modo==='dm')pintarAtOv()}
 function efMira(){EX_OK=!TV&&modo!=='local'&&!!ZON&&+ZON.v>=3;if(!EX_OK){EFV=[];pintarEfx();return}const k=(ZON.x||'')+'|'+(S.cmb?S.cmb.ronda+'|'+S.cmb.id:'')+'|'+(modo==='jug'?S.fichas.map(f=>f.id).join():'');if(k!==EXK){EXK=k;efCargar()}else pintarEfx();if(MS_OK===null&&EX_OK&&S.cmb&&(modo==='dm'||mtOn()))masInfo(masF())}
 const zn4=()=>!!ZON&&+ZON.v>=4;   // setup_habilidades.sql
 const efX=e=>{const x=EX_OK&&e?LECTOR.lee(e).ef||null:null;return x&&x.v4&&!zn4()?null:x};
@@ -2377,7 +2380,7 @@ function cuCaja(F,e){const p=cuAp(e),n=cuN(F,e),T=cuObj(F,e),d=p.k==='dano',dis=
 function cuTap(c,F,x){if(!x||!cuOn(F,x.e))return false;const e=x.e,p=cuAp(e);if(p.me)return false;
  const f=S.fichas.slice().reverse().find(f=>cuVe(F,e,f.id)&&huella(f).some(h=>h.a===c.a&&h.b===c.b));if(!f)return false;if(CJT.ocu)return true;
  cuPoner(F,e,f.id);return true}
-function cuNuevo(){CJT.arm=null;if(CJT.cuh){CJT.cuh=false;CJT.res='';CJT.aq=[];CJT.cup={}}}   // después de lanzar, el toque siguiente empieza de cero
+function cuNuevo(){CJT.arm=null;if(CJT.cuh){CJT.cuh=false;CJT.cal=null;CJT.res='';CJT.aq=[];CJT.cup={}}}   // después de lanzar, el toque siguiente empieza de cero
 function cuPoner(F,e,id){const p=cuAp(e),n=cuN(F,e);cuNuevo();const A=CJT.aq=cuObj(F,e).map(o=>o.id),i=A.indexOf(id);
  if(p.k!=='dano'&&i>=0)A.splice(i,1);
  else if(n===1)CJT.aq=i>=0?[]:[id];
@@ -2408,7 +2411,14 @@ async function cuLanzar(F,e){if(efP(e))return efLanzar(F,e);if(cuAp(e).k==='saca
   if(conc&&await concFijarT(String(e.n).slice(0,40),cjRondas(e.du),F.pj?null:F.c.id))t+=' 🧠';
   try{navigator.vibrate&&navigator.vibrate(40)}catch(z){}csPing();atPing();iniCargar(true);ver(true);if(modo==='dm'){vidaCargar(true);geCargar()}}
  finally{CJT.ocu=false;cjPintar(true);mtPintar()}
- cjVerRes();avisoMapa('✨ '+e.n+' lanzado.'+t)}
+ cjVerRes();avisoMapa('✨ '+e.n+' lanzado.'+t);if(CJT.dev&&F.pj&&p.k==='cura'&&!CJT.dev.pro&&estDe(F.f)==='cal'){CJT.cal={n:e.n};cjPintar(true);cjVerRes()}}
+// 🏆 Cáliz (Forma estelar): después de curar con un espacio, otro a 30 pies recupera 1d8 + Sabiduría
+function calHtml(){const c=CJT.cal;if(!c)return'';if(c.ok)return'<div>🏆 '+esc(c.ok)+'</div>';const f=miPJ(),g=rgDe(f).es;if(!f||!g)return'';
+ return'<div>🏆 <b>Cáliz:</b> ¿a quién le das '+RASGOS.flecha({es:g})+' más?</div><div class="atM">'+S.fichas.filter(o=>o.tipo!=='criatura'&&!znF(o)&&(o.id===f.id||!fichaTapada(o)&&atPies(f,o)<=30)).map(o=>'<button type="button" data-cj="cal" data-i="'+esc(o.id)+'"'+(CJT.ocu?' disabled':'')+'>'+(o.id===f.id?'🙋 A mí':esc(o.nombre))+'</button>').join('')+'</div>'}
+async function calDar(id){const f=miPJ(),g=rgDe(f).es;if(!f||!g||!CJT.cal||CJT.cal.ok||CJT.ocu)return;CJT.ocu=true;cjPintar(true);let r;try{r=await sb.rpc('conjuro_dar',{p:{fa:f.id,n:'Cáliz estelar',k:'cura',dd:{8:g.x},dm:Math.max(0,g.m),obj:[{id}],ok:!!CJT.cal.si}})}catch(e){r={error:e}}CJT.ocu=false;
+ if(r.error)avisoMapa('⚠ '+(r.error.message||r.error));else if(r.data.conf){CJT.cal.si=1;avisoMapa('⚠ '+r.data.conf.join(' ')+' Tocá otra vez para dárselo igual.')}
+ else{const z=(r.data.l||[])[0]||{};CJT.cal.ok='Cáliz: '+(z.pend?'el DM confirma '+r.data.t+' para '+z.n:'+'+(z.cur??r.data.t)+' de vida a '+z.n)+'.';csPing();atPing();ver(true)}
+ cjPintar(true)}
 // 💚 Restablecimiento: saca los estados que tenga de la lista
 async function saLanzar(F,e){if(CJT.cuh){cuNuevo();marcarAfec();cjPintar(true)}const o=cuObj(F,e)[0];if(!o){avisoMapa('💚 Primero tocá en el mapa a quién le lanzás «'+e.n+'».');return}
  const q=cuAp(e).q,ti=(estF(o)||[]).map(z=>typeof z==='string'?z:z&&z.k).filter(k=>q.includes(k));if(!S.cmb||!ti.length){avisoMapa('💚 '+o.nombre+' no tiene ninguno de esos estados. No se gastó nada.');return}
@@ -2437,6 +2447,7 @@ async function geResolver(k,id){const Q=k==='gt'?geLista().filter(e=>e.k==='dano
  if(t.length)estado(t.join(' · '));pintarAtOv();try{rtPing('combate');rtPing('tablero')}catch(e){}await vidaCargar(true);ver(true);geCargar()}
 $('cjIn').addEventListener('click',async ev=>{const b=ev.target.closest('[data-cj]');if(!b||b.disabled)return;const A=b.dataset.cj;aviso('',true);if(A==='mapa'){APC=true;cjPintar(true);mtPintar();return}
  if(A==='abrir')cjAbrir(b.dataset.k);
+ else if(A==='cal')calDar(b.dataset.i);
  else if(A==='ic'){const F=cjFuente(),f=F&&F.f,o=ficha(MEF);if(!f)return;if(MTK)mtCerrar();else{cjCerrar(true);if(SBK)sbCerrar();if(REG_ON)$('bReg').click()}menuPlegar(false);atAbrir(f.id,o&&o.id!==f.id&&!fichaTapada(o)?o.id:null).then(()=>{const i=AT?atLista(f).findIndex(w=>w.ic):-1;if(!AT)return;if(i<0)avisoMapa('✨ Poné un arma en la mano (Equipamiento) y abrí tu Ficha una vez.');else AT.i=i;pintarMenu();mtPintar()})}
  else if(A==='volver')cjCerrar();
  else if(A==='lanzar')cjLanzar();
@@ -5538,10 +5549,13 @@ function atAccion(e){const t=atOcr(aPies(String(e.t||'')).replace(/[−–]/g,'-
 const sinMod=w=>{const p=cjExpr(w.d);if(!p)return w.d;const m=p.m-Math.max(0,w.dm|0);return Object.entries(p.d).map(([c,n])=>n+'d'+c).join('+')+(m?cjSg(m):'')};
 function icArmas(r,L){const c=r&&r.rg&&r.rg.ic;if(!c)return[];return L.filter(e=>!e.u&&!e.rg&&(e.p===3||e.p===4)&&e.bk&&cjExpr(String(e.d||''))).map(e=>{const p=cjExpr(String(e.d)),m=p.m-(+e.bk.dm||0)+c.m,a=(parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0)-(+e.bk.m||0)+c.m;
  return{...e,n:('Impacto certero: '+e.n).slice(0,40),ic:1,a:String(a),d:Object.entries(p.d).map(([k,n])=>n+'d'+k).join('+')+(m?cjSg(m):'')+(c.x?'+'+c.x:''),px:(Array.isArray(e.px)?e.px:[]).concat(c.x?{d:c.x,t:'radiante'}:[]),bk:{...e.bk,m:c.m,dm:c.m},sec:''}})}
+// ✨ Forma estelar: la flecha del Arquero es un arma más mientras dura
+const estDe=f=>{const z=f&&f.tipo==='pj'?efV(f).find(z=>z.ef&&z.ef.est):null;return z?z.ef.est:null};
+const esArmas=(f,r)=>{const e=r&&r.rg&&r.rg.es;return!e||estDe(f)!=='arq'?[]:[{n:'Flecha estelar',u:false,rg:'arq',ma:'',gz:0,mcd:null,dm:0,ic:0,gr:0,sec:0,av:'',su:false,fue:false,a:+e.a||0,d:RASGOS.flecha({es:e}),t:'radiante',mg:true,mun:false,al:{n:60,l:60,me:0}}]};
 function atArmas(f){if(!f)return [];
  if(f.tipo==='pj'){const r=(ATPJ[f.jugador]||{}).eq,L0=(r&&Array.isArray(r.l)?r.l:[]).filter(e=>e.a!=null);return L0.concat(icArmas(r,L0)).map(e=>{const ch=e.ch||[],tx=ch.find(c=>/^Alcance \S/.test(c));
    return{n:e.u?'Desarmado':e.n,u:!!e.u,rg:e.rg||'',ma:e.ma||'',gz:e.ma==='graze'&&e.bk?Math.max(0,+e.bk.m||0):0,mcd:e.bk?8+(+e.bk.m||0)+(+e.bk.pb||0):null,dm:e.bk?+e.bk.dm||0:0,ic:e.ic||0,gr:e.bk?+e.bk.gr||0:0,sec:+e.sec||0,av:e.av||'',su:!e.u&&['Sutil','A distancia','Distancia','Munición'].some(k=>ch.includes(k)),fue:e.bk?e.bk.k==='fue':!!e.u||!['A distancia','Distancia','Munición','Sutil'].some(k=>ch.includes(k)),a:parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,d:String(e.d||''),t:e.t||'',px:e.px,mg:!!e.mg,mun:!!e.mun,al:e.u?{n:5,l:0,me:5}:atAlc(tx,ch,['A distancia','Distancia','Munición'].some(k=>ch.includes(k)))}})
-   .filter((e,i,L)=>!e.u||L.findIndex(x=>x.u)===i)}
+   .filter((e,i,L)=>!e.u||L.findIndex(x=>x.u)===i).concat(esArmas(f,r))}
  const d=(crd(f)||{}).d;if(!d||d.na&&!famDe(f))return [];
  const L=crEqCalc(d).armas.map(a=>{const q=(d.equipo[a.i]||{}).d||{},pr=q.props||[],bo=q.bon||{};return{eq:!(+bo.atk||+bo.dmg),n:a.n,a:a.atk,d:a.dmg,t:a.t,al:atAlc(q.alcance,pr,q.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición'))}});
  // con el mismo nombre manda lo escrito en la ficha (trae el veneno, los dados de más…), salvo que el objeto sea mágico
@@ -5634,7 +5648,7 @@ RASGOS.ctx={yo:()=>S.yo,ficha:()=>miPJ(),rg:f=>rgDe(f),turno:()=>S.cmb?furK(miPJ
  refrescar(){pintarRas();pintarMenu();mtPintar();pintarCmb();ver(true)},
  ping(){try{rtPing('combate');rtPing('tablero')}catch(e){}iniCargar(true)},
  cerca:()=>{const f=miPJ();return S.fichas.filter(g=>g.tipo!=='criatura'&&!znF(g)&&(g.id===f.id||!fichaTapada(g)&&atPies(f,g)<=5)).map(g=>({id:g.id,n:g.id===f.id?'🙋 A mí':g.nombre}))},
- corrio:()=>!!(MVI&&MVI.r),
+ corrio:()=>!!(MVI&&MVI.r),est:()=>estDe(miPJ()),efectos:()=>efCargar(),
  async golpear(rk,rw){const p=miPJ(),o=ficha(AT?AT.o:MEF),ob=o&&o.id!==p.id&&!fichaTapada(o)?o.id:null;if(MTK)mtCerrar();if(!AT){if(SBK)sbCerrar();if(REG_ON)$('bReg').click();await atAbrir(p.id,ob)}if(!AT)return;
   const L=atLista(p),i=rk&&rk!=='puno'?L.findIndex(w=>RASGOS.sirve(rk,rw,w)):L.findIndex(w=>w.u);if(rk==='hen')AT.o=null;AT.res=null;AT.ri=null;AT.man=AT.cob=null;AT.i=i<0?Math.max(0,L.findIndex(RASGOS.puno)):i;pintarMenu();mtPintar()}};
 var RASM=0;function rasMira(){const p=ATPJ[S.yo];if(!S.yo||p&&Date.now()-p.t<60000||Date.now()-RASM<6000)return;RASM=Date.now();atCargarPJ([S.yo],true).then(mtPintar).catch(()=>{})}   // la barra necesita saber qué rasgos tiene
@@ -5807,7 +5821,7 @@ function atHtml(){const f=ficha(AT.f),o=ficha(AT.o),L=atLista(f);if(AT.i>=L.leng
  if(fi&&fi.cad===2&&w&&(!R||R.dano==null&&R.nat!==1))h+=famDts(R?R.w0||R.w:w0(f),fd);
  if(!o)return h+'<div class="atO">👆 Tocá al objetivo en el mapa</div>'+(modo==='jug'&&!AT.op&&!R?RASGOS.enAtaque(f):R?'':mulHtml(f));
  const M=atMira(f,o,w),md=AT.man||M.md,ca=dm?atCA(o,pkMe(f,o,R?R.w:w)):null,cb=R?{n:R.cob|0,q:R.cobq}:cobDe(f,o,w),cn=R?cb.n:AT.cob??cb.n,cT=cobTxt(cn===cb.n?cb:{n:cn}),cH=(cT?'<div class="cobT">'+cT+'</div>':'')+(dm?cobBtns(cn,'data-at="c"',AT.ocu):'');
- if(!R)return h+'<div class="atI">📏 '+valTxt(M.d)+(dm?' · 🛡 CA '+cobCAt(ca,cn)+caNota(o):'')+(M.av?' <b class="no">'+M.av+'</b>':'')+(M.por?'<br><small>'+esc(M.por)+'</small>':'')+(z=>(z.a?'<br><small>🌟 '+cjSg(w.a+z.a)+' al ataque'+(z.d?' y '+z.d+' de daño':'')+'</small>':'')+(z.ex.length?'<br><small>'+esc(efExT(z.ex))+'</small>':''))(efAtaque(f,o,w))+(M.cr?'<br><small>💥 Si pega, es crítico (a 5 pies).</small>':'')+furPre(f,o,w,md)+vaTxt(f,o,w,md)+(w.av?'<br><small>⚠ '+esc(w.av)+'</small>':'')+(w.rg==='cu2'?'<br><small>⚡ Gasta la Acción adicional. Vale si ya atacaste con la primera cuchilla.</small>':'')+(secYa(f,w)?'<br><small>'+(w.sec===2?'🗡 Mella: este ataque extra no gasta la Adicional.':'⚡ Ataque extra con la otra arma ligera: gasta la Acción adicional.')+'</small>':'')+'</div>'+cH+punHtml(f,AT.ocu?' disabled':'')+(modo==='jug'&&!AT.op?RASGOS.enAtaque(f):mulHtml(f))+
+ if(!R)return h+'<div class="atI">📏 '+valTxt(M.d)+(dm?' · 🛡 CA '+cobCAt(ca,cn)+caNota(o):'')+(M.av?' <b class="no">'+M.av+'</b>':'')+(M.por?'<br><small>'+esc(M.por)+'</small>':'')+(z=>(z.a?'<br><small>🌟 '+cjSg(w.a+z.a)+' al ataque'+(z.d?' y '+z.d+' de daño':'')+'</small>':'')+(z.ex.length?'<br><small>'+esc(efExT(z.ex))+'</small>':''))(efAtaque(f,o,w))+(M.cr?'<br><small>💥 Si pega, es crítico (a 5 pies).</small>':'')+furPre(f,o,w,md)+vaTxt(f,o,w,md)+(w.av?'<br><small>⚠ '+esc(w.av)+'</small>':'')+(w.rg==='arq'&&!dm?'<br><small>⚡ '+(RASGOS.tiro()?'Este tiro viene con la transformación: no gasta nada.':((RASGOS.ctx.acc()||{}).b?'Ya usaste la Acción adicional en este turno.':'Gasta la Acción adicional.'))+'</small>':'')+(w.rg==='cu2'?'<br><small>⚡ Gasta la Acción adicional. Vale si ya atacaste con la primera cuchilla.</small>':'')+(secYa(f,w)?'<br><small>'+(w.sec===2?'🗡 Mella: este ataque extra no gasta la Adicional.':'⚡ Ataque extra con la otra arma ligera: gasta la Acción adicional.')+'</small>':'')+'</div>'+cH+punHtml(f,AT.ocu?' disabled':'')+(modo==='jug'&&!AT.op?RASGOS.enAtaque(f):mulHtml(f))+
   '<div class="atM">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button type="button" data-at="m" data-k="'+k+'" class="'+(md===k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
   '<button type="button" data-at="t" class="atT"'+(AT.ocu?' disabled':'')+'>🎲 Tirar ataque'+(M.av?' igual':'')+'</button>';
  h+='<div class="atR">'+cjResH(R.w.n,R.det,R.t,(R.cr&&R.nat!==1?'<br><b style="color:#7dffa0">¡CRÍTICO'+(R.nat>=R.cm?'':' si pega')+'!</b>':R.nat===1?'<br><b style="color:#ff9c9c">¡Pifia! Falla.</b>':'')+(R.mun?'<br><small>'+esc(R.mun)+'</small>':''))+
@@ -5848,13 +5862,13 @@ const atEstado=(o,k,eu,f)=>{const c=f?cmbIdDe(f):null;return estPoner([o],k,null
 async function atTirar(){const f=ficha(AT.f),o=ficha(AT.o),w=atLista(f)[AT.i],A=AT;if(!f||!o||!w||A.ocu)return;const M=atMira(f,o,w),md=A.man||M.md;A.ocu=true;pintarMenu();
  if(A.fam){let r;try{r=await sb.rpc('fam_orden',{p_id:f.id,p_k:A.fam})}catch(e){r={error:e}}if(r.error){A.ocu=false;avisoAt(faltaFn(r.error)?'Corré setup_cadena.sql.':r.error.message||String(r.error));pintarMenu();return}}
  try{const K=f.tipo==='pj'?f.jugador:f.cid??f.nombre,u=JSON.parse(localStorage.getItem('valdoriaAtArma')||'{}');u[K]=w.n;localStorage.setItem('valdoriaAtArma',JSON.stringify(u))}catch(e){}
- const rx=modo==='jug'&&!A.op&&RASGOS.extra(f,w),ra0=((iniDe(f)||{}).acc||{}).a;   // golpe de la adicional (Ráfaga): no gasta la Acción
+ const arq=w.rg==='arq'&&modo==='jug'&&!A.op&&RASGOS.ctx.mio(),rx=modo==='jug'&&!A.op&&RASGOS.extra(f,w),ra0=((iniDe(f)||{}).acc||{}).a;   // golpe de la adicional (Ráfaga): no gasta la Acción
  const secAn=secYa(f,w),cb=cobDe(f,o,w),X=efAtaque(f,o,w),R={w:X.d||X.a?{...w,a:w.a+X.a,d:X.d||w.d}:atVa(f,o,w,md),ex:X.ex,o:o.id,cob:A.cob??cb.n,cobq:A.cob==null||A.cob===cb.n?cb.q:'',cm:f.tipo==='pj'?(ATPJ[f.jugador]||{}).cm||20:20,ev:null,dano:null,mun:''},z=await atRoll(f,o,w.n,w.a+X.a,md,R.cm,M.cr,[A.op?'⚡ Ataque de oportunidad':'',A.fam?'👻 '+(A.fam==='b'?'Ataque rápido':'Con su Reacción'):'',M.av].filter(Boolean).join(' · ')),err=z.err;
  if(!err){if(A.fam)R.w0={...R.w,t:w0(f).t,ps:w0(f).ps};R.t=z.t;R.ev=z.ev;R.nat=z.nat;R.det=atDet(z.g);R.cr=R.nat>=R.cm||(M.cr&&R.nat!==1);R.rx=!!rx;if(rx&&RASGOS.rk()==='hen')R.w={...R.w,d:sinMod(R.w)};if(rx&&RASGOS.rk()==='av'&&w.gr)R.w={...R.w,d:grSin(R.w.d,w.gr),gr:0};if(modo==='jug'&&rgDe(f).sal&&!w.u&&RASGOS.ctx.mio()&&!RASGOS.us().sal)R.xs={sal:true};R.fur=furDe(f,o,w,md);R.fsi=!!(R.fur&&R.fur.ok)&&FURT!==furK(f);R.ga=[];
-  if(modo==='jug'&&!A.op&&!A.fam&&RASGOS.ctx.mio()){if(rx&&!ra0&&R.ev){const y=iniDe(f);if(y)try{await sb.rpc('acc_marcar',{p_c:y.c,p_k:'a',p_on:false})}catch(e){}}if(rx||!w.ic&&w.rg!=='cu2'&&!(w.sec&&secAn))RASGOS.ataque(rx,w);if(!rx&&!w.ic&&rgDe(f).fl)RASGOS.pasos()}
+  if(modo==='jug'&&!A.op&&!A.fam&&RASGOS.ctx.mio()){if((rx||arq)&&!ra0&&R.ev){const y=iniDe(f);if(y)try{await sb.rpc('acc_marcar',{p_c:y.c,p_k:'a',p_on:false})}catch(e){}}if(rx||!w.ic&&!arq&&w.rg!=='cu2'&&!(w.sec&&secAn))RASGOS.ataque(rx,w);if(!rx&&!w.ic&&rgDe(f).fl)RASGOS.pasos()}
   if(modo==='jug'&&w.mun&&window.MPJ&&MPJ.gastarMun)try{R.mun=await MPJ.gastarMun(w.n)}catch(e){}
   A.res=R;A.man=A.cob=null;if(mulTurno(f))mulPon(f,mulN(f)+1);try{navigator.vibrate&&navigator.vibrate(R.cr?[80,40,80]:40)}catch(e){}
-  const x=INI.d&&S.cmb&&INI.d.l.find(z=>z.c===S.cmb.id);if(w.rg==='cu2'||w.sec===1&&secAn){const y=iniDe(f);if(y&&y.acc&&!y.acc.b)await accMarcar(y.c,'b')}else if(modo==='dm'&&x&&x.acc&&!x.acc.a&&String(cmbIdDe(f))===String(x.c))accMarcar(x.c,'a');   // en su turno gasta la Acción (al jugador se la marca el servidor)
+  const x=INI.d&&S.cmb&&INI.d.l.find(z=>z.c===S.cmb.id);if(w.rg==='cu2'||w.sec===1&&secAn||arq&&RASGOS.flechaPaga()){const y=iniDe(f);if(y&&y.acc&&!y.acc.b)await accMarcar(y.c,'b')}else if(modo==='dm'&&x&&x.acc&&!x.acc.a&&String(cmbIdDe(f))===String(x.c))accMarcar(x.c,'a');   // en su turno gasta la Acción (al jugador se la marca el servidor)
   if(A.op){await opCerrar(A.op,true);A.op=null}else if(modo==='jug'&&mtOn()&&!mtMio())await accUsar('r');if(modo==='jug')atPing();iniCargar(true)}   // fuera de su turno, atacar es la reacción
  A.ocu=false;if(err)avisoAt(err);pintarMenu()}
 const avisoAt=t=>aviso(t);
