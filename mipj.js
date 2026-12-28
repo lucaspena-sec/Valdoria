@@ -172,9 +172,14 @@ function htmlUsar(){const F=M.F;if(!F)return '<i>'+(M.yo?'Cargando…':'Sin pers
  return (c||'<p><i>No tenés nada en el cinturón: se arma en <a href="equipo.html" target="_blank" rel="noopener">Equipamiento</a>.</i></p>')+u}
 function htmlCin(ab){if(!M.CIN||!M.CIN.length)return '';return '<details id="mpCin'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🎒 Cinturón</b> <small>'+M.CIN.map(c=>cinIc(c)+'×'+c.c).join(' · ')+'</small></summary>'+
   M.CIN.map(c=>'<div class="mprow"><b>'+cinIc(c)+' '+e_(c.n)+' <span'+(c.c?'':' style="color:#b00020"')+'>×'+c.c+'</span></b><span>'+(c.lz&&c.c?'<button data-a="luz" data-p="'+c.p+'" data-on="'+(c.on?0:1)+'"'+(c.eq||c.on?'':' title="Tiene que estar equipada"')+'>'+(c.on?'🌑 Apagar':'🔥 Prender')+'</button>'+(c.lz.m?'':' <button data-a="luzg" data-p="'+c.p+'" title="Se gastó, se perdió o se rompió">🗑</button>'):c.c?'<button data-a="cin" data-p="'+c.p+'">Usar</button>':'')+'</span></div>').join('')+'</details>'}
-function htmlUsos(cmb,ab){const us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim());if(!us.length)return '';
+// 🏔 Forma grande (goliat): el Tablero pone MPJ.grande = {on(), ir()}; ir() devuelve true si hay que gastar el uso
+const RXFG=/forma grande|large form/i,filaFg=()=>((M.F&&M.F.datos&&M.F.datos.cmb)||[]).findIndex(c=>RXFG.test((c&&c.n)||''));
+function botFg(){const d=(M.F&&M.F.datos)||{},G=MPJ.grande;if(!G||!((d.cmbEq||{}).rg||{}).fg)return '';const on=G.on(),c=(d.cmb||[])[filaFg()];
+ return '<button data-a="fg"'+(M.roll?' disabled':'')+' title="'+(on?'Termina Forma grande':'Acción adicional: tamaño Grande, +10 pies y ventaja en pruebas de Fuerza, 10 minutos')+'">'+(on?'↩ Tu tamaño':'🏔 Crecer'+(c&&!(c.act>0)?' igual':''))+'</button>'}
+async function fgIr(){if(M.roll||!MPJ.grande)return;M.roll=true;let r=false;try{r=await MPJ.grande.ir()}finally{M.roll=false}const i=filaFg();if(r&&i>=0)usoCambiar(i,-1);pintar()}
+function htmlUsos(cmb,ab){const us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim()),fg=filaFg(),b=botFg();if(!us.length)return b?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'';
  return '<details id="mpUs'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
-  us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span><button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+'</details>'}
+  us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span>'+(i===fg?b:'')+'<button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+(b&&fg<0?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+'</details>'}
 function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,pct=F.hp_max>0?F.hp/F.hp_max*100:100,r=d.cmbEq;
  let h='<p style="margin:2px 0"><b>'+e_(d.nombre||'Mi personaje')+'</b> '+e_([d.clase,d.sub].filter(Boolean).join(' · '))+(d.nivel?' · nivel '+e_(d.nivel):'')+'</p>'+
@@ -218,6 +223,7 @@ function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.cont
  else if(A==='cin')cinUsar(+b.dataset.p);
  else if(A==='luz')luzPrender(+b.dataset.p,b.dataset.on==='1');
  else if(A==='luzg')luzGastar(+b.dataset.p);
+ else if(A==='fg')fgIr();
  else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)
  else if(A==='dcn'){const q=dgQ((M.F&&M.F.datos)||{})[0];M.dcn=cl((M.dcn??Math.min(1,q))+(+b.dataset.s),0,q);pintar()}
  else if(A==='dc')descansar(false);
@@ -236,6 +242,7 @@ window.MPJ={
   pintar();cargar()},
  cerrar(sinAviso){if(M.ov){M.ov.remove();M.ov=null}else if(M.el){M.el.innerHTML=''}M.el=null;if(!sinAviso&&typeof MPJ.alCerrar==='function')MPJ.alCerrar()},
  refrescar(){if(M.el)pintar()},
+ grande:null,
  gastarMun,   // la usa ⚔ Atacar del Tablero: gasta 1 munición del cinturón y devuelve el aviso
  alCerrar:null};
 document.addEventListener('fullscreenchange',()=>{if(M.ov){(document.fullscreenElement||document.body).appendChild(M.ov)}});

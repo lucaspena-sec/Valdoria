@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=38"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=7"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=1"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=39"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=7"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=1"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -807,6 +807,21 @@ function eqGen(it,pos){
 
 const desaR=p=>{const u=desa(),pb=pbf();return{r:{p,u:1,n:'Desarmado',a:sgn(u.m+pb),d:u.t,t:'contundente',cr:u.d?crit(u.t):'',bk:{k:u.des?'des':'fue',m:u.m,pb,dm:u.m,bd:u.d?0:1}},
  h:'🖐 Desarmado <b>'+sgn(u.m+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+u.t+'</b> contundente'+(u.des?' <small>(🥋 con Destreza)</small>':'')}};
+/* 🗡 rasgos que pesan al atacar en el Tablero (cmbEq.rg). Se reconocen por el rasgo anotado, o por la clase y el nivel si todavía no lo anotó:
+   fur dados de Ataque furtivo · ga CD de Golpe astuto (gx cuántos efectos) · pun Puntería firme · cu cuchillas psíquicas · fg Forma grande */
+function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1)),pic=/picar|rogue/.test(cjNorm(d.clase)),R={},
+ tn=re=>['rasgosClase','rasgosSub','rasgosEsp','dotes'].some(k=>(d[k]||[]).some(e=>e&&re.test(cjNorm(e.n))));
+ if(pic||tn(/ataque furtivo|sneak attack/)){R.fur=Math.ceil(niv/2);
+  if(pic&&niv>=5||tn(/golpe astuto|cunning strike/)){R.ga=8+mc('des')+pbf();if(niv>=11)R.gx=2}
+  if(pic&&niv>=3||tn(/punteria (firme|certera|fija|estable)|steady aim/))R.pun=1}
+ if(tn(/cuchillas? psiquicas?|psychic blades?/)||niv>=3&&/cuchillas? del alma|rebanaalmas|soul ?knife/.test(cjNorm(d.sub)))R.cu=1;
+ if(niv>=5&&tn(/^forma grande|^large form/))R.fg=1;
+ return R}
+// 🔮 las cuchillas no son un objeto: aparecen solas en la mano. La segunda (1d4) va con la acción adicional
+function rgCuchillas(){const t=bonTot(),k=mc('fue')>mc('des')?'fue':'des',m=mc(k),pb=pbf(),oc=[3,4].filter(p=>eqAt(p)).length,
+ una=(n,dd,p,sl,av)=>{const x=dmgTxt(dd,m+t.dmg);return{p,sl,rg:p===20?'cu1':'cu2',n,a:sgn(m+pb+t.atk),d:x,t:'psíquico',ch:['Cuerpo a cuerpo','Simple','Sutil','Arrojadiza','Maestría: Molestar',uni('Alcance 60/120 pies')],
+  w:'Aparece sola en la mano libre y se desvanece al atacar.'+(p===21?' Solo si en este turno ya atacaste con la primera.':'')+(av?' ⚠ '+av:''),av,cr:crit(x),bk:{k,m,pb,ba:t.atk,dm:m,bd:t.dmg}}};
+ return[una('Cuchilla psíquica','1d6',20,'🔮 Rasgo',oc>1?'Tenés las dos manos ocupadas: guardá algo.':''),una('Segunda cuchilla psíquica','1d4',21,'🔮 Adicional',oc?'La otra mano tiene que estar libre: guardá lo que tengas.':'')]}
 function pintarEq(forzar){
  const box=document.getElementById('eqBox');if(!box)return;
  const a=document.activeElement;if(!forzar&&a&&box.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
@@ -829,6 +844,8 @@ function pintarEq(forzar){
    else vac.push(SLOTN[p]);return}
   h+=esArma(it)?eqArma(it,p):eqGen(it,p)});   // un arma cuenta como arma en cualquier casillero
  if(!EQR.some(e=>e.u)){const u=desaR(3);EQR.push({...u.r,sl:'Sin manos'});h+='<div class="eqc" style="--rc:#bbb"><b>Sin manos</b> · '+u.h+'</div>'}   // con las dos manos ocupadas igual se puede pegar una patada o un cabezazo
+ const rg=rgLee();if(rg.cu){const c=rgCuchillas();EQR.unshift(c[0]);EQR.push(c[1]);h+='<div class="eqc" style="--rc:#8a5fd6">🔮 <b>Cuchillas psíquicas</b> · '+esc(c[0].a)+' · <b>'+esc(c[0].d)+'</b> psíquico · la segunda, con la acción adicional, <b>'+esc(c[1].d)+'</b><br><small>'+esc(uni('60/120 pies'))+'. Se tiran desde ⚔ Atacar del Tablero o desde Combate.</small></div>'}
+ if(rg.fur)h+='<div class="eqc" style="--rc:#555">🗡 <b>Ataque furtivo</b> '+rg.fur+'d6'+(rg.ga?' · Golpe astuto CD '+rg.ga:'')+'<br><small>El Tablero lo suma solo cuando corresponde.</small></div>';
  if(vac.length)h+='<small>Vacíos: '+vac.join(', ')+'</small>';
  box.innerHTML=h;ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box);eqResGuardar(ca)}
 /* resumen del equipo para Combate ("Mi personaje"): mismos números que la ficha, sin repetir las reglas allá */
@@ -841,7 +858,7 @@ function eqResGuardar(ca){if(RO||!Array.isArray(EQ))return;
    if(it.descripcion)o.ds=String(it.descripcion).slice(0,300);
    const ef=[];Object.keys(GRN).forEach(g=>(d[g]||[]).forEach(x=>{if((x.n||x.t)&&ef.length<6)ef.push({n:x.n||GRN[g],g:GRN[g],t:String(x.t||'').slice(0,240)})}));if(ef.length)o.ef=ef}
   Object.keys(o).forEach(k=>{const v=o[k];if(v===''||v==null||v===false||(Array.isArray(v)&&!v.length))delete o[k]});return o});
- const nv={s:eqFirma(EQ),ca:ca.tot,cad:ca.det,l};
+ const rg=rgLee(),nv={s:eqFirma(EQ),ca:ca.tot,cad:ca.det,l,...(Object.keys(rg).length?{rg}:{})};
  if(JSON.stringify(nv)!==JSON.stringify(S.datos.cmbEq)){S.datos.cmbEq=nv;guardarD()}}
 async function cargarEq(){
  const{data,error}=await sb.from('inventario').select('id,nombre,descripcion,imagen,rareza,datos,pos').eq('user_id',UID).eq('lugar','equipo');
