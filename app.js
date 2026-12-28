@@ -797,13 +797,14 @@ async function psiSusurro() { const r = await psiPide('psi_susurro'); if (r) psi
 // Interruptor en el menú (por dispositivo). Prendido, antes de cada tirada suya se le pregunta qué salió y se manda con con_dados;
 // apagado no cambia nada. Todo pasa por sb.rpc: una tirada NUEVA del jugador se suma en mdQue() y en la lista de con_dados.
 const MD = { on: false, sb: null, cola: Promise.resolve(), ok: null, ant: null, ev: {} };
-const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos', golpe_reaccion: '🛡 Reaccionar', golpe_devolver: '🔁 Golpe devuelto', bardica_usar: '🎵 Inspiración bárdica' };
+const mdNom = { salva_tirar: 'Salvación', conjuro_salvar: 'Salvación', conc_salvar: '🧠 Concentración', trampa_salvar: '🪤 Salvación', maniobra_salvar: 'Salvación', agarre_escapar: '🤸 Escaparse', muerte_tirar: '💀 Salvación contra muerte', pedido_tirar: 'Lo que pidió el DM', accion_hacer: 'Sigilo', accion_buscar: '🔎 Buscar', mesa_tirar: 'Tirada', nivel_tirar: '⬆ Vida del nivel', descanso_corto: '🌙 Dados de golpe', pocion_usar: '🧪 Poción', psi_dado: '🔮 Dado psiónico', psi_susurro: '🔮 Susurros psíquicos', golpe_reaccion: '🛡 Reaccionar', golpe_devolver: '🔁 Golpe devuelto', bardica_usar: '🎵 Inspiración bárdica' };
 // qué dados hay que tirar: {t título, d {caras: cuántos}, m modo} o null si esa llamada no tira nada suyo
 async function mdQue(f, a) {
   const d20 = (t, m) => ({ t, d: { 20: 1 }, m }), p = a.p || {}, jn = o => { const r = {}; Object.entries(o || {}).forEach(([k, n]) => { if (+n > 0) r[k] = +n; }); return Object.keys(r).length ? r : null; };
   if (f == 'tirar_prueba') return d20(a.p_etiqueta, a.p_modo);
   if (f == 'ataque_tirar') return d20('Ataque: ' + a.p_arma, a.p_modo);
   if (/^(pedido_tirar|salva_tirar|conjuro_salvar|conc_salvar|trampa_salvar|maniobra_salvar|agarre_escapar|muerte_tirar)$/.test(f)) return a.p_ok != null ? null : d20(f == 'pedido_tirar' && a.p_id < 0 ? 'Iniciativa' : mdNom[f], a.p_modo);
+  if (f == 'accion_buscar') return d20(mdNom[f], p.m);
   if (f == 'accion_hacer') return p.k == 'esc' ? d20(mdNom[f], p.m) : null;
   if (f == 'mesa_tirar') return p.op ? d20(mdNom[f], p.md) : null;
   let d = null, t = mdNom[f];
@@ -867,6 +868,7 @@ async function mdBono(f, a) {
   else if (f == 'bardica_usar') l = [];
   else if (f == 'conc_salvar') l = mdPrueba(D, 's', 'con', +a.p_mod || 0);
   else if (f == 'agarre_escapar') { x = await rpc('agarre_info', { p_c: a.p_c }); if (x) l = mdPrueba(D, 'h', a.p_h == 'atl' ? 2 : 0, x[a.p_h]); }
+  else if (f == 'accion_buscar') { x = await rpc('busca_info', { p_fa: p.fa }); x = x && x[p.h]; if (x != null) l = /^iv-/.test(p.fa) ? [['su bono', x]] : mdPrueba(D, 'h', { per: 11, ins: 12, med: 9, sup: 16 }[p.h], x); }
   else if (f == 'accion_hacer') { x = await rpc('accion_info', { p_fa: p.fa }); if (x && x.s != null) l = /^iv-/.test(p.fa) ? [['su Sigilo', x.s]] : mdPrueba(D, 'h', 15, x.s); }
   else if (f == 'muerte_tirar' || /^psi_/.test(f)) l = [];
   else if (f == 'conjuro_lanzar') l = mdArma(D, null, +p.dm || 0, true);
