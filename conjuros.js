@@ -213,7 +213,8 @@ const CO=()=>Object.entries(CN),RA=[0,1,1,1,1,2,2,3,3,3],MIN={t:'ini',r:10,o:'q'
 const EFT=[
  [/^guia$/,{q:'p',n:1,al:5,cc:1,d:{mn:1},ot:'¿Para qué habilidad?',ops:()=>HB.map((h,i)=>[String(i),h]).sort((a,b)=>a[1].localeCompare(b[1],'es')),f:c=>({hb:'1d4',hi:c.op})}],
  [/^(shillelagh|garrote magico)$/,{q:'p',me:1,d:MIN,f:c=>({sh:{a:c.atk,d:(c.niv>=17?'2d6':c.niv>=11?'1d12':c.niv>=5?'1d10':'1d8')+(c.mod?(c.mod>0?'+':'')+c.mod:'')}})}],
- [/^fuego feerico$/,{q:'f',cc:1,d:{mn:1},f:()=>({vm:'v',x:'No puede volverse invisible y da luz tenue a 10 pies'})}],
+ [/^fuego feerico$/,{q:'f',cc:1,d:{mn:1},f:()=>({vm:'v',ni:1,x:'No se beneficia de ser invisible y da luz tenue a 10 pies'})}],
+ [/^(ver|vision de|detectar) (lo |a los )?invisib/,{q:'p',me:1,f:()=>({vi:1,x:'Ve a las criaturas y objetos invisibles'})}],
  [/^(saeta|rayo|proyectil) (guia|guiador|guiadora)$/,{q:'h',d:{t:'fin',r:1,o:'q'},f:()=>({vm:'v',una:1})}],
  [/^rayo de escarcha$/,{q:'h',d:{t:'ini',r:1,o:'q'},f:()=>({vel:-10})}],
  [/^zancada( prodigiosa)?$/,{q:'p',n:1,nx:1,al:5,f:()=>({vel:10})}],
@@ -257,6 +258,8 @@ const EFT=[
    tele {n pies} = teletransporta · sacar(estados) = los saca al tocar */
 const sacar=q=>({k:'saca',me:false,al:5,n:1,tot:0,q,g:{c:[],fijo:0,mod:false,cura:true}});
 const AJ=[
+ [/^oscuridad$/,{z:R=>{R.nota.push('Tapa la vista de todos, también la tuya: ni la visión en la oscuridad la atraviesa. Para que vaya con vos (sobre un objeto que llevás), tildá ⭕.')}}],
+ [/^(nube de (oscurecimiento|niebla)|nube brumosa)$/,{z:R=>{R.nota.push('Tapa la vista de todos mientras dure. No la atraviesa ni la visión verdadera.')}}],
  [/^esfera de llamas$/,{a:R=>{R.ar={m:'radio',L:5,W:5,em:false};R.f=true;R.e=R.i=R.mv=false},z:R=>{R.re={k:'b',v:30};R.noi=true;R.nota.push('Si la movés al espacio de alguien, también salva: usá el conjuro de nuevo sin gastar.')}}],
  [/^grasa$/,{a:R=>{R.ar={m:'cubo',L:10,W:5,em:false,H:0};R.e=R.f=true;R.i=false},z:R=>{R.dif=true}}],
  [/^mano de bigby$/,{a:R=>{R.at=true;R.sc=R.dS=null;R.es='';R.mi=R.rp=false;R.dA=grupo('5d8','fuerza');R.aq={cerca:true};R.ot='b';R.rev=[]},z:R=>{R.arm={v:60,em:'✋',n:'Mano',t:4};R.emp=null;R.yo=false;R.nota=['Ataca con el puño. Agarrar (Destreza), empujar o interponerse: con el texto y 🩹 Estados.']}}],
@@ -298,7 +301,7 @@ const EF4=[
  [/^palabra de poder:? aturdir$/,{q:'p',n:1,al:60,rp:'con',f:()=>({es:'aturdido',x:'Solo si tiene 150 PG o menos; si no, velocidad 0 hasta tu próximo turno'})}],
  [/^castigo cegador$/,{q:'p',n:1,al:0,rp:'con',d:MIN,f:()=>({es:'cegado'})}],
  [/^castigo abrasador$/,{q:'p',n:1,al:0,rp:'con',d:MIN,f:c=>({td:{d:Math.max(1,c.nv)+'d6',t:'fuego',w:'i'}})}],
- [/^castigo brillante$/,{q:'p',n:1,al:0,cc:1,d:{mn:1},f:()=>({vm:'v',x:'No puede volverse invisible y da luz a 5 pies'})}],
+ [/^castigo brillante$/,{q:'p',n:1,al:0,cc:1,d:{mn:1},f:()=>({vm:'v',ni:1,x:'No se beneficia de ser invisible y da luz a 5 pies'})}],
  [/^golpe apresador$/,{q:'f',cc:1,d:{mn:1},f:c=>({td:{d:Math.max(1,c.nv)+'d6',t:'perforante',w:'i',k:'apresado'}})}],
  [/^esfera vitriolica$/,{q:'f',d:{t:'fin',r:1,o:'q'},f:()=>({td:{d:'5d4',t:'ácido',w:'x'}})}],
  [/^flecha acida/,{q:'h',d:{t:'fin',r:1,o:'q'},f:c=>({td:{d:Math.max(2,c.nv||2)+'d4',t:'ácido',w:'x'}})}],
