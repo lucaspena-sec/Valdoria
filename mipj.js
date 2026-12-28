@@ -182,9 +182,11 @@ const RXNUB=/(excursi[oó]n|salto|paso) de las nu[bv]es|cloud.?s jaunt/i,rgM=()=
 const botNub=c=>!MPJ.nubes||!rgM().nub?'':'<button data-a="nub"'+(M.roll?' disabled':'')+' title="Acción adicional: aparecés en un lugar libre que veas, hasta 30 pies">☁ Saltar'+(c&&!(c.act>0)?' igual':'')+'</button>';
 // 🔮 dados psiónicos (app.js)
 const botPsi=()=>!rgM().psi||typeof psiTirar!=='function'?'':'<button data-a="psi" title="Don psirreforzado: sumalo a una prueba con competencia que hayas fallado">🔮 Sumar a una prueba</button><button data-a="sus" title="Susurros psíquicos: hablar en silencio con quienes elijas">💬 Susurros</button>';
-function htmlUsos(cmb,ab){const nu=filaDe(RXNUB),ps=typeof psiFila==='function'?(psiFila(cmb)||{i:-1}).i:-1,us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim()),fg=filaFg(),b=botFg();const nb=nu<0&&botNub(null)?'<div class="mprow"><b>☁ Excursión de las nubes</b><span>'+botNub(null)+'</span></div>':'';if(!us.length)return (b?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb;
+// 💪 Tomar aliento y Astucia mágica (rasgos.js)
+function botRas(n,c){const k=typeof RASGOS!=='undefined'&&RASGOS.ctx&&RASGOS.deFila(n),g=((((M.F||{}).datos||{}).cmbEq||{}).rg)||{};return !k||!(k==='ta'?g.ta:g.am)?'':'<button data-a="ras" data-k="'+k+'"'+(c&&!(c.act>0)?' disabled':'')+' title="'+(k==='ta'?'Recuperás 1d10 + '+g.ta+' de vida':'Rito de 1 minuto: recuperás la mitad de tus espacios de pacto')+'">'+(k==='ta'?'💚 Usar':'🌑 Usar')+'</button>'}
+function htmlUsos(cmb,ab){const nu=filaDe(RXNUB),ps=typeof psiFila==='function'?(psiFila(cmb)||{i:-1}).i:-1,us=(cmb||[]).map((c,i)=>[c,i]).filter(([c])=>(c.n||'').trim()),fg=filaFg(),b=botFg();const nb=(nu<0&&botNub(null)?'<div class="mprow"><b>☁ Excursión de las nubes</b><span>'+botNub(null)+'</span></div>':'')+(!(cmb||[]).some(c=>c&&/astucia magica|magical cunning/.test(String(c.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()))&&botRas('astucia magica',null)?'<div class="mprow"><b>🌑 Astucia mágica</b><span>'+botRas('astucia magica',null)+'</span></div>':'');if(!us.length)return (b?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb;
  return '<details id="mpUs'+(ab?'U':'')+'" class="mdet"'+(ab?' open':'')+'><summary><b>🔋 Usos y espacios</b> <small>'+us.map(([c])=>e_(c.n)+' '+c.act+'/'+c.max).join(' · ')+'</small></summary>'+
-  us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span>'+(i===fg?b:i===nu?botNub(c):i===ps?botPsi():'')+'<button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+(b&&fg<0?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb+'</details>'}
+  us.map(([c,i])=>'<div class="mprow"><b>'+e_(c.n)+' <span>'+c.act+' / '+c.max+'</span></b><span>'+(i===fg?b:i===nu?botNub(c):i===ps?botPsi():botRas(c.n,c))+'<button data-a="uso" data-i="'+i+'" data-s="-1">−</button><button data-a="uso" data-i="'+i+'" data-s="1">+</button></span></div>').join('')+(b&&fg<0?'<div class="mprow"><b>🏔 Forma grande</b><span>'+b+'</span></div>':'')+nb+'</details>'}
 function htmlFicha(){const F=M.F;if(!F)return '<i>'+(M.yo?'Todavía no tenés ficha: abrí Ficha PJ una vez.':'Sin personaje.')+'</i>';
  const d=F.datos||{},car=d.car||{},salv=d.salv||{},pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1,pct=F.hp_max>0?F.hp/F.hp_max*100:100,r=d.cmbEq;
  let h='<p style="margin:2px 0"><b>'+e_(d.nombre||'Mi personaje')+'</b> '+e_([d.clase,d.sub].filter(Boolean).join(' · '))+(d.nivel?' · nivel '+e_(d.nivel):'')+'</p>'+
@@ -230,6 +232,7 @@ function clic(ev){const b=ev.target.closest('[data-a]');if(!b||!M.el||!M.el.cont
  else if(A==='luzg')luzGastar(+b.dataset.p);
  else if(A==='fg')fgIr();
  else if(A==='nub')MPJ.nubes.ir();
+ else if(A==='ras')RASGOS.ir(b.dataset.k);
  else if(A==='psi')psiTirar(null);
  else if(A==='sus')psiSusurro();
  else if(A==='uso')usoCambiar(+b.dataset.i,+b.dataset.s)
@@ -254,7 +257,7 @@ window.MPJ={
  gastarUso(re){const i=filaDe(re||RXNUB);if(i>=0)usoCambiar(i,-1)},
  gastarMun,   // la usa ⚔ Atacar del Tablero: gasta 1 munición del cinturón y devuelve el aviso
  alCerrar:null};
-['valdoria-psi','valdoria-golpe'].forEach(e=>document.addEventListener(e,()=>{if(M.el)cargar()}));
+['valdoria-psi','valdoria-golpe','valdoria-ras'].forEach(e=>document.addEventListener(e,()=>{if(M.el)cargar()}));
 document.addEventListener('fullscreenchange',()=>{if(M.ov){(document.fullscreenElement||document.body).appendChild(M.ov)}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mpEtq')M.etq=e.target.value});
 // la lista de "Tiradas de la mesa" se actualiza sola (dados.js)

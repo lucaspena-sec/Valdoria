@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=41"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=42"></script><script src="comun.js?v=35"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=2"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
 .eqc{border:2px outset #fff;border-left:8px solid var(--rc,#999);background:#fffdf4;padding:6px;margin:6px 0}
@@ -382,13 +382,13 @@ function fedGuardar(k){
  if(i>=0&&a[i]){a[i].n=n;a[i].t=t;ab=i}else{a.push({n,t});ab=a.length-1}
  fedCerrar(k);if(DTL.includes(k)){dtEmparejar();calc()}pintarFeat(k,ab);guardarD();if(k!=='dotes')rcSugPintar()}
 // ---- Dotes del catálogo (setup_dotes.sql): copias con did/dv; ef.k = efecto automático (bonTot y calc) ----
-const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra',defensa:'+1 a la CA con armadura',granarma:'+ competencia al daño con armas pesadas',diestro:'Destreza en vez de Fuerza (desarmado, armas de monje, CD de agarre)',crit19:'crítico con 19 o 20 en ataques',crit18:'crítico con 18, 19 o 20 en ataques',cadena:'familiar del Pacto en el Tablero',cadenam:'familiar mejorado en el Tablero',aprendiz:'media competencia en las habilidades que no tenés',maton:'golpe desarmado de 1d4'};
+const DTEF={alerta:'+ competencia a la iniciativa',duro:'+2 PG por nivel',veloz:'+10 pies de velocidad',resiliente:'competencia en una salvación',lanzador:'ventaja para mantener la concentración',afortunado:'puntos de suerte en Usos',armpes:'daño reducido con armadura pesada',agarrador:'arrastrar sin costo extra',defensa:'+1 a la CA con armadura',duelo:'+2 al daño con un arma en una mano',granarma:'+ competencia al daño con armas pesadas',diestro:'Destreza en vez de Fuerza (desarmado, armas de monje, CD de agarre)',crit19:'crítico con 19 o 20 en ataques',crit18:'crítico con 18, 19 o 20 en ataques',cadena:'familiar del Pacto en el Tablero',cadenam:'familiar mejorado en el Tablero',aprendiz:'media competencia en las habilidades que no tenés',maton:'golpe desarmado de 1d4'};
 const DTTIPO={origen:'🌱 Origen',general:'📘 General',estilo:'⚔ Estilo de combate',epica:'🌟 Épica',clase:'🧙 Rasgo de clase',subclase:'🔰 Rasgo de subclase'};
 // rasgos de clase (setup_rasgos.sql): mismo catálogo, tipo clase/subclase; van en rasgosClase/rasgosSub con los mismos efectos
 const DTL=['dotes','rasgosClase','rasgosSub'];
 let DCAT=null,DT_OK=true,DTMODO='dotes',RCSIG='';
 const dtNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const DTNOM={'aprendiz de mucho':'aprendiz','aprendiz de todo':'aprendiz','jack of all trades':'aprendiz','maton de taberna':'maton','tavern brawler':'maton','defensa':'defensa','maestro en armas pesadas':'granarma','maestro de armas pesadas':'granarma','pacto de la cadena':'cadena','pacto de las cadenas':'cadena','inversion del maestro de la cadena':'cadenam','inversion del maestro de las cadenas':'cadenam','investment of the chain master':'cadenam','pact of the chain':'cadena'};   // efectos que se reconocen por el nombre, aunque el catálogo no los tenga marcados
+const DTNOM={'aprendiz de mucho':'aprendiz','aprendiz de todo':'aprendiz','jack of all trades':'aprendiz','maton de taberna':'maton','tavern brawler':'maton','defensa':'defensa','duelo':'duelo','estilo duelo':'duelo','estilo de duelo':'duelo','estilo de combate duelo':'duelo','estilo de combate: duelo':'duelo','dueling':'duelo','maestro en armas pesadas':'granarma','maestro de armas pesadas':'granarma','pacto de la cadena':'cadena','pacto de las cadenas':'cadena','inversion del maestro de la cadena':'cadenam','inversion del maestro de las cadenas':'cadenam','investment of the chain master':'cadenam','pact of the chain':'cadena'};   // efectos que se reconocen por el nombre, aunque el catálogo no los tenga marcados
 const dtK=e=>e&&e.ef&&DTEF[e.ef.k]?e.ef.k:e&&DTNOM[dtNorm(CLASES.limpio(e.n))]||'';
 const dtTodos=()=>DTL.flatMap(k=>S.datos[k]||[]);
 const dtTiene=k=>dtTodos().some(e=>dtK(e)===k);
@@ -696,6 +696,7 @@ function bonTot(){const k=EQSIG+'|'+JSON.stringify(S.datos.equipo||{})+'|'+S.dat
   else if(x==='resiliente'&&e.car){t.svc[e.car]=1;t.src.push({n:e.n+de,l:['competencia en salv. de '+an(e.car)]})}
   else if(x==='lanzador')t.src.push({n:e.n+de,l:['ventaja para mantener la concentración']});
   else if(x==='defensa')t.src.push({n:e.n+de,l:['+1 a la CA con armadura']});
+  else if(x==='duelo')t.src.push({n:e.n+de,l:['+2 al daño con un arma cuerpo a cuerpo en una mano, sin otra arma']});
   else if(x==='granarma')t.src.push({n:e.n+de,l:['armas pesadas: '+sgn(pb)+' al daño']});
   else if(x==='armpes')t.src.push({n:e.n+de,l:['con armadura pesada: −'+pb+' al daño contundente, perforante y cortante']});
   else if(x==='diestro')t.src.push({n:e.n+de,l:['desarmado, armas de monje y CD de agarre con el mejor entre Fuerza y Destreza']});
@@ -768,8 +769,9 @@ function eqArma(it,pos){
  const m=mc(k),comp=o.comp!==false,atkA=m+(comp?pb:0)+ba;
  const mano=pos===3||pos===4,otro=mano?eqAt(pos===3?4:3):null,libre=mano&&!otro;   // fuera de las manos (cuernos, garras…) no hay reglas de manos
  const sec=pos===4&&otro&&esArma(otro)&&(eqD(otro).props||[]).includes('Ligera')&&pr.includes('Ligera');
- const gr=pr.includes('Pesada')&&dtTiene('granarma')?pb:0,flat=(sec&&!o.dos?0:m)+bd+gr;   // Maestro en armas pesadas
- const vers=d.versatil&&libre?d.versatil:null,dado=x=>{const q=/^\s*1?d(\d+)\s*$/i.exec(x||'');return monje&&mj&&q&&mj>+q[1]?'1d'+mj:x},dice=dado(vers||d.dano||'');   // el dado de Artes marciales reemplaza al del arma si es mayor
+ const du=mano&&!dist&&!pr.includes('Dos manos')&&!(otro&&esArma(otro))&&dtTiene('duelo')?2:0;   // estilo Duelo: a una mano (la versátil no usa el dado a dos manos)
+ const gr=pr.includes('Pesada')&&dtTiene('granarma')?pb:0,flat=(sec&&!o.dos?0:m)+bd+gr+du;   // Maestro en armas pesadas
+ const vers=d.versatil&&libre&&!du?d.versatil:null,dado=x=>{const q=/^\s*1?d(\d+)\s*$/i.exec(x||'');return monje&&mj&&q&&mj>+q[1]?'1d'+mj:x},dice=dado(vers||d.dano||'');   // el dado de Artes marciales reemplaza al del arma si es mayor
  const dx=dxLee(own.dx),dmgA=dmgTxt(dice,flat)+(dx?'+'+dx.d:''),atk=o.atk!=null?o.atk:sgn(atkA),dmg=o.dmg!=null?o.dmg:dmgA;
  const tipo=d.tipoDano||'',conDx=dx&&dmg.replace(/\s/g,'').includes(dx.d),mgc=!!(it.rareza&&it.rareza!=='comun'||BV(own,'atk')||BV(own,'dmg')||dx||/arma magica/.test(cjNorm(pasTxt(it)+' '+(it.descripcion||''))));
  let w='';
@@ -784,14 +786,14 @@ function eqArma(it,pos){
  const l2=[];
  if(/\d+\s*d\s*\d+/.test(dmg))l2.push('Crítico: <b>'+esc(crit(dmg))+'</b>');
  if(vers)l2.push('A 1 mano: <b>'+esc(dmgTxt(dado(d.dano),flat))+'</b>');
- l2.push('Usa '+(k==='fue'?'Fuerza':'Destreza')+' '+sgn(m)+(comp?' + comp. '+sgn(pb):' (sin competencia)')+(ba?' '+sgn(ba)+' de objetos':'')+(bd?' · daño '+sgn(bd)+' de objetos':'')+(gr?' · daño '+sgn(gr)+' de Maestro en armas pesadas':''));
+ l2.push('Usa '+(k==='fue'?'Fuerza':'Destreza')+' '+sgn(m)+(comp?' + comp. '+sgn(pb):' (sin competencia)')+(ba?' '+sgn(ba)+' de objetos':'')+(bd?' · daño '+sgn(bd)+' de objetos':'')+(gr?' · daño '+sgn(gr)+' de Maestro en armas pesadas':'')+(du?' · daño +2 de Duelo':''));
  h+='<div class="eqv">'+l2.join(' · ')+'</div>';
  const opt='<label>Característica <select data-id="'+id+'" data-f="car"><option value="auto">Auto</option><option value="fue"'+(o.car==='fue'?' selected':'')+'>Fuerza</option><option value="des"'+(o.car==='des'?' selected':'')+'>Destreza</option></select></label>'+
   '<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="comp"'+(comp?' checked':'')+'> Competente</label>'+
   (sec?'<label><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="dos"'+(o.dos?' checked':'')+'> Estilo de dos armas</label>':'')+
   (pr.includes('Munición')?'<label title="Al tirar el ataque descuenta 1 de la munición que tengas en el cinturón (Equipamiento)"><input type="checkbox" style="width:auto;margin:0" data-id="'+id+'" data-f="nomun"'+(o.nomun?'':' checked')+'> 🏹 Descontar munición</label>':'');
  const ma=maeDe(d.maestria);
- EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='vex'||ma==='graze'?ma:'',sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
+ EQR.push({p:pos,a:atk,d:dmg,t:tipo,ma:ma==='vex'||ma==='graze'?ma:'',sec:sec?(ma==='nk'||maeDe(eqD(otro).maestria)==='nk'?2:1):'',px:conDx?[dx]:'',mg:mgc?1:'',ch:ch.filter(Boolean),w:w.replace(/<[^>]+>/g,'').trim(),mun:pr.includes('Munición')&&!o.nomun,cr:/\d+\s*d\s*\d+/.test(dmg)?crit(dmg):'',bk:{k,m,pb:comp?pb:0,ba,dm:sec&&!o.dos?0:m,bd:bd+du,gr,xa:o.atk!=null?1:0,xd:o.dmg!=null?1:0}});   // resumen para Combate (bk = de qué sale cada número)
  return '<div class="eqc r-'+esc(it.rareza||'comun')+'">'+h+eqEfectos(it)+eqPie(it,opt)+'</div>'}
 
 function eqGen(it,pos){
@@ -810,6 +812,7 @@ const desaR=p=>{const u=desa(),pb=pbf();return{r:{p,u:1,n:'Desarmado',a:sgn(u.m+
  h:'🖐 Desarmado <b>'+sgn(u.m+pb)+'</b><button class="tzd" data-tzu="1" title="Tirar ataque desarmado">🎲</button> · <b>'+u.t+'</b> contundente'+(u.des?' <small>(🥋 con Destreza)</small>':'')}};
 /* 🗡 rasgos que pesan al atacar en el Tablero (cmbEq.rg). Se reconocen por el rasgo anotado, o por la clase y el nivel si todavía no lo anotó:
    fur dados de Ataque furtivo · ga CD de Golpe astuto (gx cuántos efectos) · pun Puntería firme · cu cuchillas psíquicas · fg Forma grande
+   mo nivel de monje (md su dado · atu CD de Golpe aturdidor) · ta nivel de guerrero (as Acción súbita) · cc Campeón · am nivel de brujo · at ataques por Acción · nm sin conjuros: los usa rasgos.js
    psi dados psiónicos · esq Esquiva asombrosa · due lo que suma Duelista defensivo (con un arma sutil en la mano) · nub Excursión de las nubes */
 // maestrías que el Tablero resuelve solo (vex = Molestar, nk = Mella, graze = Rozar), si su clase las tiene
 const maeDe=t=>{t=cjNorm(t);const d=S.datos;if(!/barbar|guerrer|paladin|explorad|picar/.test(cjNorm(d.clase))&&!['rasgosClase','dotes'].some(k=>(d[k]||[]).some(e=>e&&/maestria (con|en) (las )?armas|weapon master/.test(cjNorm(e.n)))))return '';
@@ -827,6 +830,12 @@ function rgLee(){const d=S.datos,niv=Math.max(1,Math.min(20,parseInt(d.nivel)||1
  if(niv>=5&&tn(/^forma grande|^large form/))R.fg=1;
  if(tn(/tacticas? de (?:la )?manada|(?:atacar|ataque) en manada|pack tactics/))R.man=1;   // ventaja con un aliado al lado del objetivo
  if(tn(/lanzador (?:de conjuros )?preciso|(?:francotirador|tirador) de conjuros|spell sniper/))R.prec=1;
+ const C=(CLASES.de(d.clase)||{}).n,sb=cjNorm(d.sub);   // 💪 rasgos con botón (rasgos.js)
+ if(C==='Monje'){R.mo=niv;R.md=monjeD();if(niv>=5)R.atu=8+mc('sab')+pbf()}
+ if(C==='Guerrero'){R.ta=niv;if(niv>=2)R.as=1;if(niv>=3&&/campeon|champion/.test(sb))R.cc=1}
+ if(C==='Brujo'&&niv>=2)R.am=niv;
+ const at=C==='Guerrero'?niv>=20?4:niv>=11?3:niv>=5?2:1:['Monje','Bárbaro','Paladín','Explorador'].includes(C)&&niv>=5||C==='Bardo'&&niv>=6&&/espada|sword|valor/.test(sb)?2:1;if(at>1)R.at=at;
+ if((R.mo||R.ta)&&!(d.conjuros||[]).length)R.nm=1;
  return R}
 // 🔮 las cuchillas no son un objeto: aparecen solas en la mano. La segunda (1d4) va con la acción adicional
 function rgCuchillas(){const t=bonTot(),k=mc('fue')>mc('des')?'fue':'des',m=mc(k),pb=pbf(),oc=[3,4].filter(p=>eqAt(p)).length,
