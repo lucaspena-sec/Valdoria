@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=49"></script><script src="comun.js?v=36"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=2"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Ficha PJ</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=49"></script><script src="comun.js?v=36"></script><script src="parsers.js?v=12"></script><script src="rt.js?v=3"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="clases.js?v=8"></script><script src="nivel.js?v=7"></script><script src="crear.js?v=2"></script><script src="revisar.js?v=3"></script>
 <script src="formas.js?v=1"></script>
 <style>.qvf{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted #aaa}.qvf input{width:22px;height:22px;flex:none;margin:0}.qvf span{min-width:0;overflow-wrap:anywhere}/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .eqtop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.eqtop .calc{flex:1 1 110px}.eqtop .calc button{padding:2px 8px;margin:2px 0 0;font-size:11px}
@@ -65,6 +65,8 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
 .fmhi{animation:fmhi 1.8s}}
 .fsL{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0}.fsC{border:1px solid #b9ab7c;border-radius:6px;padding:4px;background:#fffdf3;min-width:0}.fsC.on{border:2px solid #2e7d32;background:#eef7e6;padding:3px}
 .fsC label{display:flex;gap:6px;align-items:center;cursor:pointer}.fsC input{width:22px!important;height:22px;flex:none}.fsC img,.fsC label>i{width:46px;height:46px;object-fit:cover;border-radius:6px;flex:none;font-size:30px;text-align:center;font-style:normal}.fsC span{min-width:0}.fsC span small{display:block;overflow-wrap:anywhere}.fsC .sb{font-size:13px}.fsA{background:#e3f1d6;border:1px solid #2e7d32;border-radius:6px;padding:6px;margin:4px 0}#fsB[hidden]{display:none!important}
+.rvb{display:block;width:100%;min-height:40px;margin:6px 0;padding:6px 10px;text-align:left;background:#fff3c4;border:1px solid #c79a1e;color:#3a2c00;font-size:14px}
+.rvm{min-width:32px;min-height:32px;margin:0 0 0 6px;padding:2px 6px;background:#ffdf70;border:1px solid #c79a1e;vertical-align:middle}
 @keyframes fmhi{0%,60%{outline:4px solid #ffb300;outline-offset:1px}100%{outline:4px solid transparent}}
 </style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
@@ -85,7 +87,7 @@ body.fk0 #fcab .muerte{display:block}#fcab .muerte span span{font-size:28px;padd
 <div id="fmQ"><input id="fmT" placeholder="Buscar: sigilo, bola de fuego, dotes…" oninput="fmPintarQ()"><div id="fmR"></div></div>
 <div class="ftabs" id="ftabs"><button data-t="c"><span>⚔</span>Combate</button><button data-t="p"><span>🎲</span>Pruebas</button><button data-t="j"><span>✨</span>Conjuros</button><button data-t="r"><span>📘</span>Rasgos</button><button data-t="d"><span>👤</span>Datos</button></div>
 </div>
-<div id="crB"></div><div id="nvB"></div>
+<div id="rvTop"></div><div id="crB"></div><div id="nvB"></div>
 <div class="box tp" data-p="c"><h3>⚔ Combate</h3><label id="ocvL"><input type="checkbox" id="ocv" style="width:auto" onchange="ocultarV(this.checked)"> Ocultar filas vacías</label><div id="eqBox"><small><i>Cargando equipo…</i></small></div><h4>Usos y espacios</h4><div id="rvBox"></div><div id="cmb"></div><small>Poné nombre y máximo en cada fila; los botones suben o bajan lo que te queda.</small></div>
 <details class="box tp" data-p="c" id="rdB"><summary><b>🛡 Resistencias al daño</b>: <small id="rdR"></small></summary><div id="rdIn"></div><small>Lo de tu especie y tus objetos puestos sale solo; si algo no corresponde o te falta, elegilo acá. En el Tablero, el daño ya le llega calculado al DM.</small></details>
 <details class="box tp" data-p="c" id="fsB" hidden><summary><b>🐾 Forma salvaje</b>: <small id="fsR"></small></summary><input id="fsQ" placeholder="Buscar bestia…" oninput="FORMAS.buscar(this.value)"><div id="fsIn"></div></details>
@@ -216,7 +218,7 @@ function pintarMuerte(){const m=S.datos.muerte;
  mf.innerHTML=[0,1,2].map(i=>'<span onclick="mu(\'fail\','+i+')">'+(i<m.fail?'☒':'☐')+'</span>').join('')}
 function mu(k,i){if(RO)return;const m=S.datos.muerte;m[k]=m[k]==i+1?i:i+1;pintarMuerte();guardarD()}
 function pintarCmb(){cmb.innerHTML=cmbVis().map(([c,i])=>'<div class="cmbrow"><input value="'+esc(c.n)+'" placeholder="Nombre (conjuro, habilidad…)" oninput="cn('+i+',this.value)"><span><b id="ca'+i+'">'+c.act+'</b> / <input type="number" min="0" value="'+c.max+'" style="width:56px" onchange="cm('+i+',this.value)"></span><span><button onclick="cc('+i+',-1)">−</button><button onclick="cc('+i+',1)">+</button></span><select style="width:auto" title="Con qué descanso vuelve" onchange="cr('+i+',this.value)">'+[['c','🌙 Corto'],['l','☀ Largo'],['m','✋ A mano']].map(([k,t])=>'<option value="'+k+'"'+((c.r||'l')==k?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('');
- if(RO)cmb.querySelectorAll('input,button').forEach(e=>e.disabled=true)}
+ if(RO)cmb.querySelectorAll('input,button').forEach(e=>e.disabled=true);REV.marcar()}
 function cmbVis(){const v=S.datos.ocultarVacias||FM.matches;/* en el celular, una sola fila vacía */let vacia=false;
  return S.datos.cmb.map((c,i)=>[c,i]).filter(([c])=>{if(!v||c.n.trim())return true;if(!vacia){vacia=true;return true}return false})}
 const ocultarV=v=>{S.datos.ocultarVacias=v;pintarCmb();guardarD()};
@@ -379,7 +381,7 @@ const FEAT=['rasgosEsp','dotes','rasgosClase','rasgosSub'],TXT=['idiomas','notas
 function pintarFeat(k,abrir){
  const box=document.getElementById('ft_'+k),ab=[...box.querySelectorAll('details[open]')].map(d=>d.id),a=S.datos[k];
  box.innerHTML=a.map((e,i)=>'<details id="fd_'+k+i+'"'+(i===abrir?' open':'')+'><summary><b>'+esc(e.n||'(sin nombre)')+'</b>'+(DTL.includes(k)?dtMarca(e):'')+'</summary><p style="white-space:pre-wrap">'+(e.t?esc(uni(e.t)):'<i>Sin descripción.</i>')+'</p>'+(DTL.includes(k)?dtExtra(e,i,k):'')+'<button onclick="fedit(\''+k+'\','+i+')">✏ Editar</button> <button onclick="fq(\''+k+'\','+i+')">🗑 Eliminar</button></details>').join('')||'<small><i>Sin entradas.</i></small>';
- ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box)}
+ ab.forEach(id=>{const e=document.getElementById(id);if(e)e.open=true});lockRO(box);REV.marcar()}
 function fedAbrir(k,i){
  const d=document.getElementById('fed_'+k),e=i>=0?S.datos[k][i]:{n:'',t:''};FED[k]=i;d.style.display='block';
  d.innerHTML='<input id="fen_'+k+'" maxlength="80" placeholder="Nombre" value="'+esc(e.n)+'"><textarea id="fet_'+k+'" rows="6" placeholder="Descripción">'+esc(e.t)+'</textarea><button onclick="fedGuardar(\''+k+'\')">Guardar</button> <button onclick="fedCerrar(\''+k+'\')">Cancelar</button>';

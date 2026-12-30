@@ -2281,7 +2281,7 @@ async function cqTirar(F,e,T,ak){APR='';const R=LECTOR.lee(e),jug=modo==='jug',f
  for(const o of T){const M=atMira(f,o,cqW(e)),X=efAtaque(f,o,{},true),cb=cobDe(f,o,cqW(e)),cn=CJT.cob[o.id]??cb.n,r=await atRoll(f,o,e.n,F.atk,CJT.man||M.md,cm,M.cr,[nE,znNota(R),R.vam?'🩸 Recupera la mitad del daño':'',fmOn(F,e)?'👻 Lo entrega '+String(fmFam(F).nombre).slice(0,24):cqW(e).cerca?'🎯 Se mide desde otro punto':'',precOn(f,cqW(e))?'🎯 Lanzador preciso':'',M.av].filter(Boolean).join(' · '));if(r.err){err=r.err;break}
   L.push({o:o.id,n:o.nombre,t:r.t,nat:r.nat,det:atDet(r.g),cm,cr:r.nat>=cm||(M.cr&&r.nat!==1),ev:r.ev,ex:X.ex,dano:null,cob:cn,cobq:cn===cb.n?cb.q:''})}
  if(err)aviso(err);if(!L.length)return false;
- CJT.at={n:e.n,f:f.id,L,d:!cjArea(e)&&CJT.dmg!=null?CJT.dmg:da?da.x:'',ti:da&&da.tipo||'',ea:R.ea,eu:R.eu,vam:R.vam,tira:znNota(R),efx:ho,nv:cjNvL(F,e)};CJT.man=null;CJT.cob={};try{navigator.vibrate&&navigator.vibrate(L.some(z=>z.cr)?[80,40,80]:40)}catch(z){}
+ CJT.at={n:e.n,f:f.id,L,d:!cjArea(e)&&CJT.dmg!=null?CJT.dmg:da?da.x:'',ti:da&&da.tipo||'',ea:R.ea,eu:R.eu,vam:R.vam,tira:znNota(R),efx:ho,nv:cjNvL(F,e),me:!!(cqW(e).cerca||R.aq&&R.aq.me>0)};CJT.man=null;CJT.cob={};try{navigator.vibrate&&navigator.vibrate(L.some(z=>z.cr)?[80,40,80]:40)}catch(z){}
  if(jug){if(mio&&ak!=='a'&&!a0&&L[0].ev)try{await sb.rpc('acc_marcar',{p_c:x.c,p_k:'a',p_on:false})}catch(z){}   // ataque_tirar marca siempre la Acción
   if(mtOn())await accUsar(mio?ak:'r');atPing()}
  else if(mio&&x.acc&&!x.acc[ak])accMarcar(x.c,ak);
@@ -2300,8 +2300,8 @@ async function cqDano(){const A=CJT.at;if(!A||CJT.ocu)return;CJT.ocu=true;cjPint
 const cqRd=r=>rdDano(ficha(r.o),r.ti,r.dano,r.tir,r.cr,true);
 async function cqQuitar(i,mitad){const A=CJT.at;if(!A||CJT.ocu)return;CJT.ocu=true;cjPintar(true);
  try{for(const r of i<0?A.L:[A.L[i]]){const o=r&&ficha(r.o);if(!o||r.dano==null||r.ap||!hpDe(o))continue;const n=mitad==='e'?r.dano:mitad?Math.floor(r.dano/2):cqRd(r).n;if(!mitad)rxUsa(o,r.ti);
-  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(A.f),o,{n:A.n,al:null},r)}]);const v=hpDe(o);r.ap='−'+n+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');if(A.vam)r.ap+=await vampi(ficha(A.f),n);
-  if(A.ea&&ETK[A.ea]){await atEstado(o,A.ea,A.eu,ficha(A.f));r.ap+=' · '+ETK[A.ea].ic+' '+ETK[A.ea].n}if(A.tira)await znTira(A.f,o.id,A.n,A.tira);if(A.efx)await efPega(A.f,o.id,A.n,A.nv)}}
+  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const dv=devL(ficha(A.f),o,A.me);if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(A.f),o,{n:A.n,al:null},r)}]);const v=hpDe(o);r.ap='−'+n+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');if(A.vam)r.ap+=await vampi(ficha(A.f),n);
+  if(A.ea&&ETK[A.ea]){await atEstado(o,A.ea,A.eu,ficha(A.f));r.ap+=' · '+ETK[A.ea].ic+' '+ETK[A.ea].n}if(A.tira)await znTira(A.f,o.id,A.n,A.tira);if(A.efx)await efPega(A.f,o.id,A.n,A.nv);if(dv.length)r.ap+=await devPega(ficha(A.f),o,dv)}}
  finally{CJT.ocu=false}cjPintar(true)}
 /* ---------- 🌟 efectos que duran sobre alguien (setup_efectos.sql) ----------
    EFV = lo que manda efectos_ver: {id, c|pj de quién, f ficha, n conjuro, na quién lo lanzó, fa su ficha, ef lo que hace (ver setup_efectos.sql), cn, d, mio}. Qué deja cada conjuro lo dice LECTOR (.ef).
@@ -2360,6 +2360,15 @@ async function efAnota(fa,n,p){let r;try{r=await sb.rpc('conjuro_efecto',{p_fa:f
 // 🌟 al pegar (Saeta guía): lo pone quien dirige al descontar
 async function efPega(fa,fo,n,nv){const x=LECTOR.efDe(n);if(!EX_OK||!x||x.q!=='h')return;const r=await efPone(fa,n,x,x.f({nv:nv||0}),[fo],false);if(r.err)avisoAt(r.err);try{rtPing('tablero')}catch(z){}ver(true)}
 /* al atacar: ventajas, lo que suma el arma y los dados de más */
+/* 🧊🔥 lo que le vuelve a quien le pega cuerpo a cuerpo (Armadura de Agathys, Escudo de fuego). El daño sale del texto del efecto y queda para confirmar
+   en #atOv, como los demás que pegan sin tirar. Agathys vale mientras quede vida temporal: devMira la saca cuando se acaba, la gaste lo que la gaste. */
+const devDe=z=>{const m=/quien le pega cuerpo a cuerpo recibe (\d+(?:d\d+)?) de ([a-záéíóúñ]+)/i.exec(z.ef.x||'');return m?{d:m[1],t:m[2],tmp:/vida temporal/i.test(z.ef.x)}:null};
+const devL=(f,o,me)=>modo==='dm'&&f&&o&&me?efV(o).filter(z=>{const v=devDe(z);return v&&(v.tmp?o.tipo!=='pj'||(hpDe(o)||{}).tmp>0:atPies(f,o)<=5)}):[];   // se mira ANTES de descontar: el golpe que se lleva la última también devuelve
+async function devPega(f,o,L){let t='';for(const z of L){const v=devDe(z),p=cjExpr(v.d)||{d:{},m:+v.d};if(esMuerta(f))break;let r;try{r=await sb.rpc('conjuro_dar',{p:{fa:o.id,n:String(z.n).slice(0,40),k:'dano',dd:p.d,dm:p.m,dt:v.t,obj:[{id:f.id}],ok:true}})}catch(e){r={error:e}}
+  t+=' · '+z.n+': '+(r.error?'⚠ '+(r.error.message||r.error):(r.data&&r.data.t!=null?r.data.t+' ':'')+v.t+' a '+f.nombre)}
+ if(t){CU_OK=true;await geCargar();avisoMapa('↩'+t.slice(2)+'. Confirmalo en el cartel.')}return t}
+const DEVX=new Set();
+async function devMira(E,pj){for(const z of E){const v=z.pj&&devDe(z),p=v&&v.tmp&&pj[z.pj];if(!p||p.hp_temp>0||DEVX.has(z.id))continue;DEVX.add(z.id);const r=await sb.rpc('efecto_quitar',{p_id:+z.id});if(r.error)continue;EFV=EFV.filter(x=>x.id!==z.id);EXK=null;pintarEfx();try{rtPing('tablero')}catch(e){}}}
 const efAy=(z,f)=>z.ef.so?z.ef.so===f.id:!z.ef.ay||z.fa!==f.id&&(f.tipo==='criatura')===(z.ef.ay==='c');   // 🤝 la ayuda solo le sirve a un aliado de quien ayudó
 function efMotivos(f,o,v,x){efV(f).forEach(z=>{if(z.ef.am&&!(z.n===PUN&&!enSuTurno(f))&&!(z.ef.vq&&z.fa!==o.id))(z.ef.am==='v'?v:x).push(z.n)});
  efV(o).forEach(z=>{if(!z.ef.vm||!efAy(z,f))return;if(z.ef.vt){const t=sinTil(((crd(f)||{}).tp)||'');if(!z.ef.vt.some(k=>t.includes(k)))return}(z.ef.vm==='v'?v:x).push(z.n+' en '+o.nombre)})}
@@ -2436,6 +2445,7 @@ async function cuLanzar(F,e){if(efP(e))return efLanzar(F,e);if(cuAp(e).k==='saca
   h=(D.l||[]).map(o=>'<div>→ <b>'+esc(o.n)+'</b>: '+(d?'💥 <b>'+o.t+'</b> '+esc(da&&da.tipo||'')+(o.c>1?' <small>('+esc(o.det)+')</small>':''):o.pend?'💚 '+(o.t!=null?'<b>'+o.t+'</b> ':'')+'<small>lo aplica el DM</small>':o.sin?'<small>'+(p.k==='temp'?'no tiene dónde guardarla: anotala a mano':'no está en el combate: anotalo a mano')+'</small>':p.k==='temp'?'🛡 '+(o.ya?'ya tenía '+o.cur+': no cambia':'<b>'+o.cur+'</b> temporales'):'💚 <b>+'+(o.cur|0)+'</b> PG'+(o.lev?' · ¡se levanta!':''))+(d&&o.sin?' <small>(sin combate: descontalo a mano)</small>':'')+'</div>').join('');
   CJT.res+=(p.tot?'':cjResH(d?'Daño':p.k==='temp'?'Vida temporal':'Curación',det||'fijo',D.t,''))+h+(d&&(D.l||[]).some(o=>o.pend)?'<small>'+(modo==='dm'?'Confirmalo en el cartel.':'El DM lo descuenta.')+'</small>':'');
   if(conc&&await concFijarT(String(e.n).slice(0,40),cjRondas(e.du),F.pj?null:F.c.id))t+=' 🧠';
+  const dv=LECTOR.lee(e).dev;if(dv&&EX_OK){const ef=dv(Math.max(+e.nv||1,cjNvL(F,e))),x=await efPone(F.f.id,e.n,{d:null},ef,[F.f.id]);CJT.res+=x.err||(x.s||[]).length?'<div>⚠ La devolución del daño no se guardó: anotala a mano.</div>':'<div>🌟 '+esc(ef.x)+'.</div>'}
   try{navigator.vibrate&&navigator.vibrate(40)}catch(z){}csPing();atPing();iniCargar(true);ver(true);if(modo==='dm'){vidaCargar(true);geCargar()}}
  finally{CJT.ocu=false;cjPintar(true);mtPintar()}
  cjVerRes();avisoMapa('✨ '+e.n+' lanzado.'+t);if(CJT.dev&&F.pj&&p.k==='cura'&&!CJT.dev.pro&&estDe(F.f)==='cal'){CJT.cal={n:e.n};cjPintar(true);cjVerRes()}}
@@ -4148,9 +4158,9 @@ $('cmbTurno').addEventListener('click',e=>{if(e.target&&e.target.closest&&e.targ
 var VIDA={t:0,cb:[],pj:{}},VIDAP=null,VIDASIG='',DMGST={},DMGSIG='';
 function vidaCargar(forzar){if(modo!=='dm'||!S.cmb||!VIDA)return Promise.resolve();
  if(!forzar&&(Date.now()-VIDA.t<4000||document.hidden))return VIDAP||Promise.resolve();
- VIDA.t=Date.now();
+ VIDA.t=Date.now();const E0=EFV;
  VIDAP=Promise.all([sb.from('combatientes').select('*'),sb.from('fichas').select('user_id,hp,hp_max,hp_temp,muerte:datos->muerte,rd:datos->rd')]).then(([c,f])=>{
-  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;legCargar(VIDA.cb.map(c=>c.criatura_id)).then(n=>{if(n){VIDASIG='';pintarCmb()}},()=>{});estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira();pintarRevB();pintarCmb()},()=>{});
+  if(c&&!c.error)VIDA.cb=c.data||[];const m={};((f&&f.data)||[]).forEach(x=>m[x.user_id]=x);VIDA.pj=m;if(E0.length&&f&&!f.error)devMira(E0,m).catch(()=>{});legCargar(VIDA.cb.map(c=>c.criatura_id)).then(n=>{if(n){VIDASIG='';pintarCmb()}},()=>{});estIconos();pintarVida();pintarDmg();pintarConcT();concEfMira();pintarRevB();pintarCmb()},()=>{});
  return VIDAP}
 // 👑 acciones legendarias (comun.js): recordatorio en el cartel del turno y contador en ❤ Vida
 function legAvisoT(){return VIDA&&S.cmb?legAviso(VIDA.cb,S.cmb.id,S.cmb.ronda):''}
@@ -5987,11 +5997,12 @@ async function atDano(){const A=AT,R=A&&A.res;if(!R||R.dano!=null||A.ocu)return;
  pintarMenu()}
 const atRd=(R,o)=>rdDano(o,R.ti??rdTipo(R.w),R.dano,R.tir,R.cr);
 async function atQuitar(k){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap||A.ocu)return;const n=k==='h'?Math.floor(R.dano/2):k==='e'?R.dano|0:atRd(R,o).n;if(k!=='h'&&k!=='e')rxUsa(o,R.ti??rdTipo(R.w));A.ocu=true;pintarMenu();
- while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(A.f),o,R.w,R)}]);const v=hpDe(o);R.ap=(R.dano==null?'Pegó':'−'+n)+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');
+ while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const dv=devL(ficha(A.f),o,pkMe(ficha(A.f),o,R.w));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(A.f),o,R.w,R)}]);const v=hpDe(o);R.ap=(R.dano==null?'Pegó':'−'+n)+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');
  const f=ficha(A.f),e=modo==='dm'&&A.sv!==false?acPega(f,R.w):null;if(e&&CS_OK===true&&!esMuerta(o)&&!(o.tipo!=='pj'&&v&&v.hp<=0)&&await acLanzar(f,e,{obj:[o.id]}))R.ap+=' · 🛡 salva contra «'+e.n+'»';
  if(modo==='dm')R.ap+=await vexPone(f,o,R.w.n,R.dano==null?0:n);
  if(modo==='dm'&&!esMuerta(o)){const si=A.ri;R.ap+=await riPone(f,o,R.w.n,n,si);}
  if(modo==='dm'){const z=gaLee({ti:gaMarca(R)});if(z.ga)R.ap+=await gaLanza(f,o,z.ga,R.tir)}
+ if(dv.length)R.ap+=await devPega(f,o,dv);
  A.ocu=false;pintarMenu()}
 $('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fmTog'){menuPlegar(!MEPL);return}const k=b.dataset.fm,a=b.dataset.at;
  if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
@@ -6256,7 +6267,7 @@ async function atOvClick(ev){const b=ev.target.closest('button[data-ao]');if(!b|
   atPing();pintarAtOv();atEvCargar();return}
  try{for(const e of Q){const z=evRd(e),n=k==='2'?Math.floor(e.d/2):k==='3'?e.d|0:z.n,nt=atNota(e),r=await sb.rpc('ataque_listo',{p_ev:e.id,p_on:k!=='0'});if(!r.error&&(k==='1'||k==='t'))rxUsa(ficha(e.fo),e.ti);
   if(r.error){avisoAt(r.error.message||String(r.error));break}
-  else{if(r.data===true&&k!=='0'&&(n>0||z.h)){const o=ficha(e.fo);if(o){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(e.fa),o,(atArmas(ficha(e.fa))||[]).find(w=>w.n===e.ar)||{n:e.ar,al:null},{t:e.t,nat:e.nat,cr:e.cr,cob:evCob(e).n})}]);await vexPone(ficha(e.fa),o,e.ar,n);if(nt.k&&e.d!=null)await atEstado(o,nt.k,nt.eu,ficha(e.fa));if(/🩸 Recupera/.test(e.nt||''))await vampi(ficha(e.fa),n);await znTira(e.fa,e.fo,e.ar,e.nt);{const a=ficha(e.fa);if(a&&(a.tipo!=='pj'||fsDe(a))&&!esMuerta(o))await riPone(a,o,e.ar,n);await gaLanza(a,o,e.ga,e.tir)}if(/🌟 Si pega/.test(e.nt||''))await efPega(e.fa,e.fo,e.ar,+((/deja su efecto N(\d)/.exec(e.nt)||[])[1])||0)}else avisoAt('No encuentro esa ficha en este mapa: descontalo a mano.')}
+  else{if(r.data===true&&k!=='0'&&(n>0||z.h)){const o=ficha(e.fo);if(o){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const a0=ficha(e.fa),dv=devL(a0,o,pkMe(a0,o,(atArmas(a0)||[]).find(w=>w.n===e.ar)));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(e.fa),o,(atArmas(ficha(e.fa))||[]).find(w=>w.n===e.ar)||{n:e.ar,al:null},{t:e.t,nat:e.nat,cr:e.cr,cob:evCob(e).n})}]);await vexPone(ficha(e.fa),o,e.ar,n);if(nt.k&&e.d!=null)await atEstado(o,nt.k,nt.eu,ficha(e.fa));if(/🩸 Recupera/.test(e.nt||''))await vampi(ficha(e.fa),n);await znTira(e.fa,e.fo,e.ar,e.nt);{const a=ficha(e.fa);if(a&&(a.tipo!=='pj'||fsDe(a))&&!esMuerta(o))await riPone(a,o,e.ar,n);await gaLanza(a,o,e.ga,e.tir)}if(/🌟 Si pega/.test(e.nt||''))await efPega(e.fa,e.fo,e.ar,+((/deja su efecto N(\d)/.exec(e.nt)||[])[1])||0);if(dv.length)await devPega(a0,o,dv)}else avisoAt('No encuentro esa ficha en este mapa: descontalo a mano.')}
    ATEV=ATEV.filter(x=>+x.id!==+e.id)}}}
  finally{AT_YA=false}atPing();pintarAtOv();atEvCargar()}
 function atIniciar(){if(TV||modo==='local')return;hpbPintar();geCargar();pkIniciar();if(modo!=='dm')return;

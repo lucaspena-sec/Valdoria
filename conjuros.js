@@ -258,6 +258,8 @@ const EFT=[
    tele {n pies} = teletransporta · sacar(estados) = los saca al tocar */
 const sacar=q=>({k:'saca',me:false,al:5,n:1,tot:0,q,g:{c:[],fijo:0,mod:false,cura:true}});
 const AJ=[
+ // dev = lo que le vuelve a quien pega cuerpo a cuerpo, según el nivel del espacio; lo pone el Tablero al darse la vida temporal
+ [/^(armadura|armor) (de|of) agathys$/,{z:R=>{R.dev=nv=>({x:'Quien le pega cuerpo a cuerpo recibe '+5*Math.max(1,nv)+' de frío, mientras le quede vida temporal'});R.nota.push('A quien te pegue cuerpo a cuerpo le vuelve el mismo número en daño de frío, mientras te quede vida temporal. El DM lo confirma.')}}],
  [/^oscuridad$/,{z:R=>{R.nota.push('Tapa la vista de todos, también la tuya: ni la visión en la oscuridad la atraviesa. Para que vaya con vos (sobre un objeto que llevás), tildá ⭕.')}}],
  [/^(nube de (oscurecimiento|niebla)|nube brumosa)$/,{z:R=>{R.nota.push('Tapa la vista de todos mientras dure. No la atraviesa ni la visión verdadera.')}}],
  [/^esfera de llamas$/,{a:R=>{R.ar={m:'radio',L:5,W:5,em:false};R.f=true;R.e=R.i=R.mv=false},z:R=>{R.re={k:'b',v:30};R.noi=true;R.nota.push('Si la movés al espacio de alguien, también salva: usá el conjuro de nuevo sin gastar.')}}],

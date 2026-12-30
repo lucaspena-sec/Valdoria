@@ -32,20 +32,31 @@ const REV = (() => {
   }
   function buscar() {
     const d = S.datos, o = [], n = Math.max(1, Math.min(20, parseInt(d.nivel) || 1)), c = CLASES.de(d.clase); if (!c) return o;
-    const mas = (k, t, b, f) => o.push({ k, t, b, f });
+    // en = dónde está lo que hay que corregir: ahí se dibuja la 🔎 (función que devuelve el elemento)
+    const mas = (k, t, b, f, en) => o.push({ k, t, b, f, en }), enC = i => () => (document.getElementById('ca' + i) || {}).parentElement, enK = k => () => document.querySelector('[data-k="' + k + '"]'), enR = (k, i) => () => document.querySelector('#fd_' + k + i + '>summary');
     let sub = CLASES.subDe(c, d.sub);
     // subclase escrita ≠ la de los rasgos anotados
     if (DCAT && (d.rasgosSub || []).length) {
       const v = {}; d.rasgosSub.forEach(e => { const a = CLASES.alt(e.n), s = new Set(DCAT.filter(x => x.tipo == 'subclase' && CLASES.alt(x.nombre) == a && c.subs.some(z => z[0] == (x.ef || {}).cl)).map(x => x.ef.cl)); s.forEach(x => v[x] = (v[x] || 0) + 1); });
       const m = Object.entries(v).sort((a, b) => b[1] - a[1]);
-      if (m.length && sub != m[0][0] && !v[sub] && (m.length == 1 || m[0][1] > m[1][1])) { const s = m[0][0]; mas('sub:' + s, 'Tus rasgos de subclase son de <b>' + esc(s) + '</b> y en Subclase dice «' + esc(d.sub || 'nada') + '».', 'Poner ' + s, () => campo('sub', s)); sub = s; }
+      if (m.length && sub != m[0][0] && !v[sub] && (m.length == 1 || m[0][1] > m[1][1])) { const s = m[0][0]; mas('sub:' + s, 'Tus rasgos de subclase son de <b>' + esc(s) + '</b> y en Subclase dice «' + esc(d.sub || 'nada') + '».', 'Poner ' + s, () => campo('sub', s), enK('sub')); sub = s; }
     }
     const uso = (k, nom, i, max, r) => {
       const x = d.cmb[i], rx = x ? x.r || 'l' : '';
       if (!x) mas(k + ':' + max, 'Falta <b>' + esc(nom) + '</b>: ' + max + (max == 1 ? ' uso' : ' usos') + ', vuelve con descanso ' + de[r] + '.', '＋ Agregar', () => poner(-1, nom, max, r));
-      else if ((x.max | 0) != max) mas(k + ':' + max, '<b>' + esc(x.n.trim()) + '</b> tiene máximo ' + (x.max | 0) + ' y a tu nivel ' + (max == 1 ? 'es' : 'son') + ' <b>' + max + '</b>.', 'Dejar en ' + max, () => poner(i, nom, max, r));
-      else if (rx != r) mas(k + ':' + r, '<b>' + esc(x.n.trim()) + '</b> vuelve con descanso ' + de[r] + ' y está en ' + de[rx] + '.', 'Corregir', () => poner(i, nom, max, r));
+      else if ((x.max | 0) != max) mas(k + ':' + max, '<b>' + esc(x.n.trim()) + '</b> tiene máximo ' + (x.max | 0) + ' y a tu nivel ' + (max == 1 ? 'es' : 'son') + ' <b>' + max + '</b>.', 'Dejar en ' + max, () => poner(i, nom, max, r), enC(i));
+      else if (rx != r) mas(k + ':' + r, '<b>' + esc(x.n.trim()) + '</b> vuelve con descanso ' + de[r] + ' y está en ' + de[rx] + '.', 'Corregir', () => poner(i, nom, max, r), enC(i));
     };
+    // rasgos del goliat viejo (2014): el de 2024 no los tiene
+    if (/goli/.test(nr(d.esp)) && (d.rasgosEsp || []).some(e => /forma grande|linaje gigante|gigante de|excursion de las nubes/.test(nr(e.n + ' ' + e.t)))) (d.rasgosEsp || []).forEach((e, i) => {
+      const a = nr(e.n), m = /^atleta natural/.test(a) ? 'así que la competencia en Atletismo no viene de la especie' : /^naci(do|da) (en|de) la montana/.test(a) ? 'así que tampoco va la resistencia al frío que daba' : ''; if (!m) return;
+      mas('gol:' + a, '<b>' + esc(e.n.trim()) + '</b> es del goliat viejo: el de 2024 no lo tiene, ' + m + '.', 'Sacarlo', () => { const j = d.rasgosEsp.indexOf(e); if (j >= 0) { d.rasgosEsp.splice(j, 1); pintarFeat('rasgosEsp'); } }, enR('rasgosEsp', i));
+    });
+    // brujo: invocaciones elegidas y sin anotar. Cuenta lo que hay en Rasgos de clase además de los rasgos fijos
+    if (c.n == 'Brujo') {
+      const q = c.es[0][1](n), fijos = new Set(Object.values(c.f).flat().map(CLASES.alt)), R = d.rasgosClase || [], p = R.filter(e => e.n && !fijos.has(CLASES.alt(e.n)) && !/mejora de caracteristica|subclase|^patron/.test(nr(CLASES.limpio(e.n)))).length, i = R.findIndex(e => /invocaciones/.test(nr(e.n)));
+      if (q && p < q) mas('inv' + q + ':' + p, 'A tu nivel elegís <b>' + q + '</b> invocaciones y ' + (p ? 'tenés anotada' + (p == 1 ? '' : 's') + ' <b>' + p + '</b>' : 'no tenés ninguna anotada') + '. Agregá las que faltan en 📘 Rasgos de clase, una por una.', 'Ir a Rasgos', 'r', i >= 0 ? enR('rasgosClase', i) : null);
+    }
     const z = CLASES.lanza(c, sub || d.sub), E = CLASES.espacios(z, n), pac = z && z.tipo == 'pact';
     E.forEach((q, i) => { if (q) uso('esp' + (i + 1), pac ? 'Espacios de pacto nivel ' + (i + 1) : 'Nivel ' + (i + 1), d.cmb.findIndex(x => CLASES.slotNv(x.n) == i + 1 || pac && /pacto|pact/.test(nr(x.n))), q, pac ? 'c' : 'l'); });
     if (z) d.cmb.forEach(x => { const s = CLASES.slotNv(x.n); if (s && x.max && !E[s - 1]) mas('mas' + s, 'Tenés <b>' + esc(x.n.trim()) + '</b> y a tu nivel no hay espacios de nivel ' + s + '.', '', null); });
@@ -60,16 +71,28 @@ const REV = (() => {
     if (c.pre && z) { const q = c.pre(n), p = (d.conjuros || []).filter(x => x && (x.nv | 0) > 0 && x.prep).length; if (p && p < q) mas('prep' + n + ':' + p, 'Tenés <b>' + p + '</b> conjuros preparados y a tu nivel podés <b>' + q + '</b>, más los de tu subclase.', '', null); }
     // la CA de Armadura de mago (13 + Destreza) no es un error: la lanza en el Tablero
     const mago = (d.conjuros || []).some(x => x && /armadura de mago|mage armor/.test(nr(x.n))) && Array.isArray(EQ) && !eqAt(1) && parseInt(d.ca) === eqCA().tot + 3;
-    if (Array.isArray(EQ) && String(d.ca || '').trim() && !mago) { const t = eqCA().tot, a = parseInt(d.ca); if (a && a != t) mas('ca' + a + ':' + t, 'Tu CA anotada es ' + a + ' y con lo que tenés puesto da <b>' + t + '</b> <small>(' + esc(eqCA().det) + ')</small>.', 'Poner ' + t, () => campo('ca', String(t))); }
+    if (Array.isArray(EQ) && String(d.ca || '').trim() && !mago) { const t = eqCA().tot, a = parseInt(d.ca); if (a && a != t) mas('ca' + a + ':' + t, 'Tu CA anotada es ' + a + ' y con lo que tenés puesto da <b>' + t + '</b> <small>(' + esc(eqCA().det) + ')</small>.', 'Poner ' + t, () => campo('ca', String(t)), enK('ca')); }
     return o;
   }
   function pintar(forzar) {
     const b = box(); if (!b || !S.datos || !Array.isArray(EQ)) return; const no = new Set(S.datos.revNo || []); L = buscar().filter(x => !no.has(x.k));
-    const s = L.map(x => x.k + x.t).join('|') + RO; if (s === SIG && !forzar) return; SIG = s; const ab = !!b.querySelector('details[open]');
-    b.innerHTML = !L.length ? '' : '<details class="box" style="background:#fff8e0"' + (ab ? ' open' : '') + '><summary><b>🔎 ' + L.length + (L.length == 1 ? ' cosa' : ' cosas') + ' para revisar con el manual</b></summary>' +
+    const s = L.map(x => x.k + x.t).join('|') + RO; if (s === SIG && !forzar) return; SIG = s; const ab = !!b.querySelector('details[open]'), nc = L.length + (L.length == 1 ? ' cosa' : ' cosas'), tp = document.getElementById('rvTop');
+    if (tp) tp.innerHTML = !L.length ? '' : '<button class="rvb" onclick="REV.ir()">🔎 <b>' + nc + ' para revisar</b> en ' + (RO ? 'esta' : 'tu') + ' ficha · <u>Ver</u></button>';
+    marcar();
+    b.innerHTML = !L.length ? '' : '<details class="box" style="background:#fff8e0"' + (ab ? ' open' : '') + '><summary><b>🔎 ' + nc + ' para revisar con el manual</b></summary>' +
       L.map((x, i) => '<div style="border-top:1px dotted #9a8f6a;padding:6px 0">' + x.t + (RO ? '' : '<br>' + (x.f ? '<button onclick="REV.si(' + i + ')">' + esc(x.b) + '</button> ' : '') + '<button onclick="REV.no(' + i + ')">Está bien así</button>') + '</div>').join('') + '</details>';
   }
-  const si = i => { const x = L[i]; if (!x || RO) return; x.f(); calc(); guardarD(); pintar(true); };
+  // la 🔎 al lado de cada cosa. pintarCmb y pintarFeat vuelven a dibujar esas partes, así que la llaman al terminar
+  function marcar() {
+    document.querySelectorAll('.rvm').forEach(e => e.remove());
+    L.forEach((x, i) => { let e = null; try { e = x.en && x.en(); } catch (z) {} if (!e) return; const m = document.createElement('button'); m.type = 'button'; m.className = 'rvm'; m.textContent = '🔎'; m.title = 'Hay algo para revisar'; m.setAttribute('aria-label', m.title); m.onclick = v => { v.preventDefault(); v.stopPropagation(); ir(i); }; if (/INPUT|SELECT/.test(e.tagName)) e.before(m); else e.append(m); });
+  }
+  // lleva a la lista y la abre; con un número, hasta esa
+  function ir(i) {
+    fmTab('c'); const b = box(), d = b && b.querySelector('details'); if (!d) return; d.open = true; const e = d.querySelectorAll(':scope>div')[i] || d;
+    scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - (FM.matches ? fcab.offsetHeight - fmArriba() : 0) - 8)); e.classList.remove('fmhi'); void e.offsetWidth; e.classList.add('fmhi');
+  }
+  const si = i => { const x = L[i]; if (!x || RO) return; if (typeof x.f == 'string') { fmTab(x.f); const e = document.getElementById('ft_rasgosClase'); if (e) e.scrollIntoView({ block: 'center' }); return; } x.f(); calc(); guardarD(); pintar(true); };
   const no = i => { const x = L[i]; if (!x || RO) return; S.datos.revNo = [...new Set([...(S.datos.revNo || []), x.k])].slice(-60); guardarD(); pintar(true); };
-  return { pintar, buscar, si, no };
+  return { pintar, buscar, si, no, ir, marcar };
 })();
