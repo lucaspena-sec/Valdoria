@@ -475,7 +475,7 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 .fmT button{flex:none;padding:2px 10px!important;min-height:30px}
 .fmB{display:flex;gap:4px;justify-content:center;margin-top:3px}
 .fmB button{min-width:50px;min-height:46px;padding:2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:1px}.fmB button{min-width:0;flex:1 1 31px;max-width:60px;padding:2px 0;overflow:hidden}.fmB small{font-size:10px!important}body:has(#vista.conmenu)>#telPill{display:none!important}}
+.fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:1px}.fmB button{min-width:0;flex:1 1 50px;max-width:64px;padding:2px 0;overflow:hidden}.fmB small{font-size:10px!important}body:has(#vista.conmenu)>#telPill{display:none!important}}
 /* ⚔ barra "mi turno" del jugador, pegada abajo del mapa; su alto queda en --mt */
 #mtBar{position:absolute;left:0;right:0;bottom:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:4px;max-height:calc(100% - var(--tt,64px));pointer-events:none;cursor:auto;font-size:14px}
 #mtBar[hidden],#mtPan[hidden]{display:none}#mtBar>*{pointer-events:auto;box-sizing:border-box}#mtBar button{margin:0}
@@ -531,7 +531,7 @@ body:has(#vista.mt)>#tuBox.tumin,#vista.mt>#tuBox.tumin{display:none!important}
 .atR{background:#1d1830;color:#fff;border-radius:6px;padding:5px 8px;margin:4px 0}
 #ficMenu .no,#atOv .no{color:#b00020}#ficMenu .ok,#atOv .ok{color:#1e7b34}
 #ficMenu .atR .no{color:#ff9c9c}#ficMenu .atR .ok{color:#7dffa0}
-#vista.conmenu #sMsg{bottom:auto;top:110px}
+body.gr #vista.conmenu:not(:has(#sdrw.ab)) #sMsg{bottom:auto!important;top:110px!important}
 #atOv{position:fixed;left:50%;top:var(--tv,70px);transform:translateX(-50%);z-index:76;width:min(440px,calc(100% - 16px));max-height:min(56vh,calc(100vh - var(--tv,70px) - 12px));overflow:auto;background:#fffdf3;color:#222;border:3px solid #8a1c1c;border-radius:10px;box-shadow:0 4px 18px #0008;padding:6px 10px;font:14px Tahoma,Verdana,sans-serif;box-sizing:border-box;cursor:auto;touch-action:pan-y}
 .rdT{background:#e8f1ff;color:#123a6b;border:1px solid #7fa6d6;border-radius:4px;padding:3px 6px;margin:3px 0;font-size:14px}#atOv .trE{border-top:1px dotted #999;padding:5px 0}#atOv .atN{font-size:16px}#atOv button{margin:0}
 body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
@@ -843,5 +843,5 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="mapOv" hidden><div id="mapVBox"></div></div><div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=36"></script><script src="ajustar.js?v=2"></script><script src="conjuros.js?v=18"></script><script src="acciones.js?v=6"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=3"></script><script src="notas.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="rasgos.js?v=5"></script><script src="mipj.js?v=21"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=14"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=169
+<script src="comun.js?v=36"></script><script src="ajustar.js?v=2"></script><script src="conjuros.js?v=18"></script><script src="acciones.js?v=6"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=3"></script><script src="notas.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="rasgos.js?v=5"></script><script src="mipj.js?v=21"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=14"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=170
 "></script></body></html>

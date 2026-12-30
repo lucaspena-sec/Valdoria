@@ -4876,8 +4876,9 @@ async function deshacer(){if(!undoOk()||VDX)return;UTMS.forEach(clearTimeout);UT
  if(p.v){await vdUndo(p);return}
  const c=snapU(),que=[];
  if(p.f!==c.f){const prev=JSON.parse(p.f),ids=new Set(prev.map(f=>f.id)),viejo=new Map(S.fichas.map(f=>[f.id,JSON.stringify(f)]));
-  const quitar=S.fichas.filter(f=>!ids.has(f.id)).map(f=>f.id),cambio=prev.filter(f=>viejo.get(f.id)!==JSON.stringify(f));
+  const fuera=S.fichas.filter(f=>!ids.has(f.id)),quitar=fuera.map(f=>f.id),cambio=prev.filter(f=>viejo.get(f.id)!==JSON.stringify(f));
   S.fichas=prev;if(sel&&!ids.has(sel))sel=null;
+  if(fuera.some(f=>DUPS.has(f.id)))cmbSacar(fuera.filter(f=>DUPS.has(f.id)));   // la copia también había entrado al combate
   if(modo==='dm'){if(quitar.length)op(sb.from('tablero_fichas').delete().in('id',quitar));if(cambio.length)persistirF(cambio)}
   que.push('fichas')}
  if(p.a!==c.a){S.agr=JSON.parse(p.a);if(modo==='dm')op(sb.rpc('tablero_agr_reemplazar',{p_items:S.agr.map(agFila)}));dibujarAgr();que.push('agregados')}
@@ -5480,9 +5481,21 @@ function menuDe(f){if(!f||TV||fichaTapada(f)||znF(f)&&modo==='jug')return [];con
  if(dm&&c){L.push(['ata','⚔','Atacar']);if(ajVa(f))L.push(['aju','✏','Ajustar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar']);if(MS_OK!==null)L.push(['mas','⋯','Más'])}
  if(dm&&ivDe(f)){L.push(['inv','👻','Invocada']);if(acDe(f).length)L.push(['acc','💨','Acciones'])}
  if(dm&&f.tipo==='criatura'&&f.cid!=null){if(!CJT.CR[f.cid])atCargar([f]).then(()=>pintarMenu());else if(acDe(f).length)L.push(['acc','💨','Acciones'])}
- L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);if(fivTiene(f))L.push(['fiv','📜','Ficha']);return L}
+ L.push(['fot','📷','Foto']);if(dupVa(f))L.push(['dup','⧉','Duplicar']);if(dm)L.push(['vis','👁','Ver']);if(fivTiene(f))L.push(['fiv','📜','Ficha']);return L}
 // la flechita pliega la tira abajo de todo (arranca plegada y se recuerda); brilla mientras hay una ficha elegida
 var MEPL=true;try{MEPL=localStorage.getItem('valdoriaFmPleg')!=='0'}catch(e){}
+// ⧉ otra igual al lado: nombre, foto, tamaño, luces y visibilidad; si está peleando, también entra al combate con sus ajustes, la vida llena y la misma iniciativa
+const dupVa=f=>modo!=='jug'&&!TV&&!!f&&f.tipo!=='pj'&&!ivDe(f)&&!znF(f),DUPS=new Set();let DUP_YA=false;
+async function dupFicha(id){const f=ficha(id);if(!dupVa(f)||DUP_YA)return;if(S.fichas.length>=60){aviso('Máximo 60 fichas en el tablero.');return}
+ DUP_YA=true;try{if(modo==='dm'&&S.cmb)await vidaCargar(true);
+  const b=baseNom(f.nombre)||f.nombre,n=Math.max(1,...S.fichas.filter(x=>x.tipo!=='pj'&&baseNom(x.nombre)===b).map(x=>+(/\s(\d+)$/.exec(x.nombre)||[0,1])[1]))+1,nom=b.slice(0,29-String(n).length)+' '+n,p=libreCerca(f,ocupadas(),f.talla);
+  undoPre();const g=normFicha({...f,id:nuevoId()+'d',nombre:nom,a:p.a,b:p.b,rot:0});S.fichas.push(g);if(PGENC[f.id])pgEncPon([[g.id,PGENC[f.id]]]);pintarFichas();pintarHl();persistirF([g]);undoPost();
+  const c=modo==='dm'&&S.cmb?combDe(f):null;let t='';
+  if(c&&c.tipo==='criatura'){const r={ficha:g.id,nombre:c.alias?c.nombre:nom,alias:c.alias?nom:'',hp:c.hp_max};['tipo','criatura_id','imagen','hp_max','ini','dex','visible','ver_sangre','ver_barra','ver_nums','ver_est','pg_modo','ver_ficha','escondida','aj'].forEach(k=>{if(k in c)r[k]=c[k]});
+   const e=await sb.from('combatientes').insert(r);if(e.error){aviso(nom+' quedó en el tablero, pero no pudo entrar al combate: '+e.error.message);alCmb([g]);return}
+   DUPS.add(g.id);t=' Entró al combate con ❤ '+c.hp_max+(c.aj?' y los mismos ajustes ✏':'')+'.';try{rtPing('combate')}catch(e){}await vidaCargar(true);iniCargar(true);pintarFichas()}
+  else alCmb([g]);
+  avisoMapa('⧉ '+nom+' lista, al lado de '+f.nombre+'.'+t)}finally{DUP_YA=false}}
 // ✏ ajustar una criatura solo en este combate (ajustar.js, setup_ajustar.sql)
 const ajVa=f=>modo==='dm'&&!TV&&!!S.cmb&&!!f&&f.tipo!=='pj'&&!ivDe(f)&&!znF(f);
 const ajFoto=f=>()=>{sel=f.id;pintarFichas();pintarSel();$('sbFotoF').click()};
@@ -5976,7 +5989,7 @@ async function atQuitar(k){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap||A.
  A.ocu=false;pintarMenu()}
 $('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fmTog'){menuPlegar(!MEPL);return}const k=b.dataset.fm,a=b.dataset.at;
  if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
-  if(k==='fiv')fivAbrir(MEF);else if(k==='aju')ajAbrir(MEF);else if(k==='acc')acAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miAct();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
+  if(k==='fiv')fivAbrir(MEF);else if(k==='aju')ajAbrir(MEF);else if(k==='dup')dupFicha(MEF);else if(k==='acc')acAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miAct();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
  if(!AT)return;
  if(a==='mul'){const f=ficha(AT.f);mulPon(f,mulN(f)-1);pintarMenu();return}
  if(a==='cas'){AT.cas=!AT.cas;if(!AT.cas&&AT.o&&AT.o[0]==='@'||AT.cas){AT.o=null;setHl('hh',null)}pintarMenu();return}
