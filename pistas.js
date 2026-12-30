@@ -92,7 +92,7 @@ window.PISTAS = (() => {
     if (a === 'nue') edita(null); else if (a === 'fil') { FI = b.dataset.k; MS = '' } else if (a === 'k') { if (!ED) return; ED.k = b.dataset.k; ED.suc = 1 } else if (a === 'ver') { hoja(p); return } else if (a === 'edi') edita(p); else if (a === 'ent') { EN = { id: p.id, s: new Set() }; MS = '' }
     else if (a === 'vol') { if (ED && ED.suc && !confirm('Lo que escribiste no se guardó. ¿Salir igual?')) return; if (listo()) return; ED = EN = null; MS = '' }
     else if (a === 'rev') { if (!p.r && REV !== p.id) { REV = p.id; MS = '⚠ ' + (p.q.length ? 'Lo van a ver los que la tienen y les sale el cartel otra vez. ' : 'Todavía no la tiene nadie: la van a recibir ya descifrada. ') + 'Tocá otra vez para revelarlo.'; pinta(); return } if (OC) return; OC = true; REV = 0; const r = await rpc('pista_revelar', { p_id: p.id, p_on: !p.r }); OC = false; MS = fal(r) ? '⚠ ' + fal(r) : p.r ? '✔ Vuelve a estar oculto.' : '✔ Revelado.'; if (!fal(r)) { ping(); await trae(); aviso(); return } }
-    else if (a === 'foto') { EL.querySelector('input[type=file]').click(); return } else if (a === 'sinf') { ED.u = ED.v = ED.arch = null; ED.suc = 1 }
+    else if (a === 'foto') { const i = EL.querySelector('input[type=file]'); if (i) i.click(); return } else if (a === 'sinf') { ED.u = ED.v = ED.arch = null; ED.suc = 1 }
     else if (a === 'gua' || a === 'gue') { guardar(a === 'gue'); return }
     else if (a === 'todos') PJ.filter(z => z.on && !una(EN.id).q.some(y => y.pj === z.id)).forEach(z => EN.s.add(z.id)); else if (a === 'nada') EN.s.clear();
     else if (a === 'dar' || a === 'sac' || a === 'bor') {

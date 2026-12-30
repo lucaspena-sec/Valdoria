@@ -1103,13 +1103,13 @@ function mnAtk(f){return MN_OK&&!!f&&agMia(f)&&!!S.cmb&&(modo!=='dm'||!!combDe(f
 function mnDist(f,g){let m=1e9;huella(f).forEach(h=>{const d=distFicha(g,h);if(d<m)m=d});return m}
 // fichas al lado (5 pies) → [{g, no: motivo por el que no se puede}]
 function mnVec(f){return S.fichas.filter(g=>g.id!==f.id&&!znF(g)&&!fichaTapada(g)&&mnDist(f,g)<=1).map(g=>({g,
-  no:(g.talla||3)>(f.talla||3)+1?'muy grande':(modo==='dm'&&!combDe(g)?'no está en el combate':'')}))}
+  no:(g.talla||3)>(f.talla||3)+1?'muy grande':(modo==='dm'&&!combDe(g)?'no está en el combate':''),ya:agarradas(f).some(z=>z.id===g.id)}))}
 function mnTurno(f){if(modo==='dm')return true;const c=S.cmb;return !!c&&c.tipo==='pj'&&c.jugador===S.yo&&f.tipo==='pj'&&f.jugador===S.yo}
 function mnHtml(f){const V=mnVec(f),tu=mnTurno(f);
  let h='<div style="margin-top:4px;border-top:1px dashed #bca;padding-top:4px"><b>✊ Agarrar / 🫸 Empujar</b> <small>(en lugar de un ataque; el otro salva Fuerza o Destreza)</small>';
  if(!V.length)return h+'<div><small>No hay nadie al lado (a 5 pies).</small></div></div>';
- h+=V.map(({g,no})=>'<div class="trow" style="align-items:center"><span style="flex:1 1 110px">'+esc(g.em||'')+' <b>'+esc(g.nombre)+'</b>'+(no?' <small>('+no+')</small>':'')+'</span>'+
-  ['agarrar','d','p'].map(k=>'<button type="button" data-mn="'+k+'" data-fo="'+esc(g.id)+'"'+(no||MN_YA||!tu?' disabled':'')+'>'+MNEF[k]+'</button>').join('')+'</div>').join('');
+ h+=V.map(({g,no,ya})=>'<div class="trow" style="align-items:center"><span style="flex:1 1 110px">'+esc(g.em||'')+' <b>'+esc(g.nombre)+'</b>'+(no?' <small>('+no+')</small>':'')+'</span>'+
+  (ya?['d','p']:['agarrar','d','p']).map(k=>'<button type="button" data-mn="'+k+'" data-fo="'+esc(g.id)+'"'+(no||MN_YA||!tu?' disabled':'')+'>'+MNEF[k]+'</button>').join('')+'</div>').join('');
  return h+(!tu?'<small>Agarrar y empujar usan un ataque: en tu turno.</small>':'')+'</div>'}
 async function mnPedir(k,fo){const f=ficha(MNF),g=ficha(fo);if(!f||!g||MN_YA)return;
  MN_YA=true;AGRSIG='';pintarAg();let r;
@@ -1118,6 +1118,8 @@ async function mnPedir(k,fo){const f=ficha(MNF),g=ficha(fo);if(!f||!g||MN_YA)ret
  if(r.error){if(faltaFn(r.error)){MN_OK=false;aviso('Para agarrar y empujar desde el tablero, el DM tiene que correr setup_agarre2.sql.')}else aviso(r.error.message||String(r.error));pintarAg();return}
  const d=r.data||{};estado((k==='agarrar'?'✊ Intentás agarrar a ':k==='p'?'🫸 Intentás alejar a ':'🫸 Intentás derribar a ')+(d.n||g.nombre)+(d.cd?' (CD '+d.cd+')':'')+(d.st==='res'?': no se puede resistir.':': ahora tira su salvación.'));
  if(!TV)sbAviso((k==='agarrar'?'✊ ':'🫸 ')+(d.n||g.nombre)+': esperando su salvación',true);
+ // va en lugar de UNO de sus ataques: si tiene Ataque adicional, le queda el otro. En una Ráfaga reemplaza un golpe y no gasta la Acción
+ if(modo==='jug'&&RASGOS.ctx.mio()){const y=iniDe(f),ex=RASGOS.extra(f,{u:1});RASGOS.ataque(ex,null);if(ex&&y&&!(y.acc||{}).a)try{await sb.rpc('acc_marcar',{p_c:y.c,p_k:'a',p_on:false})}catch(e){}}
  mnPing();if(modo==='dm')vidaCargar(true);iniCargar(true);await mnCargar();pintarAg()}
 function mnPing(){try{rtPing('maniobra');rtPing('dados');rtPing('combate')}catch(e){}}
 async function mnCargar(){if(!MN_OK||TV||modo==='local')return;let r;try{r=await sb.rpc('maniobras_ev')}catch(e){return false}
@@ -1318,10 +1320,14 @@ function pintarCae(){const p=!TV&&document.fullscreenElement||document.body;let 
    '<small style="opacity:.75">El DM decide si se descuenta de la vida.</small>'):'')+'</div>').join(''));
  b.hidden=false;b.scrollTop=s0;clearTimeout(b._t);if(!pend)b._t=setTimeout(caeCerrar,15000)}
 const caeG=f=>f.tipo==='pj'?{or:'k'}:null;   // el daño viene de una caída (Caída lenta del monje)
+// quien cae y recibe daño queda Derribado (2024). CAETU = a quiénes se lo puso esto: si Caída lenta deja el daño en 0, pkVer se lo saca
+const CAETU=new Set();
+async function caeTumba(f){const v=f&&S.cmb&&hpDe(f),d=f&&f.tipo!=='pj'&&(crd(f)||{}).d;if(!v||!v.c||!(v.hp>0)||d&&/derribad|tumbad|prone/.test(sinTil(d.inmE||''))||(v.c.estados||[]).some(e=>e&&e.k==='derribado'))return;CAETU.add(f.id);await estPoner([f],'derribado')}
+async function caeLevanta(f){const c=f&&CAETU.delete(f.id)&&combDe(f);if(!c)return;const a=(Array.isArray(c.estados)?c.estados:[]).filter(e=>e&&e.k!=='derribado');if(a.length!==(c.estados||[]).length)await estGuardar(c,{estados:a})}
 async function caerAplicar(it){const f=it.f&&ficha(it.f.id)||S.fichas.find(g=>g.nombre===it.nom)||S.fichas.find(g=>g.nombre.startsWith(it.nom));
  if(!f){it.st='err';it.m='No encontré a '+it.nom+' en el tablero.';pintarCae();return}
  it.st='ya';pintarCae();
- try{if(S.cmb){await vidaAplicar([{f,d:-it.t,g:caeG(f)}]);const v=hpDe(f);
+ try{if(S.cmb){await vidaAplicar([{f,d:-it.t,g:caeG(f)}]);await caeTumba(f);const v=hpDe(f);
    if(v&&v.hp!=null){it.st='ok';it.m=f.nombre+' '+hpTxt(v)}
    else if(v){it.st='ok'}
    else{it.st='err';it.m=f.nombre+' no está en el combate: no tiene PG que descontar.'}}
@@ -1371,7 +1377,7 @@ async function caeClic(x){const id=+x.dataset.i,k=x.dataset.cev,v=x.dataset.v,e=
  if(r.error)CAEM[id]=r.error.message||String(r.error);
  else if(r.data&&r.data.sin)CAEM[id]=(v==='c'?e.n:e.o.n)+' no está en un combate: sumalo para llevar su vida y sus estados.';
  else{try{['conjuro','dados'].concat(k==='si'?['combate','tablero']:[]).forEach(c=>rtPing(c))}catch(z){}
-  if(k==='si'){await vidaCargar(true);ESTSIG='';pintarEst();estIconos();dibujarAlcance();ver(true)}}
+  if(k==='si'){await vidaCargar(true);if(v==='c')await caeTumba(ficha(e.f));ESTSIG='';pintarEst();estIconos();dibujarAlcance();ver(true)}}
  if(await caeCargar()===false||CAEM[id])pintarCae()}
 function caeIniciar(){if(modo==='local')return;const oye=puOye('cj',caeCargar);caeCargar();rtIniciar('conjuro',oye);setInterval(()=>{if(!puVivo()&&!document.hidden&&(S.cmb||CAED.length))caeCargar()},6000)}
 
@@ -4176,7 +4182,7 @@ $('vidaIn').addEventListener('click',e=>{const t=e.target.closest('button');if(!
  aviso('',true);vidaAplicar([{f,d:n}]).then(()=>{const i=$('vidaN');if(i)i.value=''})});
 $('vidaIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='vidaN'){e.preventDefault();const b=$('vidaIn').querySelector('[data-v="dano"]');if(b)b.click()}});
 let VIDA_YA=false;
-async function vidaAplicar(L){if(VIDA_YA)return;VIDA_YA=true;
+async function vidaAplicar(L){while(VIDA_YA)await new Promise(z=>setTimeout(z,80));VIDA_YA=true;   // si hay otro golpe aplicándose, espera: antes se perdía sin avisar
  try{await vidaCargar(true);const res=[];
   for(const x of L){const v=hpDe(x.f);if(!v){res.push(x.f.nombre+': no está en el combate');continue}
    let r;
@@ -5755,7 +5761,7 @@ function exLista(f,o,R){const g=rgDe(f),w=R.w,jug=modo==='jug',mio=jug?RASGOS.ct
  if(g.atu&&(me||pu))P('atu','salva CD '+g.atu+' o queda Aturdido');
  if(g.mm!=null&&pu)P('maf','+1d'+(g.md||6)+' + '+g.mm+' necrótico');
  if(g.ap&&pu&&mio&&!R.rx&&ta&&!(estF(o)||[]).some(z=>z&&z.k==='agarrado'))P('gag','además intentás agarrarlo');
- if(g.mt&&pu&&mio)P('emj','lo empujás 5 pies');
+ if(g.mt&&pu&&mio&&!R.rx)P('emj','lo empujás 5 pies');
  if(g.fl&&mio&&!pu&&!R.rx){P('fld','+1d'+g.fl+' de daño y a tu CA');if(exCerca(f,o).length)P('flc','+1d'+g.fl+' y lo mismo a otro a tu lado');P('flm','+1d'+g.fl+' y lo empujás')}
  if(g.cue&&me&&mio&&!R.rx&&ta&&!b)P('cue','salva Fuerza CD '+g.cue+' o lo empujás 10 pies');
  if(g.sal&&!pu)P('sal','tira dos veces y vale la mejor');return L}
@@ -5791,7 +5797,7 @@ const fgEf=()=>{const f=miPJ();return f?efV(f).find(z=>z.n==='Forma grande')||nu
 if(window.MPJ)MPJ.grande={on:()=>!!fgEf(),async ir(){const f=miPJ(),z=fgEf();if(!f){avisoMapa('🏔 Tu ficha no está en el tablero.');return false}if(!EX_OK)return false;
  let r;if(z)try{r=await sb.rpc('efecto_quitar',{p_id:+z.id})}catch(e){r={error:e}}else{const k=await efPone(f.id,'Forma grande',{d:{t:'fin',o:'t',r:100,mn:10}},{tal:1,vel:10,cm:{fue:'v'}},[f.id]);if(k.err)r={error:k.err}}
  if(r&&r.error){avisoMapa('⚠ '+(r.error.message||r.error));return false}
- if(!z&&mtOn()&&mtMio())await accUsar('b');EXK=null;await efCargar();try{rtPing('tablero')}catch(e){}ver(true);avisoMapa(z?'↩ '+f.nombre+' vuelve a su tamaño.':'🏔 '+f.nombre+' creció: tamaño Grande, +10 pies y ventaja en pruebas de Fuerza.');return !z}};
+ if(!z&&mtOn()&&mtMio())await accUsar('b');EXK=null;await efCargar();try{rtPing('tablero')}catch(e){}await ver(true);const cq=z?'':choqueTxt(ficha(f.id)||f);avisoMapa(z?'↩ '+f.nombre+' vuelve a su tamaño.':'🏔 '+f.nombre+' creció: tamaño Grande, +10 pies y ventaja en pruebas de Fuerza.'+cq);return !z}};
 /* ---------- 🗡 lo que necesita setup_picaro.sql ----------
    PK_OK: null no se sabe, true está. PKM = ataques de este jugador que el DM todavía no cerró [{ev, f, o, on, fk turno del furtivo}]: mis_ataques dice si pegaron.
    Quien dirige descuenta los golpes a un PJ con pj_golpe (vidaAplicar, x.g) para que pueda reaccionar (app.js, GPJ) y acá se entera de lo que contestó. */
@@ -5805,7 +5811,7 @@ const pkMe=(f,o,w)=>!!(f&&o&&w)&&(!!w.op||!!w.al&&w.al.me>0&&atPies(f,o)<=Math.m
 const pkG=(f,o,w,R)=>{if(!f||!o||o.tipo!=='pj')return null;const me=pkMe(f,o,w),ca=cobCA(atCA(o,me),R.cob|0);return{fa:f.id,na:f.nombre,ar:String(w.n||'').trim(),t:R.t,nat:R.nat,me,...(R.cr?{cr:true}:{}),ti:String(R.ti??rdTipo(w)??'').slice(0,60),ca:ca===Infinity?null:ca}};
 async function pkVer(){if(PK_OK===false)return;let r;
  if(modo==='dm'){try{r=await sb.rpc('golpes_mios')}catch(e){return false}if(r.error){if(faltaFn(r.error))PK_OK=false;return PK_OK===false}PK_OK=true;const L=Array.isArray(r.data)?r.data:[],mx=Math.max(0,...L.map(x=>+x.id)),N=PKX===null?[]:L.filter(x=>!PKX.has(+x.id));
-  PKX=new Set(L.map(x=>+x.id));if(!N.length)return;await vidaCargar(true);ver(true);iniCargar(true);
+  PKX=new Set(L.map(x=>+x.id));if(!N.length)return;await vidaCargar(true);for(const x of N)if(x.k==='cai'&&!x.v)await caeLevanta(ficha(x.fo));ver(true);iniCargar(true);
   avisoMapa(N.map(x=>{const o=ficha(x.fo),n=o?o.nombre:'El personaje';const N2={esq:'🛡 '+n+' usó Esquiva asombrosa',des:'🛡 '+n+' usó Desviar ataques',agu:'🪨 '+n+' usó Aguante de la piedra',cai:'🪂 '+n+' usó Caída lenta'}[x.k];return N2?N2+': '+x.dn+' → '+x.v+' de daño.':'🛡 '+n+' usó Duelista defensivo: '+(x.v?'el golpe igual pega.':'el golpe falla. Si le había dejado algo más, sacáselo.')}).join(' '));return}
  if(modo!=='jug')return;if(PK_OK===true&&!PKM.length)return;
  try{r=await sb.rpc('mis_ataques')}catch(e){return false}if(r.error){if(faltaFn(r.error))PK_OK=false;return PK_OK===false}PK_OK=true;
@@ -6052,7 +6058,7 @@ function mtPintar(){const B=$('mtBar');if(!B)return;const on=mtOn();
  const gas={ata:ac&&(mio?ac.a:ac.r),mag:ac&&(mio?ac.a&&ac.b:ac.r),mov:R&&!(R.w>0),aga:ac&&mio&&ac.a,mas:ac&&mio&&ac.a&&ac.b,fur:ac&&mio&&ac.b&&!enFuria(f)};if(enFuria(f)||!inv&&fsDe(f)&&!acL(f,fsDe(f).d).length)gas.mag=true;rasMira();const rg=rgDe(miPJ()),rH=RASGOS.hay(rg);if(mio&&!inv&&gas.ata&&RASGOS.quedan(f))gas.ata=false;
  const bot=q=>'<button type="button" data-mt="'+q+'" class="'+(k===q?'on':'')+(gas[q]&&k!==q?' gas':'')+((q==='aga'&&AGLUZ)||(q==='ata'&&ob)||(q==='mas'&&masPre())||(q==='fur'&&enFuria(f))?' luz':'')+'" title="'+esc(MTT[q][1]+(q==='ata'&&ob?' a '+ob.nombre:'')+(gas[q]?' (ya lo gastaste, pero lo podés usar igual)':''))+'"><span>'+MTT[q][0]+'</span><small>'+MTT[q][1]+'</small></button>';
  const cai=!inv&&!!window.MUERTE&&!!v&&v.hp!=null&&v.hp<=0;if(cai)mueCargar();else{MUD.m=null;MUD.txt=''}
- const L=(inv?(ivAta(f)?['ata','mov']:['mov']):mio?['ata'].concat(rH&&rg.nm?[]:['mag'],rH?['ras']:[],['usa','mov','aga']):['ata'].concat(rH&&rg.nm?[]:['mag'],AGLUZ?['aga']:[])).concat(mio&&(inv?famDe(f)||famEs(IVD[f.id]):famDePJ(f)||famHay(f))?['fam']:[],!inv&&mio&&FURI[f.id]?['fur']:[],MS_OK&&mio||masPre()?['mas']:[]);
+ const L=(inv?(ivAta(f)?['ata','mov']:['mov']):mio?['ata'].concat(rg.nm?[]:['mag'],rH?['ras']:[],['usa','mov','aga']):['ata'].concat(rg.nm?[]:['mag'],AGLUZ?['aga']:[])).concat(mio&&(inv?famDe(f)||famEs(IVD[f.id]):famDePJ(f)||famHay(f))?['fam']:[],!inv&&mio&&FURI[f.id]?['fur']:[],MS_OK&&mio||masPre()?['mas']:[]);
  const h=cai&&!k&&MUD.otras!==S.cmb.ronda+'|'+S.cmb.id?mueBarra(mio,v,arm):'<div class="mtE">'+(v&&v.hp!=null?'<span title="Tu vida">❤ <b>'+v.hp+'</b>/'+v.mx+(v.t?' +'+v.t:'')+'</span>':'')+(R?'<span class="mtM" title="Movimiento que te queda">👣 '+valTxt(R.w)+'</span>':'')+
   (ac?ACCK.filter(a=>mio||a[0]==='r').map(([q,,t])=>'<button type="button" class="mtA'+(ac[q]?' us':'')+'" data-mta="'+q+'" title="'+t+(ac[q]?' ya usada: tocá para devolverla':': tocá si la usaste')+'">'+t+'</button>').join(''):'')+
   (ob?'<span class="mtO">🎯 '+esc(ob.nombre)+'</span>':'')+(inv?'<span class="mtQ">👻 '+esc(f.nombre)+'</span>':mio?'':'<span class="mtQ">Turno de '+esc(S.cmb.n||(S.cmb.tipo==='pj'?'un jugador':'el DM'))+'</span>')+'</div>'+

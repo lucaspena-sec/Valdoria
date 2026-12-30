@@ -146,7 +146,7 @@ async function cabecera(titulo) {
 // CA, ataques, iniciativa, crítico… los calcula ficha.html y quedan guardados: Combate y el Tablero usan eso. Si cambia una regla de cálculo, sin esto
 // cada jugador tenía que abrir su Ficha. Al entrar a cualquier página se recalcula solo, una vez por versión, personaje y dispositivo, en un marco escondido.
 // Subir CALV cada vez que cambie un cálculo de la ficha.
-const CALV = 10;
+const CALV = 11;
 function calIniciar(p) {
   if (p.is_dm || /^(ficha|equipo|personajes|clave)\.html$/.test(location.pathname.split('/').pop())) return;
   const k = CALV + '|' + p.id; try { if (localStorage.getItem('fichaCalc') === k) return; } catch (e) { return; }
@@ -466,7 +466,7 @@ async function pisVer() {
   (document.fullscreenElement || document.body).appendChild(b); carteles();
 }
 async function pisLeer(id) {
-  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=3'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
+  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=4'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
   catch (e) { location.href = 'pistas.html?id=' + id; }
 }
 
