@@ -83,12 +83,12 @@ var NARRA = (function () {
     const flags = x => (x.encuentro_id ? '⚔' : '') + (x.loot_id ? '🎁' : '');
     // 🃏 lo que pega con donde están: mismo lugar, o sobre alguien que juega hoy
     function hMazo() {
-      const L = c.esc().filter(x => x.carta), b = N.base && de(N.base.id), s = b || de(N.v), lu = s && !s.carta ? nrm(s.lugar) : '', M = L.filter(x => x.carta.e === 'mazo'), lug = x => nrm(x.lugar), A = x => x.carta.pj;
-      const ya = M.filter(x => (lug(x) && lug(x) === lu) || (A(x) && !lug(x) && c.mazo.hoy(A(x)))), lib = M.filter(x => !lug(x) && !A(x)), ot = M.filter(x => !ya.includes(x) && !lib.includes(x)), ab = L.filter(x => x.carta.e === 'abierta').sort((p, q) => String(p.carta.s || '').localeCompare(String(q.carta.s || '')));
-      const f = x => '<div class="nrL' + (x.id == N.v ? ' cur' : '') + (live(x) ? ' live' : '') + '"><button type="button" class="v" data-n="ver" data-id="' + x.id + '">' + (viva(x).u ? img(viva(x).u) : '') + '<span><b>' + esc(tit(x)) + '</b>' + (flags(x) ? ' ' + flags(x) : '') + (x.lugar || A(x) || x.carta.s ? '<small>' + [x.lugar && '📍 ' + esc(x.lugar), A(x) && '👤 ' + esc(c.mazo.nom(A(x))), x.carta.s && 'Salió el ' + esc(x.carta.s.slice(8, 10) + '/' + x.carta.s.slice(5, 7))].filter(Boolean).join(' · ') + '</small>' : '') + '</span></button>' +
+      const bu = nrm(N.cq).split(' ').filter(Boolean), L = c.esc().filter(x => x.carta && bu.every(w => nrm([tit(x), x.lugar, x.carta.pj && c.mazo.nom(x.carta.pj, x.carta.n)].join(' ')).includes(w))), b = N.base && de(N.base.id), s = b || de(N.v), lu = s && !s.carta ? nrm(s.lugar) : '', M = L.filter(x => x.carta.e === 'mazo'), lug = x => nrm(x.lugar), A = x => x.carta.pj;
+      const ya = M.filter(x => (lug(x) && lug(x) === lu) || (A(x) && !lug(x) && c.mazo.hoy(A(x)))).sort((p, q) => !!lug(q) - !!lug(p)), lib = M.filter(x => !lug(x) && !A(x)), ot = M.filter(x => !ya.includes(x) && !lib.includes(x)), ab = L.filter(x => x.carta.e === 'abierta').sort((p, q) => String(p.carta.s || '').localeCompare(String(q.carta.s || '')));
+      const f = x => '<div class="nrL' + (x.id == N.v ? ' cur' : '') + (live(x) ? ' live' : '') + '"><button type="button" class="v" data-n="ver" data-id="' + x.id + '">' + (viva(x).u ? img(viva(x).u) : '') + '<span><b>' + esc(tit(x)) + '</b>' + (flags(x) ? ' ' + flags(x) : '') + (x.lugar || A(x) || x.carta.s ? '<small>' + [x.lugar && '📍 ' + esc(x.lugar), A(x) && '👤 ' + esc(c.mazo.nom(A(x), x.carta.n)), x.carta.s && 'Salió el ' + esc(x.carta.s.slice(8, 10) + '/' + x.carta.s.slice(5, 7))].filter(Boolean).join(' · ') + '</small>' : '') + '</span></button>' +
         (live(x) ? '' : bt('sacar', '🃏 Sacar', ' data-id="' + x.id + '" title="Jugarla ahora: si tiene foto o texto, los jugadores la ven"')) + (x.carta.e === 'abierta' ? bt('cerrada', '✔', ' data-id="' + x.id + '" title="Se cerró: ya no hace falta que vuelva"') : '') + '</div>';
       const g = (t, l, ay) => l.length ? '<h4>' + t + '</h4>' + (ay ? '<small>' + ay + '</small>' : '') + l.map(f).join('') : '';
-      return (g('✨ Pegan ahora', ya) + g('Cuando quieras', lib) + g('🧵 Quedaron abiertas', ab) + g('De otro lugar o de alguien que hoy no juega', ot) || '<p>El mazo está vacío. Una carta es algo que puede pasar: un encuentro en la calle, un rumor, alguien que vuelve. Preparalas en <a href="dm-escenarios.html?mazo=1" target="_blank">🃏 Mazo</a>.</p>') +
+      return (g('✨ Pegan ahora', ya) + g('Cuando quieras', lib) + g('🧵 Quedaron abiertas', ab) + g('De otro lugar o de alguien que hoy no juega', ot) || (bu.length ? '<p>Ninguna carta dice eso. Con ＋ la anotás como algo que quedó abierto.</p>' : '') || '<p>El mazo está vacío. Una carta es algo que puede pasar: un encuentro en la calle, un rumor, alguien que vuelve. Preparalas en <a href="dm-escenarios.html?mazo=1" target="_blank">🃏 Mazo</a>.</p>') +
         '<p><a href="dm-escenarios.html?mazo=1" target="_blank">✏ Preparar cartas</a></p>';
     }
     async function sacar(id) {
@@ -144,7 +144,7 @@ var NARRA = (function () {
       pon(Z.C, conts(s).map(k => { const E = (k.ef || []).filter(x => (x.x || '').trim()).sort((p, q) => p.en - q.en), a = E.filter(x => x.en <= k.v).pop(), q = E.find(x => x.en > k.v), b = (n, t, ti) => bt(n, t, ' data-c="' + esc(k.id) + '" title="' + ti + '"');
         return '<div class="nrCt"><span><b>' + esc(k.n || 'Contador') + '</b> ' + k.v + ' de ' + k.mx + (a ? '<small><b>' + a.en + ':</b> ' + esc(a.x) + '</small>' : '') + (q ? '<small>Al llegar a ' + q.en + ': ' + esc(q.x) + '</small>' : '') + '</span>' + b('ct-', '−', 'Bajar') + b('ct+', '＋', 'Subir') + b('ctv', k.ver ? '👁' : '🙈', k.ver ? 'Lo ven' : 'Solo vos') + '</div>' }).join(''));
       if (N.lista === 'mazo') {
-        pon(Z.B, '<div class="nrQ"><input data-n="cq" maxlength="80" placeholder="Anotar algo que quedó abierto…" aria-label="Anotar algo que quedó abierto">' + bt('cnueva', '＋', ' title="Anotar"') + '</div><div></div>'); pon(Z.B.lastElementChild, hMazo());
+        pon(Z.B, '<div class="nrQ"><input data-n="cq" maxlength="80" placeholder="🔎 Buscar, o anotar algo que quedó abierto…" aria-label="Buscar una carta, o anotar algo que quedó abierto">' + bt('cnueva', '＋', ' title="Anotarlo como algo que quedó abierto"') + '</div><div></div>'); pon(Z.B.lastElementChild, hMazo());
       } else if (N.lista) {   // el buscador no se vuelve a dibujar mientras se escribe
         const ord = { prep: 1, lista: 0, jugada: 3, arch: 4 };
         if (pon(Z.B, '<div class="nrQ"><select data-n="ses" aria-label="Sesión">' + c.ses().filter(x => !x.banco || !x.compartido || !(c.mazo && c.mazo.ok)).sort((a, b) => (ord[a.estado] || 0) - (ord[b.estado] || 0) || a.nombre.localeCompare(b.nombre)).map(x => '<option value="' + x.id + '"' + (x.id == N.ses ? ' selected' : '') + '>' + (x.banco ? '⚡ ' : '') + esc(x.nombre) + (x.estado === 'jugada' ? ' ✔' : x.estado === 'arch' ? ' 📦' : '') + '</option>').join('') + '</select><input data-n="q" type="search" placeholder="🔎 Buscar en todas" aria-label="Buscar escena"></div><div></div>')) Z.B.querySelector('input').value = N.q;
@@ -183,7 +183,7 @@ var NARRA = (function () {
       if (a === 'x') c.cerrar(); else if (a === 'min') c.achicar();
       else if (a === 'q' || a === 'cq' || a === 'ses' || !s) return;
       else if (a === 'esc-' || a === 'esc+') { const L = enOrden(c, s.escenario_id), d = L[L.findIndex(x => x.id == s.id) + (a === 'esc+' ? 1 : -1)]; if (d) { N.lista = false; mirar(d); pintar() } }
-      else if (a === 'mazo') { N.lista = N.lista === 'mazo' ? false : 'mazo'; N.sube = true; Z.B.scrollTop = 0; pintar(); if (N.lista && c.lista) c.lista() }
+      else if (a === 'mazo') { N.cq = ''; N.lista = N.lista === 'mazo' ? false : 'mazo'; N.sube = true; Z.B.scrollTop = 0; pintar(); if (N.lista && c.lista) c.lista() }
       else if (a === 'sacar') sacar(+b.dataset.id);
       else if (a === 'volver') volver();
       else if (a === 'abierta' || a === 'cerrada') { if (N.preg == b.dataset.id) N.preg = null; pintar(); c.mazo.estado(+b.dataset.id, a) }
@@ -208,8 +208,8 @@ var NARRA = (function () {
       else if (a === 'ctv') { const k = conts(s).find(x => x.id === b.dataset.c), v = !(k && k.ver); c.cont(s.id, b.dataset.c, x => { x.ver = v }) }
     });
     el.addEventListener('change', e => { if (e.target.dataset.n === 'ses') { N.ses = +e.target.value; N.q = ''; Z.B._h = ''; pintar() } });
-    el.addEventListener('input', e => { if (e.target.dataset.n === 'q') { N.q = e.target.value; pon(Z.B.lastElementChild, hLista()) } });
-    async function nueva() { const i = Z.B.querySelector('[data-n=cq]'), t = i && i.value.trim(); if (!t) return; i.value = ''; await c.mazo.nueva(t.slice(0, 80)); pintar() }
+    el.addEventListener('input', e => { if (e.target.dataset.n === 'cq') { N.cq = e.target.value; pon(Z.B.lastElementChild, hMazo()) } if (e.target.dataset.n === 'q') { N.q = e.target.value; pon(Z.B.lastElementChild, hLista()) } });
+    async function nueva() { const i = Z.B.querySelector('[data-n=cq]'), t = i && i.value.trim(); if (!t) return; i.value = ''; N.cq = ''; await c.mazo.nueva(t.slice(0, 80)); pintar() }
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.n === 'cq') { e.preventDefault(); nueva() } });
     Z.B.addEventListener('scroll', fin, { passive: true });
     function tecla(e) {
@@ -218,7 +218,7 @@ var NARRA = (function () {
     }
     addEventListener('storage', e => { if (e.key === 'narrPos' && el.isConnected) { POS = lee('narrPos', {}); N.sube = true; pintar() } });   // se avanzó en la otra pantalla
     const ir = id => { const s = de(id); if (!s) return; N.pant = (c.est() || {}).escena_id || null; N.lista = false; if (!s.carta || !N.base || N.base.sac != s.id) mirar(s); else { N.v = s.id; N.sube = true } pintar() };
-    return { el, pintar, tecla, ir, lista: () => N.lista && (N.lista = false, N.sube = true, pintar(), true), mazo: () => { N.lista = 'mazo'; N.sube = true; pintar() }, escena: () => de(N.v), base: () => N.base, conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
+    return { el, pintar, tecla, ir, lista: () => N.lista && (N.lista = false, N.sube = true, pintar(), true), mazo: () => { N.cq = ''; N.lista = 'mazo'; N.sube = true; pintar() }, escena: () => de(N.v), base: () => N.base, conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
   }
   return { crear, fotos, viva, tit, jugadas };
 })();

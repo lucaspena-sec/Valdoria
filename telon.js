@@ -272,7 +272,7 @@ var TELON = (function () {
     const v = document.getElementById('vista'), d = document.createElement('div'); d.id = 'nrD'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Narrador'); d.innerHTML = '<div class="nrAn" title="Arrastrá para cambiar el ancho"></div><div class="nrMin"></div>';
     P.dock = d; P.nar = NARRA.crear({
       ses: () => P.ES, esc: () => P.SC, est: () => T.est, listo: () => !!P.t && !!T.est, err: () => P.err || T.err, mostrar: pMostrar, mapa: () => fijar(false), foto: pFoto, ojo: pOjo, cont: pCont, kit: pKit, volver: pVolver, donde: () => T.mapaId ? T.mapaId() : null,
-      mazo: { get ok() { return P.SC.some(x => 'carta' in x) }, hoy: id => typeof HOY === 'undefined' || HOY.si(id), nom: id => ((typeof HOY !== 'undefined' && HOY.l.find(x => x.id === id)) || {}).n || 'un personaje', estado: pCarta, nueva: pNueva }, hacer: pHacer,
+      mazo: { get ok() { return P.SC.some(x => 'carta' in x) }, hoy: id => typeof HOY === 'undefined' || !HOY.l.length || HOY.l.some(x => x.id === id && x.on), nom: (id, n) => ((typeof HOY !== 'undefined' && HOY.l.find(x => x.id === id)) || {}).n || n || 'un personaje', estado: pCarta, nueva: pNueva }, hacer: pHacer,
       lista: () => { if (Date.now() - P.tt > 60000) pCargar(true) }, achicar: () => pEst('min'), cerrar: panelCerrar, fs: ['narrFsT', 18]
     }); d.appendChild(P.nar.el);
     // los toques, la rueda y los gestos son del cuadro, no del mapa

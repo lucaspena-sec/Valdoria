@@ -45,6 +45,17 @@ window.ANTES = (() => {
     const n = f => E.filter(f).length; L.push(li('inf', nums(E.length, 'escena', 'escenas') + ': ' + n(mp) + ' con mapa, ' + n(enc) + ' con encuentro, ' + n(s => s.loot_id) + ' con botín y ' + n(s => lv(s).length) + ' con caminos.', a('dm-escenarios.html?ses=' + id, '🎬 Abrirla')));
     return L;
   }
+  // 🃏 el mazo (setup_mazo.sql): lo que quedó abierto y las cartas que pegan con esta sesión o con los de hoy
+  function mazo(id) {
+    const C = D.esc.filter(x => x.carta), nr = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(), L = [], lu = new Set(D.esc.filter(x => id && x.escenario_id === id).map(x => nr(x.lugar)).filter(Boolean)), hoy = new Map(HOY.l.filter(x => x.on).map(x => [x.id, x.n]));
+    if (!C.length) return L;
+    const q = x => '<a href="dm-escenarios.html?esc=' + x.id + '">' + esc(x.titulo || 'sin título') + '</a>' + (x.carta.pj ? ' <small>👤 ' + esc(hoy.get(x.carta.pj) || x.carta.n || 'un personaje') + '</small>' : '') + (x.lugar ? ' <small>📍 ' + esc(x.lugar) + '</small>' : '') + (x.carta.s ? ' <small>' + x.carta.s.slice(8, 10) + '/' + x.carta.s.slice(5, 7) + '</small>' : ''),
+      l = (t, A) => A.length && L.push(li('inf', t + '<br>' + A.slice(0, 10).map(x => '· ' + q(x)).join('<br>') + (A.length > 10 ? '<br>… y ' + (A.length - 10) + ' más' : ''))), M = C.filter(x => x.carta.e === 'mazo');
+    l('🧵 Quedaron abiertas: ¿alguna vuelve hoy?', C.filter(x => x.carta.e === 'abierta').sort((p, z) => String(p.carta.s || '').localeCompare(String(z.carta.s || ''))));
+    const P = M.filter(x => x.lugar ? lu.has(nr(x.lugar)) : hoy.has(x.carta.pj)).sort((p, z) => !!z.lugar - !!p.lugar);
+    if (P.length) L.push(li('inf', '<details><summary>' + nums(P.length, 'carta pega', 'cartas pegan') + ' con esta sesión o con los que juegan hoy</summary>' + P.map(x => '· ' + q(x)).join('<br>') + '</details>'));
+    L.push(li('inf', nums(M.length, 'carta', 'cartas') + ' sin salir en el mazo.', a('dm-escenarios.html?mazo=1', '🃏 Abrirlo'))); return L;
+  }
   function elegida() {   // la próxima con fecha; si no hay, la última que se tocó y no se jugó
     const V = D.ses.filter(x => !x.banco && x.estado !== 'jugada' && x.estado !== 'arch'), hoy = new Date(Date.now() - 432e5).toISOString().slice(0, 10), F = V.filter(x => x.fecha && String(x.fecha).slice(0, 10) >= hoy).sort((p, q) => String(p.fecha).localeCompare(String(q.fecha)));
     return (F[0] || V.sort((p, q) => q.id - p.id)[0] || {}).id || null;
@@ -53,12 +64,12 @@ window.ANTES = (() => {
   function pintar() {
     const box = document.getElementById('anIn'), cnt = document.getElementById('anCnt'); if (!D) return;
     const M = mesa(), P = D.fic ? HOY.l.filter(x => x.on).map(x => [x, pj(x, D.fic[x.id], ((D.ini || {}).gr || []).find(g => g.id === x.id))]) : [], S = SEL ? sesion(SEL) : [li('av', 'No hay ninguna sesión por jugar.', a('dm-escenarios.html', '🎬 Crear una'))];
-    const T = [...M, ...P.flatMap(p => p[1]), ...S], c = k => T.filter(x => x.s === k).length, f = d => d ? ' (' + String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + ')' : '';
+    const Z = mazo(SEL), T = [...M, ...P.flatMap(p => p[1]), ...S], c = k => T.filter(x => x.s === k).length, f = d => d ? ' (' + String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + ')' : '';
     cnt.textContent = c('mal') || c('av') ? '⛔ ' + c('mal') + ' · ⚠ ' + c('av') : '✔ Todo listo';
     const sel = D.ses.filter(x => !x.banco && (x.id === SEL || x.estado !== 'jugada' && x.estado !== 'arch'));
     box.innerHTML = '<div class="anH"><small>⛔ conviene arreglarlo antes · ⚠ para mirar · ℹ para saber</small><button type="button" data-an="re">🔄 Revisar de nuevo</button></div><h4>🎲 La mesa</h4>' + lista(M) +
       (D.fic ? '<h4>🧙 Los que juegan</h4>' + (P.map(([x, L]) => '<b>' + esc(x.n) + '</b>' + (x.n !== x.u ? ' <small>' + esc(x.u) + '</small>' : '') + lista(L.length ? L : [li('ok', 'Listo para jugar.')])).join('') || '<p><i>No hay nadie marcado para hoy.</i></p>') : '') +
-      '<h4>🎬 La sesión</h4>' + (sel.length > 1 ? '<select data-an="ses" aria-label="Sesión">' + sel.map(x => '<option value="' + x.id + '"' + (x.id === SEL ? ' selected' : '') + '>' + esc(x.nombre) + f(x.fecha) + '</option>').join('') + '</select>' : sel.length ? '<b>' + esc(sel[0].nombre) + f(sel[0].fecha) + '</b>' : '') + lista(S);
+      '<h4>🎬 La sesión</h4>' + (sel.length > 1 ? '<select data-an="ses" aria-label="Sesión">' + sel.map(x => '<option value="' + x.id + '"' + (x.id === SEL ? ' selected' : '') + '>' + esc(x.nombre) + f(x.fecha) + '</option>').join('') + '</select>' : sel.length ? '<b>' + esc(sel[0].nombre) + f(sel[0].fecha) + '</b>' : '') + lista(S) + (Z.length ? '<h4>🃏 El mazo</h4>' + lista(Z) : '');
     HOY.pintar();
   }
   async function cargar() {
