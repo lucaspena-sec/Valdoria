@@ -198,11 +198,11 @@ var TELON = (function () {
   const mal = r => { if (r.error) throw r.error; return r.data }, aviso = () => { try { rtPing('escenario') } catch (e) { } };
   // la primera vez baja todo; después, solo la sesión que se está usando
   async function pCargar(todo) {
-    if (P.carg) { P.otra = P.otra || (todo ? 2 : 1); return } if (P.cola) { P.suc = true; return } P.carg = true; P.suc = false; const g = P.gen, a = !todo && P.t && P.nar && P.nar.escena(), sid = a && a.escenario_id;
+    if (P.carg) { P.otra = P.otra || (todo ? 2 : 1); return } if (P.cola) { P.suc = true; return } P.carg = true; P.suc = false; const g = P.gen, a = !todo && P.t && P.nar && P.nar.escena(), sid = a && a.escenario_id, M = (P.ES.find(e => e.banco && e.compartido) || {}).id, B = P.nar && P.nar.base(), S = sid ? [...new Set([sid, M, B && (escDe(B.id) || {}).escenario_id].filter(Boolean))] : null;   // la sesión, el mazo y de donde se salió a jugar una carta
     try {
-      let x = sb.from('escenarios').select('*').order('nombre'), y = sb.from('escenas').select('*').order('orden'); if (sid) { x = x.eq('id', sid); y = y.eq('escenario_id', sid) }
+      let x = sb.from('escenarios').select('*').order('nombre'), y = sb.from('escenas').select('*').order('orden'); if (sid) { x = x.in('id', S); y = y.in('escenario_id', S) }
       const [r, s] = await Promise.all([x, y]); mal(r); mal(s); if (g !== P.gen) { P.suc = true; return }
-      if (sid) { P.ES = P.ES.filter(e => e.id != sid).concat(r.data || []); const N = s.data || [], ya = new Set(N.map(e => e.id)); P.SC = P.SC.filter(e => e.escenario_id != sid && !ya.has(e.id)).concat(N) } else { P.ES = r.data || []; P.SC = s.data || []; P.tt = Date.now() }
+      if (sid) { P.ES = P.ES.filter(e => !S.includes(e.id)).concat(r.data || []); const N = s.data || [], ya = new Set(N.map(e => e.id)); P.SC = P.SC.filter(e => !S.includes(e.escenario_id) && !ya.has(e.id)).concat(N) } else { P.ES = r.data || []; P.SC = s.data || []; P.tt = Date.now() }
       P.t = Date.now(); if (/^No se pudieron leer/.test(P.err)) P.err = '';
     } catch (e) { P.err = 'No se pudieron leer las escenas: ' + (e.message || e) } finally { P.carg = false; pPintar(); const o = P.otra; P.otra = false; if (o) pCargar(o === 2); else if (P.suc && !P.cola) pCargar() }
   }
@@ -212,17 +212,28 @@ var TELON = (function () {
     const m = P.dock.querySelector('.nrMin'), s = P.nar.escena(), e = T.est || {}, v = !!(s && e.mostrando && e.escena_id == s.id), h = P.est !== 'min' ? '' : '<button type="button" data-tl="nab" class="t" title="Abrir el narrador">📖 ' + esc(s ? titE(s) : 'Narrar') + '</button>' + (v ? '<button type="button" data-tl="levantar"' + (T.hace ? ' disabled' : '') + '>🗺 Al mapa</button>' : '') + '<button type="button" data-tl="nab" aria-label="Agrandar">▢</button><button type="button" data-tl="nx" aria-label="Cerrar">✖</button>';
     if (m._h !== h) { m._h = h; m.innerHTML = h }
   }
-  async function pMostrar(id) {
+  async function pMostrar(id, desde) {   // desde = la escena de donde se salió, si es una carta del mazo: se anota en el diario de esa sesión
     const s = escDe(id); if (!s) return false;
     const u = await sb.from('escenario_estado').update({ escenario_id: s.escenario_id, escena_id: s.id, mostrando: true, actualizado: new Date().toISOString() }).eq('id', 1);
     if (u.error) { P.err = u.error.message; return false }
     aviso(); P.err = ''; T.est = Object.assign(T.est || {}, { escena_id: s.id, mostrando: true }); T.titId = s.id; T.tit = titE(s); T.k = '';
-    const E = sesDe(s.escenario_id);   // diario de la sesión (si existe la columna): se parte de cómo está ahora, la página de Escenarios también anota
+    const E = sesDe(((s.carta && escDe(desde)) || s).escenario_id);   // diario de la sesión (si existe la columna): se parte de cómo está ahora, la página de Escenarios también anota
     if (E && 'diario' in E) enCola(async () => {
       const d = mal(await sb.from('escenarios').select('diario').eq('id', E.id).maybeSingle()); if (!d) return;
-      const L = (d.diario || []).concat({ ts: new Date().toISOString(), k: 'esc', x: titE(s), e: s.id }).slice(-300); mal(await sb.from('escenarios').update({ diario: L }).eq('id', E.id)); const e = sesDe(E.id); if (e) e.diario = L; aviso();
+      const L = (d.diario || []).concat({ ts: new Date().toISOString(), k: 'esc', x: (s.carta ? '🃏 ' : '') + titE(s), e: s.id }).slice(-300); mal(await sb.from('escenarios').update({ diario: L }).eq('id', E.id)); const e = sesDe(E.id); if (e) e.diario = L; aviso();
     });
     ver(); if (T.refrescar) T.refrescar(); return true;
+  }
+  /* 🃏 cartas (setup_mazo.sql) */
+  const pCarta = (id, e) => enCola(async () => {
+    const d = mal(await sb.from('escenas').select('carta').eq('id', id).maybeSingle()); if (!d) return; const k = Object.assign({}, d.carta, { e }); if (e === 'abierta' && !k.s) k.s = new Date().toISOString();
+    mal(await sb.from('escenas').update({ carta: k }).eq('id', id)); const s = escDe(id); if (s) s.carta = k; aviso();
+  });
+  const pNueva = t => enCola(async () => { const m = mal(await sb.rpc('mazo_id')); mal(await sb.from('escenas').insert({ escenario_id: m, titulo: t, imagen: '', bloques: [], orden: Math.floor(Date.now() / 1000), carta: { e: 'abierta', s: new Date().toISOString() } })); aviso(); P.suc = true; P.t = 0 });
+  // después de una carta: la escena y el mapa de antes
+  async function pVolver(b) {
+    const s = escDe(b.id); if (!s) return false; const u = await sb.from('escenario_estado').update({ escenario_id: s.escenario_id, escena_id: s.id, mostrando: b.m, actualizado: new Date().toISOString() }).eq('id', 1); if (u.error) { P.err = u.error.message; return false }
+    aviso(); P.err = ''; T.est = Object.assign(T.est || {}, { escena_id: s.id, mostrando: b.m }); T.titId = s.id; T.tit = titE(s); T.k = ''; if (b.mp && T.volverMapa) T.err = await T.volverMapa(b.mp) || ''; ver(); if (T.refrescar) T.refrescar(); return true;
   }
   /* fotos y contadores (setup_escenas_ricas.sql): las mismas reglas que en dm-escenarios.html */
   const pFoto = (sid, id) => enCola(async () => { mal(await sb.from('escenas').update({ foto: id || null }).eq('id', sid)); const s = escDe(sid); if (s) s.foto = id || null; aviso(); ver() });
@@ -260,7 +271,8 @@ var TELON = (function () {
   function pCrear() {
     const v = document.getElementById('vista'), d = document.createElement('div'); d.id = 'nrD'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Narrador'); d.innerHTML = '<div class="nrAn" title="Arrastrá para cambiar el ancho"></div><div class="nrMin"></div>';
     P.dock = d; P.nar = NARRA.crear({
-      ses: () => P.ES, esc: () => P.SC, est: () => T.est, listo: () => !!P.t && !!T.est, err: () => P.err || T.err, mostrar: pMostrar, mapa: () => fijar(false), foto: pFoto, ojo: pOjo, cont: pCont, kit: pKit, hacer: pHacer,
+      ses: () => P.ES, esc: () => P.SC, est: () => T.est, listo: () => !!P.t && !!T.est, err: () => P.err || T.err, mostrar: pMostrar, mapa: () => fijar(false), foto: pFoto, ojo: pOjo, cont: pCont, kit: pKit, volver: pVolver, donde: () => T.mapaId ? T.mapaId() : null,
+      mazo: { get ok() { return P.SC.some(x => 'carta' in x) }, hoy: id => typeof HOY === 'undefined' || HOY.si(id), nom: id => ((typeof HOY !== 'undefined' && HOY.l.find(x => x.id === id)) || {}).n || 'un personaje', estado: pCarta, nueva: pNueva }, hacer: pHacer,
       lista: () => { if (Date.now() - P.tt > 60000) pCargar(true) }, achicar: () => pEst('min'), cerrar: panelCerrar, fs: ['narrFsT', 18]
     }); d.appendChild(P.nar.el);
     // los toques, la rueda y los gestos son del cuadro, no del mapa
@@ -286,7 +298,7 @@ var TELON = (function () {
 
   function iniciar(o) {
     if (T.on || !o || (o.modo !== 'dm' && o.modo !== 'jug') || typeof sb === 'undefined') return;
-    T.on = true; T.modo = o.modo; T.tv = !!o.tv; T.activo = o.activo || null; T.refrescar = o.refrescar || null; T.mapa = o.mapa || null; T.kit = o.kit || null; T.hacer = o.hacer || null; T.alPanel = o.alPanel || null; T.pleg = ls('telPleg') === '1';
+    T.on = true; T.modo = o.modo; T.tv = !!o.tv; T.activo = o.activo || null; T.refrescar = o.refrescar || null; T.mapa = o.mapa || null; T.kit = o.kit || null; T.mapaId = o.mapaId || null; T.volverMapa = o.volverMapa || null; T.hacer = o.hacer || null; T.alPanel = o.alPanel || null; T.pleg = ls('telPleg') === '1';
     estilos();
     ov = document.createElement('div'); ov.id = 'telon';
     ov.innerHTML = '<div class="tlPrev">👁 Vista previa: así lo ven los jugadores</div><div class="tlImg"><img alt="Escena"></div><div class="tlTx"></div><div class="tlMe"></div><div class="tlBar"></div>';

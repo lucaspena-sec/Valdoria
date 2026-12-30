@@ -1517,6 +1517,8 @@ async function mapaOp(p,msg,recargarTablero){const r=await mres(p);if(recargarTa
 // 🗺 Al mapa (telon.js): abre el mapa atado a esa escena. Con un combate en curso no cambia de mapa. Devuelve un aviso o ''
 async function mapaTelon(id){await cargarMapas();const m=MAPS.find(x=>x.e===id);if(!m||m.id===MAPA)return '';
  if(S.cmb)return 'Hay un combate en curso: quedó el mapa que estaba.';await abrirMapa(m.id);return ''}
+// ↩ después de una carta del mazo: el mapa que estaba antes
+async function volverMapa(id){if(id===MAPA||!MAPS.some(m=>m.id===id))return '';if(S.cmb)return 'Hay un combate en curso: quedó el mapa que está.';await abrirMapa(id);return ''}
 // carpeta elegida arriba para lo que se guarda nuevo
 async function aCarpeta(id){if(!MAPV2||!id)return '';
  if(MCARP==null||MCARP==='todas'||MCARP==='pl')return ' en 🧩 Plantillas';
@@ -6572,7 +6574,7 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
  rtIniciar('escenario',()=>{ver(true);mapaCambio()});   // al mostrar una escena puede abrirse su mapa
  insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();caeIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
  if(!TV&&window.NOTAS){NOTAS.iniciar({pj:S.yo});document.addEventListener('keydown',e=>{if((e.key||'').toLowerCase()!=='n'||e.ctrlKey||e.metaKey||e.altKey||FIV||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||''))return;e.preventDefault();NOTAS.alternar();sbPintar()})}
- if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon,kit:narrKit,hacer:narrHacer,alPanel:narrPanel});
+ if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon,mapaId:()=>MAPA,volverMapa,kit:narrKit,hacer:narrHacer,alPanel:narrPanel});
  if(window.TVR){if(TV)TVR.tele({vista:camVista,camara:()=>{CAMK='';camTV(true)},telon:on=>TELON.permitir(on),estado:()=>{const p=TVR.cam()&&document.getElementById('tvPausa'),e=window.TELON&&TELON.abierto();return p&&p.style.display!=='none'?{que:'pausa'}:e?{que:'escena',tit:TELON.titulo()}:{que:$('vista').style.display!=='none'?'mapa':'nada',cmb:!!S.cmb}}});
   else if(modo==='dm')TVR.iniciar({boton:$('tvAbrir'),vista:camVista})}if(modo==='dm'&&window.HOY){HOY.oyentes.push(()=>{ultPJ=0;cargarPJs();if(!$('cmbOv').hidden)CMBF.forEach((r,i)=>{const c=$('cf'+i);if(c&&r.k==='pj'&&!r.ya&&c.checked!==hoySi(r.f.jugador)){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}})});HOY.iniciar()}if(modo==='dm'&&!TV&&window.TINI)TINI.iniciar(()=>{ver(true);iniCargar(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)

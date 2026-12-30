@@ -5,6 +5,8 @@
 //           mostrar(id), mapa(), foto(idEscena, idFoto), ojo(idEscena, idBloque, on), cont(idEscena, idContador, fn),
 //           kit(s) [{k, t, ti}] botones de la escena, hacer(k, s), lista() se abrió la lista, achicar(), cerrar(), fs clave y tamaño de letra,
 //           grande, partir(idEscena, idBloque) ✂ un bloque por párrafo, nom(idPersonaje) de quién es el susurro }. Sin achicar, partir, lista o nom, eso no sale.
+//   🃏 mazo: {ok, hoy(pj) juega hoy, nom(pj), estado(idCarta, 'abierta'|'cerrada'), nueva(título)}, donde() → algo para recordar (el mapa abierto) y
+//           volver({id, m mostrando, mp lo de donde()}) deja la mesa como estaba. Una carta es una escena con s.carta = {e, pj, s}. narrBase = de dónde se salió al abrir una.
 //   Por dónde iba cada escena (narrPos) y cuál miraba (narrDonde) quedan en el dispositivo: los comparten las dos pantallas, también abiertas a la vez.
 // REGLA: mirar, avanzar o elegir NUNCA muestra nada a los jugadores; solo los botones 📺 y 👁 (y «👁 Al avanzar», si está prendido, en la escena que están viendo).
 var NARRA = (function () {
@@ -27,6 +29,7 @@ var NARRA = (function () {
 .nrE .nrG{cursor:zoom-in}.nrE a{color:#12327f;font-weight:bold}
 .nrK{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px;max-height:76px;overflow-y:auto;border-bottom:1px solid #d9c998}.nr .nrK button{font-size:12px;padding:3px 6px;min-height:30px;white-space:nowrap}
 .nrF{padding:4px 6px;border-bottom:1px solid #d9c998}.nrF>div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}.nr .nrF .f{flex:0 0 74px;padding:0;border:3px solid #777;background:#222;color:#fff;overflow:hidden}.nrF .f.viva{border-color:#d22}.nrF .f.sel{outline:3px solid #ffd54a;outline-offset:-3px}.nrF .f img{display:block;width:100%;height:40px;object-fit:cover}.nrF .f small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrF>.pri{width:100%;margin-top:4px}
+.nrY{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 6px;background:#e7dcf5;border-bottom:1px solid #b9a3d6}.nrY>span{flex:1 1 90px}.nr .nrY button{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nrC{padding:3px 6px;border-bottom:1px solid #d9c998;max-height:92px;overflow:auto}.nrC>div{display:flex;gap:4px;align-items:center;margin:2px 0}.nrC>div>span{flex:1;min-width:0}.nrC small{display:block;color:#555}
 .nrB{position:relative;flex:1 1 0;min-height:60px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px}
 .nrX{border:1px solid #cbb98a;border-left:5px solid #b9a56e;background:#fffaf0;margin:0 0 7px;padding:5px 9px;border-radius:4px;cursor:pointer}.nrX .h{display:flex;gap:6px;align-items:center;color:#5b4428}.nrX .h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
@@ -40,7 +43,7 @@ var NARRA = (function () {
 .nr h4{margin:8px 0 3px}.nr .nrQ{display:flex;gap:4px;margin-bottom:6px}.nr .nrQ select,.nr .nrQ input{margin:0;min-width:0;flex:1 1 50%;width:50%}.nrMal{background:#fff3f3;color:#a00;padding:4px 8px;border-bottom:1px solid #d99}
 @media(max-width:600px){.nr .nrE .mas{display:block}.nr:not(.mas) .nrK,.nr:not(.mas) .nrC{display:none}.nr .nrF .f{flex-basis:58px}.nrF .f img{height:30px}.nrF .f small,.nrP .lg{display:none}.nrF>div{scrollbar-width:none}.nr.mas .nrC{max-height:60px}}
 .nr.gr>.nrI{background:#14110d;color:#b9a888;display:flex;align-items:center;justify-content:center;height:24vh;border:3px solid transparent;box-sizing:border-box}.nr.gr>.nrI.live{border-color:#d22}.nr.gr>.nrI img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}.nr.gr .nrH,.nr.gr .nrS{border-radius:0}
-@media(min-width:900px){.nr.gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"H H" "M M" "E B" "G B" "F B" "C B" "K B" "S P"}.nr.gr>.nrH{grid-area:H}.nr.gr>.nrMal{grid-area:M}.nr.gr>.nrE{grid-area:E}.nr.gr>.nrI{grid-area:G;height:auto;min-height:0;overflow:hidden}.nr.gr>.nrF{grid-area:F}.nr.gr>.nrC{grid-area:C}.nr.gr>.nrK{grid-area:K;border-top:1px solid #d9c998;border-bottom:0}.nr.gr>.nrB{grid-area:B;min-height:0;border-left:1px solid #c9a227;padding:12px 16px}.nr.gr>.nrP{grid-area:P;border-left:1px solid #c9a227}.nr.gr>.nrS{grid-area:S}.nr.gr .nrK button{font-size:14px;min-height:34px}}
+@media(min-width:900px){.nr.gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"H H" "M M" "E B" "Y B" "G B" "F B" "C B" "K B" "S P"}.nr.gr>.nrH{grid-area:H}.nr.gr>.nrMal{grid-area:M}.nr.gr>.nrE{grid-area:E}.nr.gr>.nrY{grid-area:Y}.nr.gr>.nrI{grid-area:G;height:auto;min-height:0;overflow:hidden}.nr.gr>.nrF{grid-area:F}.nr.gr>.nrC{grid-area:C}.nr.gr>.nrK{grid-area:K;border-top:1px solid #d9c998;border-bottom:0}.nr.gr>.nrB{grid-area:B;min-height:0;border-left:1px solid #c9a227;padding:12px 16px}.nr.gr>.nrP{grid-area:P;border-left:1px solid #c9a227}.nr.gr>.nrS{grid-area:S}.nr.gr .nrK button{font-size:14px;min-height:34px}}
 #nrGr{position:fixed;inset:0;z-index:95;background:#000d;display:flex;align-items:center;justify-content:center;cursor:zoom-out}#nrGr img{max-width:100%;max-height:100%;object-fit:contain}#nrGr span{position:absolute;left:0;right:0;top:0;background:#000b;color:#fff;text-align:center;padding:5px;font:14px Tahoma,sans-serif}`;
     document.head.appendChild(s);
   }
@@ -55,7 +58,7 @@ var NARRA = (function () {
 
   function crear(c) {
     estilos();
-    const N = { v: null, ses: null, f: null, lista: false, q: '', nota: false, pant: null, hace: false }, KZ = ['H', 'M', 'E', 'I', 'F', 'C', 'K', 'B', 'P', 'S']; let POS = lee('narrPos', {}), fs = +lee(c.fs[0], 0) || c.fs[1], auto = lee('narrAuto', 0) === 1;
+    const N = { base: lee('narrBase', null), preg: null, v: null, ses: null, f: null, lista: false, q: '', nota: false, pant: null, hace: false }, KZ = ['H', 'M', 'E', 'Y', 'I', 'F', 'C', 'K', 'B', 'P', 'S']; let POS = lee('narrPos', {}), fs = +lee(c.fs[0], 0) || c.fs[1], auto = lee('narrAuto', 0) === 1;
     const el = document.createElement('div'); el.className = 'nr' + (c.grande ? ' gr' : '');
     el.innerHTML = KZ.map(k => '<div class="nr' + (k === 'M' ? 'Mal' : k) + '"></div>').join(''); el.style.setProperty('--nf', fs + 'px');
     const Z = {}; KZ.forEach((k, i) => Z[k] = el.children[i]);
@@ -70,9 +73,36 @@ var NARRA = (function () {
     function ubicar() {
       const e = c.est() || {}, p = e.escena_id && de(e.escena_id); if (!c.listo()) return;
       if (p && N.pant !== p.id) { const antes = N.pant; N.pant = p.id; const g = antes == null && !e.mostrando ? de(lee('narrDonde', 0)) : null; mirar(g || p) }
-      if (!de(N.v)) { const g = de(lee('narrDonde', 0)), A = c.ses().filter(x => x.estado !== 'arch' && x.estado !== 'jugada' && !x.banco); mirar(g || (N.ses && enOrden(c, N.ses)[0]) || A.map(x => enOrden(c, x.id)[0]).find(Boolean) || c.esc()[0] || null) }
+      if (!de(N.v)) { const g = de(lee('narrDonde', 0)), A = c.ses().filter(x => x.estado !== 'arch' && x.estado !== 'jugada' && !x.banco); mirar(g || (N.ses && enOrden(c, N.ses)[0]) || A.map(x => enOrden(c, x.id)[0]).find(Boolean) || c.esc().find(x => !x.carta) || c.esc()[0] || null) }
     }
-    function mirar(s) { N.f = null; N.nota = false; N.v = s ? s.id : null; if (s) { N.ses = s.escenario_id; pone('narrDonde', s.id) } N.sube = true }
+    function mirar(s) {
+      const a = de(N.v), e = c.est() || {}; if (s && s.carta && (!a || !a.carta)) base(e.escena_id == s.id ? lee('narrBase', null) || (a ? { id: a.id, esc: a.id, m: !!e.mostrando, mos: true, sac: s.id } : null) : a ? { id: a.id, esc: e.escena_id, m: !!e.mostrando } : null);   // si ya estaba en pantalla, se sacó desde la otra ventana
+      else if (s && !s.carta) { if (N.base && N.base.sac) N.preg = N.base.sac; base(null) }
+      N.f = null; N.nota = false; N.v = s ? s.id : null; if (s) { if (!s.carta) N.ses = s.escenario_id; pone('narrDonde', s.id) } N.sube = true }
+    function base(b) { N.base = b; pone('narrBase', b) }
+    const flags = x => (x.encuentro_id ? '⚔' : '') + (x.loot_id ? '🎁' : '');
+    // 🃏 lo que pega con donde están: mismo lugar, o sobre alguien que juega hoy
+    function hMazo() {
+      const L = c.esc().filter(x => x.carta), b = N.base && de(N.base.id), s = b || de(N.v), lu = s && !s.carta ? nrm(s.lugar) : '', M = L.filter(x => x.carta.e === 'mazo'), lug = x => nrm(x.lugar), A = x => x.carta.pj;
+      const ya = M.filter(x => (lug(x) && lug(x) === lu) || (A(x) && !lug(x) && c.mazo.hoy(A(x)))), lib = M.filter(x => !lug(x) && !A(x)), ot = M.filter(x => !ya.includes(x) && !lib.includes(x)), ab = L.filter(x => x.carta.e === 'abierta').sort((p, q) => String(p.carta.s || '').localeCompare(String(q.carta.s || '')));
+      const f = x => '<div class="nrL' + (x.id == N.v ? ' cur' : '') + (live(x) ? ' live' : '') + '"><button type="button" class="v" data-n="ver" data-id="' + x.id + '">' + (viva(x).u ? img(viva(x).u) : '') + '<span><b>' + esc(tit(x)) + '</b>' + (flags(x) ? ' ' + flags(x) : '') + (x.lugar || A(x) || x.carta.s ? '<small>' + [x.lugar && '📍 ' + esc(x.lugar), A(x) && '👤 ' + esc(c.mazo.nom(A(x))), x.carta.s && 'Salió el ' + esc(x.carta.s.slice(8, 10) + '/' + x.carta.s.slice(5, 7))].filter(Boolean).join(' · ') + '</small>' : '') + '</span></button>' +
+        (live(x) ? '' : bt('sacar', '🃏 Sacar', ' data-id="' + x.id + '" title="Jugarla ahora: si tiene foto o texto, los jugadores la ven"')) + (x.carta.e === 'abierta' ? bt('cerrada', '✔', ' data-id="' + x.id + '" title="Se cerró: ya no hace falta que vuelva"') : '') + '</div>';
+      const g = (t, l, ay) => l.length ? '<h4>' + t + '</h4>' + (ay ? '<small>' + ay + '</small>' : '') + l.map(f).join('') : '';
+      return (g('✨ Pegan ahora', ya) + g('Cuando quieras', lib) + g('🧵 Quedaron abiertas', ab) + g('De otro lugar o de alguien que hoy no juega', ot) || '<p>El mazo está vacío. Una carta es algo que puede pasar: un encuentro en la calle, un rumor, alguien que vuelve. Preparalas en <a href="dm-escenarios.html?mazo=1" target="_blank">🃏 Mazo</a>.</p>') +
+        '<p><a href="dm-escenarios.html?mazo=1" target="_blank">✏ Preparar cartas</a></p>';
+    }
+    async function sacar(id) {
+      const s = de(id); if (!s || N.hace) return; if (N.v != id) mirar(s); const b = N.base, ve = !!viva(s).u || textos(s).some(x => !x.p); N.hace = true; N.lista = false; pintar();
+      try {
+        if (b) { if (!b.mos) b.mp = c.donde ? await c.donde() : null; b.sac = id; base(b) }
+        if (ve) { if (await c.mostrar(id, b && b.id) === false) return; N.pant = id; if (b) { b.mos = true; base(b) } if (!viva(s).u) for (const x of textos(s).filter(puede).slice(0, 1)) await c.ojo(s.id, x.id, true); else await revelar(s, [textos(s)[idx(s)]]) }
+        await c.mazo.estado(id, 'abierta');
+      } finally { N.hace = false; pintar() }
+    }
+    async function volver() {
+      const b = N.base, s = de(N.v), a = b && de(b.id); if (!a || N.hace) return; N.hace = true; pintar();
+      try { if (b.mos && await c.volver({ id: de(b.esc) ? b.esc : b.id, m: b.m, mp: b.mp }) === false) return; N.pant = (c.est() || {}).escena_id || null; N.lista = false; mirar(a); N.preg = b.sac || null } finally { N.hace = false; pintar() }
+    }
 
     function carta(s, b, i, cur) {
       const ti = (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' + (c.nom ? ' <small>' + esc(c.nom(b.p)) + '</small>' : '') : ''), oj = '<button type="button" class="ojo' + (b.v ? ' on' : '') + '" data-n="ojo" data-b="' + esc(String(b.id)) + '" title="' + (b.v ? 'Los jugadores lo ven: tocá para ocultarlo' : b.p ? 'Revelar el susurro a su jugador' : 'Tocá para que lo vean') + '">' + (b.v ? '👁 Lo ven' : '🙈 Oculto') + '</button>';
@@ -99,25 +129,30 @@ var NARRA = (function () {
     function pintar() {
       ubicar(); const s = de(N.v), e = c.est() || {}, er = c.err();
       pon(Z.M, er ? '⚠ ' + esc(er) : '');
-      if (!s) { pon(Z.H, '<b class="nrT" style="color:#ffd54a">📖 Narrar</b>' + bt('x', '✖', ' title="Cerrar"')); ['E', 'I', 'K', 'F', 'C', 'P', 'S'].forEach(k => pon(Z[k], '')); pon(Z.B, er ? '' : c.listo() ? '<p>No hay escenas. Creá la sesión en <a href="dm-escenarios.html">🎬 Escenarios</a>.</p>' : '<p><i>Cargando escenas…</i></p>'); return }
-      const L = enOrden(c, s.escenario_id), i = L.findIndex(x => x.id == s.id), lv = live(s), en = e.mostrando && !lv && de(e.escena_id), v = viva(s), F = fotos(s), z = F.find(f => f.id === N.f) || v, dis = N.hace ? ' disabled' : '';
-      pon(Z.H, bt('esc-', '◀', ' title="Mirar la escena anterior (no la muestra)"' + (i > 0 ? '' : ' disabled')) + '<button type="button" class="nrT' + (N.lista ? ' on' : '') + '" data-n="lista" aria-expanded="' + N.lista + '" title="Ver todas las escenas">' + esc(tit(s)) + ' ▾</button>' + bt('esc+', '▶', ' title="Mirar la escena siguiente (no la muestra)"' + (i < L.length - 1 ? '' : ' disabled')) + (c.achicar ? bt('min', '▁', ' title="Achicar"') : '') + bt('x', c.grande ? '✖ Cerrar' : '✖', ' title="Cerrar"'));
+      if (!s) { pon(Z.H, '<b class="nrT" style="color:#ffd54a">📖 Narrar</b>' + bt('x', '✖', ' title="Cerrar"')); ['E', 'Y', 'I', 'K', 'F', 'C', 'P', 'S'].forEach(k => pon(Z[k], '')); pon(Z.B, er ? '' : c.listo() ? '<p>No hay escenas. Creá la sesión en <a href="dm-escenarios.html">🎬 Escenarios</a>.</p>' : '<p><i>Cargando escenas…</i></p>'); return }
+      const L = s.carta ? [s] : enOrden(c, s.escenario_id), i = L.findIndex(x => x.id == s.id), lv = live(s), en = e.mostrando && !lv && de(e.escena_id), v = viva(s), F = fotos(s), z = F.find(f => f.id === N.f) || v, dis = N.hace ? ' disabled' : '';
+      pon(Z.H, bt('esc-', '◀', ' title="Mirar la escena anterior (no la muestra)"' + (i > 0 ? '' : ' disabled')) + '<button type="button" class="nrT' + (N.lista === true ? ' on' : '') + '" data-n="lista" aria-expanded="' + (N.lista === true) + '" title="Ver todas las escenas">' + esc(tit(s)) + ' ▾</button>' + bt('esc+', '▶', ' title="Mirar la escena siguiente (no la muestra)"' + (i < L.length - 1 ? '' : ' disabled')) + (c.achicar ? bt('min', '▁', ' title="Achicar"') : '') + bt('x', c.grande ? '✖ Cerrar' : '✖', ' title="Cerrar"'));
       if (c.grande) { pon(Z.I, z.u ? '<img src="' + esc(z.u) + '" alt="" data-n="grande" data-u="' + esc(z.u) + '" title="Verla grande, solo vos">' : '<span>📷 Esta escena no tiene foto</span>'); Z.I.classList.toggle('live', lv && z.id === v.id) }
       Z.E.classList.toggle('live', lv);
-      pon(Z.E, (c.grande ? '' : img(z.u, 'nrG')) + '<div>' + (lv ? '<b>📺 La están viendo</b>' : e.escena_id == s.id ? '<b>🗺 Ven el mapa</b>' : '<b>👁 La mirás solo vos</b>') + '<small>' + (en ? 'En pantalla: <a href="#" data-n="ver" data-id="' + en.id + '">' + esc(tit(en)) + '</a>' : (i + 1) + ' de ' + L.length + (s.lugar ? ' · 📍 ' + esc(s.lugar) : '')) + '</small></div>' + bt('mas', '⋯', ' class="mas' + (el.classList.contains('mas') ? ' on' : '') + '" title="Tu nota, encuentro, botín, tiradas y contadores"') +
+      pon(Z.E, (c.grande ? '' : img(z.u, 'nrG')) + '<div>' + (lv ? '<b>📺 La están viendo</b>' : e.escena_id == s.id ? '<b>🗺 Ven el mapa</b>' : '<b>👁 La mirás solo vos</b>') + '<small>' + (en ? 'En pantalla: <a href="#" data-n="ver" data-id="' + en.id + '">' + esc(tit(en)) + '</a>' : s.carta ? (s.lugar ? '📍 ' + esc(s.lugar) : 'Pega en cualquier lugar') : (i + 1) + ' de ' + L.length + (s.lugar ? ' · 📍 ' + esc(s.lugar) : '')) + '</small></div>' + bt('mas', '⋯', ' class="mas' + (el.classList.contains('mas') ? ' on' : '') + '" title="Tu nota, encuentro, botín, tiradas y contadores"') +
         (lv ? bt('mapa', '🗺 Al mapa', dis) : (en ? bt('mapa', '🗺', dis + ' title="Al mapa: tapar la escena que están viendo"') : '') + '<button type="button" class="pri" data-n="mos" data-id="' + s.id + '"' + dis + '>📺 Mostrar</button>'));
-      const NT = notas(s); pon(Z.K, (NT.length ? bt('nota', '🔒 Mi nota', N.nota ? ' class="on"' : '') : '') + c.kit(s).map(x => bt('kit', x.t, ' data-k="' + esc(x.k) + '" title="' + esc(x.ti || '') + '"')).join(''));
+      const ba = s.carta && N.base && de(N.base.id), pr = !s.carta && N.preg && de(N.preg), D = ' data-id="';
+      pon(Z.Y, s.carta ? '<span>' + (s.carta.e === 'mazo' ? '🃏 Carta del mazo' : s.carta.e === 'abierta' ? '🧵 Carta abierta' + (viva(s).u || textos(s).length ? '' : ': contala vos') : '✔ Carta cerrada') + '</span>' + (ba ? bt('volver', '↩ ' + (N.base.mos ? N.base.m ? '📺 ' : '🗺 ' : '') + 'Volver a «' + esc(tit(ba)) + '»', dis + ' title="' + (N.base.mos ? N.base.m ? 'Los jugadores vuelven a ver la escena de antes' : 'Los jugadores vuelven al mapa' : 'Nadie la vio: volvés vos solo') + '"' + (N.base.sac ? ' class="pri"' : '')) : '') + (!(ba && N.base.sac) && s.carta.e === 'mazo' ? '<button type="button" class="pri" data-n="sacar"' + D + s.id + '"' + dis + '>🃏 Sacar</button>' : '') + (s.carta.e === 'abierta' && !(ba && N.base.sac) ? bt('cerrada', '✔ Se cerró', D + s.id + '"') : '')
+        : pr ? '<span>¿Cómo quedó «' + esc(tit(pr)) + '»?</span>' + bt('abierta', '🧵 Abierta', D + pr.id + '" title="Tiene que volver: queda en el mazo, en «Quedaron abiertas»"') + bt('cerrada', '✔ Se cerró', D + pr.id + '"') : '');
+      const NT = notas(s); pon(Z.K, (c.mazo && c.mazo.ok ? bt('mazo', '🃏 Mazo', N.lista === 'mazo' ? ' class="on"' : '') : '') + (NT.length ? bt('nota', '🔒 Mi nota', N.nota ? ' class="on"' : '') : '') + c.kit(s).map(x => bt('kit', x.t, ' data-k="' + esc(x.k) + '" title="' + esc(x.ti || '') + '"')).join(''));
       pon(Z.F, F.length > 1 && 'fotos' in s ? '<div>' + F.map(f => '<button type="button" data-n="fot" data-f="' + esc(f.id) + '" class="f' + (f.id === v.id ? ' viva' : '') + (f.id === z.id ? ' sel' : '') + '"><img src="' + esc(f.u) + '" alt=""><small>' + esc(f.n) + '</small></button>').join('') + '</div>' + (z.id !== v.id ? '<button type="button" class="pri" data-n="fotok" data-f="' + esc(z.id) + '"' + dis + '>' + (lv ? '📺 Mostrar' : '✔ Dejar lista') + ' «' + esc(z.n) + '»</button>' : '') : '');
       pon(Z.C, conts(s).map(k => { const E = (k.ef || []).filter(x => (x.x || '').trim()).sort((p, q) => p.en - q.en), a = E.filter(x => x.en <= k.v).pop(), q = E.find(x => x.en > k.v), b = (n, t, ti) => bt(n, t, ' data-c="' + esc(k.id) + '" title="' + ti + '"');
         return '<div class="nrCt"><span><b>' + esc(k.n || 'Contador') + '</b> ' + k.v + ' de ' + k.mx + (a ? '<small><b>' + a.en + ':</b> ' + esc(a.x) + '</small>' : '') + (q ? '<small>Al llegar a ' + q.en + ': ' + esc(q.x) + '</small>' : '') + '</span>' + b('ct-', '−', 'Bajar') + b('ct+', '＋', 'Subir') + b('ctv', k.ver ? '👁' : '🙈', k.ver ? 'Lo ven' : 'Solo vos') + '</div>' }).join(''));
-      if (N.lista) {   // el buscador no se vuelve a dibujar mientras se escribe
+      if (N.lista === 'mazo') {
+        pon(Z.B, '<div class="nrQ"><input data-n="cq" maxlength="80" placeholder="Anotar algo que quedó abierto…" aria-label="Anotar algo que quedó abierto">' + bt('cnueva', '＋', ' title="Anotar"') + '</div><div></div>'); pon(Z.B.lastElementChild, hMazo());
+      } else if (N.lista) {   // el buscador no se vuelve a dibujar mientras se escribe
         const ord = { prep: 1, lista: 0, jugada: 3, arch: 4 };
-        if (pon(Z.B, '<div class="nrQ"><select data-n="ses" aria-label="Sesión">' + c.ses().slice().sort((a, b) => (ord[a.estado] || 0) - (ord[b.estado] || 0) || a.nombre.localeCompare(b.nombre)).map(x => '<option value="' + x.id + '"' + (x.id == N.ses ? ' selected' : '') + '>' + (x.banco ? '⚡ ' : '') + esc(x.nombre) + (x.estado === 'jugada' ? ' ✔' : x.estado === 'arch' ? ' 📦' : '') + '</option>').join('') + '</select><input data-n="q" type="search" placeholder="🔎 Buscar en todas" aria-label="Buscar escena"></div><div></div>')) Z.B.querySelector('input').value = N.q;
+        if (pon(Z.B, '<div class="nrQ"><select data-n="ses" aria-label="Sesión">' + c.ses().filter(x => !x.banco || !x.compartido || !(c.mazo && c.mazo.ok)).sort((a, b) => (ord[a.estado] || 0) - (ord[b.estado] || 0) || a.nombre.localeCompare(b.nombre)).map(x => '<option value="' + x.id + '"' + (x.id == N.ses ? ' selected' : '') + '>' + (x.banco ? '⚡ ' : '') + esc(x.nombre) + (x.estado === 'jugada' ? ' ✔' : x.estado === 'arch' ? ' 📦' : '') + '</option>').join('') + '</select><input data-n="q" type="search" placeholder="🔎 Buscar en todas" aria-label="Buscar escena"></div><div></div>')) Z.B.querySelector('input').value = N.q;
         pon(Z.B.lastElementChild, hLista() + '<p><a href="dm-escenarios.html?esc=' + s.id + '" target="_blank">✏ Editar «' + esc(tit(s)) + '» en Escenarios</a></p>');
       } else pon(Z.B, hTextos(s));
       const n = textos(s).length, k = idx(s);
       pon(Z.P, n ? bt('tx-', '◀', ' title="Texto anterior (←)"' + (k > 0 ? '' : ' disabled')) + bt('fs-', 'A−', ' title="Letra más chica"') + bt('fs+', 'A+', ' title="Letra más grande"') + '<span>' + (k + 1) + ' de ' + n + '</span>' + bt('auto', '👁<span class="lg"> Al avanzar</span>', (auto ? ' class="on"' : '') + ' aria-pressed="' + auto + '" title="Al pasar a un texto se revela solo, si están viendo esta escena"') + '<button type="button" class="pri" data-n="tx+" title="Seguir leyendo (→)">Seguir ▶</button>' : '');
-      const q = sigue(c, s); pon(Z.S, q ? img(viva(q.d).u) + '<div><small>Sigue' + (q.t ? ' · ' + esc(q.t) : '') + (q.n > 1 ? ' · 🔀 ' + q.n + ' caminos' : '') + '</small><b>' + esc(tit(q.d)) + '</b></div>' + bt('ver', '👁 Mirar', ' data-id="' + q.d.id + '" title="Verla solo vos"') + (live(q.d) ? '' : bt('mos', '📺 Mostrar', ' data-id="' + q.d.id + '"' + dis)) : '');
+      const q = s.carta ? null : sigue(c, s); pon(Z.S, q ? img(viva(q.d).u) + '<div><small>Sigue' + (q.t ? ' · ' + esc(q.t) : '') + (q.n > 1 ? ' · 🔀 ' + q.n + ' caminos' : '') + '</small><b>' + esc(tit(q.d)) + '</b></div>' + bt('ver', '👁 Mirar', ' data-id="' + q.d.id + '" title="Verla solo vos"') + (live(q.d) ? '' : bt('mos', '📺 Mostrar', ' data-id="' + q.d.id + '"' + dis)) : '');
       if (N.sube) { N.sube = false; if (!N.lista) aLaVista() } fin();
     }
     const conts = s => ((ses(s.escenario_id) || {}).conts || []).filter(k => k.al === 'ses' || (k.al === 'lug' ? nrm(k.l) === nrm(s.lugar) : k.e == s.id));
@@ -146,11 +181,16 @@ var NARRA = (function () {
     el.addEventListener('click', async e => {
       const b = e.target.closest('[data-n]'); if (!b || b.disabled || e.target.closest('.pdB')) return; const a = b.dataset.n, s = de(N.v); if (b.tagName === 'A') e.preventDefault();
       if (a === 'x') c.cerrar(); else if (a === 'min') c.achicar();
-      else if (a === 'q' || a === 'ses' || !s) return;
+      else if (a === 'q' || a === 'cq' || a === 'ses' || !s) return;
       else if (a === 'esc-' || a === 'esc+') { const L = enOrden(c, s.escenario_id), d = L[L.findIndex(x => x.id == s.id) + (a === 'esc+' ? 1 : -1)]; if (d) { N.lista = false; mirar(d); pintar() } }
-      else if (a === 'lista') { N.lista = !N.lista; N.q = ''; N.ses = s.escenario_id; N.sube = true; Z.B.scrollTop = 0; pintar(); if (N.lista && c.lista) c.lista() }
+      else if (a === 'mazo') { N.lista = N.lista === 'mazo' ? false : 'mazo'; N.sube = true; Z.B.scrollTop = 0; pintar(); if (N.lista && c.lista) c.lista() }
+      else if (a === 'sacar') sacar(+b.dataset.id);
+      else if (a === 'volver') volver();
+      else if (a === 'abierta' || a === 'cerrada') { if (N.preg == b.dataset.id) N.preg = null; pintar(); c.mazo.estado(+b.dataset.id, a) }
+      else if (a === 'cnueva') nueva();
+      else if (a === 'lista') { N.lista = N.lista !== true; N.q = ''; if (!s.carta) N.ses = s.escenario_id; N.sube = true; Z.B.scrollTop = 0; pintar(); if (N.lista && c.lista) c.lista() }
       else if (a === 'ver') { const d = de(b.dataset.id); if (d) { N.lista = false; mirar(d); pintar() } }
-      else if (a === 'mos') mostrar(+b.dataset.id);
+      else if (a === 'mos') { const x = de(b.dataset.id); if (x && x.carta && c.mazo && c.mazo.ok) sacar(x.id); else mostrar(+b.dataset.id) }
       else if (a === 'mapa') { if (N.hace) return; N.hace = true; pintar(); try { await c.mapa() } finally { N.hace = false; pintar() } }
       else if (a === 'grande') grande(b.dataset.u);
       else if (a === 'fot') { N.f = b.dataset.f; pintar() }
@@ -169,14 +209,16 @@ var NARRA = (function () {
     });
     el.addEventListener('change', e => { if (e.target.dataset.n === 'ses') { N.ses = +e.target.value; N.q = ''; Z.B._h = ''; pintar() } });
     el.addEventListener('input', e => { if (e.target.dataset.n === 'q') { N.q = e.target.value; pon(Z.B.lastElementChild, hLista()) } });
+    async function nueva() { const i = Z.B.querySelector('[data-n=cq]'), t = i && i.value.trim(); if (!t) return; i.value = ''; await c.mazo.nueva(t.slice(0, 80)); pintar() }
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.n === 'cq') { e.preventDefault(); nueva() } });
     Z.B.addEventListener('scroll', fin, { passive: true });
     function tecla(e) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return false;
       const d = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0; if (!d) return false; e.preventDefault(); mover(d); return true;
     }
     addEventListener('storage', e => { if (e.key === 'narrPos' && el.isConnected) { POS = lee('narrPos', {}); N.sube = true; pintar() } });   // se avanzó en la otra pantalla
-    const ir = id => { const s = de(id); if (!s) return; N.pant = (c.est() || {}).escena_id || null; N.lista = false; mirar(s); pintar() };
-    return { el, pintar, tecla, ir, lista: () => N.lista && (N.lista = false, N.sube = true, pintar(), true), escena: () => de(N.v), conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
+    const ir = id => { const s = de(id); if (!s) return; N.pant = (c.est() || {}).escena_id || null; N.lista = false; if (!s.carta || !N.base || N.base.sac != s.id) mirar(s); else { N.v = s.id; N.sube = true } pintar() };
+    return { el, pintar, tecla, ir, lista: () => N.lista && (N.lista = false, N.sube = true, pintar(), true), mazo: () => { N.lista = 'mazo'; N.sube = true; pintar() }, escena: () => de(N.v), base: () => N.base, conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
   }
   return { crear, fotos, viva, tit, jugadas };
 })();
