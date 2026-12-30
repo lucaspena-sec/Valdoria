@@ -33,6 +33,22 @@ body:not(.dirg) #meB{display:none}body.dirg .dg{padding-bottom:64px}body.dirg #c
 .dgP{display:flex;gap:4px;background:#12327f;padding:5px}.dgP button{flex:1;padding:7px 2px;font-size:13px}
 .dgBar{display:flex;gap:6px;align-items:center;margin-bottom:6px}.dgBar b{flex:1;font-size:16px}
 .dgG{display:grid;grid-template-columns:210px minmax(0,1fr) 310px;gap:10px;align-items:start}.dgL,.dgR{position:sticky;top:0;max-height:100vh;overflow:auto}.ancho .dgS{border:2px solid #12327f;flex-wrap:wrap;margin-bottom:8px}.ancho .dgSt{flex-basis:100%}.ancho .dgS button{flex:1}.ancho .dgK{background:#fffdf4;border:2px solid #c9a227;padding:8px;margin-bottom:8px}.ancho .dgInf img,.ancho .dgInf .sinfoto{width:180px;height:112px}.ancho .dgT.ab .dgX>div{font-size:16px}.ancho .dgCab{position:static}
+/* ✏️ preparar en tres columnas (compu) o pestañas (celular) */
+.ppBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.ppBar button,.ppLh select,.ppLf button,.ppXh button,.ppCab .escrow button{margin:0}.ppBar>b{font-size:17px;flex:1 1 150px;min-width:0;overflow-wrap:anywhere}.ppBar .pri{background:linear-gradient(#3a6fd8,#12327f);color:#fff;font-weight:bold}
+.ppT{display:flex;gap:4px;position:sticky;top:0;z-index:15;background:#12327f;padding:5px;margin-bottom:6px}.ppT button{flex:1;margin:0;padding:8px 2px;font-size:14px}.ppT button.on{background:#ffe9a8;font-weight:bold}
+.ppL,.ppC,.ppR{min-width:0}.ppLh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}.ppLh b{flex:1;white-space:nowrap}.ppLh select{width:auto;max-width:100%}
+.ppLu{display:block;margin:7px 0 2px;color:#555}.ppE{display:flex;gap:7px;align-items:center;width:100%;margin:0 0 4px;padding:6px 7px;text-align:left;border:1px solid #8a8468;background:#fffdf4;color:#1a1a1a}.ppE i{flex:none;min-width:17px;text-align:right;font-style:normal;color:#666;font-size:12px}.ppE img{flex:none;width:52px;height:34px;object-fit:cover}.ppE span{flex:1;min-width:0;overflow-wrap:anywhere}.ppE small{display:block;font-weight:normal;color:#444}.ppE em{font-style:normal;color:#a14a00}
+.ppE.on{background:#ffe9a8;outline:2px solid #c9a227}.ppE.live{border-left:5px solid #d22}.ppLf{display:flex;gap:4px;position:sticky;bottom:0;background:#ece5cf;padding:5px 0}.ppLf button:first-child{flex:1}
+.ppH{display:flex;gap:8px}.ppH .escprev{flex:none;width:150px;height:96px;margin:0;box-sizing:border-box;overflow:hidden}.ppH .escprev img{width:100%;height:100%;max-height:none;object-fit:cover}.ppH .escprev .sinfoto{height:100%;font-size:18px;padding:4px;box-sizing:border-box}.ppCab.live .escprev{border-color:#d22}.ppH .escbadge{left:2px;top:2px;font-size:10px}
+.ppD{flex:1;min-width:0}.ppD input:not([type=checkbox]){width:100%;box-sizing:border-box;margin:0}#s_tit{font-size:17px;font-weight:bold}.ppD2{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:6px}.ppD2 #s_lug{flex:1 1 130px;width:auto}.ppD>b,.ppD>small{display:block}.ppN{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.ppXh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.ppXh h3{flex:1;margin:0;white-space:nowrap}
+.escblq summary .bqv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#666}.escblq summary>b{overflow-wrap:anywhere}.escblq[open] .bqv{display:none}.bqR{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.bqR>*{margin:0;box-sizing:border-box;width:auto;min-width:0;max-width:100%}.bqR>input{flex:2 1 150px}.bqR>select{flex:1 1 120px}.escblq textarea{box-sizing:border-box;line-height:1.45;field-sizing:content;min-height:7em;max-height:65vh}
+.ppS{border:1px solid #8a8468;background:#fffdf4;margin-bottom:5px}.ppS>summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;padding:8px}.ppS>summary b{white-space:nowrap}.ppS>summary small{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ppS>summary small.no{color:#888}.ppS[open]>summary{background:#e7e0c8}.ppS[open]>summary small{white-space:normal}.ppS>div{padding:4px 8px 8px;overflow-wrap:anywhere}.ppS>div>.box{border:0;padding:0;margin:0;background:none}.ppS>div>.box>h3:first-child{display:none}
+.kitC{background:#fffdf4;border:1px solid #8a8468;padding:7px 8px;margin-bottom:5px}
+body.prep #estado{padding:3px 8px;margin:4px 0}
+@media(max-width:899.98px){.pp{min-height:100vh;min-height:calc(100vh - var(--bn,0px) + 10px)}.pp[data-t=e] .ppC,.pp[data-t=e] .ppR,.pp[data-t=t] .ppL,.pp[data-t=t] .ppR,.pp[data-t=k] .ppL,.pp[data-t=k] .ppX{display:none}.ppE{padding:9px 7px}.ppLf{position:static}body.prep #cabS,body.prep #estado.nada,.mxt,.pp[data-t=k] .ppCab .escrow,.pp[data-t=k] .ppD2{display:none}.ppBar>b{font-size:15px;line-height:1.2;flex:1 1 calc(100% - 90px)}.ppBar button,.ppCab .escrow button{padding:7px 8px;font-size:13px;white-space:nowrap}.ppBar>a,.ppBar>a button{flex:1}.ppBar>button.pri{flex:3}.ppBar>button{flex:1}.ppBar>button:first-child{flex:none}.ppT button{font-size:13px;white-space:nowrap}.ppH .escprev{width:104px;height:80px}}
+@media(min-width:900px){body.prep .win{max-width:1340px}.ppLk{display:none}body.prep #cabS{display:flex;gap:14px;align-items:baseline}body.prep #cabS h2{margin:0;font-size:18px;flex:1}.ppT{display:none}.pp{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;gap:10px;align-items:start}.ppL,.ppR{position:sticky;top:0;max-height:100vh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:3px}.ppR{padding-bottom:56px}.ppC .ppCab{margin-top:3px}}
+@media(min-width:900px) and (max-width:1149px){.pp{grid-template-columns:190px minmax(0,1fr) 250px}}
 /* dirigiendo en la compu: sin el menú (vuelve con ✏️ Preparar), la barra de la sesión queda fija arriba y ahí van 🎲 y 📺, que abajo tapaban la columna derecha */
 @media(min-width:900px){body.dirg #cab{display:none}body.dirg .win{margin-top:0}body.dirg .body{padding-top:0}body.dirg .dg{padding-bottom:10px}.dgBar{position:sticky;top:0;z-index:28;min-height:52px;margin:0 -10px 6px;padding:0 230px 0 10px;background:#ece5cf;border-bottom:2px solid #c9a227}.dgL,.dgR{top:60px;max-height:calc(100vh - 66px)}
 body.dirg #meB,body.dirg #tvBtn{--dd:max(10px,calc(50vw - 612px));top:5px;bottom:auto!important}body.dirg #meB{right:var(--dd);width:42px;height:42px}body.dirg #tvBtn{right:calc(var(--dd) + 50px);margin:4px 0 0}body.dirg #tvPan{top:56px;bottom:auto;right:max(10px,calc(50vw - 612px));max-height:calc(100vh - 70px)}}
@@ -147,12 +163,12 @@ async function refrescar(todo){if(!ES.length||document.hidden||RFO)return;RFO=tr
  catch(e){}finally{RFO=false}}
 
 /* ---- repintar sin mover la pantalla: las fotos ya bajadas se reusan (si no, al volver a crearlas miden 0 un instante y todo salta) y lo que estabas mirando queda donde estaba ---- */
-let VK=null,ANC=null;   // VK = qué se está viendo; ANC = último bloque tocado: si está a la vista, queda bajo el dedo aunque arriba aparezca un aviso
+let VK=null,VKS=null,ANC=null;   // VK = qué se está viendo; ANC = último bloque tocado: si está a la vista, queda bajo el dedo aunque arriba aparezca un aviso
 for(const t of ['click','change'])document.addEventListener(t,e=>{const d=e.target.closest&&e.target.closest('details[data-b]');ANC=d?d.dataset.b:null},true);
 const bqEl=id=>id==null?null:[...panel.querySelectorAll('details[data-b]')].find(d=>d.dataset.b==id)||null;
-const ROLLOS=['.escstrip','.dgFo','.dgL','.dgR','.ddia'];
+const ROLLOS=['.ppL','.ppR','.dgFo','.dgL','.dgR','.ddia'];
 function fotoVista(){
- const k=[sel,(scn()||{}).id,DIR,!!IM,!!FA].join('|'),mismo=k===VK,im=new Map(),alto=new Map();VK=k;
+ const k=[sel,(scn()||{}).id,DIR,!!IM,!!FA].join('|'),mismo=k===VK,mSes=[sel,MZ].join()===VKS,im=new Map(),alto=new Map();VK=k;VKS=[sel,MZ].join();
  panel.querySelectorAll('img').forEach(i=>{if(i.complete&&i.naturalWidth){const s=i.getAttribute('src');if(!im.has(s))im.set(s,[]);im.get(s).push(i)}});
  panel.querySelectorAll('details[data-b] textarea').forEach(t=>{if(t.style.height)alto.set(t.closest('details').dataset.b,t.style.height)});
  const ro=ROLLOS.map(q=>{const e=panel.querySelector(q);return e?[e.scrollLeft,e.scrollTop]:null}),pv=g('prev'),ph=pv?pv.offsetHeight:0;
@@ -163,13 +179,14 @@ function fotoVista(){
    [...v.attributes].forEach(x=>{if(x.name!=='src'&&!n.hasAttribute(x.name))v.removeAttribute(x.name)});[...n.attributes].forEach(x=>{if(x.name!=='src')v.setAttribute(x.name,x.value)});n.replaceWith(v)});
   alto.forEach((h,b)=>{const d=bqEl(b),t=d&&d.querySelector('textarea');if(t)t.style.height=h});
   const p=g('prev'),i=p&&p.querySelector('img');if(i&&ph&&!i.complete){p.style.minHeight=ph+'px';i.onload=i.onerror=()=>{p.style.minHeight=''}}
-  if(mismo)ROLLOS.forEach((q,n)=>{const e=panel.querySelector(q);if(e&&ro[n]){e.scrollLeft=ro[n][0];e.scrollTop=ro[n][1]}});
+  ROLLOS.forEach((q,n)=>{const e=panel.querySelector(q);if(e&&ro[n]&&(mismo||mSes&&q==='.ppL')){e.scrollLeft=ro[n][0];e.scrollTop=ro[n][1]}});
   const b=bqEl(id),d=b?top(b)-y:top(panel)-yP;   // si se quitó, manda el panel
   if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:'instant'})}}}
 // se ve al toque y se guarda detrás; solo se vuelve a dibujar si al guardar llegó algo de otro lado
 async function pintaGuarda(){pintar();const a=JSON.stringify(scn());await flushYa();if(JSON.stringify(scn())!==a)repintar()}
-function pintar(){if(NARR)setTimeout(pintarNarr,0);const FV=fotoVista();
- if(DCAJ!=='fin'&&enDir())DFIN=null;SUCIO=false;pintarEstado();document.body.classList.toggle('dirg',enDir());const kS=g('dgk')?g('dgk').scrollTop:0;
+function pintar(){if(sel&&!ES.some(x=>x.id==sel)){sel=null;DIR=null;DFU=null;recalc()}   // la borraron mientras se la miraba
+ if(NARR)setTimeout(pintarNarr,0);const FV=fotoVista();
+ if(DCAJ!=='fin'&&enDir())DFIN=null;SUCIO=false;pintarEstado();document.body.classList.toggle('dirg',enDir());const prep=!!(sel&&!MZ&&!IM&&!FA&&!enDir());document.body.classList.toggle('prep',prep);lista.hidden=prep&&SES_OK&&!LAB;const kS=g('dgk')?g('dgk').scrollTop:0;
  const nc=cartas().filter(x=>x.carta.e!=='cerrada').length,L=ES.filter(e=>!esMazo(e)&&(e.id==sel||(pasaF(e)&&pasaSes(e)))).sort(ordSes),ocultas=ES.filter(e=>!esMazo(e)&&pasaF(e)&&!pasaSes(e)&&e.id!=sel).length;
  lista.innerHTML='<div class="escrow">'+(SES_OK?'<button class="chipE mzB'+(MZ?' on':'')+'" onclick="mzIr()">🃏 Mazo'+(nc?' <small>('+nc+')</small>':'')+'</button>':'')+L.map(e=>'<button class="chipE'+(e.id==sel?' on':'')+'" onclick="abrir('+e.id+')">'+(SES_OK?(SESICO[e.estado]||'✏️')+' ':'')+esc(e.nombre)+(e.fecha?' <small>📅 '+fCorta(e.fecha)+'</small>':'')+' <small>('+ALL.filter(s=>s.escenario_id==e.id).length+')</small></button>').join('')+'<button onclick="nuevoEsc()">＋ Nueva sesión</button><button onclick="imAbrir(true)">📥 Sesión desde archivo</button> '+selFiltroDM()+
   (SES_OK?' <select onchange="setFses(this.value)" style="width:auto">'+[['act','✏️✅ Por jugar'],['jug','🎲 Jugadas'],['arch','📦 Archivadas'],['todas','📂 Todas']].map(([k,t])=>'<option value="'+k+'"'+(FSES==k?' selected':'')+'>'+t+'</option>').join('')+'</select>':'')+
@@ -181,39 +198,75 @@ function pintar(){if(NARR)setTimeout(pintarNarr,0);const FV=fotoVista();
 DGW.addEventListener('change',()=>{if(enDir())pintar()});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k&&d.isConnected)DET.set(d.dataset.k,d.open)},true);
 function pintarEstado(){const p=ALL.find(s=>s.id==EST.escena_id),en=EST.mostrando&&p;
- estado.innerHTML=(en?'📺 <b>En pantalla:</b> '+esc(nomEsc(p.escenario_id))+' · '+esc(p.titulo||'(sin título)')+' <button onclick="alMapa(0)">🗺 Al mapa</button> <button onclick="ocultar()">⬛ Ocultar</button>':'⬛ Los jugadores no están viendo ninguna escena.')+
-  '<br><small>🎭 Los jugadores que están en el 🗺 Tablero ven la escena como un telón sobre el mapa; «🗺 Al mapa» lo levanta y abre el mapa de la escena.</small><br><a href="escenario.html" target="_blank">👁 Ver como jugador</a>'+(DIRIGE?' <a class="tvSi" href="#" onclick="TVR.abrir();return false">📺 Transmitir a la tele</a>':'')+'';}
+ estado.classList.toggle('nada',!en);estado.innerHTML=(en?'📺 <b>En pantalla:</b> '+esc(nomEsc(p.escenario_id))+' · '+esc(p.titulo||'(sin título)')+' <button onclick="alMapa(0)">🗺 Al mapa</button> <button onclick="ocultar()">⬛ Ocultar</button>':'⬛ Los jugadores no están viendo ninguna escena.')+
+  (document.body.classList.contains('prep')?' ':'<br><small>🎭 Los jugadores que están en el 🗺 Tablero ven la escena como un telón sobre el mapa; «🗺 Al mapa» lo levanta y abre el mapa de la escena.</small><br>')+'<a href="escenario.html" target="_blank">👁 Ver como jugador</a>'+(DIRIGE?' <a class="tvSi" href="#" onclick="TVR.abrir();return false">📺 Transmitir a la tele</a>':'')+'';}
+
+/* ---- ✏️ preparar: 🎬 escenas | 📝 textos | 🧰 lo demás. En la compu van las tres a la vista; en el celular, en pestañas ---- */
+let PTAB='e',LAB=false,SAB=false;try{PTAB=sessionStorage.getItem('escTab')||'e'}catch(e){}   // LAB = lista de sesiones abierta, SAB = ⚙ datos de la sesión
+function ppTab(t){PTAB=t;try{sessionStorage.setItem('escTab',t)}catch(e){}const p=panel.querySelector('.pp');if(!p)return;p.dataset.t=t;p.querySelectorAll('.ppT button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));ppArriba()}
+// si la pantalla quedó más abajo que el principio de la escena, vuelve ahí; en el celular, siempre
+function ppArriba(){const p=panel.querySelector('.pp');if(p&&(p.getBoundingClientRect().top<0||!DGW.matches))window.scrollBy({top:p.getBoundingClientRect().top,behavior:'instant'})}
+function ppIr(i){PTAB='t';try{sessionStorage.setItem('escTab','t')}catch(e){}irA(i);ppTab('t')}
+const conTexto=s=>(s.bloques||[]).some(b=>b.k!=='nota'&&(b.x||'').trim());
+// lo que conviene completar antes de jugar. Encuentro, botín y caminos son opcionales: no cuentan como falta
+function faltas(s){const a=[];if(!s.imagen)a.push('foto');if(!conTexto(s))a.push('texto');if(B_OK&&encDe(s)&&MAPV&&!mapaDe(s))a.push('mapa');return a}
+function escenasHtml(ro){let lu=null;const L=lugares(),T=delSel(),sin=T.some(s=>!(s.lugar||'').trim());
+ return '<div class="ppLh"><b>🎬 '+SC.length+' escena'+(SC.length==1?'':'s')+'</b>'+(L.length&&(L.length>1||sin)?'<select onchange="setLugF(+this.value)" aria-label="Ver un solo lugar"><option value="-1">📍 Todos los lugares</option>'+L.map((l,i)=>'<option value="'+i+'"'+(LUG===l?' selected':'')+'>'+esc(l)+'</option>').join('')+(sin?'<option value="-2"'+(LUG===''?' selected':'')+'>Sin lugar</option>':'')+'</select>':'')+'</div>'+
+  SC.map((x,i)=>{const l=(x.lugar||'').trim(),f=faltas(x),m=marcas(x);let h='';if(SES_OK&&LUG==null&&l!==lu&&(l||lu)){h='<small class="ppLu">📍 '+(l?esc(l):'Sin lugar')+'</small>'}lu=l;
+   return h+'<button class="ppE'+(i==vista?' on':'')+(EST.mostrando&&EST.escena_id==x.id?' live':'')+'"'+(i==vista?' aria-current="true"':'')+' onclick="ppIr('+i+')"><i>'+(i+1)+'</i>'+(x.imagen?fotoH(x):'')+'<span><b>'+esc(escTit(x))+'</b>'+(m||f.length?'<small>'+m+(f.length?' <em>falta '+f.join(' y ')+'</em>':'')+'</small>':'')+'</span></button>'}).join('')+
+  (ro?'':'<div class="ppLf"><button onclick="ppNueva()">＋ Escena</button><button onclick="mover(-1)" title="Subir la escena elegida" aria-label="Subir la escena elegida">⬆</button><button onclick="mover(1)" title="Bajar la escena elegida" aria-label="Bajar la escena elegida">⬇</button></div>')}
+async function ppNueva(){const n=(prompt('Título de la escena nueva')||'').trim();if(!n)return;if(await flushYa()===false)return;
+ const f={escenario_id:sel,orden:dupFin(sel),titulo:n.slice(0,200),imagen:'',mostrar_titulo:false,bloques:[]};if(SES_OK&&LUG)f.lugar=LUG;
+ const r=await sb.from('escenas').insert(f).select('id').maybeSingle();if(r.error||!r.data){msg.textContent='No se pudo crear: '+((r.error||{}).message||'sin permiso');return}
+ await cargar();const i=SC.findIndex(x=>x.id==r.data.id);if(i>=0)ppIr(i)}
 
 function panelHtml(){
- const s=scn(),proy=EST.mostrando&&s&&EST.escena_id==s.id;
- const E_=ES.find(x=>x.id==sel),ro=!puedeEd(E_);let h=ro?'<div class="box"><b>'+esc(nomEsc(sel))+'</b>'+chipDM('escenarios',E_)+'<small>Solo lectura: lo creó otro DM. Si dirigís la mesa, podés proyectarlo.</small></div>':'<div class="box"><b>'+esc(nomEsc(sel))+'</b>'+chipDM('escenarios',E_)+' <button onclick="renombrarEsc()" title="Renombrar">✏</button> <button onclick="borrarEsc()" title="Borrar el escenario">🗑</button><br>'+
-  '<button onclick="imAbrir(false)"><b>📥 Importar escenas</b></button><button onclick="fi.click()">📷 Agregar fotos</button><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="subirFotos(this)"> <span id="sub"></span> <a href="tablero.html" target="_blank">🗺 Abrir el tablero</a></div>';
- if(SES_OK)h+='<div class="escrow"><button onclick="dirSet(true)"><b>🎲 Dirigir esta sesión</b></button><small>Pantalla de juego: opciones, buscador, 📖 narrador, 🃏 mazo y diario.</small></div>';
- h+=sesBoxHtml(E_,ro)+lugHtml();
- if(!SC.length)return h+'<p><i>Esta sesión todavía no tiene escenas. Tocá “📥 Importar escenas” para cargar el archivo con los textos (las fotos se ponen después), o “📷 Agregar fotos” y elegí varias de una vez (cada foto es una escena).</i></p>';
- h+='<div class="escctl"><button class="flecha" onclick="ir(-1)">◀</button><b>'+(vista+1)+' / '+SC.length+'</b><button class="flecha" onclick="ir(1)">▶</button></div>';
- h+='<label><input type="checkbox" style="width:auto" '+(vivo?'checked':'')+' onchange="vivoSet(this.checked)"> 🔴 En vivo: al pasar con las flechas ◀ ▶, los jugadores lo ven al instante. <small>Tocar una miniatura nunca la muestra.</small></label>';
- h+='<div class="escprev" id="prev">'+(s.imagen?'<img src="'+esc(s.imagen)+'" alt="">':'<div class="sinfoto">📷 Esta escena todavía no tiene foto'+(pendDe(s,'foto')?'<small>Va: '+esc(pendDe(s,'foto'))+'</small>':'')+(ro?'':'<button onclick="g(\'fc\').click()">📷 Poner foto</button>')+'</div>')+(proy?'<span class="escbadge">📺 EN PANTALLA</span>':'')+'</div>';
- h+='<div class="escrow"><button onclick="mostrar()">📺 Mostrar esta escena</button><button onclick="alMapa(0)">🗺 Al mapa</button><button onclick="ocultar()">⬛ Ocultar</button></div>';
- h+='<div class="escstrip">'+SC.map((x,i)=>'<div class="escth'+(i==vista?' on':'')+((EST.mostrando&&EST.escena_id==x.id)?' live':'')+'" onclick="irA('+i+')">'+fotoH(x)+'<b>'+(i+1)+'</b>'+(marcas(x)?'<span class="ltmark">'+marcas(x)+'</span>':'')+(SES_OK&&x.lugar&&LUG==null?'<span class="seslbl">📍 '+esc(x.lugar)+'</span>':'')+'</div>').join('')+'</div>';
- return h+(ro?'':editorHtml(s))}
+ const s=scn(),E_=ES.find(x=>x.id==sel),ro=!puedeEd(E_),nc=cartas().filter(x=>x.carta.e!=='cerrada').length,ab=SAB||!SC.length;
+ let h='<div class="ppBar"><button onclick="LAB=!LAB;pintar()" aria-expanded="'+LAB+'" aria-label="Cambiar de sesión">📂 <span class="mxt">Sesiones </span>'+(LAB?'▴':'▾')+'</button><b>'+esc(nomEsc(sel))+'</b>'+
+  (SES_OK?'<button class="pri" onclick="dirSet(true)" title="Pantalla de juego: opciones, buscador, 📖 narrador, 🃏 mazo y diario">🎲 Dirigir <span class="mxt">esta sesión</span></button><a href="dm.html?antes='+sel+'"><button title="Antes de jugar: lo que falta">✅ <span class="mxt">Antes de jugar</span></button></a><button onclick="mzIr()">🃏 Mazo'+(nc?' ('+nc+')':'')+'</button>':'')+
+  '<button onclick="SAB=!SAB;pintar()" aria-expanded="'+ab+'" title="Fecha, estado, notas, importar y fotos">⚙ <span class="mxt">Sesión</span>'+((E_||{}).notas?' 📒':'')+' '+(ab?'▴':'▾')+'</button></div>';
+ if(ab)h+='<div class="box">'+chipDM('escenarios',E_)+(ro?'<small>Solo lectura: lo creó otro DM. Si dirigís la mesa, podés proyectarlo.</small>':
+  ' <button onclick="imAbrir(false)"><b>📥 Importar escenas</b></button><button onclick="fi.click()">📷 Agregar fotos</button><input type="file" id="fi" accept="image/*" multiple style="display:none" onchange="subirFotos(this)"> <span id="sub"></span><button onclick="renombrarEsc()">✏ Renombrar</button><button onclick="borrarEsc()">🗑 Borrar la sesión</button>')+
+  '<label style="display:block"><input type="checkbox" style="width:auto" '+(vivo?'checked':'')+' onchange="vivoSet(this.checked)"> 🔴 En vivo: al pasar con las flechas ◀ ▶, los jugadores lo ven al instante. <small>Tocar una escena de la lista nunca la muestra.</small></label>'+sesBoxHtml(E_,ro)+'<div class="ppLk"><a href="dm.html">← Volver al panel</a> · <a href="diario.html?fin=1"><b>🌙 Terminamos por hoy</b></a></div></div>';
+ if(!s)return h+'<p><i>Esta sesión todavía no tiene escenas. Tocá “📥 Importar escenas” para cargar el archivo con los textos (las fotos se ponen después), o “📷 Agregar fotos” y elegí varias de una vez (cada foto es una escena).</i></p>'+(ro?'':'<button onclick="ppNueva()">＋ Escena</button>');
+ const t=(k,x)=>'<button data-t="'+k+'" class="'+(PTAB===k?'on':'')+'" onclick="ppTab(\''+k+'\')">'+x+'</button>';
+ return h+'<div class="pp" data-t="'+PTAB+'"><div class="ppT">'+t('e','🎬 Escenas')+t('t','📝 Textos')+t('k','🧰 Lo demás')+'</div>'+
+  '<div class="ppL">'+escenasHtml(ro)+'</div><div class="ppC">'+cabHtml(s,ro)+'<div class="ppX">'+(ro?textosRo(s):textosHtml(s))+'</div></div><div class="ppR">'+(ro?'':extrasHtml(s))+'</div></div>'}
 
-function editorHtml(s){
- const bq=s.bloques||[],vacios=ALL.filter(x=>x.escenario_id==sel).reduce((n,x)=>n+(x.bloques||[]).filter(b=>!(b.x||'').trim()).length,0);
- return '<div class="box"><input id="s_tit" value="'+esc(s.titulo)+'" placeholder="Título de la escena (para ubicarte; los jugadores no lo ven)" oninput="setTit(this.value)">'+
-  '<label><input type="checkbox" style="width:auto" '+(s.mostrar_titulo?'checked':'')+' onchange="setMT(this.checked)"> Mostrar el título a los jugadores</label>'+
-  (SES_OK?'<label style="display:flex;gap:6px;align-items:center">📍 Lugar <input id="s_lug" value="'+esc(s.lugar||'')+'" maxlength="40" list="lugl" placeholder="ej. Castillo, Bosque, Taberna" oninput="setLug(this.value)" onchange="lugListo()" style="flex:1"></label><datalist id="lugl">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>':'')+
-  '<div class="escrow"><button onclick="mover(-1)">⬅ Mover antes</button><button onclick="mover(1)">Mover después ➡</button><button onclick="fc.click()">🖼 Cambiar foto</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)"><button onclick="DUP=DUP?null:{id:scn().id,a:sel,m:true};pintar()">📄 Duplicar o mover</button><button onclick="borrarEscena()">🗑 Borrar escena</button></div>'+dupHtml(s)+'</div>'+fotosHtml(s)+contsHtml(s)+kitHtml(s)+lootBoxHtml(s)+
-  '<h3>📝 Narración <small id="gd"></small></h3><small>El ojo de cada bloque decide si lo ven los jugadores. Un bloque con 🔗 está en varias fotos: lo escribís una vez y se actualiza en todas.</small>'+
-  '<div class="escrow"><button onclick="narrAbrir()"><b>📖 Narrar</b></button><button onclick="ensayar()" title="Practicar la sesión: los jugadores no ven nada y no queda nada guardado">🎭 Ensayar</button><button onclick="peAbrir()">📋 Pegar escena</button>'+(vacios?'<button onclick="limpiarVacios()">🧹 Quitar bloques vacíos ('+vacios+')</button>':'')+'</div>'+
-  '<div id="pe">'+peHtml()+'</div>'+
-  bq.map(bloqueHtml).join('')+
-  '<div class="escrow"><input id="nbn" list="nbl" placeholder="Nombre del nuevo bloque (ej. Introducción, Nudo…)" onkeydown="if(event.key===\'Enter\')addBloque()"><datalist id="nbl">'+SUGERENCIAS.map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist><button onclick="addBloque()">＋ Agregar bloque</button></div>'}
+// la escena elegida: foto chica, título, lugar y botones. Queda a la vista en 📝 y en 🧰
+function cabHtml(s,ro){const proy=EST.mostrando&&EST.escena_id==s.id,va=pendDe(s,'foto');
+ return '<div class="box ppCab'+(proy?' live':'')+'"><div class="ppH"><div class="escprev" id="prev">'+(s.imagen?'<img src="'+esc(s.imagen)+'" alt="">':'<div class="sinfoto">📷'+(va?'<small>Va: '+esc(va)+'</small>':'<small>Sin foto</small>')+'</div>')+(proy?'<span class="escbadge">📺 EN PANTALLA</span>':'')+'</div><div class="ppD">'+
+  (ro?'<b>'+esc(escTit(s))+'</b>'+(s.lugar?'<small>📍 '+esc(s.lugar)+'</small>':''):'<input id="s_tit" value="'+esc(s.titulo)+'" placeholder="Título de la escena" title="Para ubicarte: los jugadores lo ven solo si tildás «A la vista»" aria-label="Título de la escena" oninput="setTit(this.value)" onchange="flushYa().then(repintar)">'+
+   '<div class="ppD2">'+(SES_OK?'<input id="s_lug" value="'+esc(s.lugar||'')+'" maxlength="40" list="lugl" placeholder="📍 Lugar (ej. Taberna)" title="Lugar de la escena. Si no tiene foto, los jugadores ven este nombre" aria-label="Lugar" oninput="setLug(this.value)" onchange="lugListo()"><datalist id="lugl">'+lugares().map(l=>'<option value="'+esc(l)+'">').join('')+'</datalist>':'')+
+   '<label title="Que los jugadores vean el título"><input type="checkbox" style="width:auto" '+(s.mostrar_titulo?'checked':'')+' onchange="setMT(this.checked)"> Título a la vista</label></div>')+
+  '</div></div><div class="escrow"><span class="ppN"><button class="flecha" onclick="ir(-1)"'+(vista?'':' disabled')+' aria-label="Escena anterior">◀</button><b>'+(vista+1)+' / '+SC.length+'</b><button class="flecha" onclick="ir(1)"'+(vista<SC.length-1?'':' disabled')+' aria-label="Escena siguiente">▶</button></span>'+
+  '<button onclick="narrAbrir()"><b>📖 Narrar</b></button><button onclick="ensayar()" title="Practicar la sesión: los jugadores no ven nada y no queda nada guardado">🎭 Ensayar</button>'+(proy?'<button onclick="alMapa(0)">🗺 Al mapa</button><button onclick="ocultar()">⬛ Ocultar</button>':'<button onclick="mostrar()" title="Mostrar esta escena a los jugadores">📺 Mostrar</button>')+
+  (ro?'':'<button onclick="fc.click()">🖼 '+(s.imagen?'Cambiar foto':'Poner foto')+'</button><input type="file" id="fc" accept="image/*" style="display:none" onchange="subirCambio(this)">')+'</div></div>'}
+const textosRo=s=>(s.bloques||[]).map(b=>'<div class="escpl"><b>'+(b.k==='nota'?'🔒 ':'')+esc(b.t)+'</b>'+esc(b.x)+'</div>').join('')||'<p><i>Sin textos.</i></p>';
+
+function textosHtml(s){
+ const bq=s.bloques||[],vacios=ALL.filter(x=>x.escenario_id==sel).reduce((n,x)=>n+(x.bloques||[]).filter(b=>!(b.x||'').trim()).length,0),todos=bq.length&&bq.every(b=>ABIERTOS.has(b.id));
+ return '<div class="ppXh"><h3>📝 Textos <small id="gd"></small></h3>'+(bq.length>1?'<button onclick="abrirTodos('+!todos+')">'+(todos?'▴ Cerrar todos':'▾ Abrir todos')+'</button>':'')+'<button onclick="peAbrir()">📋 Pegar escena</button>'+(vacios?'<button onclick="limpiarVacios()">🧹 Quitar bloques vacíos ('+vacios+')</button>':'')+'</div>'+
+  '<div id="pe">'+peHtml()+'</div>'+bq.map(bloqueHtml).join('')+
+  '<div class="escrow"><input id="nbn" list="nbl" placeholder="Nombre del nuevo bloque (ej. Introducción, Nudo…)" onkeydown="if(event.key===\'Enter\')addBloque()"><datalist id="nbl">'+SUGERENCIAS.map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist><button onclick="addBloque()">＋ Agregar bloque</button></div>'+
+  '<small>👁 los jugadores lo ven · 🙈 oculto · 🔗 está en varias escenas y se edita en todas a la vez.</small>'}
+// la carta del mazo con todas las opciones: lo mismo, en una sola columna
+const editorHtml=s=>cabHtml(s,false)+textosHtml(s)+'<h3>🧰 Lo demás</h3>'+extrasHtml(s);
+function abrirTodos(v){((scn()||{}).bloques||[]).forEach(b=>v?ABIERTOS.add(b.id):ABIERTOS.delete(b.id));ANC=null;pintar()}
+
+// 🧰 cada cosa en un renglón que dice cómo está; se abre para cambiarla y queda abierta al pasar de escena
+const ppSec=(k,t,est,cuerpo)=>'<details class="ppS" data-k="k-'+k+'"><summary><b>'+t+'</b><small'+(est?'':' class="no"')+'>'+(est||'—')+'</small></summary><div>'+cuerpo+'</div></details>';
+function extrasHtml(s){const K=kitPartes_(s),nf=fotosDe(s).length,ct=ctDe(s),lo=lootDe(s);
+ return '<div class="kit">'+K.cab+K.mapa+K.enc+
+  ppSec('lot','🎁 Botín',s.loot_id?(lo?esc(lo.nombre):'⚠ ya no existe'):'',lootBoxHtml(s))+K.cam+K.pis+
+  ppSec('fot','🖼 Fotos',R_OK&&nf>1?nf+' fotos':s.imagen?'1 foto':'',fotosHtml(s))+
+  (R_OK?ppSec('cnt','🔢 Contadores',ct.map(c=>esc(c.n||'Contador')).join(', '),contsHtml(s)):'')+K.mazo+
+  '<div class="escrow"><button onclick="DUP=DUP?null:{id:scn().id,a:sel,m:true};pintar()">📄 Duplicar o mover</button><button onclick="borrarEscena()">🗑 Borrar escena</button></div>'+dupHtml(s)+'</div>'}
 
 function bloqueHtml(b){
  const n=misma(b.id).length;
- return '<details class="escblq" data-b="'+esc(b.id)+'" '+(ABIERTOS.has(b.id)?'open':'')+' ontoggle="togB(\''+b.id+'\',this.open)"><summary>'+(b.k==='nota'?'<span class="ojo" title="Nota del DM: solo la ves vos">🔒</span>':'<button class="ojo'+(b.v?' on':'')+'" title="'+(b.v?'Los jugadores lo ven':'Oculto para los jugadores')+'" onclick="visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button>')+' '+(b.k==='leer'?'📖 ':'')+'<b>'+esc(b.t)+'</b>'+(b.p?' <span class="pto" title="Susurro: solo lo ve este jugador">🤫 '+esc(nomJ(b.p))+'</span>':'')+(b.x?' <span class="pto">●</span>':'')+(n>1?' <span class="pto" title="Está en '+n+' fotos y se edita en todas a la vez">🔗 '+n+'</span>':'')+'</summary>'+
-  '<input value="'+esc(b.t)+'" oninput="tB(\''+b.id+'\',this.value)" placeholder="Nombre del bloque"><label>Tipo <select onchange="kB(\''+b.id+'\',this.value)"><option value="">📝 Texto</option><option value="leer"'+(b.k==='leer'?' selected':'')+'>📖 Leer en voz alta</option><option value="nota"'+(b.k==='nota'?' selected':'')+'>🔒 Nota del DM (nunca la ven)</option></select></label><label>Visible para <select onchange="pB(\''+b.id+'\',this.value)"><option value="">👥 todos (si el ojo está abierto)</option>'+JUG.map(u=>'<option value="'+u.id+'"'+(b.p==u.id?' selected':'')+'>🤫 solo '+esc(lblJ(u))+'</option>').join('')+'</select></label><textarea rows="6" oninput="xB(\''+b.id+'\',this.value)" placeholder="Escribí acá…">'+esc(b.x)+'</textarea>'+
+ return '<details class="escblq" data-b="'+esc(b.id)+'" '+(ABIERTOS.has(b.id)?'open':'')+' ontoggle="togB(\''+b.id+'\',this.open)"><summary>'+(b.k==='nota'?'<span class="ojo" title="Nota del DM: solo la ves vos">🔒</span>':'<button class="ojo'+(b.v?' on':'')+'" title="'+(b.v?'Los jugadores lo ven':'Oculto para los jugadores')+'" onclick="visB(\''+b.id+'\')">'+(b.v?'👁':'🙈')+'</button>')+' '+(b.k==='leer'?'📖 ':'')+'<b>'+esc(b.t)+'</b>'+(b.p?' <span class="pto" title="Susurro: solo lo ve este jugador">🤫 '+esc(nomJ(b.p))+'</span>':'')+(n>1?' <span class="pto" title="Está en '+n+' fotos y se edita en todas a la vez">🔗 '+n+'</span>':'')+(b.x?'<small class="bqv">'+esc(b.x.slice(0,160).replace(/\s+/g,' '))+'</small>':'')+'</summary>'+
+  '<div class="bqR"><input value="'+esc(b.t)+'" oninput="tB(\''+b.id+'\',this.value)" placeholder="Nombre del bloque" aria-label="Nombre del bloque"><select aria-label="Tipo de bloque" title="Tipo de bloque" onchange="kB(\''+b.id+'\',this.value)"><option value="">📝 Texto</option><option value="leer"'+(b.k==='leer'?' selected':'')+'>📖 Leer en voz alta</option><option value="nota"'+(b.k==='nota'?' selected':'')+'>🔒 Nota del DM (nunca la ven)</option></select>'+(b.k==='nota'?'':'<select aria-label="Visible para" title="Quién lo ve cuando abrís el ojo" onchange="pB(\''+b.id+'\',this.value)"><option value="">👥 La ven todos</option>'+JUG.map(u=>'<option value="'+u.id+'"'+(b.p==u.id?' selected':'')+'>🤫 solo '+esc(lblJ(u))+'</option>').join('')+'</select>')+'</div><textarea rows="6" oninput="xB(\''+b.id+'\',this.value)" placeholder="Escribí acá…">'+esc(b.x)+'</textarea>'+
   '<div class="escrow"><button onclick="movB(\''+b.id+'\',-1)">▲</button><button onclick="movB(\''+b.id+'\',1)">▼</button><button onclick="compB(\''+b.id+'\')">🔗 Compartir con otras fotos</button><button onclick="delB(\''+b.id+'\')">🗑 Quitar</button></div>'+
   (COMP===b.id?compHtml(b.id):'')+'</details>'}
 
@@ -226,7 +279,9 @@ function compHtml(id){
 
 function afterPaint(mismo){
  const p=g('prev');if(p){let x0=null;p.ontouchstart=e=>{x0=e.touches[0].clientX};p.ontouchend=e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)ir(dx<0?1:-1)}}
- if(mismo)return;const on=document.querySelector('.escth.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
+ if(mismo)return;const L=panel.querySelector('.ppL'),on=L&&L.querySelector('.ppE.on');if(!on||!DGW.matches)return;
+ const a=L.getBoundingClientRect(),b=on.getBoundingClientRect();if(b.top<a.top)L.scrollTop+=b.top-a.top-30;else if(b.bottom>a.bottom-50)L.scrollTop+=b.bottom-a.bottom+60;   // la lista acompaña sin mover la página
+ ppArriba()}
 document.addEventListener('keydown',e=>{if(NARR!=null||enDir())return;if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName))return;if(e.key=='ArrowLeft')ir(-1);if(e.key=='ArrowRight')ir(1)});
 
 /* ---- guardado de textos (con un respiro para no guardar en cada tecla) ---- */
@@ -251,7 +306,7 @@ async function guardarEsc(id){const s=ALL.find(x=>x.id==id),b0=BASE.get(id);if(!
  if(Object.keys(up).length){const{error}=await sb.from('escenas').update(up).eq('id',id);if(error)return error;GV++}
  const nb={...r,...clon(j)};Object.assign(s,clon(juntarEsc(foto,s,nb)));BASE.set(id,nb);return null}   // lo tecleado mientras guardaba, sigue
 const flushYa=()=>{clearTimeout(tmr);return flush()};
-function setTit(v){const s=scn();s.titulo=v;pend.add(s.id);mod()}
+function setTit(v){const s=scn();s.titulo=v;const t=panel.querySelector('.ppE.on b');if(t)t.textContent=escTit(s);pend.add(s.id);mod()}
 function setLug(v){const s=scn();s.lugar=v.slice(0,40);pend.add(s.id);mod()}
 async function lugListo(){await flushYa();const s=scn();if(LUG!=null&&s&&(s.lugar||'').trim()!==LUG)LUG=null;recalc();if(s){const i=SC.findIndex(x=>x.id==s.id);if(i>=0)vista=i}pintar()}
 addEventListener('beforeunload',e=>{if(pend.size||FLU){flushYa();e.preventDefault();e.returnValue=''}});
@@ -748,10 +803,6 @@ function setNotas(v){const e=ES.find(x=>x.id==sel);if(!e)return;e.notas=v;if(g('
  tmS=setTimeout(async()=>{const{error}=await sb.from('escenarios').update({notas:v.slice(0,20000)}).eq('id',id);msg.textContent=error?error.message:'';if(g('sesg'))g('sesg').textContent=error?'':'💾 guardado'},800)}
 function setFses(v){FSES=v;try{localStorage.setItem('escFses',v)}catch(e){}pintar()}
 const lugares=()=>[...new Set(delSel().map(s=>(s.lugar||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-function lugHtml(){if(!SES_OK)return '';const L=lugares();if(!L.length)return '';const T=delSel(),sin=T.filter(s=>!(s.lugar||'').trim()).length;
- return '<div class="escrow"><small>📍 Lugares:</small><button class="lugc'+(LUG==null?' on':'')+'" onclick="setLugF(-1)">Todos ('+T.length+')</button>'+
-  L.map((l,i)=>'<button class="lugc'+(LUG===l?' on':'')+'" onclick="setLugF('+i+')">'+esc(l)+' ('+T.filter(s=>(s.lugar||'').trim()===l).length+')</button>').join('')+
-  (sin?'<button class="lugc'+(LUG===''?' on':'')+'" onclick="setLugF(-2)">Sin lugar ('+sin+')</button>':'')+'</div>'}
 function setLugF(i){const s=scn();LUG=i===-1?null:i===-2?'':lugares()[i];if(LUG===undefined)LUG=null;recalc();const j=s?SC.findIndex(x=>x.id==s.id):-1;vista=j>=0?j:0;pintar()}
 
 /* ---- kit de la escena: mapa, encuentro, caminos y ✅ ---- */
@@ -762,49 +813,49 @@ const escTit=x=>(x.titulo||'(sin título)');
 function marcas(x){return (B_OK&&x.lista?'✅':'')+(mapaDe(x)?'🗺':'')+(B_OK&&x.encuentro_id?'⚔':'')+(x.loot_id?'🎁':'')}
 function encResumen(e){const l=((e.datos||{}).criaturas||[]);return l.length?l.map(c=>((+c.cant||1)>1?(+c.cant)+'× ':'')+esc(c.alias||c.nombre||'?')).join(', ')+((e.datos||{}).pos?' · 📍 con posiciones en el tablero':''):'(sin criaturas)'}
 function avisosKit(s){const a=[];
- if(!(s.bloques||[]).some(b=>b.v&&(b.x||'').trim()))a.push('Los jugadores no ven ningún texto (ningún bloque con el ojo 👁 abierto).');
+ if(!conTexto(s))a.push('No tiene ningún texto para los jugadores.');if(!s.imagen)a.push('No tiene foto: ven '+((s.lugar||'').trim()?'el nombre del lugar.':'un cartel de espera. Ponele al menos un lugar.'));
  if(B_OK&&s.encuentro_id&&!encDe(s))a.push('El encuentro vinculado ya no existe.');
  if(B_OK&&encDe(s)&&MAPV&&!mapaDe(s))a.push('Tiene encuentro pero no mapa.');
  if(s.loot_id&&!lootDe(s))a.push('El loot vinculado ya no existe.');
  const rotos=(s.lleva||[]).filter(c=>!ALL.some(x=>x.id==c.e)).length;if(rotos)a.push(rotos+' camino'+(rotos>1?'s llevan':' lleva')+' a escenas borradas (se quitan al guardar).');
  return a}
-function kitHtml(s){
- if(!SES_OK)return '';
+function kitPartes_(s){
+ const z={cab:'',mapa:'',enc:'',cam:'',pis:'',mazo:''};if(!SES_OK)return z;
  const av=avisosKit(s);
- let h='<div class="box kit"><h3>🧰 Kit de la escena</h3>';
- if(B_OK)h+='<label><input type="checkbox" style="width:auto" '+(s.lista?'checked':'')+' onchange="setLista(this.checked)"> ✅ Escena lista para jugar</label>';
- h+=av.length?av.map(x=>'<div class="kav">⚠ '+esc(x)+'</div>').join(''):'<div class="kok">✔ Todo en orden.</div>';
- // mapa
- h+='<h4>🗺 Mapa del tablero</h4>';
+ z.cab='<div class="kitC">'+(B_OK?'<label><input type="checkbox" style="width:auto" '+(s.lista?'checked':'')+' onchange="setLista(this.checked)"> ✅ Escena lista para jugar</label>':'')+(av.length?av.map(x=>'<div class="kav">⚠ '+esc(x)+'</div>').join(''):'<div class="kok">✔ Todo en orden.</div>')+'</div>';
+ let h='';const m=mapaDe(s);
  if(!MAPV)h+='<small><i>Para vincular mapas desde acá corré setup_sesiones.sql (y tené al menos un mapa guardado en el tablero).</i></small>';
- else{const m=mapaDe(s);
+ else{
   if(m)h+='<div class="escrow">'+(m.mini||m.bu?'<img class="kmini" src="'+esc(m.mini||m.bu)+'" alt="">':'')+'<b>'+esc(m.n)+'</b>'+(m.nf?' <small>('+m.nf+' fichas)</small>':'')+'</div><div class="escrow"><a href="tablero.html?mapa='+m.id+'" target="_blank"><button>▶ Abrir en el tablero</button></a>'+(m.ed!==false?'<button onclick="kitMapa('+m.id+',null)">✖ Desvincular</button>':'')+'</div>';
   else{const ses=MAPL.filter(x=>x.s==sel&&x.e==null&&x.ed!==false),pl=MAPL.filter(x=>x.s==null),otr=MAPL.filter(x=>x.s!=null&&x.s!=sel);
    const o=(l,k)=>l.map(x=>'<option value="'+k+x.id+'">'+esc(x.n)+'</option>').join('');
    h+='<div class="escrow"><select onchange="kitElegirMapa(this.value)"><option value="">Elegir un mapa…</option>'+(ses.length?'<optgroup label="Sueltos de esta sesión">'+o(ses,'v')+'</optgroup>':'')+(pl.length?'<optgroup label="🧩 Plantillas (se usa una copia)">'+o(pl,'c')+'</optgroup>':'')+(otr.length?'<optgroup label="De otras sesiones (se usa una copia)">'+o(otr,'c')+'</optgroup>':'')+'</select></div>'+
     '<div class="escrow">'+(s.imagen?'<button onclick="kitCrear(true)">＋ Mapa con la foto de fondo</button>':'')+'<button onclick="kitCrear(false)">＋ Mapa vacío</button></div><small>El mapa se crea guardado (no cambia lo que ven los jugadores). Lo armás en el tablero con “Abrir en el tablero”.</small>'}}
- if(!B_OK)return h+'<br><small><i>Para encuentro, caminos y ✅ corré setup_sesiones2.sql en Supabase.</i></small></div>';
+ z.mapa=ppSec('map','🗺 Mapa',m?esc(m.n):faltas(s).includes('mapa')?'⚠ falta: hay encuentro':'',h);
+ if(!B_OK){z.enc='<small><i>Para encuentro, caminos y ✅ corré setup_sesiones2.sql en Supabase.</i></small>';return z}
  // encuentro
- const e=encDe(s);
- h+='<h4>⚔ Encuentro</h4><select onchange="setEnc(this.value)"><option value="">Sin encuentro</option>'+ENCS.map(x=>'<option value="'+x.id+'"'+(s.encuentro_id==x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>'+
+ const e=encDe(s);h='';
+ h+='<select onchange="setEnc(this.value)"><option value="">Sin encuentro</option>'+ENCS.map(x=>'<option value="'+x.id+'"'+(s.encuentro_id==x.id?' selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select>'+
   (e?'<br><small>'+encResumen(e)+'</small>'+DIFI.html((e.datos||{}).criaturas):'')+(!ENCS.length?'<br><small>No hay encuentros guardados. Armalos en Combate › “Guardar como encuentro”.</small>':'');
+ z.enc=ppSec('enc','⚔ Encuentro',e?esc(e.nombre):s.encuentro_id?'⚠ ya no existe':'',h);h='';
  // caminos
  const L=s.lleva||[],aca=ALL.filter(x=>x.id!=s.id&&(x.lleva||[]).some(c=>c.e==s.id));
- h+='<h4>🔀 Puede llevar a…</h4><small>Caminos posibles según lo que elijan los jugadores (no es un orden fijo).</small>';
+ h+='<small>Caminos posibles según lo que elijan los jugadores (no es un orden fijo).</small>';
  h+=L.map((c,i)=>{const d=ALL.find(x=>x.id==c.e);if(!d)return '';return '<div class="kcam">➡ <button onclick="irEscena('+d.id+')" title="Ir a esa escena">'+esc(escTit(d))+(d.escenario_id!=sel?' <small>('+esc(nomEsc(d.escenario_id))+')</small>':'')+'</button><input value="'+esc(c.t||'')+'" maxlength="120" placeholder="Si… (condición, opcional)" oninput="setCam('+i+',this.value)"><button onclick="quitarCam('+i+')" title="Quitar">✖</button></div>'}).join('');
  const otras=ES.filter(x=>x.id!=sel).sort(ordSes),misma=ALL.filter(x=>x.escenario_id==sel&&x.id!=s.id).sort((a,b)=>a.orden-b.orden);
  const op=l=>l.filter(x=>!L.some(c=>c.e==x.id)).map(x=>'<option value="'+x.id+'"'+(KCAM.e==x.id?' selected':'')+'>'+(x.orden+1)+'. '+esc(escTit(x))+(x.lugar?' · 📍'+esc(x.lugar):'')+'</option>').join('');
  if(L.length<20)h+='<div class="kcam"><select id="kcE" onchange="KCAM.e=this.value"><option value="">Elegí la escena…</option><optgroup label="'+esc(nomEsc(sel))+'">'+op(misma)+'</optgroup>'+otras.map(z=>{const q=op(ALL.filter(x=>x.escenario_id==z.id).sort((a,b)=>a.orden-b.orden));return q?'<optgroup label="'+esc(z.nombre)+'">'+q+'</optgroup>':''}).join('')+'</select><input id="kcT" maxlength="120" placeholder="Si… (opcional)" value="'+esc(KCAM.t)+'" oninput="KCAM.t=this.value"><button onclick="addCam()">＋ Agregar camino</button></div>';
  if(aca.length)h+='<div class="kdesde"><small>↩ Llegan acá desde:</small> '+aca.map(x=>'<button onclick="irEscena('+x.id+')">'+esc(escTit(x))+(x.escenario_id!=sel?' ('+esc(nomEsc(x.escenario_id))+')':'')+'</button>').join(' ')+'</div>';
- h+=pisKitHtml(s);
- {const n=(s.lugar||'').trim()?cartas('mazo').filter(x=>ctN(x.lugar)===ctN(s.lugar)).length:0;if(n)h+='<h4>🃏 Mazo</h4><small>'+n+' carta'+(n>1?'s pegan':' pega')+' en «'+esc(s.lugar)+'»: aparece'+(n>1?'n':'')+' arriba en 🃏 Mazo mientras narrás.</small>'}
- return h+'</div>'}
+ z.cam=ppSec('cam','🔀 Lleva a',L.map(c=>ALL.find(x=>x.id==c.e)).filter(Boolean).map(d=>esc(escTit(d))).join(', '),h);h='';
+ z.pis=ppSec('pis','📜 Pistas',pisDe(s).map(p=>esc(p.t)).join(', '),pisKitHtml(s));
+ {const n=(s.lugar||'').trim()?cartas('mazo').filter(x=>ctN(x.lugar)===ctN(s.lugar)).length:0;if(n)h+='<div class="kitC"><small>🃏 '+n+' carta'+(n>1?'s pegan':' pega')+' en «'+esc(s.lugar)+'»: aparece'+(n>1?'n':'')+' arriba en 🃏 Mazo mientras narrás.</small></div>';z.mazo=h}
+ return z}
 /* 📜 pistas atadas a la escena: en el kit se preparan; dirigiendo se entregan y se revela lo oculto */
 const pisDe=s=>PSL.filter(p=>p.e==s.id).sort((a,b)=>a.id-b.id);
 const pisQ=p=>p.q.length?'🎒 '+p.q.length+(p.q.every(z=>z.l)?' ✔':''):'📦 sin entregar';
 PISTAS.alCambiar=async()=>{await cargarPis();if(!(typeof enUso==='function'&&enUso()))pintar()};
-function pisKitHtml(s){if(!PS_OK)return '<h4>📜 Pistas</h4><small><i>Para atar pistas a la escena corré setup_pistas2.sql.</i></small>';const L=pisDe(s),S=PSL.filter(p=>!p.e&&p.ed);
- return '<h4>📜 Pistas</h4>'+L.map(p=>'<div class="escrow"><span style="flex:1 1 150px">'+PISTAS.ic(p.k)+' <b>'+esc(p.t)+'</b>'+(p.o?' '+(p.r?'🔓':'🔐'):'')+' <small>'+pisQ(p)+'</small></span>'+(p.ed?'<button onclick="PISTAS.abrir({edi:'+p.id+'})" title="Editar">✏</button><button onclick="pisAtar('+p.id+',null)" title="Sacarla de esta escena (no se borra)">✖</button>':'')+'</div>').join('')+
+function pisKitHtml(s){if(!PS_OK)return '<small><i>Para atar pistas a la escena corré setup_pistas2.sql.</i></small>';const L=pisDe(s),S=PSL.filter(p=>!p.e&&p.ed);
+ return L.map(p=>'<div class="escrow"><span style="flex:1 1 150px">'+PISTAS.ic(p.k)+' <b>'+esc(p.t)+'</b>'+(p.o?' '+(p.r?'🔓':'🔐'):'')+' <small>'+pisQ(p)+'</small></span>'+(p.ed?'<button onclick="PISTAS.abrir({edi:'+p.id+'})" title="Editar">✏</button><button onclick="pisAtar('+p.id+',null)" title="Sacarla de esta escena (no se borra)">✖</button>':'')+'</div>').join('')+
   '<div class="escrow"><button onclick="PISTAS.abrir({nueva:{e:'+s.id+',c:'+!!(ES.find(x=>x.id==s.escenario_id)||{}).compartido+'}})">＋ Nueva pista</button>'+(S.length?'<select onchange="if(this.value)pisAtar(+this.value,'+s.id+')" aria-label="Atar una pista ya preparada"><option value="">Atar una ya preparada…</option>'+S.map(p=>'<option value="'+p.id+'">'+esc(p.t)+'</option>').join('')+'</select>':'')+'</div>'}
 async function pisAtar(id,e){const r=await sb.rpc('pista_atar',{p_id:id,p_escena:e});msg.textContent=r.error?r.error.message:'';await cargarPis();pintar()}
 function dgPis(s){return pisDe(s).map(p=>'<div class="dgC"><div class="dgCt" onclick="PISTAS.hoja(PSL.find(x=>x.id=='+p.id+'))" title="Verla">'+PISTAS.ic(p.k)+' <b>'+esc(p.t)+'</b> <small>'+pisQ(p)+'</small></div>'+(p.o?'<button class="'+(PSA===p.id?'on':'')+'" onclick="pisRev('+p.id+')"'+(DIRIGE&&!p.r?'':' disabled')+' title="Mostrarles la parte oculta">'+(p.r?'🔓 Revelada':PSA===p.id?'✔ ¿Seguro?':'🔐 Revelar')+'</button>':'')+'<button onclick="PISTAS.abrir({ent:'+p.id+'})"'+(DIRIGE?'':' disabled')+'>📨 Dar</button></div>').join('')}
@@ -815,7 +866,7 @@ function setCam(i,v){const s=scn();if(!s.lleva||!s.lleva[i])return;s.lleva[i].t=
 async function quitarCam(i){const s=scn();s.lleva=(s.lleva||[]).filter((c,j)=>j!==i);pend.add(s.id);await pintaGuarda()}
 async function addCam(){const s=scn(),e=+KCAM.e;if(!e){msg.textContent='Elegí a qué escena puede llevar.';return}
  s.lleva=(s.lleva||[]).filter(c=>c.e!=e).concat({e,t:(KCAM.t||'').trim().slice(0,120)});KCAM={e:'',t:''};msg.textContent='';pend.add(s.id);await pintaGuarda()}
-async function irEscena(id){const d=ALL.find(x=>x.id==id);if(!d)return;await flushYa();if(d.carta)return mzIr(d.id);MZ=false;sel=d.escenario_id;LUG=null;DFU=null;recalc();vista=Math.max(0,SC.findIndex(x=>x.id==id));pintar();window.scrollTo(0,0)}
+async function irEscena(id){const d=ALL.find(x=>x.id==id);if(!d)return;await flushYa();if(d.carta)return mzIr(d.id);MZ=false;PTAB='t';sel=d.escenario_id;LUG=null;DFU=null;recalc();vista=Math.max(0,SC.findIndex(x=>x.id==id));pintar();window.scrollTo(0,0)}
 async function kitMapa(id,esc_){const{error}=await sb.rpc('tablero_mapa_escena',{p_id:id,p_escena:esc_});if(error){msg.textContent=error.message;return}msg.textContent='';await cargarKit();pintar()}
 async function kitElegirMapa(v){if(!v)return;const id=+v.slice(1),s=scn();
  if(v[0]==='v')return kitMapa(id,s.id);
@@ -1154,7 +1205,7 @@ async function narrVolver(b){const s=ALL.find(x=>x.id==b.id);if(!s||!await setEs
 async function nuevoEsc(){const n=(prompt('Nombre de la sesión (por ej. Sesión 12: La cripta)')||'').trim();if(!n)return;
  const{error}=await sb.from('escenarios').insert({nombre:n});if(error){msg.textContent=error.message;return}
  msg.textContent='';await cargar();const e=ES.filter(x=>x.nombre==n).sort((a,b)=>b.id-a.id)[0];if(e)abrir(e.id)}
-function abrir(id){MZ=false;MZP=null;sel=id;vista=0;LUG=null;DFU=null;DSIG=null;recalc();const p=EST.mostrando?SC.findIndex(s=>s.id==EST.escena_id):-1;if(p>=0)vista=p;pintar()}
+function abrir(id){MZ=false;MZP=null;LAB=false;if(id!=sel)PTAB='e';sel=id;vista=0;LUG=null;DFU=null;DSIG=null;recalc();const p=EST.mostrando?SC.findIndex(s=>s.id==EST.escena_id):-1;if(p>=0)vista=p;pintar()}
 async function renombrarEsc(){const n=(prompt('Nuevo nombre',nomEsc(sel))||'').trim();if(!n)return;
  const{error}=await sb.from('escenarios').update({nombre:n}).eq('id',sel);if(error){msg.textContent=error.message;return}await cargar()}
 async function borrarEsc(){
