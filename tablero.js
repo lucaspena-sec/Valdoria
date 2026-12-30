@@ -134,7 +134,7 @@ const elF=id=>$('fichasEl').querySelector('[data-id="'+id+'"]');
 // el delegado mueve todas las fichas visibles (PJ, criaturas y NPC); un jugador común, solo la suya y solo si el DM lo permitió
 const velDe=f=>f.vel==null?30:f.vel;
 const enAire=f=>f.al>0||!!f.ra;   // f.ra = vuela a ras del suelo (a 0 pies, setup_vuelo_ras)
-const velBase=f=>{const v=vueDe(f);return efVel(f,enAire(f)&&v>0?v:velDe(f))};   // 🪽 en el aire usa la velocidad de vuelo (si tiene)
+const velBase=f=>{const v=vueDe(f);return efVel(f,enAire(f)&&v>0?v:(ajDe(f)||{}).vel??velDe(f))};   // 🪽 en el aire usa la velocidad de vuelo (si tiene)
 const turnoOk=f=>!S.cmb||(ivDe(f)?S.cmb.f===f.id||ivDe(f).t==='s'&&S.cmb.tipo==='pj'&&S.cmb.jugador===ivDe(f).p:S.cmb.tipo==='pj'&&!!f.jugador&&S.cmb.jugador===f.jugador);   // con combate en curso, un PJ se mueve solo en su turno
 const puedeMover=f=>!!f&&(modo!=='jug'||(f.vis!==false&&(S.deleg||(S.mover&&esMia(f)&&turnoOk(f)))));
 
@@ -1847,11 +1847,11 @@ function concPendT(){if(!CONC_OK||!S.cmb||TV)return[];
 // bonificador de la salvación de Constitución: PJ = fichas.datos.scon (la ficha lo guarda con bonos) o Con + PB; criatura = Con + PB por VD si salva Con
 const pbV=v=>{const p=String(v||'0').split('/'),n=p.length>1?p[0]/p[1]:+p[0];return n<5?2:n<9?3:n<13?4:n<17?5:n<21?6:n<25?7:n<29?8:9};
 const mdV=s=>Math.floor(((+s||10)-10)/2);
-const concModK=c=>c.tipo==='pj'?'p'+c.jugador:'c'+(c.criatura_id||0);
+const ajCon=c=>c.aj&&((c.aj.ov||{}).car||{}).con,concModK=c=>c.tipo==='pj'?'p'+c.jugador:'c'+(c.criatura_id||0)+(ajCon(c)?'|'+ajCon(c):'');
 function concModCargar(L){L.forEach(({c})=>{const pj=c.tipo==='pj',k=concModK(c);if(k in CMOD)return;CMOD[k]=null;if(!pj&&!c.criatura_id)return;const fs=pj&&FSV[c.jugador];
  (pj?sb.from('fichas').select('scon:datos->scon,con:datos->car->con,scc:datos->salv->con,nv:datos->nivel,cv:datos->concV').eq('user_id',c.jugador)
    :sb.from('criaturas').select('con:datos->car->con,scc:datos->salv->con,vd:datos->>vd').eq('id',c.criatura_id))
-  .then(r=>{const d=r&&r.data&&r.data[0];if(!d)return;
+  .then(r=>{const d=r&&r.data&&r.data[0];if(!d)return;if(!pj&&ajCon(c))d.con=ajCon(c);
    if(pj&&d.cv)CONCV[k]=true;CMOD[k]=fs?+fs.ov.scon||0:pj?(d.scon!=null&&isFinite(+d.scon)?+d.scon:mdV(d.con)+(d.scc?Math.ceil(clamp(+d.nv||1,1,20)/4)+1:0)):mdV(d.con)+(d.scc?pbV(d.vd):0);pintarConcT()},()=>{})})}
 // modo: el que se tocó o, si no, Ventaja si el PJ tiene la dote Lanzador de guerra (fichas.datos.concV, lo lee concModCargar)
 function concMET(){if(CONCM)return CONCM;return concPendT().filter(x=>(+x.p.ts||0)>CONCOC).some(x=>x.c.tipo==='pj'&&CONCV[concModK(x.c)])?'v':'n'}
@@ -1962,7 +1962,7 @@ function cjCargar(forzar){if(TV||modo==='local'||CJT.carg)return;
 const cjDeF=f=>{const c=f&&(f.tipo==='criatura'||ivDe(f))&&crd(f);return c&&(Array.isArray(c.d.conjuros)&&c.d.conjuros.length||ACCN.lista(c.d).length)?c.d:null};
 /* 💨 acciones con salvación de una criatura (alientos, miradas…): acciones.js las deja con la forma de un conjuro (e.acn) y van por el mismo camino.
    Lo gastado vive en combatientes.conj_usos: 'r|nombre' = sin recargar · 'rx|nombre' = ronda en que se usó en su turno o en que ya se tiró la recarga · 'd|nombre' = usos del día */
-const acL=(f,d)=>{const L=ACCN.lista(d),i=IVD[f.id];return i&&i.cdb?L.map(e=>e.sc?{...e,cd:i.cdb}:e):L};   // con la Inversión del Maestro, el familiar usa la CD de su brujo
+const acL=(f,d)=>{const L=ACCN.lista(d),i=IVD[f.id],m=d.aj&&d.aj.cd|0;return i&&i.cdb?L.map(e=>e.sc?{...e,cd:i.cdb}:e):m?L.map(e=>e.sc&&e.cd?{...e,cd:+e.cd+m}:e):L};   // con la Inversión del Maestro, el familiar usa la CD de su brujo
 const acDe=f=>f&&(modo==='dm'&&(f.tipo==='criatura'||ivDe(f))||famDe(f))&&crd(f)?acL(f,crd(f).d):[];
 const cjCd=(F,e)=>e.acn?CJT.cdx!=null?CJT.cdx:e.cd:F.cd;
 // las que hay que recargar al empezar su turno: [e] de la criatura del turno
@@ -2597,7 +2597,10 @@ const ivDe=f=>f?IVF[f.id]||null:null,ivMia=f=>modo==='jug'&&!!S.yo&&!!ivDe(f)&&i
 const ivSolo=f=>!!(ivDe(f)&&ivDe(f).nm);   // 👁 familiar por el que ahora no mira su dueño (setup_ojos.sql): de él se ve solo su casilla
 const esMia=f=>!!f&&(f.tipo==='pj'&&!!f.jugador&&f.jugador===S.yo||ivMia(f));
 const cmbMio=()=>!!S.cmb&&!!S.yo&&(S.cmb.tipo==='pj'?S.cmb.jugador===S.yo:S.cmb.am===S.yo);
-const crd=f=>!f?null:IVD[f.id]?{d:IVD[f.id].d||{},tp:''}:fsDe(f)?{d:fsDe(f).d||{},tp:''}:f.cid!=null&&CJT.CR[f.cid]||null;   // perfil de una criatura: invocada o del bestiario
+// ✏ el ajuste de este combate (ajustar.js) se pone acá encima, así lo usan la CA, los ataques, los conjuros y las resistencias. raw = sin ajuste
+function ajDe(f){if(modo!=='dm'||!S.cmb||!VIDA||!f||f.tipo!=='criatura'||IVD[f.id])return null;const c=VIDA.cb.find(c=>c.ficha===f.id);return c&&c.aj||null}
+const crd=(f,raw)=>{const c=crd0(f),a=raw||!c?null:ajDe(f);return a?{...c,d:AJU.con(c.d,a)}:c};
+const crd0=f=>!f?null:IVD[f.id]?{d:IVD[f.id].d||{},tp:''}:fsDe(f)?{d:fsDe(f).d||{},tp:''}:f.cid!=null&&CJT.CR[f.cid]||null;   // perfil de una criatura: invocada o del bestiario
 const ivAta=f=>!((IVD[f.id]||{}).d||{}).na;
 const ivJunto=(f,g)=>{const a=ivDe(f),b=ivDe(g);return !!(a&&a.m&&a.m===g.jugador||b&&b.m&&b.m===f.jugador)};   // jinete y montura comparten lugar
 function ivAplica(x){IVF=x.f||{};IV3=+x.v>=3;IV4=+x.v>=4;   // 4 = ve por el familiar solo con 👁 Mirar, también explorando (setup_mirar.sql)
@@ -2807,7 +2810,7 @@ async function znEmpuja(id,L){if(!zn2()||!(L||[]).some(x=>x.ok===false))return;c
 
 /* ---------- visibilidad por ficha: oculta para todos o para ciertos jugadores (solo DM) ---------- */
 // f.vis=false -> nadie la ve; f.oc = ids de personajes que NO la ven (aunque sea visible para el resto). Lo oculto no sale del servidor.
-function marcaVis(f){return(f.al>0?'🪽'+f.al+' ':f.ra?'🪽 ':'')+marcaVis0(f)}
+function marcaVis(f){return(ajDe(f)?'✏ ':'')+(f.al>0?'🪽'+f.al+' ':f.ra?'🪽 ':'')+marcaVis0(f)}
 function marcaVis0(f){if(modo!=='jug'&&f.sg!=null)return(f.vis===false?'🙈':'')+'🥷'+f.sg+' ';
  if(f.vis===false)return '🙈 ';
  if(modo==='dm'&&f.oc&&f.oc.length){const t=PJS.length;return '👁 '+(t?Math.max(0,t-f.oc.length)+'/'+t+' ':'')}
@@ -3826,11 +3829,11 @@ async function ponerEnc(id,pedido){const e=ENCT.find(x=>x.id==id);if(!e){aviso('
  if(ya){if(!confirm('Ya hay '+ya+' criatura'+(ya>1?'s':'')+' de «'+e.nombre+'» en el tablero. ¿Agregar otra tanda?'))return}
  else if(pedido&&!confirm('¿Poner las criaturas de «'+e.nombre+'» en el tablero?'))return;
  const tot=L.reduce((s,c)=>s+Math.max(1,+c.cant||1),0);if(S.fichas.length+tot>60){aviso('No entran: el tablero admite 60 fichas (hay '+S.fichas.length+').');return}
- const ocul=$('encOcu').checked,ocup=ocupadas(),cen=centroVista(),cnt={},nv=[];let k0=0;
+ const ocul=$('encOcu').checked,ocup=ocupadas(),cen=centroVista(),cnt={},nv=[],pgE=[];let k0=0;
  L.forEach(c=>{const cr=CRS.find(x=>x.id==c.cid)||{},n=Math.max(1,+c.cant||1),key=String(c.cid),P=usar[key]||[],base=c.alias||c.nombre||cr.nombre||'Criatura',tl=tallaDe(cr.tam),vl=leerVel(cr.vel);
   for(let k=0;k<n;k++){const j=cnt[key]=(cnt[key]||0)+1,q=P[j-1],cel=libreCerca(q?{a:+q[0],b:+q[1]}:cen,ocup,tl);
    nv.push(normFicha({id:nuevoId()+'e'+(k0++),tipo:'criatura',nombre:(base+(n>1?' '+(k+1):'')).slice(0,30),em:'👹',imagen:cr.imagen||'',talla:tl,a:cel.a,b:cel.b,cid:c.cid==null?null:c.cid,
-    vis:ocul?false:(q&&q.length>2?!!q[2]:true),vel:vl==null?30:vl}))}});
+    vis:ocul?false:(q&&q.length>2?!!q[2]:true),vel:vl==null?30:vl}));if(['tirar','max'].includes(c.pg))pgE.push([nv[nv.length-1].id,c.pg])}});pgEncPon(pgE);
  S.fichas.push(...nv);sel=null;aviso('',true);pintarFichas();pintarHl();persistirF(nv);pintarEncInfo();alCmb(nv);
  estado('⚔ '+nv.length+' criatura'+(nv.length>1?'s':'')+' de «'+e.nombre+'» en el tablero'+(Object.keys(usar).length?', en sus posiciones':'')+(ocul?' (ocultas: revelalas con 👁 Visibilidad)':'')+'.')}
 async function guardarPosEnc(id){const e=ENCT.find(x=>x.id==id);if(!e){aviso('Elegí un encuentro.');return}
@@ -3849,8 +3852,8 @@ $('encGuardar').onclick=()=>guardarPosEnc(+$('encSel').value);
 const baseNom=s=>String(s||'').replace(/\s+\d+$/,'').trim();
 function encDeTablero(){const L=[],G={},orden=[],fuera=[];
  S.fichas.forEach(f=>{if(f.tipo==='pj')return;if(f.tipo!=='criatura'||f.cid==null){fuera.push(f.nombre||'NPC');return}
-  const cr=CRS.find(x=>x.id==f.cid),b=baseNom(f.nombre),nom=cr?cr.nombre:(b||'Criatura'),alias=cr&&b&&b.toLowerCase()!==cr.nombre.toLowerCase()?b.slice(0,40):'',vis=f.vis!==false,k=f.cid+'|'+alias+'|'+vis;
-  if(!G[k]){G[k]={e:{cid:f.cid,nombre:nom,cant:0,alias,visible:vis,vs:vis,vb:vis,vn:false,pg:'prom'},f:[]};orden.push(k)}
+  const cr=CRS.find(x=>x.id==f.cid),b=baseNom(f.nombre),nom=cr?cr.nombre:(b||'Criatura'),alias=cr&&b&&b.toLowerCase()!==cr.nombre.toLowerCase()?b.slice(0,40):'',vis=f.vis!==false,pg=(S.cmb&&combDe(f)||{}).pg_modo||PGENC[f.id]||'prom',k=f.cid+'|'+alias+'|'+vis+'|'+pg;
+  if(!G[k]){G[k]={e:{cid:f.cid,nombre:nom,cant:0,alias,visible:vis,vs:vis,vb:vis,vn:false,pg},f:[]};orden.push(k)}
   G[k].e.cant++;G[k].f.push(f)});
  const c={};orden.forEach(k=>{L.push(G[k].e);G[k].f.forEach(f=>{const q=String(f.cid);(c[q]=c[q]||[]).push([f.a,f.b,f.vis===false?0:1])})});
  return{L,c,fuera}}
@@ -3872,6 +3875,9 @@ async function guardarEncNuevo(){const{L,c,fuera}=encDeTablero();
 $('encNuevo').onclick=guardarEncNuevo;
 // ⚔ iniciar combate con lo que hay en el tablero (misma forma de cargar que combate.html: un insert con todas las filas y después arranca la ronda 1)
 let CMBF=[],CMBX=null;
+// con qué PG pidió el encuentro cada ficha que puso (se recuerda en este dispositivo)
+let PGENC={};try{PGENC=JSON.parse(localStorage.getItem('valdoriaPgEnc')||'{}')||{}}catch(e){}
+function pgEncPon(L){L.forEach(([i,m])=>{PGENC[i]=m});PGENC=Object.fromEntries(Object.entries(PGENC).slice(-200));try{localStorage.setItem('valdoriaPgEnc',JSON.stringify(PGENC))}catch(e){}}
 const d20=()=>Math.floor(Math.random()*20)+1,dmod=s=>Math.floor(((s==null||s===''||isNaN(+s)?10:+s)-10)/2);
 function cmbDados(s,max){const r=String(s||'').match(/(\d+)\s*d\s*(\d+)\s*([+\-]\s*\d+)?/i);if(!r)return 0;let t=0;for(let i=0;i<+r[1];i++)t+=max?+r[2]:1+Math.floor(Math.random()*+r[2]);return Math.max(1,t+(r[3]?parseInt(r[3].replace(/\s/g,'')):0))}
 function cmbPG(d,m){d=d||{};if(m==='max')return Math.max(1,cmbDados(d.dados,true)||+d.pg||1);if(m==='tirar')return Math.max(1,cmbDados(d.dados,false)||+d.pg||1);return Math.max(1,+d.pg||1)}
@@ -3881,35 +3887,37 @@ async function abrirCmb(pre,fr){   // fr = ⏸ las que acaban de descubrir: van 
  if(!F.length){aviso('No hay fichas en el tablero.');return}
  estado('⚔ Preparando el combate…');
  const pjs=[...new Set(F.filter(f=>f.tipo==='pj').map(f=>f.jugador))],cids=[...new Set(F.filter(f=>f.tipo==='criatura'&&f.cid!=null).map(f=>f.cid))];
- const[es,cb,cr,fi,v3,pg,fk,fc,ek]=await Promise.all([
+ const pgG=(()=>{try{return localStorage.getItem('valdoriaCmbPg')||'prom'}catch(e){return'prom'}})();
+ const[es,cb,cr,fi,v3,pg,fk,fc,ek,ajk]=await Promise.all([
   sb.from('combate_estado').select('activo,ronda').eq('id',1).maybeSingle(),
   sb.from('combatientes').select('*'),
   cids.length?sb.from('criaturas').select('id,nombre,imagen,datos').in('id',cids):Promise.resolve({data:[]}),
   pjs.length?sb.from('fichas').select('user_id,des:datos->car->>des,inib:datos->inib').in('user_id',pjs):Promise.resolve({data:[]}),
-  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha'),cmbCol('ficha'),cmbCol('escondida')]);
+  cmbCol('ver_sangre'),cmbCol('pg_modo'),cmbCol('ver_ficha'),cmbCol('ficha'),cmbCol('escondida'),cmbCol('aj')]);
  const err=es.error||cb.error||cr.error;if(err){aviso(err.message);estado('');return}
  const CB=cb.data||[],CRD=cr.data||[],DX={},IB={};(fi.data||[]).forEach(x=>{DX[x.user_id]=dmod(x.des);IB[x.user_id]=typeof x.inib==='number'?x.inib:DX[x.user_id]});   // DX: Destreza (empates) · IB: bonificador de iniciativa (con Alerta y objetos)
- CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk,fc,ek,pre:!!pre};
+ CMBX={act:!!(es.data&&es.data.activo),ronda:es.data?es.data.ronda:1,cb:CB,v3,pg,fk,fc,ek,ajk,pre:!!pre};
  const ON=(f,ya)=>fr?!ya&&(f.tipo==='pj'?hoySi(f.jugador):fr.has(f.id)):pre?(pre.has(f.id)&&!ya):!ya&&(f.tipo!=='pj'||hoySi(f.jugador));
  const pj=[],crs=[],npc=[];
  F.forEach(f=>{const vis=f.vis!==false;
   if(f.tipo==='pj'){const dex=DX[f.jugador]??0,inb=IB[f.jugador]??dex,ya=CB.some(c=>c.tipo==='pj'&&c.jugador===f.jugador);pj.push({f,k:'pj',dex,inb,ini:d20()+inb,ya,on:ON(f,ya),vis:true});return}
   const c=f.tipo==='criatura'&&f.cid!=null?CRD.find(x=>x.id==f.cid):null;
   if(c){const dex=dmod(((c.datos||{}).car||{}).des),inb=crIni(c.datos),nn=String(f.nombre||'').toLowerCase(),ya=CB.some(x=>x.ficha?x.ficha===f.id:(x.tipo==='criatura'&&x.criatura_id==c.id&&(String(x.nombre||'').toLowerCase()===nn||String(x.alias||'').toLowerCase()===nn)));
-   crs.push({f,k:'cr',cr:c,dex,inb,ini:d20()+inb,ya,on:ON(f,ya),vis});return}
+   const pm=PGENC[f.id]||pgG;crs.push({f,k:'cr',cr:c,pm,pg:cmbPG(c.datos,pm),aj:null,of:false,dex,inb,ini:d20()+inb,ya,on:ON(f,ya),vis});return}
   {const nn=String(f.nombre||'').toLowerCase(),y=CB.find(x=>x.ficha?x.ficha===f.id:(x.tipo==='criatura'&&x.criatura_id==null&&String(x.nombre||'').toLowerCase()===nn));const iv=IVD[f.id],dx=iv?mdV((iv.d.car||{}).des||10):0;npc.push({f,k:'npc',dex:dx,inb:dx,ini:d20()+dx,ya:!!y,pg0:y?y.hp_max:iv?Math.max(1,iv.hp):null,on:iv?!y&&(!pre||pre.has(f.id)):!!pre&&pre.has(f.id)&&!y,vis,sinBes:f.tipo==='criatura'})}});
  CMBF=[...pj,...crs,...npc];pintarCmbOv();cmbHost();$('cmbOv').hidden=false;estado('')}
 function cmbFila(r,i){const f=r.f,ic=r.k==='pj'?'🧙':r.k==='cr'?'👹':(f.em||'🧑');
  return '<div class="cfi'+(r.on?'':' off')+'" id="cr'+i+'"><label><input type="checkbox" id="cf'+i+'"'+(r.on?' checked':'')+' data-i="'+i+'"> '+ic+' '+esc(f.nombre||'?')+
   (r.vis?'':' <small>🙈 oculta</small>')+(r.ya?' <small>(ya está en Combate)</small>':'')+(r.sinBes?' <small>(ya no está en el bestiario)</small>':'')+'</label>'+
   (r.k==='npc'?'<span class="cfk">PG <input type="number" id="cp'+i+'" min="1" max="9999" placeholder="?" data-i="'+i+'"'+(r.pg0?' value="'+r.pg0+'"':'')+'></span>':'')+
+  (r.k==='cr'?'<span class="cfk">PG <select data-pm="'+i+'" aria-label="Cómo se calculan sus PG">'+[['prom','promedio'],['tirar','tirados'],['max','máximo'],['mano','a mano']].map(([k,t])=>'<option value="'+k+'"'+(r.pm===k?' selected':'')+'>'+t+'</option>').join('')+'</select><input type="number" id="cp'+i+'" min="1" max="9999" data-i="'+i+'" value="'+r.pg+'">'+(CMBX.ajk?'<button type="button" data-ajf="'+i+'" title="Ajustar vida, CA, ataque, daño y foto solo en este combate">✏</button>':'')+'</span>':'')+
   '<span class="cfk">Ini <input type="number" id="ci'+i+'" value="'+r.ini+'" min="-10" max="60"><button type="button" data-d="'+i+'" title="Volver a tirar (d20 '+(r.inb>=0?'+':'')+r.inb+')">🎲</button></span></div>'}
 function pintarCmbOv(){const X=CMBX,g=k=>CMBF.map((r,i)=>r.k===k?cmbFila(r,i):'').join(''),hay=k=>CMBF.some(r=>r.k===k),n=X.cb.length;
  $('cmbBox').innerHTML='<h3>⚔ '+(X.pre?'Sumar al combate':'Iniciar combate')+'</h3>'+(X.pre?'<p style="margin:4px 0">Quedaron tildadas las fichas que acabás de poner.</p>':'')+
   (X.act?'<p class="err" style="margin:4px 0">Ya hay un combate en curso (ronda '+X.ronda+'). Podés sumar lo tildado o reemplazarlo todo.</p>':n?'<p style="margin:4px 0">En Combate ya hay '+n+' combatiente'+(n>1?'s':'')+' preparado'+(n>1?'s':'')+' sin empezar.</p>':'')+
-  (hay('cr')?'<div class="trow"><label style="margin:0">PG de las criaturas: <select id="cmbPgM" style="width:auto;margin:0"><option value="prom">promedio</option><option value="tirar">tirar los dados</option><option value="max">máximo</option></select></label></div>':'')+
+  (hay('cr')?'<div class="trow"><label style="margin:0">PG de todas las criaturas: <select id="cmbPgM" style="width:auto;margin:0"><option value="prom">promedio</option><option value="tirar">tirar los dados</option><option value="max">máximo</option></select></label></div>':'')+
   (hay('pj')?'<div class="cgr">🧙 Personajes <button type="button" data-hoy hidden></button></div>'+(window.TINI?TINI.casillas():'')+g('pj'):'')+
-  (hay('cr')?'<div class="cgr">👹 Criaturas</div>'+g('cr'):'')+
+  (hay('cr')?'<div class="cgr">👹 Criaturas</div>'+(X.ajk?'<small>✏ cambia sus números solo en este combate.</small>':'')+g('cr'):'')+
   (hay('npc')?'<div class="cgr">🧑 NPC: ¿los sumás al combate?</div><small>Tildá los que pelean y poneles los PG.</small>'+g('npc'):'')+
   '<div id="cmbDif"></div><div class="trow"><button type="button" id="cmbRe">🎲 Volver a tirar todas</button></div>'+
   '<div class="trow">'+(X.act?'<button type="button" id="cmbSumar">➕ Sumar al combate</button><button type="button" id="cmbReem">🔄 Reemplazar y empezar de nuevo</button>':
@@ -3920,6 +3928,7 @@ $('cmbIni').onclick=()=>abrirCmb();$('botBtn').onclick=()=>abrirBotin(false);
 $('cmbOv').addEventListener('click',e=>{const t=e.target;
  if(t.id==='cmbOv'||t.id==='cmbNo'){$('cmbOv').hidden=true;return}
  if(t.dataset&&t.dataset.d!=null){const r=CMBF[+t.dataset.d];$('ci'+t.dataset.d).value=d20()+r.inb;return}
+ if(t.dataset&&t.dataset.ajf!=null){cmbAjustar(+t.dataset.ajf);return}
  if(t.id==='cmbRe'){CMBF.forEach((r,i)=>{$('ci'+i).value=d20()+r.inb});return}
  if(t.id==='cmbGo')cmbHacer('empezar');else if(t.id==='cmbSumar')cmbHacer('sumar');else if(t.id==='cmbReem')cmbHacer('reemplazar');
  });
@@ -3928,7 +3937,8 @@ function cmbHost(){const h=document.fullscreenElement||document.body,o=$('cmbOv'
 document.addEventListener('fullscreenchange',cmbHost);
 ['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick'].forEach(ev=>$('cmbOv').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 $('cmbOv').addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i!=null){CMBF[+t.dataset.i].on=t.checked;$('cr'+t.dataset.i).classList.toggle('off',!t.checked);cmbDif()}
- if(t.id==='cmbPgM')try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}
+ if(t.id==='cmbPgM'){try{localStorage.setItem('valdoriaCmbPg',t.value)}catch(e){}CMBF.forEach((r,i)=>{if(r.k==='cr')cmbPgPon(i,t.value)})}
+ if(t.dataset&&t.dataset.pm!=null)cmbPgPon(+t.dataset.pm,t.value)
  if(t.dataset&&t.dataset.ini==='on')cmbIniVer()});
 // ⚖ dificultad de lo tildado, más lo que ya está en Combate (dificultad.js). Las invocadas son aliadas: no cuentan
 function cmbDif(){const b=$('cmbDif');if(!b||!CMBX)return;const on=CMBF.filter(r=>r.on&&!r.ya),V=CMBX.cb.filter(c=>c.tipo==='pj'||c.hp>0&&!String(c.ficha||'').startsWith('iv-')),
@@ -3936,7 +3946,16 @@ function cmbDif(){const b=$('cmbDif');if(!b||!CMBX)return;const on=CMBF.filter(r
  const h=L.length?DIFI.html(L,P)+(V.length?'<small>Cuenta también a los que ya están en Combate.</small>':''):'';if(b._h!==h){b._h=h;b.innerHTML=h}}
 // 📱 si la tiran los jugadores (iniciativa.js), su casillero de iniciativa no se usa
 function cmbIniVer(){const j=!!(window.TINI&&TINI.on());CMBF.forEach((r,i)=>{if(r.k==='pj'){const c=$('ci'+i);if(c)c.closest('.cfk').hidden=j}})}
-$('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off');cmbDif()}}});
+// PG de cada criatura: promedio, tirados, máximo o escritos a mano
+function cmbPgPon(i,m){const r=CMBF[i],c=$('cp'+i),s=document.querySelector('#cmbBox [data-pm="'+i+'"]');if(!r||!c)return;r.pm=m;if(s)s.value=m;if(m!=='mano'){r.pg=cmbPG(r.cr.datos,m);c.value=r.pg;if(r.aj&&r.aj.mx0!=null){delete r.aj.mx0;if(!Object.keys(r.aj).length)r.aj=null;cmbAjM(i)}}else if(!r.on)c.focus()}
+function cmbAjM(i){const b=document.querySelector('#cmbBox [data-ajf="'+i+'"]'),r=CMBF[i];if(b){b.style.background=r.aj?'#c9a227':'';b.title=r.aj?'Ajustada: '+AJU.txt(r.aj,r.cr.datos,r.pg):'Ajustar vida, CA, ataque, daño y foto solo en este combate'}}
+function cmbAjustar(i){const r=CMBF[i],f=r.f;if(r.ya&&!r.on){ajAbrir(f.id);return}   // ya está peleando: se ajusta ese combatiente
+ const L=CMBF.map((x,j)=>j).filter(j=>CMBF[j].k==='cr'&&CMBF[j].cr.id===r.cr.id),pg=Math.max(1,parseInt($('cp'+i).value)||r.pg);CJT.CR[r.cr.id]=CJT.CR[r.cr.id]||{t:Date.now(),tp:'',d:r.cr.datos||{}};
+ AJU.abrir({id:f.id,n:f.nombre,img:f.imagen||r.cr.imagen,d:r.cr.datos||{},aj:r.aj,hp:pg,mx:pg,vel:velDe(f),cop:L.length,of:r.of||fotoTemp(f),ofFijo:fotoTemp(f),pre:true,arm:a=>atArmas(f,a),foto:ajFoto(f),
+  guardar:async(p,tod)=>{(tod?L:[i]).forEach(j=>{const x=CMBF[j],o=(x.aj||{}).mx0??Math.max(1,parseInt($('cp'+j).value)||x.pg);if(p.rs){x.aj=null;x.of=false;x.pg=o}
+    else{const a={...(p.aj||{})};if(p.mx!==o)a.mx0=o;x.aj=Object.keys(a).length?a:null;x.pg=p.mx;x.of=!!p.of;if(p.mx!==o){x.pm='mano';const s=document.querySelector('#cmbBox [data-pm="'+j+'"]');if(s)s.value='mano'}}
+    $('cp'+j).value=x.pg;cmbAjM(j)});return null}})}
+$('cmbOv').addEventListener('input',e=>{const t=e.target;if(t.id&&t.id.startsWith('cp')&&CMBF[+t.dataset.i]&&CMBF[+t.dataset.i].k==='cr'){const r=CMBF[+t.dataset.i],s=document.querySelector('#cmbBox [data-pm="'+t.dataset.i+'"]');r.pm='mano';r.pg=parseInt(t.value)||r.pg;if(s)s.value='mano'}if(t.id&&t.id.startsWith('cp')&&(parseInt(t.value)||0)>0){const i=t.dataset.i,c=$('cf'+i);if(!c.checked){c.checked=true;CMBF[+i].on=true;$('cr'+i).classList.remove('off');cmbDif()}}});
 let CMB_HACIENDO=false;
 async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cmbMsg').textContent=t||''};msg('');
  CMBF.forEach((r,i)=>{r.on=$('cf'+i).checked});
@@ -3947,13 +3966,14 @@ async function cmbHacer(modoC){if(CMB_HACIENDO)return;const X=CMBX,msg=t=>{$('cm
  const sinPg=sel.filter(x=>x.r.k==='npc'&&!((parseInt($('cp'+x.i).value)||0)>0));
  if(sinPg.length){msg('Poneles los PG a: '+sinPg.map(x=>x.r.f.nombre).join(', ')+'.');return}
  if(modoC==='reemplazar'&&!confirm('Se borra el combate que hay ahora en Combate ('+X.cb.length+' combatiente'+(X.cb.length>1?'s':'')+') y empieza uno nuevo con '+sel.length+'. ¿Seguir?'))return;
- const pgm=($('cmbPgM')||{}).value||'prom',v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{},fck=f=>X.fc?{ficha:f.id}:{},eck=v=>X.ek?{escondida:!v}:{};
- const filas=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
+ const v3k=(s,b,n)=>X.v3?{ver_sangre:s,ver_barra:b,ver_nums:n}:{},pgk=m=>X.pg?{pg_modo:m}:{},fik=v=>X.fk?{ver_ficha:v}:{},fck=f=>X.fc?{ficha:f.id}:{},eck=v=>X.ek?{escondida:!v}:{};
+ const filas0=sel.map(({r,i})=>{const f=r.f,ini=Math.max(-10,Math.min(60,parseInt($('ci'+i).value)||0));
   if(r.k==='pj'){const p=PJS.find(x=>x.id===f.jugador);return{tipo:'pj',jugador:f.jugador,criatura_id:null,nombre:(p?p.username:f.nombre||'pj'),alias:'',imagen:'',hp:1,hp_max:1,ini,dex:r.dex,visible:true,...v3k(true,false,false),...pgk('prom'),...fik(true),...fck(f),...eck(true)}}
-  if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=cmbPG(c.datos,pgm);
-   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:fotoTemp(f)?f.imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(pgm),...fik(!alias&&!fotoTemp(f)),...fck(f),...eck(r.vis)}}
+  if(r.k==='cr'){const c=r.cr,b=baseNom(f.nombre),alias=b&&b.toLowerCase()!==c.nombre.toLowerCase()?String(f.nombre).slice(0,40):'',hp=Math.min(9999,Math.max(1,parseInt($('cp'+i).value)||cmbPG(c.datos,'prom'))),aj=X.ajk&&r.aj&&(r.aj.mx0!==hp||Object.keys(r.aj).length>1)?r.aj:null;
+   return{tipo:'criatura',jugador:null,criatura_id:c.id,nombre:alias?c.nombre:(f.nombre||c.nombre),alias,imagen:fotoTemp(f)?f.imagen:c.imagen||f.imagen||'',hp,hp_max:hp,ini,dex:r.dex,visible:r.vis,...v3k(r.vis,false,false),...pgk(r.pm==='mano'?'prom':r.pm),...fik(!alias&&!fotoTemp(f)&&!r.of),...fck(f),...eck(r.vis),...(X.ajk?{aj}:{})}}
   const hp=Math.min(9999,parseInt($('cp'+i).value));
   return{tipo:'criatura',jugador:null,criatura_id:null,nombre:String(f.nombre||'NPC').slice(0,40),alias:'',imagen:f.imagen||'',hp,hp_max:hp,ini,dex:0,visible:r.vis,...v3k(r.vis,false,false),...pgk('prom'),...fik(false),...fck(f),...eck(r.vis)}});
+ const filas=X.ajk?filas0.map(x=>({...x,aj:x.aj||null})):filas0;   // las mismas claves en todas
  CMB_HACIENDO=true;msg('');$('cmbMsg').className='ok';$('cmbMsg').textContent='⏳ Cargando el combate…';
  try{
   if(modoC==='reemplazar'){const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar')}
@@ -4917,7 +4937,7 @@ $('sbFotoF').onchange=async e=>{const a=e.target.files[0],id=sel;e.target.value=
    const up=await b.upload(nom,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;url=b.getPublicUrl(nom).data.publicUrl}
   else url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)})}
  catch(x){aviso('No se pudo cambiar la foto: '+(x.message||x))}
- FOTO_YA=false;if(url)await fotoPoner(id,url);const g=ficha(sel);if(g)pintarFoto(g)};
+ FOTO_YA=false;if(url){await fotoPoner(id,url);AJU.img(id,url)}const g=ficha(sel);if(g)pintarFoto(g)};
 $('sbNo').onclick=()=>{sel=null;pintarFichas();pintarHl()};
 $('bDelNpc').onclick=()=>{const l=S.fichas.filter(f=>f.tipo==='npc');if(!l.length){aviso('No hay NPC ni animales en el tablero.',true);return}
  if(!confirm('¿Quitar los '+l.length+' NPC y animales del tablero?\n\n'+l.map(f=>f.nombre).slice(0,12).join(', ')+(l.length>12?'…':'')+'\n\n(Lo podés deshacer con ↶)'))return;
@@ -5455,12 +5475,20 @@ function menuDe(f){if(!f||TV||fichaTapada(f)||znF(f)&&modo==='jug')return [];con
  if(modo==='jug'){if(ivMia(f)){if(c&&ivAta(f)&&!S.deleg)L.push(['ata','⚔','Atacar']);L.push(['inv','👻','Invocada']);return L}if(!c||!miPJ())return L;
   if(!mio&&esMuerta(f))return L;   // tocar un cuerpo no abre ⚔: así se puede caminar a su casilla
   L.push(mio?['ata','⚔','Atacar']:['atq','⚔','Atacar a '+f.nombre]);if(mio&&!S.deleg)L.push(['agr','✊','Agarrar']);return L}
- if(dm&&c){L.push(['ata','⚔','Atacar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar']);if(MS_OK!==null)L.push(['mas','⋯','Más'])}
+ if(dm&&c){L.push(['ata','⚔','Atacar']);if(ajVa(f))L.push(['aju','✏','Ajustar']);L.push(['vid','❤','Vida'],['est','🩹','Estados'],['agr','✊','Agarrar']);if(MS_OK!==null)L.push(['mas','⋯','Más'])}
  if(dm&&ivDe(f)){L.push(['inv','👻','Invocada']);if(acDe(f).length)L.push(['acc','💨','Acciones'])}
  if(dm&&f.tipo==='criatura'&&f.cid!=null){if(!CJT.CR[f.cid])atCargar([f]).then(()=>pintarMenu());else if(acDe(f).length)L.push(['acc','💨','Acciones'])}
  L.push(['fot','📷','Foto']);if(dm)L.push(['vis','👁','Ver']);if(fivTiene(f))L.push(['fiv','📜','Ficha']);return L}
 // la flechita pliega la tira abajo de todo (arranca plegada y se recuerda); brilla mientras hay una ficha elegida
 var MEPL=true;try{MEPL=localStorage.getItem('valdoriaFmPleg')!=='0'}catch(e){}
+// ✏ ajustar una criatura solo en este combate (ajustar.js, setup_ajustar.sql)
+const ajVa=f=>modo==='dm'&&!TV&&!!S.cmb&&!!f&&f.tipo!=='pj'&&!ivDe(f)&&!znF(f);
+const ajFoto=f=>()=>{sel=f.id;pintarFichas();pintarSel();$('sbFotoF').click()};
+async function ajAbrir(id){const f=ficha(id);if(!ajVa(f))return;await Promise.all([vidaCargar(true),f.cid!=null?atCargarCR([f.cid]):null]).catch(()=>{});
+ const c=combDe(f);if(!c){aviso(f.nombre+' no está en el combate: sumala y ahí la podés ajustar.');abrirCmb(new Set([f.id]));return}
+ const b=crd(f,true),L=VIDA.cb.filter(x=>x.tipo==='criatura'&&c.criatura_id!=null&&x.criatura_id===c.criatura_id&&!String(x.ficha||'').startsWith('iv-'));
+ AJU.abrir({id:f.id,n:f.nombre,img:f.imagen,d:b&&f.cid!=null?b.d:null,aj:c.aj,hp:c.hp,mx:c.hp_max,vel:velDe(f),cop:L.length,of:c.ver_ficha===false,ofFijo:!!c.alias||fotoTemp(f),arm:a=>b?atArmas(f,a):[],foto:ajFoto(f),
+  guardar:async(p,tod)=>{const er=await AJU.mandar(tod?L.map(x=>x.id):[c.id],p);if(er)return er;VIDASIG=MESIG='';await vidaCargar(true);pintarFichas();dibujarAlcance();avisoMapa(p.rs?'↺ '+(tod?'Volvieron a sus números':f.nombre+' volvió a sus números')+' originales.':'✏ Listo'+(tod?': las '+L.length+' copias':': '+f.nombre)+'. Solo por este combate.');ver(true);return null}})}
 function menuPlegar(on){MEPL=on;try{localStorage.setItem('valdoriaFmPleg',on?'1':'0')}catch(e){}pintarMenu()}
 function menuPoner(id){MEF=id;pintarMenu();mtPintar()}
 function pintarMenu(){const m=$('ficMenu');if(!m||TV)return;pintarMas();
@@ -5493,7 +5521,7 @@ function fivPintar(){const o=fivEl(),f=FIV&&ficha(FIV.f);if(!f){fivCerrar();retu
  const nom=c?f.nombre+(sinTil(c.nombre)!==sinTil(baseNom(f.nombre))?' ('+c.nombre+')':''):p?(p.datos||{}).nombre||f.nombre:f.nombre;
  const pg=p?'❤ '+p.hp+'/'+p.hp_max+(p.hp_temp?' +'+p.hp_temp:''):hpTxt(v),es=estTxt(f);
  o.innerHTML='<div class="fcard"><div class="fcab"><b>'+esc(nom)+'</b><span>'+esc(pg)+'</span><button type="button" data-fiv="x" title="Cerrar" aria-label="Cerrar la ficha">✖</button></div><div class="fcuerpo">'+
-  (es?'<p class="fivE">'+esc(es)+'</p>':'')+(c?bloque(c,'revelado' in c?{rev:revSet(c)}:{}):p?bloquePJ(p,{notas:true,img:retrato(f.jugador)}):'<i>'+esc(FIV.m||'Cargando…')+'</i>')+'</div></div>';
+  (es?'<p class="fivE">'+esc(es)+'</p>':'')+(c?((a=>a?'<p class="fivE">✏ Ajustada en este combate: '+esc(AJU.txt(a,c.datos,v&&v.max))+(a.a||a.d?'<br>(se suma a lo que dicen sus ataques)':'')+'</p>':'')(ajDe(f)))+bloque(ajDe(f)?{...c,datos:AJU.con(c.datos||{},ajDe(f))}:c,'revelado' in c?{rev:revSet(c)}:{}):p?bloquePJ(p,{notas:true,img:retrato(f.jugador)}):'<i>'+esc(FIV.m||'Cargando…')+'</i>')+'</div></div>';
  o.style.display='flex';o.querySelector('.fcuerpo').scrollTop=y}
 async function fivAbrir(id){const f=ficha(id);if(!fivTiene(f))return;const A=FIV={f:id};fivPintar();const pj=f.tipo==='pj';let r;
  try{r=(await Promise.all([pj?sb.from('fichas').select('*').eq('user_id',f.jugador):sb.from('criaturas').select('*').eq('id',f.cid),S.cmb?vidaCargar(true):null]))[0]}catch(e){r={error:e}}
@@ -5578,15 +5606,15 @@ function icArmas(r,L){const c=r&&r.rg&&r.rg.ic;if(!c)return[];return L.filter(e=
 // ✨ Forma estelar: la flecha del Arquero es un arma más mientras dura
 const estDe=f=>{const z=f&&f.tipo==='pj'?efV(f).find(z=>z.ef&&z.ef.est):null;return z?z.ef.est:null};
 const esArmas=(f,r)=>{const e=r&&r.rg&&r.rg.es;return!e||estDe(f)!=='arq'?[]:[{n:'Flecha estelar',u:false,rg:'arq',ma:'',gz:0,mcd:null,dm:0,ic:0,gr:0,sec:0,av:'',su:false,fue:false,a:+e.a||0,d:RASGOS.flecha({es:e}),t:'radiante',mg:true,mun:false,al:{n:60,l:60,me:0}}]};
-function atArmas(f){if(!f)return [];
+function atArmas(f,raw){if(!f)return [];
  if(f.tipo==='pj'&&!fsDe(f)){const r=(ATPJ[f.jugador]||{}).eq,L0=(r&&Array.isArray(r.l)?r.l:[]).filter(e=>e.a!=null);return L0.concat(icArmas(r,L0)).map(e=>{const ch=e.ch||[],tx=ch.find(c=>/^Alcance \S/.test(c));
    return{n:e.u?'Desarmado':e.n,u:!!e.u,rg:e.rg||'',ma:e.ma||'',gz:e.ma==='graze'&&e.bk?Math.max(0,+e.bk.m||0):0,mcd:e.bk?8+(+e.bk.m||0)+(+e.bk.pb||0):null,dm:e.bk?+e.bk.dm||0:0,ic:e.ic||0,gr:e.bk?+e.bk.gr||0:0,sec:+e.sec||0,av:e.av||'',su:!e.u&&['Sutil','A distancia','Distancia','Munición'].some(k=>ch.includes(k)),fue:e.bk?e.bk.k==='fue':!!e.u||!['A distancia','Distancia','Munición','Sutil'].some(k=>ch.includes(k)),a:parseInt(String(e.a).replace(/[−–]/g,'-').replace('+',''))||0,d:String(e.d||''),t:e.t||'',px:e.px,mg:!!e.mg,mun:!!e.mun,al:e.u?{n:5,l:0,me:5}:atAlc(tx,ch,['A distancia','Distancia','Munición'].some(k=>ch.includes(k)))}})
    .filter((e,i,L)=>!e.u||L.findIndex(x=>x.u)===i).concat(esArmas(f,r))}
- const d=(crd(f)||{}).d;if(!d||d.na&&!famDe(f))return [];
+ const c0=crd(f,raw!==undefined),d=c0&&(raw?AJU.con(c0.d,raw):c0.d);if(!d||d.na&&!famDe(f))return [];
  const L=crEqCalc(d).armas.map(a=>{const q=(d.equipo[a.i]||{}).d||{},pr=q.props||[],bo=q.bon||{};return{eq:!(+bo.atk||+bo.dmg),n:a.n,a:a.atk,d:a.dmg,t:a.t,al:atAlc(q.alcance,pr,q.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición'))}});
  // con el mismo nombre manda lo escrito en la ficha (trae el veneno, los dados de más…), salvo que el objeto sea mágico
  ['acciones','adicionales','reacciones','legendarias','rasgos'].forEach(k=>(d[k]||[]).forEach(e=>{if(!e||cjLz(e.n)||k==='rasgos'&&!/(?:tirada de )?ataque[^.]{0,20}(?:cuerpo a cuerpo|a distancia)[^.]{0,12}[+]\s*\d/i.test(e.t||''))return;
-  const x=atAccion(e),i=x?L.findIndex(y=>sinTil(y.n)===sinTil(x.n)):-1;if(!x)return;if(i<0)L.push(x);else if(L[i].eq&&x.d){const y=L[i].al;if(y&&y.l&&!(x.al&&x.al.l))x.al=y;L[i]=x}}));return L}   // el alcance de tiro del objeto se conserva
+  const x=atAccion(e),i=x?L.findIndex(y=>sinTil(y.n)===sinTil(x.n)):-1;if(!x)return;if(i<0)L.push(x);else if(L[i].eq&&x.d){const y=L[i].al;if(y&&y.l&&!(x.al&&x.al.l))x.al=y;L[i]=x}}));return d.aj?L.map(w=>AJU.arma(w,d.aj)):L}   // el alcance de tiro del objeto se conserva
 const atPies=(f,o)=>Math.max(mnDist(f,o)*FT,Math.abs((f.al|0)-(o.al|0)));
 /* ---------- 👁 quién ve a quién (setup_vista.sql) ----------
    La cuenta la hace la base (ve_a): luz, paredes, niebla, estados y sentidos, también los de las criaturas. Acá queda guardada mientras nadie se mueva ni cambie de estado.
@@ -5946,7 +5974,7 @@ async function atQuitar(k){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap||A.
  A.ocu=false;pintarMenu()}
 $('ficMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fmTog'){menuPlegar(!MEPL);return}const k=b.dataset.fm,a=b.dataset.at;
  if(k){if(k==='x'){MEF=null;if(sel!=null){sel=null;pintarFichas();pintarHl()}pintarMenu();return}
-  if(k==='fiv')fivAbrir(MEF);else if(k==='acc')acAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miAct();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
+  if(k==='fiv')fivAbrir(MEF);else if(k==='aju')ajAbrir(MEF);else if(k==='acc')acAbrir(MEF);else if(k==='ata')atAbrir(MEF);else if(k==='atq'){const p=miAct();if(p)atAbrir(p.id,MEF)}else menuAbrir(k);return}
  if(!AT)return;
  if(a==='mul'){const f=ficha(AT.f);mulPon(f,mulN(f)-1);pintarMenu();return}
  if(a==='cas'){AT.cas=!AT.cas;if(!AT.cas&&AT.o&&AT.o[0]==='@'||AT.cas){AT.o=null;setHl('hh',null)}pintarMenu();return}

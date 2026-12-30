@@ -1,0 +1,66 @@
+/* ✏ Ajustar una criatura solo en este combate (setup_ajustar.sql). Lo cargan tablero.html y combate.html, después de comun.js. Un solo global: AJU.
+   El ajuste vive en combatientes.aj = {ov:{ca, car:{}, res, vul, inmD}, a ataque, d daño, cd, vel, k élite|jefe|débil, mx0 los PG que tenía}. La criatura del Bestiario no se toca.
+   AJU.con(datos, aj) = la ficha con el ajuste encima: es la MISMA cuenta que aj_con del SQL (si cambia una, cambiar la otra). */
+const AJU=(()=>{
+ const K={elite:['💪','Élite',{pg:1.5,ca:1,a:1,d:2,cd:1}],jefe:['👑','Jefe',{pg:2,ca:2,a:2,d:4,cd:2}],debil:['🐣','Débil',{pg:.5,ca:-2,a:-2,d:-2,cd:-1}]},
+  CAR=['fue','des','con','int','sab','car'],TX=[['res','Resistencias'],['inmD','Inmunidades a daño'],['vul','Vulnerabilidades']],
+  s=n=>(n<0?'−':'+')+Math.abs(n),ent=v=>{const n=parseInt(String(v??'').replace('−','-'));return isNaN(n)?null:n},lim=(n,a,b)=>Math.max(a,Math.min(b,n)),W=new WeakMap();
+ function con(d,aj){if(!d||!aj)return d;const f=JSON.stringify(aj),y=W.get(d);if(y&&y.f===f)return y.r;
+  const o=aj.ov||{},{car,...ov}=o,r={...d,...ov,...(car?{car:{...(d.car||{}),...car}}:{}),aj};
+  if((aj.cd||aj.a)&&((d.cj||{}).ab||(d.conjuros||[]).length)){const st=cjStats(r);r.cj={...(d.cj||{}),cd:st.cd+(aj.cd|0),atq:st.atq+(aj.a|0)}}
+  W.set(d,{f,r});return r}
+ // daño: suma un número fijo a "1d8+2", "7" o "1d6 + 2d4"
+ const suma=(x,n)=>{if(!n||x==null||x==='')return x;x=String(x);if(/^\s*\d+\s*$/.test(x))return String(Math.max(0,+x+n));
+  const m=/^\s*(\d*d\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(x.replace(/[−–]/g,'-')),t=m?(m[3]?(m[2]==='-'?-m[3]:+m[3]):0)+n:n;return(m?m[1]:x)+(t?(t>0?'+':'-')+Math.abs(t):'')};
+ const arma=(w,aj)=>!aj||!(aj.a||aj.d)?w:{...w,...('atk'in w?{atk:w.atk+(aj.a|0),dmg:suma(w.dmg,aj.d|0)}:{a:(+w.a||0)+(aj.a|0),d:suma(w.d,aj.d|0)})};
+ // en una línea, qué tiene de distinto (d = los datos originales)
+ function txt(aj,d,mx){if(!aj)return'';d=d||{};const o=aj.ov||{},L=[];if(aj.mx0!=null)L.push('PG máx. '+(mx!=null?mx+' (eran '+aj.mx0+')':'cambiados'));if(o.ca!=null)L.push('CA '+o.ca+(d.ca?' (era '+d.ca+')':''));
+  if(aj.a)L.push(s(aj.a)+' al ataque');if(aj.d)L.push(s(aj.d)+' al daño');if(aj.cd)L.push('CD '+s(aj.cd));if(aj.vel!=null)L.push('velocidad '+aj.vel+' pies');
+  Object.keys(o.car||{}).forEach(k=>L.push(k.toUpperCase()+' '+o.car[k]));TX.forEach(([k,t])=>{if(o[k]!=null)L.push(t.toLowerCase()+': '+(o[k]||'ninguna'))});
+  return(aj.k&&K[aj.k]?K[aj.k][0]+' '+K[aj.k][1]+': ':'')+L.join(' · ')}
+ let O=null,OCU=false;
+ const el=()=>{let b=document.getElementById('ajOv');const p=document.fullscreenElement||document.body;
+  if(!b){const c=document.createElement('style');c.textContent='#ajOv{position:fixed;inset:0;z-index:95;background:#000a;display:flex;align-items:flex-end;justify-content:center;color:#222;font-size:14px;cursor:auto;touch-action:auto}#ajOv[hidden]{display:none}#ajOv .fcard{max-width:470px}#ajOv .ajc{overflow:auto;padding:8px 10px}#ajOv .ajf{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px 8px;margin:6px 0}#ajOv .ajf label{margin:0;font-size:12px;font-weight:bold;min-width:0}#ajOv .ajf small{display:block;font-weight:normal;color:#555}#ajOv input[type=number],#ajOv input[type=text]{width:100%;margin:1px 0;padding:5px;font-size:16px;box-sizing:border-box}#ajOv input[type=checkbox]{width:auto;margin:0 5px 0 0}#ajOv .ajk{display:flex;gap:5px;flex-wrap:wrap}#ajOv .ajk button{flex:1 1 auto;margin:0;min-height:38px}#ajOv .ajk .on{background:#c9a227;color:#221a08}#ajOv .ajl{display:block;margin:7px 0;font-weight:normal}#ajOv .cam{outline:2px solid #c9a227}#ajOv .ajp{display:flex;gap:6px;padding:7px 10px;border-top:1px solid #a99;flex-wrap:wrap}#ajOv .ajp button{margin:0;min-height:40px}#ajG{flex:1}#ajOv details{margin:6px 0;border:1px dotted #888;padding:4px 6px}#ajOv summary{cursor:pointer;font-weight:bold}#ajA{font-size:13px;margin:4px 0}#ajOv .foto{width:52px;height:52px;object-fit:cover;border:1px solid #7a1f1f}@media(min-width:700px){#ajOv{align-items:center}}';
+   document.head.appendChild(c);b=document.createElement('div');b.id='ajOv';b.hidden=true;['pointerdown','pointermove','pointerup','pointercancel','wheel','dblclick','keydown'].forEach(v=>b.addEventListener(v,e=>{e.stopPropagation();if(v==='keydown'&&e.key==='Escape')cerrar()},{passive:true}));
+   b.addEventListener('click',clic);b.addEventListener('input',e=>{if(e.target.id==='ajT')return;if(['ajca','aja','ajd','ajcd','ajmx'].includes(e.target.id))O.k='';if(e.target.id!=='ajof'&&O&&!O.ofT&&!O.of&&O.d){const c=document.getElementById('ajof');if(c)c.checked=cambio(leer())}else if(O)O.ofT=true;marcar()})}
+  if(b.parentNode!==p)p.appendChild(b);return b};
+ document.addEventListener('fullscreenchange',()=>{if(O)el()});
+ const v=i=>{const x=document.getElementById('aj'+i);return x?x.value.trim():''},num=(id,t,val,ph,ex)=>'<label>'+t+'<input type="number" inputmode="numeric" id="aj'+id+'" value="'+(val??'')+'" placeholder="'+esc(ph??'')+'">'+(ex?'<small>'+ex+'</small>':'')+'</label>';
+ // lee el formulario: solo queda lo que es distinto del original
+ function leer(){const d=O.d||{},ov={},car={},aj={},n=ent(v('ca'));if(O.d){if(n!=null&&n!==ent(d.ca))ov.ca=lim(n,1,40);
+   CAR.forEach(k=>{const x=ent(v('c'+k));if(x!=null&&x!==(+(d.car||{})[k]||10))car[k]=lim(x,1,30)});if(Object.keys(car).length)ov.car=car;
+   TX.forEach(([k])=>{const x=v(k).slice(0,200);if(x!==String(d[k]||'').trim())ov[k]=x});if(Object.keys(ov).length)aj.ov=ov;
+   [['a',20],['d',50],['cd',10]].forEach(([k,t])=>{const x=ent(v(k));if(x)aj[k]=lim(x,-t,t)});const w=ent(v('vel'));if(w!=null&&w!==O.vel)aj.vel=lim(w,0,600);if(O.k&&Object.keys(aj).length)aj.k=O.k}
+  const mx=ent(v('mx')),hp=ent(v('hp'));return{aj:Object.keys(aj).length?aj:null,mx:mx==null?O.mx:lim(mx,1,9999),hp:hp!=null&&hp!==O.hp?hp:null}}
+ const m0=()=>(O.aj&&O.aj.mx0)??O.mx,cambio=r=>!!(r.aj||r.mx!==m0());
+ function marcar(){if(!O)return;const r=leer(),d=O.d||{},a=document.getElementById('ajA');document.querySelectorAll('#ajOv [data-k]').forEach(b=>b.classList.toggle('on',O.k===b.dataset.k));
+  if(a){const Z=O.arm(r.aj);a.innerHTML=O.arm(null).slice(0,8).map((w,i)=>{const z=Z[i]||w,c=z!==w;return'<div>⚔ '+esc(w.n)+': '+s(+w.a||0)+(c&&z.a!==w.a?' → <b>'+s(z.a)+'</b>':'')+(w.d?' · '+esc(w.d)+(c&&z.d!==w.d?' → <b>'+esc(z.d)+'</b>':''):'')+'</div>'}).join('')}
+  [['ca',ent(d.ca)],['mx',m0()],['vel',O.vel]].concat(CAR.map(k=>['c'+k,+(d.car||{})[k]||10])).forEach(([i,x])=>{const e=document.getElementById('aj'+i);if(e)e.classList.toggle('cam',e.value!==''&&ent(e.value)!==x)});
+  ['a','d','cd'].forEach(i=>{const e=document.getElementById('aj'+i);if(e)e.classList.toggle('cam',!!ent(e.value))})}
+ function pintar(msg){const b=el(),d=O.d,aj=O.aj||{},o=aj.ov||{},st=d&&((d.cj||{}).ab||(d.conjuros||[]).length)?cjStats(d):null;
+  b.innerHTML='<div class="fcard" role="dialog" aria-label="Ajustar criatura"><div class="fcab"><b>✏ '+esc(O.n)+'</b><button type="button" data-x title="Cerrar" aria-label="Cerrar">✖</button></div><div class="ajc"><small>Solo para este combate: la del Bestiario no cambia.</small>'+
+   (d?'<div class="ajk" style="margin-top:6px">'+Object.keys(K).map(k=>'<button type="button" data-k="'+k+'">'+K[k][0]+' '+K[k][1]+'</button>').join('')+'</div>':'')+
+   '<div class="ajf">'+num('mx','❤ PG máximos',O.mx,'','eran '+m0())+(O.pre?'':num('hp','PG ahora',O.hp))+(d?num('ca','🛡 CA',o.ca??ent(d.ca),'','era '+esc(d.ca||'?'))+num('a','⚔ Ataque ±',aj.a,'0','se suma a todos')+num('d','💥 Daño ±',aj.d,'0','se suma a todos')+num('cd','✨ CD ±',aj.cd,'0',st?'conjuros: '+st.cd:'de sus acciones'):'')+'</div>'+
+   (d?'<div id="ajA"></div><details'+(o.car||aj.vel!=null||TX.some(([k])=>o[k]!=null)?' open':'')+'><summary>Más: velocidad, características y resistencias</summary><div class="ajf">'+(O.vel!=null?num('vel','👣 Velocidad (pies)',aj.vel??O.vel):'')+CAR.map(k=>num('c'+k,k.toUpperCase(),(o.car||{})[k]??(+(d.car||{})[k]||10))).join('')+'</div>'+
+     TX.map(([k,t])=>'<label class="ajl">'+t+'<input type="text" id="aj'+k+'" maxlength="200" value="'+esc(o[k]??d[k]??'')+'" placeholder="fuego, frío…"></label>').join('')+'<small>Las características cambian salvaciones y pruebas. Los ataques escritos en su ficha se cambian con Ataque ± y Daño ±.</small></details>':'<small>No tiene ficha en el Bestiario: solo se le puede cambiar la vida.</small>')+
+   (O.foto?'<div style="display:flex;gap:8px;align-items:center;margin:7px 0">'+(O.img?'<img class="foto" src="'+esc(O.img)+'" alt="">':'')+'<button type="button" data-foto style="margin:0">📷 Cambiar foto</button></div>':'')+
+   (d?'<label class="ajl"><input type="checkbox" id="ajof"'+(O.of?' checked':'')+'>🎭 Que los jugadores no vean su ficha 📖</label>':'')+
+   (O.cop>1?'<label class="ajl"><input type="checkbox" id="ajT">Aplicar a las '+O.cop+' copias de esta criatura</label>':'')+
+   '<p id="ajM" class="err" style="margin:4px 0">'+esc(msg||'')+'</p></div><div class="ajp"><button type="button" id="ajG" data-g>✔ Aplicar</button><button type="button" data-rs>↺ Volver al original</button></div></div>';
+  b.hidden=false;marcar()}
+ function abrir(o){O={...o,k:(o.aj||{}).k||'',ofT:!!o.aj};OCU=false;pintar()}
+ function cerrar(){O=null;const b=document.getElementById('ajOv');if(b){b.hidden=true;b.innerHTML=''}}
+ function poner(k){const p=K[k][2],d=O.d,P=(i,x)=>{const e=document.getElementById('aj'+i);if(e)e.value=x};if(O.k===k){O.k='';P('mx',m0());P('ca',ent(d.ca)??'');['a','d','cd'].forEach(i=>P(i,''))}
+  else{O.k=k;P('mx',Math.max(1,Math.round(m0()*p.pg)));if(ent(d.ca)!=null)P('ca',Math.max(1,ent(d.ca)+p.ca));P('a',p.a);P('d',p.d);P('cd',p.cd)}
+  const c=document.getElementById('ajof');if(c&&!O.ofT&&!O.of)c.checked=cambio(leer());marcar()}
+ async function clic(e){if(!O)return;const t=e.target;if(t.id==='ajOv'||t.closest('[data-x]')){cerrar();return}const k=t.closest('[data-k]');if(k){poner(k.dataset.k);return}
+  const A=O;if(t.closest('[data-foto]')){O.foto();return}
+  const g=t.closest('[data-g]'),rs=t.closest('[data-rs]');if(!g&&!rs||OCU)return;const M=x=>{const m=document.getElementById('ajM');if(m)m.textContent=x},r=leer(),c=document.getElementById('ajof'),tod=!!(document.getElementById('ajT')||{}).checked;
+  const p=rs?{rs:true,...(A.aj&&A.of&&!A.ofFijo?{of:false}:{})}:{aj:r.aj,mx:r.mx,...(r.hp!=null?{hp:r.hp}:{}),...(c?{of:c.checked}:{})};
+  OCU=true;M('Guardando…');let err;try{err=await A.guardar(p,tod)}catch(x){err=(x&&x.message)||String(x)}OCU=false;if(O!==A)return;if(err){M(err);return}cerrar()}
+ // la foto se cambia aparte y al momento: acá solo se muestra la nueva (y su ficha quedó oculta a los jugadores)
+ function img(id,url){if(!O||O.id!=id)return;O.img=url;O.of=O.ofFijo=true;const c=document.getElementById('ajof'),i=document.querySelector('#ajOv .foto'),b=document.querySelector('#ajOv [data-foto]');if(c)c.checked=true;if(i)i.src=url;else if(b)b.insertAdjacentHTML('beforebegin','<img class="foto" src="'+esc(url)+'" alt="">')}
+ // guarda en la base; null = salió bien
+ async function mandar(ids,p){const r=await sb.rpc('criatura_ajustar',{p_ids:ids,p});if(!r.error){try{rtPing('combate');rtPing('tablero')}catch(e){}return null}
+  return/PGRST202|could not find|does not exist/i.test((r.error.code||'')+' '+(r.error.message||''))?'Para ajustar criaturas falta correr el SQL nuevo en Supabase (CORRER_…_ajustar.sql).':r.error.message}
+ return{con,arma,txt,abrir,cerrar,mandar,img}})();

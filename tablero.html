@@ -134,7 +134,7 @@ body.m-dm .sdmb:not([hidden]){display:block!important}
 #cmbBox .cfi{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dotted #bbb;flex-wrap:wrap}
 #cmbBox .cfi label{flex:1 1 150px;display:flex;align-items:center;gap:6px;margin:0;min-width:0;word-break:break-word}
 #cmbBox .cfi input[type=checkbox]{width:auto;margin:0}
-#cmbBox .cfi input[type=number]{width:62px;margin:0;padding:2px 4px}
+#cmbBox .cfi input[type=number]{width:62px;margin:0;padding:2px 4px}#cmbBox .cfi .cfk select{width:auto;margin:0;padding:2px}
 #cmbBox .cfi small{color:#555}
 #cmbBox .cfi.off{opacity:.55}
 #cmbBox .cfk{display:flex;align-items:center;gap:3px;font-size:12px}
@@ -475,7 +475,7 @@ body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:70vw;flex-d
 .fmT button{flex:none;padding:2px 10px!important;min-height:30px}
 .fmB{display:flex;gap:4px;justify-content:center;margin-top:3px}
 .fmB button{min-width:50px;min-height:46px;padding:2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-.fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:2px}.fmB button{min-width:39px;padding:2px 0}.fmB small{font-size:10px!important}body:has(#vista.conmenu)>#telPill{display:none!important}}
+.fmB{flex-wrap:wrap}@media(max-width:420px){.fmB{gap:1px}.fmB button{min-width:0;flex:1 1 31px;max-width:60px;padding:2px 0;overflow:hidden}.fmB small{font-size:10px!important}body:has(#vista.conmenu)>#telPill{display:none!important}}
 /* ⚔ barra "mi turno" del jugador, pegada abajo del mapa; su alto queda en --mt */
 #mtBar{position:absolute;left:0;right:0;bottom:0;z-index:12;display:flex;flex-direction:column;align-items:center;gap:4px;max-height:calc(100% - var(--tt,64px));pointer-events:none;cursor:auto;font-size:14px}
 #mtBar[hidden],#mtPan[hidden]{display:none}#mtBar>*{pointer-events:auto;box-sizing:border-box}#mtBar button{margin:0}
@@ -843,5 +843,5 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="mapOv" hidden><div id="mapVBox"></div></div><div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=36"></script><script src="conjuros.js?v=18"></script><script src="acciones.js?v=6"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=3"></script><script src="notas.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="rasgos.js?v=5"></script><script src="mipj.js?v=21"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=14"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=167
+<script src="comun.js?v=36"></script><script src="ajustar.js?v=1"></script><script src="conjuros.js?v=18"></script><script src="acciones.js?v=6"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=3"></script><script src="notas.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="rasgos.js?v=5"></script><script src="mipj.js?v=21"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=14"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=168
 "></script></body></html>

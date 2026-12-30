@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=48"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=36"></script><script src="conjuros.js?v=18"></script><script src="dados.js?v=9"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=5"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=48"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=36"></script><script src="ajustar.js?v=1"></script><script src="conjuros.js?v=18"></script><script src="dados.js?v=9"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=5"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -93,7 +93,7 @@ function rollDados(s){const r=String(s||'').match(/(\d+)\s*d\s*(\d+)\s*([+\-]\s*
 function cDM(c){const pj=c.tipo=='pj',f=pj?PF[c.jugador]:null,p=pj?PERF.find(x=>x.id==c.jugador):null;
  return{id:c.id,tipo:c.tipo,ini:c.ini,dex:c.dex,jugador:c.jugador,alias:c.alias,real:c.nombre,cid:c.criatura_id,vs:c.ver_sangre??c.visible,vb:c.ver_barra??c.visible,vn:c.ver_nums??false,
   nombre:pj?((f&&f.datos&&f.datos.nombre)||(p&&p.nombre)||(p&&p.username)||'?'):(c.alias||c.nombre),
-  imagen:pj?null:c.imagen,hp:pj?(f?f.hp:0):c.hp,hpmax:pj?(f?f.hp_max:1):c.hp_max,tmp:pj&&f?f.hp_temp:0,oculto:!c.visible,est:c.estados||[],vest:c.ver_est??true,vfi:c.ver_ficha??true,cp:c.conc_p||[],esc:!!c.escondida,ficha:c.ficha||null,mu:pj&&f?f.datos.muerte:null}}
+  imagen:pj?null:c.imagen,hp:pj?(f?f.hp:0):c.hp,hpmax:pj?(f?f.hp_max:1):c.hp_max,tmp:pj&&f?f.hp_temp:0,oculto:!c.visible,est:c.estados||[],vest:c.ver_est??true,vfi:c.ver_ficha??true,cp:c.conc_p||[],esc:!!c.escondida,ficha:c.ficha||null,aj:c.aj||null,mu:pj&&f?f.datos.muerte:null}}
 // de las fichas baja solo lo que usa esta pantalla en cada refresco: enteras (con todos los conjuros copiados) eran 280 KB por toque.
 // La ficha completa se pide recién al abrir 📜 Ficha (verFichaPJ)
 const FPF='user_id,hp,hp_max,hp_temp,nombre:datos->>nombre,nivel:datos->nivel,car:datos->car,salv:datos->salv,scon:datos->scon,inib:datos->inib,concV:datos->concV,muerte:datos->muerte';
@@ -170,7 +170,7 @@ function carta(it,dm){
   (img&&!SINF.has(img)?'<img src="'+esc(img)+'" alt="" onerror="SINF.add(this.getAttribute(\'src\'));this.style.display=\'none\'">':'')+
   '<svg viewBox="0 0 100 120" preserveAspectRatio="none">'+sangreSvg(st)+'</svg>'+ec.fx+'<span class="cini">'+it.ini+'</span>'+(tir?'<div class="cdado">'+dadoHtml(tir,18)+'</div>':'')+
    (dm?(V3?vis3(it):(pj?'':'<button class="ojoC" title="Mostrar u ocultar su vida a los jugadores" onclick="verC('+it.id+')">'+(it.oculto?OJOC:OJOA)+'</button>')):'')+
-  '</div>'+ec.row+'<div class="cnombre'+nc+'"><span>'+(turno?'▶ ':'')+esc(it.nombre)+'</span></div>'+bar+(dm&&!pj&&it.esc?'<button class="cfbtn rev" onclick="revelarC(['+it.id+'])" title="Los jugadores la ven en Combate y en el Tablero">👁 Revelar</button>':'')+(dm&&!pj?legCarta(it):'')+(dm?ctlDM(it):'')+(dm&&!pj?'<button class="cfbtn" onclick="verFicha('+it.id+')">📜 Ficha</button>':'')+(!dm&&!pj&&it.bes?'<button class="cfbtn" onclick="verBes('+it.bes+')">📖 Ficha</button>':'')+(pj&&(dm||(it.jugador!=ME.id&&COMP.has(it.jugador)))?'<button class="cfbtn" onclick="verFichaPJ(\''+it.jugador+'\')">📜 Ficha</button>':'')+'</div>'}
+  '</div>'+ec.row+'<div class="cnombre'+nc+'"><span>'+(turno?'▶ ':'')+(dm&&it.aj?'<span title="'+esc('Ajustada en este combate: '+AJU.txt(it.aj,cjDeCr(it.cid),it.hpmax))+'">✏</span> ':'')+esc(it.nombre)+'</span></div>'+bar+(dm&&!pj&&it.esc?'<button class="cfbtn rev" onclick="revelarC(['+it.id+'])" title="Los jugadores la ven en Combate y en el Tablero">👁 Revelar</button>':'')+(dm&&!pj?legCarta(it):'')+(dm?ctlDM(it):'')+(dm&&!pj?'<button class="cfbtn" onclick="verFicha('+it.id+')">📜 Ficha</button>':'')+(!dm&&!pj&&it.bes?'<button class="cfbtn" onclick="verBes('+it.bes+')">📖 Ficha</button>':'')+(pj&&(dm||(it.jugador!=ME.id&&COMP.has(it.jugador)))?'<button class="cfbtn" onclick="verFichaPJ(\''+it.jugador+'\')">📜 Ficha</button>':'')+'</div>'}
 function ctlDM(it){const id=it.id,pj=it.tipo=='pj';
  return '<details class="cdm" id="d'+id+'"><summary>⚙ Controles</summary>'+
   'Iniciativa <input type="number" id="in'+id+'" value="'+it.ini+'" style="width:60px" onchange="setIni('+id+',this.value)"><br>'+
@@ -291,7 +291,7 @@ const setPgModo=(id,m)=>upd(id,{pg_modo:m});
 function pgAplicar(id){const c=CB.find(x=>x.id==id);if(!c)return;const cr=CR.find(x=>x.id==c.criatura_id);
  if(!cr){aviso({message:'Esa criatura ya no está en el bestiario.'});return}
  if(!confirm('¿Recalcular los PG de '+(c.alias||c.nombre)+'? Se pierde el daño que ya tiene.'))return;
- const hp=pgCalc(cr.datos,c.pg_modo||'prom');upd(id,{hp,hp_max:hp})}
+ const hp=pgCalc(cr.datos,c.pg_modo||'prom');let aj=c.aj||null;if(aj&&aj.mx0!=null){const{mx0,...r}=aj;aj=Object.keys(r).length?r:null}upd(id,{hp,hp_max:hp,...(c.aj?{aj}:{})})}
 /* skin: la foto subida vive en el almacén "items" con nombre skin-… y se borra cuando ya nadie la usa */
 const esSkin=u=>/\/items\/skin-[^\/?]+(\?.*)?$/.test(u||'');
 const skinNom=u=>decodeURIComponent(u.split('/').pop().split('?')[0]);
@@ -319,7 +319,7 @@ async function skinQuitar(id){const c=CB.find(x=>x.id==id);if(!c)return;
  const cr=CR.find(x=>x.id==c.criatura_id),orig=cr?(cr.imagen||''):'',ids=idsSkin(c),viejas=CB.filter(x=>ids.includes(x.id)).map(x=>x.imagen);
  const r=await sb.from('combatientes').update({imagen:orig}).in('id',ids);aviso(r.error);await cargar();rtPing('combate');limpiarSkins(viejas)}
 function crCtl(it){if(it.tipo=='pj')return '';
- const id=it.id,c=CB.find(x=>x.id==id)||{},m=c.pg_modo||'prom';let h='';
+ const id=it.id,c=CB.find(x=>x.id==id)||{},m=c.pg_modo||'prom';let h=String(it.ficha||'').startsWith('iv-')?'':'<button onclick="ajAbrir('+id+')" title="Vida, CA, ataque, daño y foto, solo en este combate">✏ Ajustar</button>'+(it.aj?'<div><small>✏ '+esc(AJU.txt(it.aj,cjDeCr(it.cid),it.hpmax))+'</small></div>':'')+'<br>';
  if(FI_OK)h+='<label style="display:block"><input type="checkbox" style="width:auto" '+(it.vfi===false?'checked':'')+' onchange="ocultaFicha('+id+',this.checked);this.blur()"> 🎭 Ocultar la ficha del bestiario a los jugadores</label>';
  if(PG_OK)h+='<br>PG <select id="pm'+id+'" onchange="setPgModo('+id+',this.value)">'+[['prom','Promedio'],['tirar','Tirar dados'],['max','Máximo']].map(([k,t])=>'<option value="'+k+'"'+(m==k?' selected':'')+'>'+t+'</option>').join('')+'</select> <button title="Vuelve a calcular los PG de esta criatura con ese modo" onclick="pgAplicar('+id+')">⟳</button>';
  return h+'<div class="skinp"><b>Foto solo para este combate</b><br><button onclick="this.nextElementSibling.click()">📷 Cambiar</button><input type="file" accept="image/*" style="display:none" onchange="skinSubir('+id+',this)"> <button onclick="skinQuitar('+id+')">↩ Original</button><label style="display:block"><input type="checkbox" style="width:auto" '+(SKALL?'checked':'')+' onchange="SKALL=this.checked;this.blur()"> A todas las copias de esta criatura</label></div>'}
@@ -328,6 +328,13 @@ function crCtl(it){if(it.tipo=='pj')return '';
 // Los usos gastados se guardan en combatientes.conj_usos ({"d|Nombre":1,"e|3":2}) y desaparecen solos al terminar el combate.
 let CJ_OK=false;
 async function probarCJ(){LECTOR.correcciones().catch(()=>{});const{error}=await sb.from('combatientes').select('conj_usos').limit(1);CJ_OK=!error}
+// ✏ con el ajuste de este combate encima (ajustar.js)
+const crDat=it=>{const d=cjDeCr(it.cid);return d&&it.aj?AJU.con(d,it.aj):d},crArm=d=>{const c=crEqCalc(d);return d.aj?{...c,armas:c.armas.map(a=>AJU.arma(a,d.aj))}:c};
+function ajAbrir(id){const it=LISTA.find(x=>x.id==id),c=CB.find(x=>x.id==id);if(!it||!c)return;const cr=CR.find(x=>x.id==it.cid),L=CB.filter(x=>x.tipo=='criatura'&&it.cid!=null&&x.criatura_id==it.cid&&!String(x.ficha||'').startsWith('iv-'));
+ AJU.abrir({id,n:it.nombre,img:c.imagen,d:cr?cr.datos||{}:null,aj:c.aj,hp:c.hp,mx:c.hp_max,vel:null,cop:L.length,of:c.ver_ficha===false,ofFijo:!!c.alias||!!(cr&&(c.imagen||'')!==(cr.imagen||'')),
+  arm:j=>cr?crArm(AJU.con(cr.datos||{},j)).armas.map(a=>({n:a.n,a:a.atk,d:a.dmg})):[],
+  foto:()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{await skinSubir(id,i);const x=CB.find(x=>x.id==id);if(x)AJU.img(id,x.imagen)};i.click()},
+  guardar:async(p,tod)=>{const er=await AJU.mandar(tod?L.map(x=>x.id):[id],p);if(er)return er;aviso({message:p.rs?'↺ Volvió a sus números originales.':'✏ Listo'+(tod?': las '+L.length+' copias':': '+it.nombre)+'. Solo por este combate.'});await cargar();return null}})}
 const cjDeCr=cid=>{const cr=CR.find(c=>c.id==cid);return cr?(cr.datos||{}):null};
 const cjUsos=id=>{const c=CB.find(x=>x.id==id);return{...((c&&c.conj_usos)||{})}};
 function cjMover(id,k,mx,dlt){const u=cjUsos(id),n=Math.max(0,Math.min(mx,(+u[k]||0)+dlt));if(n)u[k]=n;else delete u[k];return upd(id,{conj_usos:u})}
@@ -339,7 +346,7 @@ function cjAlTablero(cid,ix){const d=cjDeCr(cid),e=d&&(d.conjuros||[])[ix],a=e&&
  try{localStorage.setItem('valdoriaHabPend',JSON.stringify({n:e.n.slice(0,40),m:a.m,L:a.L,W:a.W,t:Date.now()}))}catch(x){}
  location.href='tablero.html'}
 function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
- const d=cjDeCr(it.cid);if(!d)return '';const ls=d.conjuros||[];if(!ls.length)return '';
+ const d=crDat(it);if(!d)return '';const ls=d.conjuros||[];if(!ls.length)return '';
  const id=it.id,cid=it.cid,u=cjUsos(id),st=cjStats(d),a=AB.find(x=>x[0]==st.ab),cc=concDe(it);
  // contador: [−] n/máx [+] con ancho fijo, para que no se corra aunque cambie el nombre o el número
  const ctr=(r,mx,fn)=>'<span class="cjc'+(r<=0?' cj0':'')+'"><button title="Gastar un uso" onclick="event.preventDefault();'+fn+',1)">−</button><b>'+r+'/'+mx+'</b><button title="Recuperar un uso" onclick="event.preventDefault();'+fn+',-1)">+</button></span>';
@@ -358,9 +365,9 @@ function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
 /* ---------- equipo de la criatura: ataques con 🎲 (solo el DM; se tira en el dispositivo y no se muestra a los jugadores) ---------- */
 let CREQM=null;const CREQR={};
 const creqD=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+a[0]%n};
-function creqArma(id,i){const c=CB.find(x=>x.id==id),d=c&&cjDeCr(c.criatura_id);return d?crEqCalc(d).armas.find(x=>x.i==i):null}
-function creqCtl(it){if(it.tipo=='pj')return '';const d=cjDeCr(it.cid);if(!d||!(d.equipo||[]).some(e=>!e.pend))return '';
- const cc=crEqCalc(d),id=it.id,otros=(d.equipo||[]).filter((e,i)=>!e.pend&&!cc.armas.some(a=>a.i==i));
+function creqArma(id,i){const c=LISTA.find(x=>x.id==id),d=c&&crDat(c);return d?crArm(d).armas.find(x=>x.i==i):null}
+function creqCtl(it){if(it.tipo=='pj')return '';const d=crDat(it);if(!d||!(d.equipo||[]).some(e=>!e.pend))return '';
+ const cc=crArm(d),id=it.id,otros=(d.equipo||[]).filter((e,i)=>!e.pend&&!cc.armas.some(a=>a.i==i));
  let h='<div class="estp cjp"><b>🛡 Equipo</b>'+(cc.ca?' <small>CA con el equipo '+cc.ca.tot+'</small>':'');
  if(cc.armas.length){h+='<div class="mdmodo">'+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button class="'+((CREQM||estModoAtq(it.est))==k?'on':'')+'" onclick="CREQM=\''+k+'\';pintarGrid()">'+t+'</button>').join('')+'</div>';
   cc.armas.forEach(a=>{h+='<div style="margin:3px 0"><i>'+esc(a.n)+'</i><br><button onclick="creqAtq('+id+','+a.i+')">🎲 Ataque '+sgn(a.atk)+'</button>'+(cxExpr(a.dmg)?' <button onclick="creqDano('+id+','+a.i+',false)">🎲 '+esc(a.dmg)+'</button>':'')+(a.t?' <small>'+esc(a.t)+'</small>':'')+'</div>'})}
@@ -476,7 +483,7 @@ function concNom(id,v){const a=estDe(id);if(!a)return;const e=a.find(x=>x.k=='co
 function concMod(it){if(!it)return 0;
  if(it.tipo=='pj'){const f=DM?PF[it.jugador]:F,d=(f&&f.datos)||{},fs=FSC[DM?it.jugador:ME.id];if(fs)return +fs.ov.scon||0;if(d.scon!=null&&isFinite(+d.scon))return +d.scon;
   const pb=Math.ceil(cl(d.nivel||1,1,20)/4)+1;return md((d.car||{}).con??10)+((d.salv||{}).con?pb:0)}
- const d=cjDeCr(it.cid)||{};return md((d.car||{}).con??10)+((d.salv||{}).con?pbVD(d.vd):0)}
+ const d=crDat(it)||{};return md((d.car||{}).con??10)+((d.salv||{}).con?pbVD(d.vd):0)}
 // modo de la salvación: el que tocó el jugador o, si no, Ventaja si el PJ tiene la dote Lanzador de guerra (la ficha guarda datos.concV)
 const concVDe=it=>{if(!it||it.tipo!='pj')return false;const f=DM?PF[it.jugador]:F;return !!(f&&f.datos&&f.datos.concV)};
 function concME(){if(CONCM)return CONCM;return concPend().filter(x=>(+x.p.ts||0)>CONCOC).some(x=>concVDe(x.it))?'v':'n'}
@@ -911,7 +918,7 @@ function verFicha(id){
  const it=LISTA.find(x=>x.id==id);if(!it)return;
  const cr=CR.find(c=>c.id==it.cid);
  if(!cr){aviso({message:'Esa criatura ya no está en el bestiario.'});return}
- aviso(null);abrirHoja(esc(it.real||cr.nombre),'PG '+it.hp+'/'+it.hpmax,bloque(cr,REV_OK?{rev:revSet(cr)}:{}))}
+ aviso(null);abrirHoja(esc(it.real||cr.nombre),'PG '+it.hp+'/'+it.hpmax,(it.aj?'<p>✏ <b>Ajustada en este combate:</b> '+esc(AJU.txt(it.aj,cr.datos,it.hpmax))+(it.aj.a||it.aj.d?'<br><small>(se suma a lo que dicen sus ataques)</small>':'')+'</p>':'')+bloque(it.aj?{...cr,datos:AJU.con(cr.datos||{},it.aj)}:cr,REV_OK?{rev:revSet(cr)}:{}))}
 async function verFichaPJ(uid){
  let f=null;
  if(DM){const{data,error}=await sb.from('fichas').select('*').eq('user_id',uid).maybeSingle();if(error){aviso(error);return}f=data}
