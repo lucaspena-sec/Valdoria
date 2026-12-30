@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=49"></script><script src="comun.js?v=36"></script><script src="fotos.js?v=1"></script><script src="parsers.js?v=12"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=49"></script><script src="comun.js?v=36"></script><script src="fotos.js?v=1"></script><script src="parsers.js?v=12"></script><script src="conjuros.js?v=19"></script><script src="acciones.js?v=7"></script><script src="partes.js?v=1"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Criaturas</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
@@ -26,6 +26,7 @@
   <label>Inmunidades a daño<input id="c_inmd"></label><label>Inmunidades a estados<input id="c_inme"></label>
   <label>Sentidos<input id="c_sent" placeholder="Visión en la oscuridad 60 pies; Percepción pasiva 12"></label><label>Idiomas<input id="c_idi"></label>
  </div>
+ <div id="ptBox" class="box" style="border-left:6px solid #c9a227"></div>
  <div id="grupos"></div>
  <h4>✨ Lanzamiento de conjuros</h4>
  <div class="fg">
@@ -285,6 +286,21 @@ const hb=i=>{HB[i]=((HB[i]||0)+1)%3;pintarHB()};
 function pintarGr(k){document.getElementById('gr_'+k).innerHTML=LST[k].map((e,i)=>'<div class="box"><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="LST[\''+k+'\']['+i+'].n=this.value"><textarea rows="3" placeholder="Descripción" oninput="LST[\''+k+'\']['+i+'].t=this.value">'+esc(e.t)+'</textarea><button onclick="quitarE(\''+k+'\','+i+')">Quitar</button></div>').join('')}
 const addE=k=>{LST[k].push({n:'',t:''});if(k=='legendarias'&&lg_n.value==='')lg_n.value=3;pintarGr(k)};
 const quitarE=(k,i)=>{LST[k].splice(i,1);pintarGr(k)};
+/* ---------- 🧩 habilidades de otras criaturas (partes.js): solo en las especiales ---------- */
+let PTU=null;   // cómo estaba antes de lo último que se trajo
+const ptDatos=()=>({...cjForm(),conjuros:CJL,...LST,aj:{a:parseInt(g('c_aja'))||0,d:parseInt(g('c_ajd'))||0,cd:parseInt(g('c_ajcd'))||0}});
+function ptPintar(m){ptBox.innerHTML=(EDE?'<button onclick="ptAbrir()">🧩 Traer de otra criatura</button> ':'')+'<small>'+(EDE?'Rasgos, acciones, reacciones, legendarias o conjuros de cualquier otra. Son copias: después las cambiás como quieras.':'🧩 Para sumarle habilidades de otras criaturas, hacela especial: en la lista, ⭐ Hacer una especial.')+'</small>'+(m?'<div role="status" style="margin-top:5px"><b>'+esc(m)+'</b>'+(PTU?' <button onclick="ptDeshacer()">↩ Deshacer</button>':'')+'</div>':'')}
+function ptAbrir(){const c=CR.find(x=>x.id==g('c_id'));PARTES.abrir({n:g('c_nombre').trim(),id:g('c_id'),d:ptDatos,lista:CR,rev:((c&&c.revelado)||{}).k||[],poner:ptPoner})}
+function ptFoto(){return JSON.stringify({LST,CJL,CJESP,ab:cj_ab.value,cd:cj_cd.value,atq:cj_atq.value,n:lg_n.value,g:lg_g.value})}
+function ptTodo(){GR.forEach(([k])=>pintarGr(k));pintarCJ()}
+function ptPoner(L){PTU=ptFoto();const no=[];
+ L.forEach(x=>{if(x.g=='conjuros'){if(x.cj){cj_ab.value=x.cj.ab||'';cj_cd.value=x.cj.cd??'';cj_atq.value=x.cj.atq??''}
+   x.conjuros.forEach(e=>{if(CJL.some(y=>cjNorm(y.n)==cjNorm(e.n)))return;CJL.push({...e});if(e.fr=='e'){const n=Math.max(1,+e.nv||1);CJESP[n]=Math.max(+CJESP[n]||0,+x.esp[n]||1)}});
+   if(x.lz&&!GR.some(([k])=>LST[k].some(e=>cjLz(e.n))))LST[x.lz.g].push({n:x.lz.n,t:x.lz.t})}
+  else{if(x.g=='legendarias'&&!LST.legendarias.length&&lg_n.value===''){lg_n.value=(x.leg||{}).n||3}
+   const e={n:x.n,t:x.t};if(x.rep!=null&&LST[x.g][x.rep])LST[x.g][x.rep]=e;else LST[x.g].push(e)}no.push(x.n)});
+ ptTodo();ptPintar('Sumé '+(no.length==1?'«'+no[0]+'»':no.length+' habilidades: '+no.join(', '))+'. Tocá Guardar para que quede. El VD no cambia solo: revisalo si quedó más fuerte.');ptBox.scrollIntoView({block:'center'})}
+function ptDeshacer(){if(!PTU)return;const x=JSON.parse(PTU);PTU=null;LST=x.LST;CJL=x.CJL;CJESP=x.CJESP;cj_ab.value=x.ab;cj_cd.value=x.cd;cj_atq.value=x.atq;lg_n.value=x.n;lg_g.value=x.g;ptTodo();ptPintar('Listo: quedó como antes de traerlas.')}
 function editar(id,pre){
  const c=pre||(id?CR.find(x=>x.id==id):{id:'',nombre:'',tipo:'Humanoide',rareza:'comun',imagen:'',datos:{}}),D=DEFC(),d={...D,...c.datos,car:{...D.car,...(c.datos||{}).car}};
  EDE=c.id?!!c.especial:VE;const aj_=d.aj||{};ajBox.hidden=!EDE&&!d.aj;c_aja.value=aj_.a||'';c_ajd.value=aj_.d||'';c_ajcd.value=aj_.cd||'';c_nac.textContent=c.id?'':EDE?'Se guarda en ⭐ Especiales, 🔒 privada (después podés compartirla con el chip).':'Las criaturas nuevas se guardan 👥 compartidas con los DM (después podés pasarlas a 🔒 privadas con el chip).';
@@ -294,6 +310,7 @@ function editar(id,pre){
  AB.forEach(([k])=>{document.getElementById('cc_'+k).value=d.car[k];document.getElementById('cs_'+k).checked=!!(d.salv||{})[k]});
  HB=Array.from({length:18},(_,i)=>(d.hab||[])[i]||0);pintarHB();
  LST={};GR.forEach(([k])=>{LST[k]=(d[k]||[]).map(e=>({...e}));pintarGr(k)});
+ PTU=null;ptPintar();
  {const v=d.leg||{};lg_n.value=v.n||'';lg_g.value=v.g||'';lg_t.value=v.t||''}
  cj_ab.value=(d.cj||{}).ab||'';cj_cd.value=(d.cj||{}).cd??'';cj_atq.value=(d.cj||{}).atq??'';CJESP={...((d.cj||{}).esp||{})};CJL=(d.conjuros||[]).map(e=>({...e}));cj_pk.style.display='none';pintarCJ();
  EQL=(d.equipo||[]).map(e=>({...e}));eq_pk.style.display='none';EKI=null;pintarEQ();const EQ0=EQL;

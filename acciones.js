@@ -1,5 +1,5 @@
 /* 💨 Acciones de criatura que piden una salvación (alientos, miradas, rugidos…): del texto de su ficha arma algo que el Tablero usa igual que un conjuro.
-   Un solo global: ACCN. Usa LECTOR (conjuros.js) y aPies (comun.js). Solo lo carga tablero.html.
+   Un solo global: ACCN. Usa LECTOR (conjuros.js) y aPies (comun.js). Lo cargan tablero.html y dm-criaturas.html.
    ACCN.lista(datos) → [{n, acn:1, g:'acciones'…, desc, sc, cd, ac:'a'|'b'|'r'|'', fr:'d'|'r'|'v', mx, rec (recarga desde ese número), lee (lo leído, con la forma de LECTOR.lee)…}] */
 const ACCN=(()=>{
 const sin=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -130,4 +130,25 @@ function cuantos(x){const t=sin(String(x||'').replace(/\s+/g,' ')).split(/[.;]| 
 const clampR=n=>Math.max(2,Math.min(6,n));
 const C=new WeakMap();
 function lista(d){if(!d||typeof d!=='object')return[];if(!C.has(d)){let L=[];try{L=leer(d)}catch(x){console.warn('acciones',x)}C.set(d,L)}return C.get(d)}
-return{lista,golpe,rasgos,cuantos,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();
+/* ⚔ el ataque escrito en una acción: {n, a, d, t, ps, va, al…} o null. Lo usan el Tablero (⚔ Atacar) y partes.js */
+/* lo que cambia el daño según el momento: "o 5 (1d4 + 3) … si el enjambre está maltrecho" (en: reemplaza al primer dado) y "más 2 (1d4) … si tenía ventaja" (se suma).
+   Se saca del texto antes de leer el resto, así no se pierde lo que sigue ("… , más 10 (3d6) de veneno"). c = mal maltrecho · ven ventaja · aga lo tiene agarrado */
+const VAC=[['mal',/maltrech|ensangrentad|bloodied/i,'está maltrecho'],['ven',/ventaja|advantage/i,'ataca con ventaja'],['aga',/agarrad|grappl/i,'lo tiene agarrado']];
+function atVar(hit){const va=[],s=hit.replace(/,?\s*(?<!\p{L})(o|u|más|mas|plus|or)\s+\d+\s*\(\s*(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*\)?\s*((?:puntos? )?(?:de )?da[ñn]o[^,.;]*?)\s+(?:si|if)\s+([^,.;]+)/giu,(z,k,d,t,c)=>{const q=VAC.find(x=>x[1].test(c));if(!q)return z;va.push({c:q[0],d:d.replace(/\s+/g,''),t:tdN(tdDe(t)[0]||''),en:/^(?:o|u|or)$/i.test(k)});return''});return{s,va}}
+// acciones escritas en la ficha de la criatura: "Mordisco: … +5 … alcance 5 pies … Impacto: 10 (2d6 + 3) de daño perforante"
+// dados mal copiados de un libro escaneado: "14 (2410 + 3)" es 2d10 + 3; se corrige solo si el promedio escrito lo confirma
+const atOcr=t=>t.replace(/(\d+)\s*\(\s*(\d{1,2}?)[4a](4|6|8|10|12|20)\s*([+-]\s*\d+)?\s*\)/g,(z,p,n,c,k)=>Math.floor(n*(+c+1)/2)+(k?+k.replace(/\s+/g,''):0)===+p?p+' ('+n+'d'+c+(k?' '+k:'')+')':z);
+const RXO=/(?<!\p{L})(?:o|or|u)(?!\p{L})/iu,RXY=/(?<!\p{L})(?:más|mas|plus|y|and)(?!\p{L})/iu;   // con \b la "ñ" de "daño" cortaba la palabra y la "o" contaba como "o"
+function atAccion(e){const t=atOcr(aPies(String(e.t||'')).replace(/[−–]/g,'-')),a=/(?:ataque|attack)[^.]{0,60}?([+-]\s*\d+)|([+-]\s*\d+)\s*(?:al ataque|para golpear|para impactar|a impactar|to hit)/i.exec(t);if(!a)return null;
+ const ih=/(?:impacto|acierto|al impactar|si impacta|hit)\s*:?/i.exec(t.slice(a.index)),hit0=ih?t.slice(a.index+ih.index+ih[0].length):t.slice(a.index+a[0].length),{s:hit,va}=atVar(hit0),fj=/^[^(\d]{0,12}(\d+)\s+(?:puntos? )?(?:de )?da[ñn]o[^.;(\d]{0,30}(?:más|mas|plus)\s+\d+\s*\(\s*\d+d/i.exec(hit),rx=/(\d*d\d+)((?:\s*[+-]\s*\d+(?!\d*\s*d\d))?)/gi;let m,x='',fin=0,ti='';const ps=[];
+ while((m=rx.exec(hit))){if(x){const en=hit.slice(fin,m.index);if(/[.;]/.test(en.replace(/\d\.\d/g,''))||RXO.test(en)||!RXY.test(en)||/salvaci|saving/i.test(en))break;
+   if(!/da[ñn]o|damage|veneno|fuego|fr[ií]o|[aá]cido|rel[aá]mpago|trueno|necr[oó]tico|radiante|ps[ií]quico/i.test(hit.slice(m.index+m[0].length).split(/[.;,]/)[0].slice(0,40)))break;   // "y su Fuerza baja 1d4" no es daño
+   if(/(?<!\p{L})(?:si|if)(?!\p{L})/iu.test(en+hit.slice(m.index).split(/[.;]/)[0]))break}   // "más 1d4 si atacó con ventaja": no va siempre
+  x+=(x?' + ':'')+m[1]+m[2].replace(/\s+/g,'');fin=m.index+m[0].length;if(!ti){const q=/(contundente|cortante|perforante|fuego|fr[ií]o|[aá]cido|veneno|rel[aá]mpago|trueno|necr[oó]tico|radiante|ps[ií]quico|fuerza)/i.exec(hit.slice(fin,fin+50));ti=q?q[1].toLowerCase():''}
+  ps.push({d:(m[1]+m[2]).replace(/\s+/g,''),t:tdN(tdDe(hit.slice(fin,fin+45).split(/\d/)[0])[0]||tdDe(ti)[0]||'')})}
+ if(x&&fj){x+='+'+fj[1];ps[0].d+='+'+fj[1]}   // "1 de daño perforante más 2 (1d4) de veneno"
+ if(!x){const q=/(\d+)\s*(?:puntos? )?de da[ñn]o/i.exec(hit);x=q?q[1]:'';if(q){const k=tdDe(hit.slice(q.index,q.index+45).split(/[,.;]/)[0])[0];ti=k?tdN(k):''}}
+ const al=/(?:alcance|reach|rango|range|distancia)\s*(?:de\s*)?:?\s*(\d+(?:\s*\/\s*\d+)?)/gi,as=[];let z;while((z=al.exec(t)))as.push(z[1]);
+ const lar=as.find(s=>/\//.test(s)),cor=as.find(s=>!/\//.test(s)),dist=/a distancia|ranged/i.test(t),cc=/cuerpo a cuerpo|melee/i.test(t)||!dist,q=lar?lar.split('/').map(Number):dist&&cor?[+cor,+cor]:null;
+ return{n:e.n||'Ataque',a:parseInt((a[1]||a[2]).replace(/\s+/g,''))||0,d:x,t:ti,...(ps.length>1?{ps:ps.slice(1)}:{}),...(va.length?{va}:{}),...(/(?:arma|ataque)s? m[aá]gic/i.test(t)?{mg:1}:{}),al:cc?{n:q&&lar?q[0]:+cor||5,l:q&&lar?q[1]:0,me:lar?(+cor||5):+cor||5}:q?{n:q[0],l:q[1],me:0}:null}}
+return{lista,golpe,rasgos,cuantos,ataque:atAccion,VAC,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();
