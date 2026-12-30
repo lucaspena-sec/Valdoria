@@ -1,9 +1,11 @@
 // narrar.js — 📖 el narrador: leer los textos de una escena, pasar imágenes y escenas y mostrarlas, sin salir de donde estás.
-// Hoy lo usa telon.js en el Tablero (fijo a la derecha del mapa). Un solo nombre global: NARRA. Usa de afuera: esc (app.js) y PEDIR (tiradas.js, si está).
-//   NARRA.crear(ctx) → {el, pintar(), tecla(evento), irA(id)}. La pantalla no toca la base: todo pasa por ctx.
+// Lo usan telon.js en el Tablero (fijo a la derecha del mapa) y dm-escenarios.html al Dirigir (pantalla completa, con grande: true: la imagen al lado del texto). Un solo nombre global: NARRA. Usa de afuera: esc (app.js) y PEDIR (tiradas.js, si está).
+//   NARRA.crear(ctx) → {el, pintar(), tecla(evento), ir(id) mirar esa escena, escena()}. La pantalla no toca la base: todo pasa por ctx.
 //   ctx = { ses() sesiones, esc() escenas, est() {escena_id, mostrando}, listo() ya se cargó, err() aviso,
 //           mostrar(id), mapa(), foto(idEscena, idFoto), ojo(idEscena, idBloque, on), cont(idEscena, idContador, fn),
-//           kit(s) [{k, t, ti}] botones de la escena, hacer(k, s), lista() se abrió la lista, achicar(), cerrar(), fs clave y tamaño de letra }
+//           kit(s) [{k, t, ti}] botones de la escena, hacer(k, s), lista() se abrió la lista, achicar(), cerrar(), fs clave y tamaño de letra,
+//           grande, partir(idEscena, idBloque) ✂ un bloque por párrafo, nom(idPersonaje) de quién es el susurro }. Sin achicar, partir, lista o nom, eso no sale.
+//   Por dónde iba cada escena (narrPos) y cuál miraba (narrDonde) quedan en el dispositivo: los comparten las dos pantallas, también abiertas a la vez.
 // REGLA: mirar, avanzar o elegir NUNCA muestra nada a los jugadores; solo los botones 📺 y 👁 (y «👁 Al avanzar», si está prendido, en la escena que están viendo).
 var NARRA = (function () {
   'use strict';
@@ -37,6 +39,8 @@ var NARRA = (function () {
 .nrL{display:flex;gap:4px;align-items:center;margin:0 0 4px}.nr .nrL .v{flex:1;min-width:0;display:flex;gap:6px;align-items:center;text-align:left;padding:2px 5px}.nrL .v>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.nrL .v small{display:block;color:#555}.nrL.cur .v{outline:3px solid #ffd54a;outline-offset:-3px}.nrL.live img,.nrL.live .nrV{border-color:#d22}.nrL.jug .v{opacity:.65}
 .nr h4{margin:8px 0 3px}.nr .nrQ{display:flex;gap:4px;margin-bottom:6px}.nr .nrQ select,.nr .nrQ input{margin:0;min-width:0;flex:1 1 50%;width:50%}.nrMal{background:#fff3f3;color:#a00;padding:4px 8px;border-bottom:1px solid #d99}
 @media(max-width:600px){.nr .nrE .mas{display:block}.nr:not(.mas) .nrK,.nr:not(.mas) .nrC{display:none}.nr .nrF .f{flex-basis:58px}.nrF .f img{height:30px}.nrF .f small,.nrP .lg{display:none}.nrF>div{scrollbar-width:none}.nr.mas .nrC{max-height:60px}}
+.nr.gr>.nrI{background:#14110d;color:#b9a888;display:flex;align-items:center;justify-content:center;height:24vh;border:3px solid transparent;box-sizing:border-box}.nr.gr>.nrI.live{border-color:#d22}.nr.gr>.nrI img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}.nr.gr .nrH,.nr.gr .nrS{border-radius:0}
+@media(min-width:900px){.nr.gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"H H" "M M" "E B" "G B" "F B" "C B" "K B" "S P"}.nr.gr>.nrH{grid-area:H}.nr.gr>.nrMal{grid-area:M}.nr.gr>.nrE{grid-area:E}.nr.gr>.nrI{grid-area:G;height:auto;min-height:0;overflow:hidden}.nr.gr>.nrF{grid-area:F}.nr.gr>.nrC{grid-area:C}.nr.gr>.nrK{grid-area:K;border-top:1px solid #d9c998;border-bottom:0}.nr.gr>.nrB{grid-area:B;min-height:0;border-left:1px solid #c9a227;padding:12px 16px}.nr.gr>.nrP{grid-area:P;border-left:1px solid #c9a227}.nr.gr>.nrS{grid-area:S}.nr.gr .nrK button{font-size:14px;min-height:34px}}
 #nrGr{position:fixed;inset:0;z-index:95;background:#000d;display:flex;align-items:center;justify-content:center;cursor:zoom-out}#nrGr img{max-width:100%;max-height:100%;object-fit:contain}#nrGr span{position:absolute;left:0;right:0;top:0;background:#000b;color:#fff;text-align:center;padding:5px;font:14px Tahoma,sans-serif}`;
     document.head.appendChild(s);
   }
@@ -51,16 +55,16 @@ var NARRA = (function () {
 
   function crear(c) {
     estilos();
-    const N = { v: null, ses: null, f: null, lista: false, q: '', nota: false, pant: null, hace: false }, POS = lee('narrPos', {}); let fs = +lee(c.fs[0], 0) || c.fs[1], auto = lee('narrAuto', 0) === 1;
-    const el = document.createElement('div'); el.className = 'nr';
-    el.innerHTML = ['H', 'M', 'E', 'K', 'F', 'C', 'B', 'P', 'S'].map(k => '<div class="nr' + (k === 'M' ? 'Mal' : k) + '"></div>').join(''); el.style.setProperty('--nf', fs + 'px');
-    const Z = {}; ['H', 'M', 'E', 'K', 'F', 'C', 'B', 'P', 'S'].forEach((k, i) => Z[k] = el.children[i]);
+    const N = { v: null, ses: null, f: null, lista: false, q: '', nota: false, pant: null, hace: false }, KZ = ['H', 'M', 'E', 'I', 'F', 'C', 'K', 'B', 'P', 'S']; let POS = lee('narrPos', {}), fs = +lee(c.fs[0], 0) || c.fs[1], auto = lee('narrAuto', 0) === 1;
+    const el = document.createElement('div'); el.className = 'nr' + (c.grande ? ' gr' : '');
+    el.innerHTML = KZ.map(k => '<div class="nr' + (k === 'M' ? 'Mal' : k) + '"></div>').join(''); el.style.setProperty('--nf', fs + 'px');
+    const Z = {}; KZ.forEach((k, i) => Z[k] = el.children[i]);
     const pon = (z, h) => { if (z._h === h) return false; const t = z.scrollTop, x = z.scrollLeft; z._h = h; z.innerHTML = h; z.scrollTop = t; z.scrollLeft = x; return true };
     const de = id => c.esc().find(x => x.id == id), ses = id => c.ses().find(x => x.id == id), bt = (a, t, o) => '<button type="button" data-n="' + a + '"' + (o || '') + '>' + t + '</button>';
     const live = s => { const e = c.est() || {}; return !!(s && e.mostrando && e.escena_id == s.id) };
     const img = (u, cl) => u ? '<img src="' + esc(u) + '" alt=""' + (cl ? ' class="' + cl + '" data-n="grande" data-u="' + esc(u) + '" title="Verla grande, solo vos"' : ' loading="lazy"') + '>' : '<span class="nrV" title="Sin foto">📷</span>';
     const idx = s => { const B = textos(s), i = B.findIndex(b => String(b.id) === POS[s.id]); return i < 0 ? 0 : i };
-    function anota(s, b) { delete POS[s.id]; POS[s.id] = String(b.id); const K = Object.keys(POS); if (K.length > 80) delete POS[K[0]]; pone('narrPos', POS) }
+    function anota(s, b) { POS = lee('narrPos', {}); delete POS[s.id]; POS[s.id] = String(b.id); const K = Object.keys(POS); if (K.length > 80) delete POS[K[0]]; pone('narrPos', POS) }
 
     // qué escena se mira: si cambia la que está en pantalla, se va a esa; si no, la que estabas mirando
     function ubicar() {
@@ -71,9 +75,9 @@ var NARRA = (function () {
     function mirar(s) { N.f = null; N.nota = false; N.v = s ? s.id : null; if (s) { N.ses = s.escenario_id; pone('narrDonde', s.id) } N.sube = true }
 
     function carta(s, b, i, cur) {
-      const ti = (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' : ''), oj = '<button type="button" class="ojo' + (b.v ? ' on' : '') + '" data-n="ojo" data-b="' + esc(String(b.id)) + '" title="' + (b.v ? 'Los jugadores lo ven: tocá para ocultarlo' : b.p ? 'Revelar el susurro a su jugador' : 'Tocá para que lo vean') + '">' + (b.v ? '👁 Lo ven' : '🙈 Oculto') + '</button>';
+      const ti = (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' + (c.nom ? ' <small>' + esc(c.nom(b.p)) + '</small>' : '') : ''), oj = '<button type="button" class="ojo' + (b.v ? ' on' : '') + '" data-n="ojo" data-b="' + esc(String(b.id)) + '" title="' + (b.v ? 'Los jugadores lo ven: tocá para ocultarlo' : b.p ? 'Revelar el susurro a su jugador' : 'Tocá para que lo vean') + '">' + (b.v ? '👁 Lo ven' : '🙈 Oculto') + '</button>';
       if (i < cur) return '<div class="nrX fue" data-n="tx" data-b="' + esc(String(b.id)) + '"><div class="h"><b>✔ ' + ti + '</b>' + oj + '</div></div>';
-      return '<div class="nrX' + (i === cur ? ' cur' : '') + '" data-n="tx" data-b="' + esc(String(b.id)) + '"><div class="h"><b>' + ti + '</b>' + oj + '</div>' + parr(b.x).map(t => '<p>' + esc(t) + '</p>').join('') + '</div>';
+      return '<div class="nrX' + (i === cur ? ' cur' : '') + '" data-n="tx" data-b="' + esc(String(b.id)) + '"><div class="h"><b>' + ti + '</b>' + (c.partir && parr(b.x).length > 1 ? bt('partir', '✂', ' class="ojo" data-b="' + esc(String(b.id)) + '" title="Partir en un texto por párrafo, para revelarlos de a uno"') : '') + oj + '</div>' + parr(b.x).map(t => '<p>' + esc(t) + '</p>').join('') + '</div>';
     }
     function hTextos(s) {
       const cur = idx(s); let i = 0;
@@ -95,11 +99,12 @@ var NARRA = (function () {
     function pintar() {
       ubicar(); const s = de(N.v), e = c.est() || {}, er = c.err();
       pon(Z.M, er ? '⚠ ' + esc(er) : '');
-      if (!s) { pon(Z.H, '<b class="nrT" style="color:#ffd54a">📖 Narrar</b>' + bt('x', '✖', ' title="Cerrar"')); ['E', 'K', 'F', 'C', 'P', 'S'].forEach(k => pon(Z[k], '')); pon(Z.B, er ? '' : c.listo() ? '<p>No hay escenas. Creá la sesión en <a href="dm-escenarios.html">🎬 Escenarios</a>.</p>' : '<p><i>Cargando escenas…</i></p>'); return }
+      if (!s) { pon(Z.H, '<b class="nrT" style="color:#ffd54a">📖 Narrar</b>' + bt('x', '✖', ' title="Cerrar"')); ['E', 'I', 'K', 'F', 'C', 'P', 'S'].forEach(k => pon(Z[k], '')); pon(Z.B, er ? '' : c.listo() ? '<p>No hay escenas. Creá la sesión en <a href="dm-escenarios.html">🎬 Escenarios</a>.</p>' : '<p><i>Cargando escenas…</i></p>'); return }
       const L = enOrden(c, s.escenario_id), i = L.findIndex(x => x.id == s.id), lv = live(s), en = e.mostrando && !lv && de(e.escena_id), v = viva(s), F = fotos(s), z = F.find(f => f.id === N.f) || v, dis = N.hace ? ' disabled' : '';
-      pon(Z.H, bt('esc-', '◀', ' title="Mirar la escena anterior (no la muestra)"' + (i > 0 ? '' : ' disabled')) + '<button type="button" class="nrT' + (N.lista ? ' on' : '') + '" data-n="lista" aria-expanded="' + N.lista + '" title="Ver todas las escenas">' + esc(tit(s)) + ' ▾</button>' + bt('esc+', '▶', ' title="Mirar la escena siguiente (no la muestra)"' + (i < L.length - 1 ? '' : ' disabled')) + bt('min', '▁', ' title="Achicar"') + bt('x', '✖', ' title="Cerrar"'));
+      pon(Z.H, bt('esc-', '◀', ' title="Mirar la escena anterior (no la muestra)"' + (i > 0 ? '' : ' disabled')) + '<button type="button" class="nrT' + (N.lista ? ' on' : '') + '" data-n="lista" aria-expanded="' + N.lista + '" title="Ver todas las escenas">' + esc(tit(s)) + ' ▾</button>' + bt('esc+', '▶', ' title="Mirar la escena siguiente (no la muestra)"' + (i < L.length - 1 ? '' : ' disabled')) + (c.achicar ? bt('min', '▁', ' title="Achicar"') : '') + bt('x', c.grande ? '✖ Cerrar' : '✖', ' title="Cerrar"'));
+      if (c.grande) { pon(Z.I, z.u ? '<img src="' + esc(z.u) + '" alt="" data-n="grande" data-u="' + esc(z.u) + '" title="Verla grande, solo vos">' : '<span>📷 Esta escena no tiene foto</span>'); Z.I.classList.toggle('live', lv && z.id === v.id) }
       Z.E.classList.toggle('live', lv);
-      pon(Z.E, img(z.u, 'nrG') + '<div>' + (lv ? '<b>📺 La están viendo</b>' : e.escena_id == s.id ? '<b>🗺 Ven el mapa</b>' : '<b>👁 La mirás solo vos</b>') + '<small>' + (en ? 'En pantalla: <a href="#" data-n="ver" data-id="' + en.id + '">' + esc(tit(en)) + '</a>' : (i + 1) + ' de ' + L.length + (s.lugar ? ' · 📍 ' + esc(s.lugar) : '')) + '</small></div>' + bt('mas', '⋯', ' class="mas' + (el.classList.contains('mas') ? ' on' : '') + '" title="Tu nota, encuentro, botín, tiradas y contadores"') +
+      pon(Z.E, (c.grande ? '' : img(z.u, 'nrG')) + '<div>' + (lv ? '<b>📺 La están viendo</b>' : e.escena_id == s.id ? '<b>🗺 Ven el mapa</b>' : '<b>👁 La mirás solo vos</b>') + '<small>' + (en ? 'En pantalla: <a href="#" data-n="ver" data-id="' + en.id + '">' + esc(tit(en)) + '</a>' : (i + 1) + ' de ' + L.length + (s.lugar ? ' · 📍 ' + esc(s.lugar) : '')) + '</small></div>' + bt('mas', '⋯', ' class="mas' + (el.classList.contains('mas') ? ' on' : '') + '" title="Tu nota, encuentro, botín, tiradas y contadores"') +
         (lv ? bt('mapa', '🗺 Al mapa', dis) : (en ? bt('mapa', '🗺', dis + ' title="Al mapa: tapar la escena que están viendo"') : '') + '<button type="button" class="pri" data-n="mos" data-id="' + s.id + '"' + dis + '>📺 Mostrar</button>'));
       const NT = notas(s); pon(Z.K, (NT.length ? bt('nota', '🔒 Mi nota', N.nota ? ' class="on"' : '') : '') + c.kit(s).map(x => bt('kit', x.t, ' data-k="' + esc(x.k) + '" title="' + esc(x.ti || '') + '"')).join(''));
       pon(Z.F, F.length > 1 && 'fotos' in s ? '<div>' + F.map(f => '<button type="button" data-n="fot" data-f="' + esc(f.id) + '" class="f' + (f.id === v.id ? ' viva' : '') + (f.id === z.id ? ' sel' : '') + '"><img src="' + esc(f.u) + '" alt=""><small>' + esc(f.n) + '</small></button>').join('') + '</div>' + (z.id !== v.id ? '<button type="button" class="pri" data-n="fotok" data-f="' + esc(z.id) + '"' + dis + '>' + (lv ? '📺 Mostrar' : '✔ Dejar lista') + ' «' + esc(z.n) + '»</button>' : '') : '');
@@ -150,6 +155,7 @@ var NARRA = (function () {
       else if (a === 'grande') grande(b.dataset.u);
       else if (a === 'fot') { N.f = b.dataset.f; pintar() }
       else if (a === 'fotok') { const f = b.dataset.f; N.hace = true; pintar(); try { await c.foto(s.id, f) } finally { N.hace = false; N.f = null; pintar() } }
+      else if (a === 'partir') c.partir(s.id, b.dataset.b);
       else if (a === 'ojo') { const x = (s.bloques || []).find(y => String(y.id) === b.dataset.b); if (x) c.ojo(s.id, x.id, !x.v) }
       else if (a === 'tx') { const x = textos(s).find(y => String(y.id) === b.dataset.b); if (x && !String(getSelection())) { if (idx(s) === textos(s).indexOf(x)) return; anota(s, x); N.sube = true; pintar() } }
       else if (a === 'tx-' || a === 'tx+') mover(a === 'tx+' ? 1 : -1);
@@ -168,7 +174,9 @@ var NARRA = (function () {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return false;
       const d = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0; if (!d) return false; e.preventDefault(); mover(d); return true;
     }
-    return { el, pintar, tecla, escena: () => de(N.v), conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
+    addEventListener('storage', e => { if (e.key === 'narrPos' && el.isConnected) { POS = lee('narrPos', {}); N.sube = true; pintar() } });   // se avanzó en la otra pantalla
+    const ir = id => { const s = de(id); if (!s) return; N.pant = (c.est() || {}).escena_id || null; N.lista = false; mirar(s); pintar() };
+    return { el, pintar, tecla, ir, lista: () => N.lista && (N.lista = false, N.sube = true, pintar(), true), escena: () => de(N.v), conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
   }
   return { crear, fotos, viva, tit, jugadas };
 })();
