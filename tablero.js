@@ -3754,8 +3754,10 @@ $('bJugs').onclick=async()=>{
  if(S.fichas.length+nuevas.length>60){aviso('Se pasaría de 60 fichas.');return}
  aviso('',true);S.fichas.push(...nuevas);pintarFichas();persistirF(nuevas);pintarPJs();alCmb(nuevas);estado('Se agregaron '+nuevas.length+' ficha'+(nuevas.length==1?'':'s')+' de jugadores.')};
 // criatura del bestiario (con su foto)
+const crTraer=()=>AJU.traer('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano',q=>q.order('nombre'));
+const crRecarga=()=>crTraer().then(x=>{if(!x.error){CRS=x.data||[];opcionesCR();pintarCrFav()}});   // recién guardaron una ⭐
 function opcionesCR(){const q=sinTil($('crQ').value.trim()),v=$('crSel').value;
- $('crSel').innerHTML=CRS.filter(c=>!q||sinTil(c.nombre).includes(q)).map(c=>'<option value="'+c.id+'">'+esc(c.nombre)+' · '+esc(c.tipo)+'</option>').join('')||'<option value="">(sin resultados)</option>';
+ $('crSel').innerHTML=AJU.grupos(CRS.filter(c=>!q||sinTil(c.nombre).includes(q)),c=>'<option value="'+c.id+'">'+esc(c.nombre)+' · '+esc(c.tipo)+'</option>')||'<option value="">(sin resultados)</option>';
  if([...$('crSel').options].some(o=>o.value===v))$('crSel').value=v}
 $('crQ').oninput=opcionesCR;
 $('bCrB').onclick=()=>{const c=CRS.find(x=>String(x.id)===$('crSel').value);if(!c){aviso('Elegí una criatura de la lista.');return}
@@ -3777,7 +3779,7 @@ if(!Array.isArray(CRFAV))CRFAV=[];CRFAV=Array.from({length:10},(_,i)=>CRFAV[i]==
 const crDe=id=>id==null?null:CRS.find(x=>x.id===id)||null;
 function crGuardar(){try{localStorage.setItem('valdoriaCrFav1',JSON.stringify(CRFAV));localStorage.setItem('valdoriaCrRec1',JSON.stringify(CRREC))}catch(e){}}
 function crReciente(id){tlRecSumar({k:'cr',id});CRREC=[id].concat(CRREC.filter(x=>x!==id)).slice(0,8);crGuardar();pintarCrFav()}
-const crCara=c=>(c.imagen?'<img src="'+esc(c.imagen)+'" alt="" loading="lazy">':'<span>👹</span>')+'<small>'+esc(c.nombre)+'</small>';
+const crCara=c=>(c.imagen?'<img src="'+esc(c.imagen)+'" alt="" loading="lazy">':'<span>👹</span>')+'<small>'+(c.especial?'⭐ ':'')+esc(c.nombre)+'</small>';
 function pintarCrFav(){const g=$('crFav');if(!g)return;
  g.innerHTML=CRFAV.map((id,i)=>{const c=crDe(id);return c?'<button type="button" data-cf="'+i+'" class="'+((CRSM&&CRSELLO===c.id)||CRED===i?'on':'')+'" title="'+esc(c.nombre)+' · '+esc(c.tipo||'')+'">'+crCara(c)+'</button>'
   :'<button type="button" data-cf="'+i+'" class="vac'+(CRED===i?' on':'')+'" title="Casillero vacío: tocalo para elegir una criatura"><span>＋</span><small>'+(i+1)+'</small></button>'}).join('');
@@ -3788,7 +3790,7 @@ function pintarCrFav(){const g=$('crFav');if(!g)return;
  $('crFavI').textContent=CRCAMBIA?'✏ Tocá el casillero que querés cambiar.':CRSM?(s?'📌 Cada toque en el mapa pone '+(+$('crCant').value>1?$('crCant').value+' × ':'')+s.nombre+'. Tocá 📌 de nuevo para terminar.':'📌 Elegí una criatura (casillero o reciente) y después tocá el mapa.'):'Tocá una criatura para ponerla en el centro de lo que ves. Los casilleros vacíos (＋) se llenan desde el bestiario.'}
 function crPkAbrir(i){CRED=i;$('crFavPk').hidden=false;$('crFavPkT').textContent='Casillero '+(i+1)+': elegí una criatura';$('crFavQ').value='';crPkPintar();pintarCrFav();try{$('crFavQ').focus()}catch(e){}}
 function crPkCerrar(){CRED=-1;$('crFavPk').hidden=true;pintarCrFav()}
-function crPkPintar(){const q=sinTil($('crFavQ').value.trim()),L=CRS.filter(c=>!q||sinTil(c.nombre).includes(q)||sinTil(c.tipo).includes(q)).slice(0,20);
+function crPkPintar(){const q=sinTil($('crFavQ').value.trim()),L=CRS.filter(c=>!q||sinTil(c.nombre).includes(q)||sinTil(c.tipo).includes(q)||c.especial&&q==='especial').sort((a,b)=>(b.especial?1:0)-(a.especial?1:0)).slice(0,20);
  $('crFavL').innerHTML=L.map(c=>'<button type="button" data-pk="'+c.id+'" title="'+esc(c.tipo||'')+'">'+crCara(c)+'</button>').join('')||'<small><i>'+(CRS.length?'No hay criaturas con ese nombre.':'El bestiario está vacío (o todavía no cargó).')+'</i></small>'}
 function crUsar(c){if(!c)return;if(CRSM){CRSELLO=c.id;pintarCrFav();return}ponerCr(c,null,parseInt($('crCant').value)||1)}
 $('crFav').onclick=e=>{const b=e.target.closest('[data-cf]');if(!b)return;const i=+b.dataset.cf,c=crDe(CRFAV[i]);
@@ -3951,7 +3953,7 @@ function cmbPgPon(i,m){const r=CMBF[i],c=$('cp'+i),s=document.querySelector('#cm
 function cmbAjM(i){const b=document.querySelector('#cmbBox [data-ajf="'+i+'"]'),r=CMBF[i];if(b){b.style.background=r.aj?'#c9a227':'';b.title=r.aj?'Ajustada: '+AJU.txt(r.aj,r.cr.datos,r.pg):'Ajustar vida, CA, ataque, daño y foto solo en este combate'}}
 function cmbAjustar(i){const r=CMBF[i],f=r.f;if(r.ya&&!r.on){ajAbrir(f.id);return}   // ya está peleando: se ajusta ese combatiente
  const L=CMBF.map((x,j)=>j).filter(j=>CMBF[j].k==='cr'&&CMBF[j].cr.id===r.cr.id),pg=Math.max(1,parseInt($('cp'+i).value)||r.pg);CJT.CR[r.cr.id]=CJT.CR[r.cr.id]||{t:Date.now(),tp:'',d:r.cr.datos||{}};
- AJU.abrir({id:f.id,n:f.nombre,img:f.imagen||r.cr.imagen,d:r.cr.datos||{},aj:r.aj,hp:pg,mx:pg,vel:velDe(f),cop:L.length,of:r.of||fotoTemp(f),ofFijo:fotoTemp(f),pre:true,arm:a=>atArmas(f,a),foto:ajFoto(f),
+ AJU.abrir({id:f.id,cid:r.cr.id,esp:crRecarga,n:f.nombre,img:f.imagen||r.cr.imagen,d:r.cr.datos||{},aj:r.aj,hp:pg,mx:pg,vel:velDe(f),cop:L.length,of:r.of||fotoTemp(f),ofFijo:fotoTemp(f),pre:true,arm:a=>atArmas(f,a),foto:ajFoto(f),
   guardar:async(p,tod)=>{(tod?L:[i]).forEach(j=>{const x=CMBF[j],o=(x.aj||{}).mx0??Math.max(1,parseInt($('cp'+j).value)||x.pg);if(p.rs){x.aj=null;x.of=false;x.pg=o}
     else{const a={...(p.aj||{})};if(p.mx!==o)a.mx0=o;x.aj=Object.keys(a).length?a:null;x.pg=p.mx;x.of=!!p.of;if(p.mx!==o){x.pm='mano';const s=document.querySelector('#cmbBox [data-pm="'+j+'"]');if(s)s.value='mano'}}
     $('cp'+j).value=x.pg;cmbAjM(j)});return null}})}
@@ -5487,7 +5489,7 @@ const ajFoto=f=>()=>{sel=f.id;pintarFichas();pintarSel();$('sbFotoF').click()};
 async function ajAbrir(id){const f=ficha(id);if(!ajVa(f))return;await Promise.all([vidaCargar(true),f.cid!=null?atCargarCR([f.cid]):null]).catch(()=>{});
  const c=combDe(f);if(!c){aviso(f.nombre+' no está en el combate: sumala y ahí la podés ajustar.');abrirCmb(new Set([f.id]));return}
  const b=crd(f,true),L=VIDA.cb.filter(x=>x.tipo==='criatura'&&c.criatura_id!=null&&x.criatura_id===c.criatura_id&&!String(x.ficha||'').startsWith('iv-'));
- AJU.abrir({id:f.id,n:f.nombre,img:f.imagen,d:b&&f.cid!=null?b.d:null,aj:c.aj,hp:c.hp,mx:c.hp_max,vel:velDe(f),cop:L.length,of:c.ver_ficha===false,ofFijo:!!c.alias||fotoTemp(f),arm:a=>b?atArmas(f,a):[],foto:ajFoto(f),
+ AJU.abrir({id:f.id,cid:f.cid,esp:crRecarga,n:f.nombre,img:f.imagen,d:b&&f.cid!=null?b.d:null,aj:c.aj,hp:c.hp,mx:c.hp_max,vel:velDe(f),cop:L.length,of:c.ver_ficha===false,ofFijo:!!c.alias||fotoTemp(f),arm:a=>b?atArmas(f,a):[],foto:ajFoto(f),
   guardar:async(p,tod)=>{const er=await AJU.mandar(tod?L.map(x=>x.id):[c.id],p);if(er)return er;VIDASIG=MESIG='';await vidaCargar(true);pintarFichas();dibujarAlcance();avisoMapa(p.rs?'↺ '+(tod?'Volvieron a sus números':f.nombre+' volvió a sus números')+' originales.':'✏ Listo'+(tod?': las '+L.length+' copias':': '+f.nombre)+'. Solo por este combate.');ver(true);return null}})}
 function menuPlegar(on){MEPL=on;try{localStorage.setItem('valdoriaFmPleg',on?'1':'0')}catch(e){}pintarMenu()}
 function menuPoner(id){MEF=id;pintarMenu();mtPintar()}
@@ -5521,7 +5523,7 @@ function fivPintar(){const o=fivEl(),f=FIV&&ficha(FIV.f);if(!f){fivCerrar();retu
  const nom=c?f.nombre+(sinTil(c.nombre)!==sinTil(baseNom(f.nombre))?' ('+c.nombre+')':''):p?(p.datos||{}).nombre||f.nombre:f.nombre;
  const pg=p?'❤ '+p.hp+'/'+p.hp_max+(p.hp_temp?' +'+p.hp_temp:''):hpTxt(v),es=estTxt(f);
  o.innerHTML='<div class="fcard"><div class="fcab"><b>'+esc(nom)+'</b><span>'+esc(pg)+'</span><button type="button" data-fiv="x" title="Cerrar" aria-label="Cerrar la ficha">✖</button></div><div class="fcuerpo">'+
-  (es?'<p class="fivE">'+esc(es)+'</p>':'')+(c?((a=>a?'<p class="fivE">✏ Ajustada en este combate: '+esc(AJU.txt(a,c.datos,v&&v.max))+(a.a||a.d?'<br>(se suma a lo que dicen sus ataques)':'')+'</p>':'')(ajDe(f)))+bloque(ajDe(f)?{...c,datos:AJU.con(c.datos||{},ajDe(f))}:c,'revelado' in c?{rev:revSet(c)}:{}):p?bloquePJ(p,{notas:true,img:retrato(f.jugador)}):'<i>'+esc(FIV.m||'Cargando…')+'</i>')+'</div></div>';
+  (es?'<p class="fivE">'+esc(es)+'</p>':'')+(c?((a=>a?'<p class="fivE">✏ Ajustada en este combate: '+esc(AJU.txt(a,c.datos,v&&v.max))+(a.a||a.d?'<br>(se suma a lo que dicen sus ataques)':'')+'</p>':'')(ajDe(f)))+(AJU.base(c.datos)?'<p class="fivE">'+esc(AJU.base(c.datos))+'</p>':'')+bloque(ajDe(f)?{...c,datos:AJU.con(c.datos||{},ajDe(f))}:c,'revelado' in c?{rev:revSet(c)}:{}):p?bloquePJ(p,{notas:true,img:retrato(f.jugador)}):'<i>'+esc(FIV.m||'Cargando…')+'</i>')+'</div></div>';
  o.style.display='flex';o.querySelector('.fcuerpo').scrollTop=y}
 async function fivAbrir(id){const f=ficha(id);if(!fivTiene(f))return;const A=FIV={f:id};fivPintar();const pj=f.tipo==='pj';let r;
  try{r=(await Promise.all([pj?sb.from('fichas').select('*').eq('user_id',f.jugador):sb.from('criaturas').select('*').eq('id',f.cid),S.cmb?vidaCargar(true):null]))[0]}catch(e){r={error:e}}
@@ -6518,7 +6520,7 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
  if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
-  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();sb.from('combatientes').select('conc_p').limit(1).then(x=>{CONC_OK=!x.error},()=>{CONC_OK=false});cargarCuentas();const mp=cargarMapas();CRP=sb.from('criaturas').select('id,nombre,tipo,imagen,vel:datos->>vel,tam:datos->>tamano').order('nombre').then(x=>{CRS=x.data||[];opcionesCR();pintarCrFav()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}}
+  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();sb.from('combatientes').select('conc_p').limit(1).then(x=>{CONC_OK=!x.error},()=>{CONC_OK=false});cargarCuentas();const mp=cargarMapas();CRP=crTraer().then(x=>{CRS=x.data||[];opcionesCR();pintarCrFav()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}}
  else{$('panel').style.display='none';if(MPED!=null||ENCPED!=null){MPED=ENCPED=null;aviso('Solo quien dirige la mesa puede abrir mapas o poner encuentros en el tablero.')}}
  if(modo==='local'){
   estado(ayuda());pintarAgr();

@@ -94,11 +94,12 @@ const SEC=[['may','🔠 Nombres en MAYÚSCULAS','Los paso a escritura normal. Po
  ['pru','🗑 De prueba','']];
 
 function buscar(){F=[];const add=(s,k,o)=>F.push({s,k:s+':'+k,...o});
- [['criaturas',CR,'bestia',puedeC],['items',IT,'objeto',puedeC],['conjuros_biblioteca',CJ,'conjuro',puedeJ]].forEach(([t,L,q,p])=>L.forEach(x=>{if(mayus(x.nombre)&&p(x))add('may',t+x.id,{t,x,q,v:normal(x.nombre),on:true})}));
+  const CRN=CR.filter(c=>!c.especial);   // las ⭐ especiales se retocan a mano: acá no se revisan
+ [['criaturas',CRN,'bestia',puedeC],['items',IT,'objeto',puedeC],['conjuros_biblioteca',CJ,'conjuro',puedeJ]].forEach(([t,L,q,p])=>L.forEach(x=>{if(mayus(x.nombre)&&p(x))add('may',t+x.id,{t,x,q,v:normal(x.nombre),on:true})}));
  const grupos=L=>{const g=new Map();L.forEach(x=>{const k=N(x.nombre);g.set(k,[...(g.get(k)||[]),x])});return[...g.values()].filter(v=>v.length>1)};
  grupos(IT).forEach(v=>{const nu=x=>N([(x.datos||{}).armCA,(x.datos||{}).armTipo,(x.datos||{}).dano].join('|')).replace(/\s/g,''),dist=new Set(v.map(nu)).size==v.length;
   add(dist?'var':'rep','i'+v.map(x=>x.id).join('-'),{t:'items',v})});
- grupos(CR).forEach(v=>add('rep','c'+v.map(x=>x.id).join('-'),{t:'criaturas',v}));
+ grupos(CRN).forEach(v=>add('rep','c'+v.map(x=>x.id).join('-'),{t:'criaturas',v}));
  IT.forEach(i=>{const d=i.datos||{};if(!puedeC(i))return;
   if(i.categoria=='armaduras'&&!/\d/.test(d.armCA||''))add('arm',i.id,{x:i});
   const b=['varios','consumibles','pergaminos'].includes(i.categoria)?null:bonFalta(i.nombre,i.descripcion,d,i.categoria);if(b)add('bon',i.id,{x:i,b,on:!b.dud});
@@ -109,7 +110,7 @@ function buscar(){F=[];const add=(s,k,o)=>F.push({s,k:s+':'+k,...o});
   const cc=d.conc&&/^instant/.test(N(d.du));if(cc)p.conc=false;
   if(vac.length||cc||String(d.desc||'').trim().length<20)add('cjf',c.id,{x:c,p,vac:vac.filter(k=>!p[k]),cc,on:Object.keys(p).length>0});
   if(/(^|\s)prueba$|^(prueba|test)(\s|$)|\(copia\)/i.test(c.nombre))add('pru','j'+c.id,{t:'conjuros_biblioteca',x:c})});
- CR.forEach(c=>{const d=c.datos||{};if(!puedeC(c))return;const e=deTexto(d),t=e&&e.t||'',L=e?leerLanzamiento(t.replace(/\([^)]*,[^)]*\)/g,m=>/CD|DC/.test(m)?m:' ').replace(/[•·●]/g,' ')):null,cd=+(/\b(?:CD|DC)\b[^\d.:;]{0,45}(\d{1,2})\b/.exec(t)||[])[1]||null,at=(/([+\-−]\d+)\s*(?:a|para|al)\s+(?:acertar|impactar|golpear|atacar|ataque)/i.exec(t)||[])[1];
+ CRN.forEach(c=>{const d=c.datos||{};if(!puedeC(c))return;const e=deTexto(d),t=e&&e.t||'',L=e?leerLanzamiento(t.replace(/\([^)]*,[^)]*\)/g,m=>/CD|DC/.test(m)?m:' ').replace(/[•·●]/g,' ')):null,cd=+(/\b(?:CD|DC)\b[^\d.:;]{0,45}(\d{1,2})\b/.exec(t)||[])[1]||null,at=(/([+\-−]\d+)\s*(?:a|para|al)\s+(?:acertar|impactar|golpear|atacar|ataque)/i.exec(t)||[])[1];
   const atq=at?+at.replace('−','-'):null,man=[];
   if(arr(d.conjuros).length){const s=cjStats(d);if(cd&&s.cd!=cd||(atq!=null&&s.atq!=atq))add('cde',c.id,{x:c,cd,atq,st:s,on:true})}
   else if(L&&L.items.length){const si=[],no=[];L.items.forEach(o=>{const n=N(o.n),al=n.split('/').reverse().join('/'),b=CJ.find(z=>N(z.nombre)==n)||CJ.find(z=>N(z.nombre)==al);b?si.push([o,b]):no.push(o.n)});add('cjl',c.id,{x:c,L,cd,atq,si,no,on:si.length>0})}

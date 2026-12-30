@@ -505,14 +505,15 @@ function imPlantilla(){
 /* ---- kit de cada escena desde el archivo: encuentro, botín, caminos y contadores ---- */
 let KIT={cr:null,it:null};
 async function kitListas(E){const h=k=>E.some(e=>e.kit&&e.kit[k]);
- const[c,i]=await Promise.all([h('enc')?sb.from('criaturas').select('id,nombre').order('nombre'):null,h('bot')?sb.from('items').select('id,nombre').order('nombre'):null]);
+ const[c,i]=await Promise.all([h('enc')?sb.from('criaturas').select('id,nombre,especial').order('nombre').then(r=>r.error?sb.from('criaturas').select('id,nombre').order('nombre'):r):null,h('bot')?sb.from('items').select('id,nombre').order('nombre'):null]);
  if(c&&c.error)msg.textContent='No pude leer el bestiario: '+c.error.message;if(i&&i.error)msg.textContent='No pude leer el catálogo: '+i.error.message;
- KIT={cr:c&&c.data||[],it:i&&i.data||[]}}
+ KIT={cr:(c&&c.data||[]).sort((a,b)=>(a.especial?1:0)-(b.especial?1:0)),it:i&&i.data||[]}}
 // "orcos" = "Orco", "apariciones" = "Aparición"
 const sinPl=t=>peNorm(t).split(' ').map(w=>w.length<4?w:w.replace(/ones$/,'on').replace(/ces$/,'z').replace(/([^aeiou])es$/,'$1').replace(/s$/,'')).join(' ');
+// las ⭐ especiales solo si el nombre está escrito igual
 // igual, igual sin plurales, o el único que contiene todas las palabras (ap = parecido)
 function kitBusca(L,q){const a=peNorm(q),b=sinPl(q);if(!a)return null;let x=L.find(y=>peNorm(y.nombre)===a)||L.find(y=>sinPl(y.nombre)===b);if(x)return{x};
- const w=b.split(' ').filter(z=>z.length>2),c=w.length?L.filter(y=>{const n=' '+sinPl(y.nombre)+' ';return w.every(z=>n.includes(' '+z+' '))}):[];return c.length===1?{x:c[0],ap:1}:null}
+ const w=b.split(' ').filter(z=>z.length>2),c=w.length?L.filter(y=>{if(y.especial)return false;const n=' '+sinPl(y.nombre)+' ';return w.every(z=>n.includes(' '+z+' '))}):[];return c.length===1?{x:c[0],ap:1}:null}
 function kitCant(t){t=t.trim().replace(/\.$/,'');let m,cada=false;t=t.replace(/\s*\(?\s*(?:a\s+)?cada\s+un[oa]\)?\s*$/i,()=>{cada=true;return''});
  if(m=/^(\d{1,3})\s*[x×]?\s+(.+)$/i.exec(t))return{n:+m[1],t:m[2],cada};
  if(m=/^(.+?)\s*(?:[x×]\s*(\d{1,3})|\((\d{1,3})\))$/i.exec(t))return{n:+(m[2]||m[3]),t:m[1],cada};

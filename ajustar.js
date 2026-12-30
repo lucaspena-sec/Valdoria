@@ -6,7 +6,7 @@ const AJU=(()=>{
   CAR=['fue','des','con','int','sab','car'],TX=[['res','Resistencias'],['inmD','Inmunidades a daño'],['vul','Vulnerabilidades']],
   s=n=>(n<0?'−':'+')+Math.abs(n),ent=v=>{const n=parseInt(String(v??'').replace('−','-'));return isNaN(n)?null:n},lim=(n,a,b)=>Math.max(a,Math.min(b,n)),W=new WeakMap();
  function con(d,aj){if(!d||!aj)return d;const f=JSON.stringify(aj),y=W.get(d);if(y&&y.f===f)return y.r;
-  const o=aj.ov||{},{car,...ov}=o,r={...d,...ov,...(car?{car:{...(d.car||{}),...car}}:{}),aj};
+  const o=aj.ov||{},{car,...ov}=o,b=d.aj||{},r={...d,...ov,...(car?{car:{...(d.car||{}),...car}}:{}),aj:{...aj,a:(b.a|0)+(aj.a|0),d:(b.d|0)+(aj.d|0),cd:(b.cd|0)+(aj.cd|0)}};   // una especial ya trae lo suyo en datos.aj
   if((aj.cd||aj.a)&&((d.cj||{}).ab||(d.conjuros||[]).length)){const st=cjStats(r);r.cj={...(d.cj||{}),cd:st.cd+(aj.cd|0),atq:st.atq+(aj.a|0)}}
   W.set(d,{f,r});return r}
  // daño: suma un número fijo a "1d8+2", "7" o "1d6 + 2d4"
@@ -18,6 +18,8 @@ const AJU=(()=>{
   if(aj.a)L.push(s(aj.a)+' al ataque');if(aj.d)L.push(s(aj.d)+' al daño');if(aj.cd)L.push('CD '+s(aj.cd));if(aj.vel!=null)L.push('velocidad '+aj.vel+' pies');
   Object.keys(o.car||{}).forEach(k=>L.push(k.toUpperCase()+' '+o.car[k]));TX.forEach(([k,t])=>{if(o[k]!=null)L.push(t.toLowerCase()+': '+(o[k]||'ninguna'))});
   return(aj.k&&K[aj.k]?K[aj.k][0]+' '+K[aj.k][1]+': ':'')+L.join(' · ')}
+ // lo que una especial suma siempre a lo escrito en su ficha
+ const base=d=>{const t=d&&d.aj?txt({a:d.aj.a,d:d.aj.d,cd:d.aj.cd}):'';return t?'⭐ '+t+' (sumado a lo que dicen sus ataques y acciones)':''};
  let O=null,OCU=false;
  const el=()=>{let b=document.getElementById('ajOv');const p=document.fullscreenElement||document.body;
   if(!b){const c=document.createElement('style');c.textContent='#ajOv{position:fixed;inset:0;z-index:95;background:#000a;display:flex;align-items:flex-end;justify-content:center;color:#222;font-size:14px;cursor:auto;touch-action:auto}#ajOv[hidden]{display:none}#ajOv .fcard{max-width:470px}#ajOv .ajc{overflow:auto;padding:8px 10px}#ajOv .ajf{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px 8px;margin:6px 0}#ajOv .ajf label{margin:0;font-size:12px;font-weight:bold;min-width:0}#ajOv .ajf small{display:block;font-weight:normal;color:#555}#ajOv input[type=number],#ajOv input[type=text]{width:100%;margin:1px 0;padding:5px;font-size:16px;box-sizing:border-box}#ajOv input[type=checkbox]{width:auto;margin:0 5px 0 0}#ajOv .ajk{display:flex;gap:5px;flex-wrap:wrap}#ajOv .ajk button{flex:1 1 auto;margin:0;min-height:38px}#ajOv .ajk .on{background:#c9a227;color:#221a08}#ajOv .ajl{display:block;margin:7px 0;font-weight:normal}#ajOv .cam{outline:2px solid #c9a227}#ajOv .ajp{display:flex;gap:6px;padding:7px 10px;border-top:1px solid #a99;flex-wrap:wrap}#ajOv .ajp button{margin:0;min-height:40px}#ajG{flex:1}#ajOv details{margin:6px 0;border:1px dotted #888;padding:4px 6px}#ajOv summary{cursor:pointer;font-weight:bold}#ajA{font-size:13px;margin:4px 0}#ajOv .foto{width:52px;height:52px;object-fit:cover;border:1px solid #7a1f1f}@media(min-width:700px){#ajOv{align-items:center}}';
@@ -46,6 +48,7 @@ const AJU=(()=>{
    (O.foto?'<div style="display:flex;gap:8px;align-items:center;margin:7px 0">'+(O.img?'<img class="foto" src="'+esc(O.img)+'" alt="">':'')+'<button type="button" data-foto style="margin:0">📷 Cambiar foto</button></div>':'')+
    (d?'<label class="ajl"><input type="checkbox" id="ajof"'+(O.of?' checked':'')+'>🎭 Que los jugadores no vean su ficha 📖</label>':'')+
    (O.cop>1?'<label class="ajl"><input type="checkbox" id="ajT">Aplicar a las '+O.cop+' copias de esta criatura</label>':'')+
+   (O.esp&&d?'<div id="ajE" style="margin:7px 0"><button type="button" data-esp style="margin:0">⭐ Guardar como especial</button></div>':'')+
    '<p id="ajM" class="err" style="margin:4px 0">'+esc(msg||'')+'</p></div><div class="ajp"><button type="button" id="ajG" data-g>✔ Aplicar</button><button type="button" data-rs>↺ Volver al original</button></div></div>';
   b.hidden=false;marcar()}
  function abrir(o){O={...o,k:(o.aj||{}).k||'',ofT:!!o.aj};OCU=false;pintar()}
@@ -55,12 +58,22 @@ const AJU=(()=>{
   const c=document.getElementById('ajof');if(c&&!O.ofT&&!O.of)c.checked=cambio(leer());marcar()}
  async function clic(e){if(!O)return;const t=e.target;if(t.id==='ajOv'||t.closest('[data-x]')){cerrar();return}const k=t.closest('[data-k]');if(k){poner(k.dataset.k);return}
   const A=O;if(t.closest('[data-foto]')){O.foto();return}
+  if(t.closest('[data-esp]')){const b=document.getElementById('ajE');b.innerHTML='<label class="ajl" style="margin:0">Nombre de la especial<input type="text" id="ajen" maxlength="80" value="'+esc(O.n.replace(/\s+\d+$/,''))+'"></label><button type="button" data-esg style="margin:3px 0">⭐ Guardar</button><small style="display:block">Queda con estos números y esta foto en Criaturas › ⭐ Especiales, privada. La del combate sigue igual.</small>';const i=document.getElementById('ajen');i.focus();i.select();return}
+  if(t.closest('[data-esg]')){if(OCU)return;const M=x=>{const m=document.getElementById('ajM');if(m)m.textContent=x},r=leer(),n=v('en');if(!n){M('Ponele un nombre.');return}OCU=true;M('Guardando…');let q;try{q=await especial({cid:A.cid,nombre:n,aj:r.aj,mx:r.mx,imagen:A.img||''})}catch(x){q={err:(x&&x.message)||String(x)}}OCU=false;if(O!==A)return;if(q.err){M(q.err);return}
+   M('');document.getElementById('ajE').innerHTML='<b>⭐ Guardada: '+esc(n)+'.</b> <small>'+(q.av?esc(q.av)+' ':'')+'<a href="dm-criaturas.html?ed='+q.id+'" target="_blank" rel="noopener">Abrirla</a></small>';if(A.esp)A.esp(q.id);return}
   const g=t.closest('[data-g]'),rs=t.closest('[data-rs]');if(!g&&!rs||OCU)return;const M=x=>{const m=document.getElementById('ajM');if(m)m.textContent=x},r=leer(),c=document.getElementById('ajof'),tod=!!(document.getElementById('ajT')||{}).checked;
   const p=rs?{rs:true,...(A.aj&&A.of&&!A.ofFijo?{of:false}:{})}:{aj:r.aj,mx:r.mx,...(r.hp!=null?{hp:r.hp}:{}),...(c?{of:c.checked}:{})};
   OCU=true;M('Guardando…');let err;try{err=await A.guardar(p,tod)}catch(x){err=(x&&x.message)||String(x)}OCU=false;if(O!==A)return;if(err){M(err);return}cerrar()}
+ /* ⭐ guarda una especial (setup_especiales.sql). Las fotos skin-… las barre Combate al terminar: se copian con otro nombre */
+ async function especial(p){let av='';if(/\/items\/skin-/.test(p.imagen||'')){try{const f=await fetch(p.imagen);if(!f.ok)throw 0;const b=sb.storage.from('items'),nom='cr-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'.jpg',u=await b.upload(nom,await f.blob(),{contentType:'image/jpeg'});if(u.error)throw 0;p={...p,imagen:b.getPublicUrl(nom).data.publicUrl}}catch(e){p={...p,imagen:''};av='No pude copiar la foto: quedó la original.'}}
+  const r=await sb.rpc('criatura_especial',{p});return r.error?{err:/PGRST202|could not find|does not exist/i.test((r.error.code||'')+' '+(r.error.message||''))?'Falta correr el SQL de las criaturas especiales en Supabase.':r.error.message}:{id:r.data,av}}
+ // las especiales en su grupo, arriba (listas desplegables)
+ const grupos=(L,op)=>{const e=L.filter(c=>c.especial),n=L.filter(c=>!c.especial);return e.length?'<optgroup label="⭐ Especiales">'+e.map(op).join('')+'</optgroup>'+(n.length?'<optgroup label="Bestiario">'+n.map(op).join('')+'</optgroup>':''):n.map(op).join('')};
+ // trae criaturas con la marca; sin el SQL, como antes
+ const traer=async(cols,f=q=>q)=>{const r=await f(sb.from('criaturas').select(cols+',especial'));return r.error?await f(sb.from('criaturas').select(cols)):r};
  // la foto se cambia aparte y al momento: acá solo se muestra la nueva (y su ficha quedó oculta a los jugadores)
  function img(id,url){if(!O||O.id!=id)return;O.img=url;O.of=O.ofFijo=true;const c=document.getElementById('ajof'),i=document.querySelector('#ajOv .foto'),b=document.querySelector('#ajOv [data-foto]');if(c)c.checked=true;if(i)i.src=url;else if(b)b.insertAdjacentHTML('beforebegin','<img class="foto" src="'+esc(url)+'" alt="">')}
  // guarda en la base; null = salió bien
  async function mandar(ids,p){const r=await sb.rpc('criatura_ajustar',{p_ids:ids,p});if(!r.error){try{rtPing('combate');rtPing('tablero')}catch(e){}return null}
   return/PGRST202|could not find|does not exist/i.test((r.error.code||'')+' '+(r.error.message||''))?'Para ajustar criaturas falta correr el SQL nuevo en Supabase (CORRER_…_ajustar.sql).':r.error.message}
- return{con,arma,txt,abrir,cerrar,mandar,img}})();
+ return{base,grupos,traer,con,arma,txt,abrir,cerrar,mandar,img}})();

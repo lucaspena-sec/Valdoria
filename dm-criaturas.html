@@ -60,9 +60,10 @@
  </div>
  <h4>Notas privadas del DM</h4><textarea id="c_notas" rows="3"></textarea>
  <h4>Foto</h4><input id="c_img" placeholder="URL de la foto (opcional)">Subir foto: <input type="file" accept="image/*" onchange="subir(this,'c_img')">
- <br><small>Las criaturas nuevas se guardan 👥 compartidas con los DM (después podés pasarlas a 🔒 privadas con el chip).</small><br><button onclick="guardar()">Guardar</button> <button onclick="ed.style.display='none'">Cancelar</button>
+ <div id="ajBox" hidden><h4>⭐ Se suma siempre</h4><div class="fg"><label>Ataque ± (a todos)<input type="number" id="c_aja" min="-20" max="20"></label><label>Daño ± (a todos)<input type="number" id="c_ajd" min="-50" max="50"></label><label>CD ± de sus acciones<input type="number" id="c_ajcd" min="-10" max="10"></label></div><small>El Tablero y Combate lo suman a lo que está escrito en sus ataques y acciones.</small></div><br><small id="c_nac"></small><br><button onclick="guardar()">Guardar</button> <button onclick="ed.style.display='none'">Cancelar</button>
 </div>
 <div class="box"><input id="fb" placeholder="Buscar por nombre" oninput="pintar()"><select id="ftp" onchange="pintar()"></select> <select id="frz" onchange="pintar()"></select> <span id="fdmBox"></span></div>
+<div id="vista" style="margin:6px 0"></div>
 <div id="lista"></div>
 </div></div>
 <script>
@@ -264,11 +265,20 @@ ed.addEventListener('input',ev=>{if(!eq_lst.contains(ev.target)&&!eq_pk.contains
 
 const revGet=id=>CR.find(x=>x.id==id),revRedraw=()=>pintar();
 async function cargar(){const{data,error}=await sb.from('criaturas').select('*');if(error){msg.textContent=error.message;return}CR=data||[];pintar()}
-function pintar(){
+// ⭐ dos listas: el Bestiario y las especiales (setup_especiales.sql). Las especiales nacen privadas
+let VE=false,ES_OK=false,EDE=false;try{VE=localStorage.getItem('crVista')==='e'}catch(e){}
+async function probarES(){const{error}=await sb.from('criaturas').select('especial').limit(1);ES_OK=!error;if(!ES_OK)VE=false}
+function verLista(e){VE=e;try{localStorage.setItem('crVista',e?'e':'b')}catch(x){}ed.style.display='none';pintar()}
+function pintarVista(){const n=CR.filter(c=>c.especial).length;vista.innerHTML=!ES_OK?'<small>⭐ Para tener criaturas especiales aparte falta correr el SQL nuevo en Supabase.</small>':[[0,'👹 Bestiario ('+(CR.length-n)+')'],[1,'⭐ Especiales ('+n+')']].map(([k,t])=>'<button onclick="verLista('+!!k+')" aria-pressed="'+(VE==!!k)+'"'+(VE==!!k?' style="background:#c9a227;color:#221a08;font-weight:bold"':'')+'>'+t+'</button>').join(' ')+(VE?'<br><small>No se mezclan con el Bestiario. Nacen 🔒 privadas; con el chip las compartís con los otros DM.</small>':'')}
+const extra=d=>{const a=(d||{}).aj||{},L=[];if(a.a)L.push(sgn(a.a)+' al ataque');if(a.d)L.push(sgn(a.d)+' al daño');if(a.cd)L.push('CD '+sgn(a.cd));return L.length?'<p>⭐ <b>'+L.join(' · ')+'</b> <small>(se suma a lo que dicen sus ataques y acciones)</small></p>':''};
+async function hacerEsp(id){const c=CR.find(x=>x.id==id),n=c&&prompt('Nombre de la especial:',c.nombre);if(!n||!n.trim())return;const r=await sb.rpc('criatura_especial',{p:{cid:id,nombre:n.trim()}});if(r.error){msg.textContent=r.error.message;return}
+ await cargar();verLista(true);msg.textContent='⭐ Lista: cambiale lo que quieras y tocá Guardar.';editar(r.data)}
+async function alBes(id){if(!confirm('Pasa al Bestiario común, con las demás. ¿Seguir?'))return;const{data,error}=await sb.from('criaturas').update({especial:false}).eq('id',id).select('id');msg.textContent=error?error.message:(data||[]).length?'Ahora está en el Bestiario.':SINPERM;cargar()}
+function pintar(){pintarVista();
  const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=cjNorm(fb.value);
- const l=CR.filter(c=>pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
- lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" loading="lazy" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
-  chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||'<i>No hay criaturas con esos filtros.</i>';
+ const l=CR.filter(c=>!!c.especial==VE&&pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
+ lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" loading="lazy" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+(c.especial&&c.origen?'<small>Salió de: '+esc(c.origen)+'</small>':'')+extra(c.datos)+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
+  chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(!ES_OK?'':c.especial?(puedeEdC(c)?' <button onclick="alBes('+c.id+')">📚 Pasar al Bestiario</button>':''):' <button onclick="hacerEsp('+c.id+')">⭐ Hacer una especial</button>')+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||(VE&&!CR.some(c=>c.especial)?'<i>Todavía no hay especiales. Hacé una con + Nueva criatura, con ⭐ desde una del Bestiario, o en el combate con ✏ Ajustar › ⭐ Guardar como especial.</i>':'<i>No hay criaturas con esos filtros.</i>');
  ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
 function pintarHB(){c_hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button onclick="hb('+i+')">'+SIM[HB[i]||0]+'</button> '+n+' <small>('+a.toUpperCase()+')</small></div>').join('')}
 const hb=i=>{HB[i]=((HB[i]||0)+1)%3;pintarHB()};
@@ -277,6 +287,7 @@ const addE=k=>{LST[k].push({n:'',t:''});if(k=='legendarias'&&lg_n.value==='')lg_
 const quitarE=(k,i)=>{LST[k].splice(i,1);pintarGr(k)};
 function editar(id,pre){
  const c=pre||(id?CR.find(x=>x.id==id):{id:'',nombre:'',tipo:'Humanoide',rareza:'comun',imagen:'',datos:{}}),D=DEFC(),d={...D,...c.datos,car:{...D.car,...(c.datos||{}).car}};
+ EDE=c.id?!!c.especial:VE;const aj_=d.aj||{};ajBox.hidden=!EDE&&!d.aj;c_aja.value=aj_.a||'';c_ajd.value=aj_.d||'';c_ajcd.value=aj_.cd||'';c_nac.textContent=c.id?'':EDE?'Se guarda en ⭐ Especiales, 🔒 privada (después podés compartirla con el chip).':'Las criaturas nuevas se guardan 👥 compartidas con los DM (después podés pasarlas a 🔒 privadas con el chip).';
  ed.style.display='block';c_id.value=c.id;c_nombre.value=c.nombre;c_tipo.value=c.tipo;c_rz.value=c.rareza;c_img.value=c.imagen||'';
  c_desc.value=d.desc;c_tam.value=d.tamano;c_alin.value=d.alin;c_vd.value=d.vd;c_ca.value=d.ca;c_canota.value=d.caNota;c_pg.value=d.pg;c_dados.value=d.dados;c_ini.value=d.ini??'';c_vel.value=d.vel;c_nofs.checked=!!d.nofs;
  c_vul.value=d.vul;c_res.value=d.res;c_inmd.value=d.inmD;c_inme.value=d.inmE;c_sent.value=d.sentidos;c_idi.value=d.idiomas;NOTAOC=c.id&&!notaMia(c)&&!YO.is_dm?(d.notas||''):null;c_notas.value=NOTAOC===null?d.notas:'';c_notas.placeholder=NOTAOC===null?'':'Las notas del autor son privadas y no se tocan. Lo que escribas acá se le agrega al final.';
@@ -308,15 +319,16 @@ async function guardar(){
   d.notas+=(d.notas?'\n':'')+'Equipo sin cargar: '+epend.map(e=>e.n+(e.q>1?' ×'+e.q:'')).join(', ')}
  if(NOTAOC!==null)d.notas=NOTAOC+(NOTAOC&&d.notas.trim()?'\n':'')+d.notas.trim();
  if(c_nofs.checked)d.nofs=true;
+ {const v={};[['a','c_aja',20],['d','c_ajd',50],['cd','c_ajcd',10]].forEach(([k,i,t])=>{const x=parseInt(g(i));if(x)v[k]=Math.max(-t,Math.min(t,x))});if(Object.keys(v).length)d.aj=v}
  const eqs=EQL.filter(e=>!e.pend).map(e=>{const o={...e};if(!o.k)delete o.k;o.q=Math.max(1,+o.q||1);return o});if(eqs.length)d.equipo=eqs;
  const cjs=CJL.filter(e=>!e.pend).map(e=>{const o={...e};if(o.fr=='d')o.mx=Math.max(1,+o.mx||1);else delete o.mx;return o});
  if(cjs.length||g('cj_ab')){const esp={};cjs.filter(e=>e.fr=='e').forEach(e=>{const n=Math.max(1,+e.nv||1);esp[n]=+CJESP[n]||0});
   d.cj={ab:g('cj_ab'),cd:g('cj_cd')===''?null:+g('cj_cd'),atq:g('cj_atq')===''?null:+g('cj_atq'),esp};d.conjuros=cjs}
  const fila={nombre:n,tipo:g('c_tipo'),rareza:g('c_rz'),imagen:g('c_img').trim(),datos:d};
- const{data,error}=g('c_id')?await sb.from('criaturas').update(fila).eq('id',g('c_id')).select('id'):await sb.from('criaturas').insert(CP_OK?{...fila,compartido:true}:fila);
+ const{data,error}=g('c_id')?await sb.from('criaturas').update(fila).eq('id',g('c_id')).select('id'):await sb.from('criaturas').insert({...fila,...(CP_OK?{compartido:!EDE}:{}),...(EDE?{especial:true}:{})});
  if(!error&&g('c_id')&&!(data||[]).length){msg.textContent=SINPERM;return}
  msg.textContent=error?error.message:'Guardado.';if(!error)ed.style.display='none';cargar()}
-async function dup(id){const c=CR.find(x=>x.id==id);const{error}=await sb.from('criaturas').insert({nombre:c.nombre+' (copia)',tipo:c.tipo,rareza:c.rareza,imagen:c.imagen,datos:c.datos,...(CP_OK?{compartido:true}:{})});msg.textContent=error?error.message:'';cargar()}
+async function dup(id){const c=CR.find(x=>x.id==id);const{error}=await sb.from('criaturas').insert({nombre:c.nombre+' (copia)',tipo:c.tipo,rareza:c.rareza,imagen:c.imagen,datos:c.datos,...(CP_OK?{compartido:!c.especial}:{}),...(c.especial?{especial:true,origen:c.origen}:{})});msg.textContent=error?error.message:'';cargar()}
 async function borrar(id){if(!confirm('¿Eliminar esta criatura?'))return;const{error}=await sb.from('criaturas').delete().eq('id',id);msg.textContent=error?error.message:'';cargar()}
 async function subir(inp,dest){const a=inp.files[0];inp.value='';if(!a)return;msg.textContent='Subiendo la foto…';   // fotos.js la achica antes
  try{document.getElementById(dest).value=await fotoSubir(a,'cr-');msg.textContent='Foto subida. Tocá Guardar para aplicarla.'}
@@ -324,13 +336,13 @@ async function subir(inp,dest){const a=inp.files[0];inp.value='';if(!a)return;ms
 /* criaturas nuevas: compartidas con los DM por defecto (y botón para pasar las privadas que ya tenías) */
 let CP_OK=false;
 async function probarCP(){const{error}=await sb.from('criaturas').select('compartido').limit(1);CP_OK=!error}
-const privadasMias=()=>CR.filter(c=>'compartido' in c&&!c.compartido&&esMio(c));
+const privadasMias=()=>CR.filter(c=>'compartido' in c&&!c.compartido&&!c.especial&&esMio(c));
 function pintarCP(){const n=privadasMias().length;
  cpBox.innerHTML=n?'<button onclick="compartirTodas()">👥 Compartir todas las mías ('+n+' privada'+(n==1?'':'s')+')</button>':''}
 async function compartirTodas(){const n=privadasMias().length;
  if(!n||!confirm('Vas a compartir con los DM tus '+n+' criaturas privadas. Después podés volver a hacerlas privadas de a una con el chip. ¿Seguir?'))return;
- const{data,error}=await sb.from('criaturas').update({compartido:true}).eq('creador',_cuenta()).eq('compartido',false).select('id');
+ const{data,error}=await sb.from('criaturas').update({compartido:true}).in('id',privadasMias().map(c=>c.id)).select('id');
  msg.textContent=error?error.message:'Listo: '+(data||[]).length+' criatura'+((data||[]).length==1?'':'s')+' compartida'+((data||[]).length==1?'':'s')+'.';cargar()}
 function refiltrarDM(){pintar()}function recargarDM(){cargar()}
-(async()=>{const p=await cabecera('Criaturas');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();await probarCP();await cargar();const ed_=new URLSearchParams(location.search).get("ed");if(ed_&&CR.some(x=>x.id==ed_))editar(+ed_)})();
+(async()=>{const p=await cabecera('Criaturas');if(!p)return;if(!p.master){location.href='main.html';return}YO=p;fdmBox.innerHTML=selFiltroDM();await cargarNombresDM();await probarCP();await probarES();await cargar();const ed_=new URLSearchParams(location.search).get("ed");const ce_=CR.find(x=>x.id==ed_);if(ce_){if(!!ce_.especial!=VE)verLista(!!ce_.especial);editar(+ed_)}})();
 </script></body></html>
