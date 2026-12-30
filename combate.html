@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=49"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=36"></script><script src="ajustar.js?v=2"></script><script src="conjuros.js?v=19"></script><script src="dados.js?v=9"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=5"></script>
+<!doctype html><html lang="es"><head><title>Valdoria - Combate</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=49"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="tv.js?v=3"></script><script src="comun.js?v=37"></script><script src="ajustar.js?v=3"></script><script src="conjuros.js?v=19"></script><script src="acciones.js?v=7"></script><script src="partes.js?v=2"></script><script src="dados.js?v=9"></script><script src="guardar.js?v=1"></script><script src="salvas.js?v=5"></script>
 <style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}.mdet{border:2px solid #8a6a2a;border-radius:6px;padding:4px 6px;margin:8px 0;background:#fffaf0}
 .mdet>summary{cursor:pointer;line-height:1.5}.mdet>summary small{color:#555;font-weight:normal}
 .mdslot{border-left:4px solid var(--rc,#bbb);padding:3px 6px;margin:5px 0;background:#fff}
@@ -336,13 +336,14 @@ function ajAbrir(id){const it=LISTA.find(x=>x.id==id),c=CB.find(x=>x.id==id);if(
   arm:j=>cr?crArm(AJU.con(cr.datos||{},j)).armas.map(a=>({n:a.n,a:a.atk,d:a.dmg})):[],
   foto:()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{await skinSubir(id,i);const x=CB.find(x=>x.id==id);if(x)AJU.img(id,x.imagen)};i.click()},
   guardar:async(p,tod)=>{const er=await AJU.mandar(tod?L.map(x=>x.id):[id],p);if(er)return er;aviso({message:p.rs?'↺ Volvió a sus números originales.':'✏ Listo'+(tod?': las '+L.length+' copias':': '+it.nombre)+'. Solo por este combate.'});await cargar();return null}})}
+const cjDeIt=(id,cid)=>{const it=LISTA.find(x=>x.id==id);return it?crDat(it):cjDeCr(cid)};   // con lo que se le ajustó o trajo en este combate
 const cjDeCr=cid=>{const cr=CR.find(c=>c.id==cid);return cr?(cr.datos||{}):null};
 const cjUsos=id=>{const c=CB.find(x=>x.id==id);return{...((c&&c.conj_usos)||{})}};
 function cjMover(id,k,mx,dlt){const u=cjUsos(id),n=Math.max(0,Math.min(mx,(+u[k]||0)+dlt));if(n)u[k]=n;else delete u[k];return upd(id,{conj_usos:u})}
-async function cjUsarD(id,cid,ix,dlt){const d=cjDeCr(cid),e=d&&(d.conjuros||[])[ix];if(!e)return;await cjMover(id,'d|'+e.n,Math.max(1,+e.mx||1),dlt);
+async function cjUsarD(id,cid,ix,dlt){const d=cjDeIt(id,cid),e=d&&(d.conjuros||[])[ix];if(!e)return;await cjMover(id,'d|'+e.n,Math.max(1,+e.mx||1),dlt);
  if(dlt>0&&e.conc)concCr(id,cid,ix,true)}   // gastar un conjuro de concentración = concentrarse en él
-function cjUsarE(id,cid,n,dlt){const d=cjDeCr(cid);if(d)cjMover(id,'e|'+n,+((d.cj||{}).esp||{})[n]||0,dlt)}
-function cjAlTablero(cid,ix){const d=cjDeCr(cid),e=d&&(d.conjuros||[])[ix],a=e&&LECTOR.area(e);
+function cjUsarE(id,cid,n,dlt){const d=cjDeIt(id,cid);if(d)cjMover(id,'e|'+n,+((d.cj||{}).esp||{})[n]||0,dlt)}
+function cjAlTablero(cid,ix,id){const d=cjDeIt(id,cid),e=d&&(d.conjuros||[])[ix],a=e&&LECTOR.area(e);
  if(!a){aviso({message:'No pude leer el área de ese conjuro: cargalo a mano en el Tablero (📣 Habilidad).'});return}
  try{localStorage.setItem('valdoriaHabPend',JSON.stringify({n:e.n.slice(0,40),m:a.m,L:a.L,W:a.W,t:Date.now()}))}catch(x){}
  location.href='tablero.html'}
@@ -354,7 +355,7 @@ function cjCtl(it){if(!CJ_OK||it.tipo=='pj')return '';
  const sp=(e,conCtr)=>{const ix=ls.indexOf(e),ar=LECTOR.area(e),mx=Math.max(1,+e.mx||1),r=mx-(+u['d|'+e.n]||0);
   return '<details class="cjr" id="cj'+id+'_'+ix+'"><summary><span class="cjn" title="'+esc(e.n)+(cjAc(e)!='a'?' · '+CJAC[cjAc(e)]:'')+'">'+esc(e.n)+(cjAc(e)=='r'?' ⚡':cjAc(e)=='b'?' ⏩':'')+'</span><span class="cjk">'+
    (e.fr=='d'?ctr(r,mx,'cjUsarD('+id+','+cid+','+ix):'')+
-   (ar?'<button class="cjt" title="Preparar '+esc(ar.m)+' de '+ar.L+' pies en el Tablero" onclick="event.preventDefault();cjAlTablero('+cid+','+ix+')">📣</button>':(conCtr?'<span class="cjt"></span>':''))+
+   (ar?'<button class="cjt" title="Preparar '+esc(ar.m)+' de '+ar.L+' pies en el Tablero" onclick="event.preventDefault();cjAlTablero('+cid+','+ix+','+it.id+')">📣</button>':(conCtr?'<span class="cjt"></span>':''))+
    (CONC_OK&&e.conc?'<button class="cjt'+(cc&&cc.x==e.n?' con':'')+'" title="Concentrarse en '+esc(e.n)+'" onclick="event.preventDefault();concCr('+id+','+cid+','+ix+')">🧠</button>':'')+
    '</span></summary>'+cjCarta(e)+'</details>'};
  let h='<div class="estp cjp"><b>✨ Conjuros</b>'+(st.ab?' <small>'+esc(a?a[1]:'')+' · CD '+st.cd+' · '+sgn(st.atq)+'</small>':'');
@@ -468,7 +469,7 @@ function concRondas(du){const s=String(du||'').toLowerCase();let m=s.match(/(\d+
 async function concFijar(x,r,cid,ya){
  if(x!=null&&ya&&(ya.x||'')!=(x||'')&&!confirm('Solo se puede mantener una concentración. ¿Cambiar «'+(ya.x||'la actual')+'» por «'+(x||'otra')+'»?'))return;
  await q(sb.rpc('conc_fijar',{p_x:x,p_r:r??null,p_c:cid??null}))}
-function concCr(id,cid,ix,auto){const d=cjDeCr(cid),e=d&&(d.conjuros||[])[ix],it=LISTA.find(x=>x.id==id);if(!e||!CONC_OK)return;
+function concCr(id,cid,ix,auto){const d=cjDeIt(id,cid),e=d&&(d.conjuros||[])[ix],it=LISTA.find(x=>x.id==id);if(!e||!CONC_OK)return;
  const ya=concDe(it);if(auto&&ya&&(ya.x||'')==e.n)return;
  concFijar(e.n,concRondas(e.du),id,ya)}
 function concMio(cjid){const e=((F&&F.datos&&F.datos.conjuros)||[]).find(x=>String(x.id)==cjid);if(!e)return;const ya=concDe(yoC());

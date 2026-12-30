@@ -446,7 +446,10 @@ async function legCargar(cids){const l=[...new Set(cids)].filter(i=>i!=null&&!(L
  (data||[]).forEach(x=>{const g=x.leg||{},a=Array.isArray(x.l)?x.l:[],n=+g.n||(a.length?3:0);LEGD[x.id]={ts:Date.now(),n,g:+g.g||0,t:a.map(e=>e&&e.n).filter(Boolean).join(' · '),...resLee(x.r)}});return true}
 /* 🛡 Resistencia legendaria: "(3/día, o 4/día en la guarida)" → {r 3, rg 4}. Lo gastado va en conj_usos.rl y dura todo el combate */
 function resLee(l){for(const e of Array.isArray(l)?l:[]){const n=e&&String(e.n||'')||'';if(!/resistencia legendaria|legendary resistance/i.test(n))continue;const m=n.match(/\d+/g)||String(e.t||'').match(/\d+(?=\s*(?:\/|veces|per))/g)||[3];return{r:+m[0],rg:/guarida|lair/i.test(n)&&m[1]?+m[1]:0}}return{r:0,rg:0}}
-function resSt(c){const d=c&&c.tipo!='pj'&&c.criatura_id!=null&&LEGD[c.criatura_id];if(!d||!d.r)return null;const u=c.conj_usos||{},mx=u.legg&&d.rg?d.rg:d.r;return{mx,q:Math.max(0,mx-(+u.rl||0))}}
+// las suyas más las que se le trajeron en este combate (combatientes.aj.mas, ajustar.js)
+function legD(c){const d=c&&c.tipo!='pj'&&c.criatura_id!=null&&LEGD[c.criatura_id],m=((c||{}).aj||{}).mas;if(!d||!m)return d;const l=Array.isArray(m.legendarias)?m.legendarias:[],q=resLee(m.rasgos);
+ return{...d,n:d.n||(l.length?+m.leg||3:0),t:[...new Set((d.t?d.t.split(' · '):[]).filter(n=>!l.some(e=>e.r&&cjNorm(e.r)==cjNorm(n))).concat(l.map(e=>e.n)))].join(' · '),...(q.r?q:{})}}
+function resSt(c){const d=legD(c);if(!d||!d.r)return null;const u=c.conj_usos||{},mx=u.legg&&d.rg?d.rg:d.r;return{mx,q:Math.max(0,mx-(+u.rl||0))}}
 const resBtns=(c,s)=>'<span class="legc" title="Resistencia legendaria: si falla una salvación, puede elegir salvar"><span style="white-space:nowrap">🛡 Resist. <b>'+s.q+'/'+s.mx+'</b></span> <span style="white-space:nowrap"><button type="button" style="padding:2px 9px;margin:0" onclick="resMover('+c.id+',1)"'+(s.q?'':' disabled')+' title="Gastar una">−</button><button type="button" style="padding:2px 9px;margin:0 0 0 3px" onclick="resMover('+c.id+',-1)"'+(s.q<s.mx?'':' disabled')+' title="Devolver una">+</button></span></span>';
 async function resMover(id,dl){if(LEG_YA)return;LEG_YA=true;let err=null;
  try{const a=await sb.from('combatientes').select('conj_usos').eq('id',id).single();err=a.error;if(!err){const u={...(a.data.conj_usos||{})},n=Math.max(0,(+u.rl||0)+dl);if(n)u.rl=n;else delete u.rl;err=(await sb.from('combatientes').update({conj_usos:u}).eq('id',id)).error}if(!err)rtPing('combate')}
@@ -455,7 +458,7 @@ async function resMover(id,dl){if(LEG_YA)return;LEG_YA=true;let err=null;
 const legOrd=(a,b)=>((b.ini||0)-(a.ini||0))||((b.dex||0)-(a.dex||0))||((a.tipo=='pj'?0:1)-(b.tipo=='pj'?0:1))||(a.id-b.id);   // el mismo orden que pasar_turno
 function legVta(c,L,turno,ronda){const t=L.find(x=>x.id==turno);return !t||t.id==c.id||legOrd(c,t)<0?ronda:ronda-1}
 // {mx, q: las que quedan, gua: en su guarida, puede: tiene usos de guarida} o null si no es legendaria
-function legSt(c,L,turno,ronda){const d=c&&c.tipo!='pj'&&c.criatura_id!=null&&LEGD[c.criatura_id];if(!d||!d.n)return null;
+function legSt(c,L,turno,ronda){const d=legD(c);if(!d||!d.n)return null;
  const u=c.conj_usos||{},gua=!!(u.legg&&d.g),mx=gua?d.g:d.n,g=u.leg&&u.leg.e===legVta(c,L,turno,ronda)?+u.leg.n||0:0;return{mx,q:Math.max(0,mx-g),gua,puede:!!d.g,t:d.t}}
 const legBtns=(c,s)=>'<span class="legc" title="'+esc('Acciones legendarias'+(s.t?': '+s.t:'')+'. Se recuperan solas al empezar su turno.')+'"><span style="white-space:nowrap">👑 <b>'+s.q+'/'+s.mx+'</b></span> <span style="white-space:nowrap"><button type="button" style="padding:2px 9px;margin:0" onclick="legMover('+c.id+',1)"'+(s.q?'':' disabled')+' title="Gastar una">−</button><button type="button" style="padding:2px 9px;margin:0 0 0 3px" onclick="legMover('+c.id+',-1)"'+(s.q<s.mx?'':' disabled')+' title="Devolver una">+</button></span></span>';
 const legGua=(c,s)=>s.puede?' <label style="font-size:12px"><input type="checkbox"'+(s.gua?' checked':'')+' onchange="legMover('+c.id+',0,this.checked)"> 🏰 En su guarida</label>':'';
@@ -465,7 +468,7 @@ function legAviso(L,turno,ronda){const l=L.filter(c=>c.id!=turno&&c.hp>0&&!(Arra
 let LEG_YA=false;
 // dl = 1 gasta, -1 devuelve; gua (opcional) = pelea o no en su guarida. Relee antes de escribir. Avisa con el evento valdoria-leg
 async function legMover(id,dl,gua){if(LEG_YA)return;LEG_YA=true;let err=null;
- try{const[a,b]=await Promise.all([sb.from('combatientes').select('id,tipo,ini,dex,criatura_id,conj_usos'),sb.from('combate_estado').select('turno,ronda').eq('id',1).single()]);err=a.error||b.error;
+ try{const[a,b]=await Promise.all([sb.from('combatientes').select('*'),sb.from('combate_estado').select('turno,ronda').eq('id',1).single()]);err=a.error||b.error;
   if(!err){const c=a.data.find(x=>x.id==id);if(!c)err={message:'Esa criatura ya no está en el combate.'};
    else{const u={...(c.conj_usos||{})};if(gua!==undefined){if(gua)u.legg=1;else delete u.legg}
     const s=legSt({...c,conj_usos:u},a.data,b.data.turno,b.data.ronda);
