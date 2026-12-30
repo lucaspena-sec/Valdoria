@@ -1,0 +1,174 @@
+// narrar.js — 📖 el narrador: leer los textos de una escena, pasar imágenes y escenas y mostrarlas, sin salir de donde estás.
+// Hoy lo usa telon.js en el Tablero (fijo a la derecha del mapa). Un solo nombre global: NARRA. Usa de afuera: esc (app.js) y PEDIR (tiradas.js, si está).
+//   NARRA.crear(ctx) → {el, pintar(), tecla(evento), irA(id)}. La pantalla no toca la base: todo pasa por ctx.
+//   ctx = { ses() sesiones, esc() escenas, est() {escena_id, mostrando}, listo() ya se cargó, err() aviso,
+//           mostrar(id), mapa(), foto(idEscena, idFoto), ojo(idEscena, idBloque, on), cont(idEscena, idContador, fn),
+//           kit(s) [{k, t, ti}] botones de la escena, hacer(k, s), lista() se abrió la lista, achicar(), cerrar(), fs clave y tamaño de letra }
+// REGLA: mirar, avanzar o elegir NUNCA muestra nada a los jugadores; solo los botones 📺 y 👁 (y «👁 Al avanzar», si está prendido, en la escena que están viendo).
+var NARRA = (function () {
+  'use strict';
+  const lee = (k, x) => { try { return JSON.parse(localStorage.getItem(k)) ?? x } catch (e) { return x } }, pone = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } };
+  const nrm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const tit = s => (s && s.titulo) || '(sin título)', parr = x => String(x || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+  const conTx = s => ((s && s.bloques) || []).filter(b => (b.x || '').trim()), textos = s => conTx(s).filter(b => b.k !== 'nota'), notas = s => conTx(s).filter(b => b.k === 'nota');
+  const fotos = s => [{ id: '', u: s.imagen, n: 'Principal' }].concat(s.fotos || []).filter(f => f.u);
+  const viva = s => (s.fotos || []).find(f => f.id === s.foto) || { id: '', u: s.imagen, n: 'Principal' };
+  const jugadas = e => new Set(((e && e.diario) || []).filter(x => x.k === 'esc' && x.e).map(x => +x.e));
+
+  function estilos() {
+    if (document.getElementById('nrSt')) return; const s = document.createElement('style'); s.id = 'nrSt';
+    s.textContent = `.nr{display:flex;flex-direction:column;min-height:0;flex:1;font:14px Tahoma,Verdana,sans-serif;color:#222;--nf:18px}
+.nr button{margin:0;padding:3px 8px;min-height:32px;font-size:14px;flex:none}.nr button.pri{background:linear-gradient(#3a6fd8,#12327f);color:#fff;font-weight:bold}.nr button[disabled]{opacity:.45}
+.nr>div{flex:none}.nr>.nrB{flex:1 1 0}.nr>div:empty{display:none}.nr .nrE .mas{display:none}
+.nrH{display:flex;gap:4px;align-items:center;padding:4px;background:#3a2c14;border-radius:6px 6px 0 0}.nrH .nrT{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold;text-align:left}.nrH .nrT.on{background:#ffd54a}
+.nrE{display:flex;gap:6px;align-items:center;padding:4px 6px;border-bottom:1px solid #d9c998}.nrE img,.nrS img,.nrL img{width:54px;height:36px;object-fit:cover;flex:none;border:2px solid #777;box-sizing:border-box;background:#222}.nrE>div{flex:1;min-width:0;line-height:1.25}.nrE small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5b4b2a}.nrE.live{background:#fbe3dd}.nrE.live img{border-color:#d22}.nrE.live b{color:#a11212}
+.nrE .nrG{cursor:zoom-in}.nrE a{color:#12327f;font-weight:bold}
+.nrK{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px;max-height:76px;overflow-y:auto;border-bottom:1px solid #d9c998}.nr .nrK button{font-size:12px;padding:3px 6px;min-height:30px;white-space:nowrap}
+.nrF{padding:4px 6px;border-bottom:1px solid #d9c998}.nrF>div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}.nr .nrF .f{flex:0 0 74px;padding:0;border:3px solid #777;background:#222;color:#fff;overflow:hidden}.nrF .f.viva{border-color:#d22}.nrF .f.sel{outline:3px solid #ffd54a;outline-offset:-3px}.nrF .f img{display:block;width:100%;height:40px;object-fit:cover}.nrF .f small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrF>.pri{width:100%;margin-top:4px}
+.nrC{padding:3px 6px;border-bottom:1px solid #d9c998;max-height:92px;overflow:auto}.nrC>div{display:flex;gap:4px;align-items:center;margin:2px 0}.nrC>div>span{flex:1;min-width:0}.nrC small{display:block;color:#555}
+.nrB{position:relative;flex:1 1 0;min-height:60px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px}
+.nrX{border:1px solid #cbb98a;border-left:5px solid #b9a56e;background:#fffaf0;margin:0 0 7px;padding:5px 9px;border-radius:4px;cursor:pointer}.nrX .h{display:flex;gap:6px;align-items:center;color:#5b4428}.nrX .h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.nrX p{font:var(--nf)/1.45 Georgia,"Times New Roman",serif;margin:.4em 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#1d150a}.nrX.cur{border-color:#c98b00;border-left-color:#c98b00;box-shadow:0 0 0 2px #e6b43a;background:#fff;cursor:auto}.nrX.fue{background:#efe6cf;padding:1px 9px}.nrX.fue b{font-weight:normal}
+.nr .nrX .ojo{min-height:28px;font-size:13px;padding:1px 7px}.nr .nrX .ojo.on{background:#d9f2d9;border-color:#2e7d32}
+.nrN{background:#e4e4ea;border:1px dashed #777;border-radius:4px;margin:0 0 7px;padding:5px 9px}.nrN p{font-size:calc(var(--nf)*.84);line-height:1.4;margin:.35em 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.nrP{display:flex;gap:4px;align-items:center;padding:4px 6px;border-top:1px solid #c9a227;background:#efe3c2}.nrP>span{flex:1;text-align:center;white-space:nowrap}.nrP .on{background:#d9f2d9;border-style:inset}
+.nrS{display:flex;gap:5px;align-items:center;padding:4px 6px;border-top:1px solid #c9a227;background:#e6d6ab;border-radius:0 0 6px 6px}.nrS>div{flex:1;min-width:0;line-height:1.25}.nrS b,.nrS small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrV{width:54px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;background:#34404c;box-sizing:border-box;border:2px solid #777}
+.nrL{display:flex;gap:4px;align-items:center;margin:0 0 4px}.nr .nrL .v{flex:1;min-width:0;display:flex;gap:6px;align-items:center;text-align:left;padding:2px 5px}.nrL .v>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.nrL .v small{display:block;color:#555}.nrL.cur .v{outline:3px solid #ffd54a;outline-offset:-3px}.nrL.live img,.nrL.live .nrV{border-color:#d22}.nrL.jug .v{opacity:.65}
+.nr h4{margin:8px 0 3px}.nr .nrQ{display:flex;gap:4px;margin-bottom:6px}.nr .nrQ select,.nr .nrQ input{margin:0;min-width:0;flex:1 1 50%;width:50%}.nrMal{background:#fff3f3;color:#a00;padding:4px 8px;border-bottom:1px solid #d99}
+@media(max-width:600px){.nr .nrE .mas{display:block}.nr:not(.mas) .nrK,.nr:not(.mas) .nrC{display:none}.nr .nrF .f{flex-basis:58px}.nrF .f img{height:30px}.nrF .f small,.nrP .lg{display:none}.nrF>div{scrollbar-width:none}.nr.mas .nrC{max-height:60px}}
+#nrGr{position:fixed;inset:0;z-index:95;background:#000d;display:flex;align-items:center;justify-content:center;cursor:zoom-out}#nrGr img{max-width:100%;max-height:100%;object-fit:contain}#nrGr span{position:absolute;left:0;right:0;top:0;background:#000b;color:#fff;text-align:center;padding:5px;font:14px Tahoma,sans-serif}`;
+    document.head.appendChild(s);
+  }
+
+  // a dónde seguir: el primer camino sin jugar; si no hay, la que viene en el orden de la sesión
+  function sigue(c, s) {
+    const T = c.esc(), J = jugadas(c.ses().find(e => e.id == s.escenario_id)), C = (s.lleva || []).map(x => ({ t: x.t, d: T.find(y => y.id == x.e) })).filter(x => x.d);
+    const k = C.find(x => !J.has(x.d.id)); if (k) return { d: k.d, t: k.t, n: C.length };
+    const L = enOrden(c, s.escenario_id), d = L[L.findIndex(x => x.id == s.id) + 1]; return d ? { d, t: '', n: C.length } : null;
+  }
+  const enOrden = (c, ses) => c.esc().filter(x => x.escenario_id == ses).sort((a, b) => a.orden - b.orden || a.id - b.id);
+
+  function crear(c) {
+    estilos();
+    const N = { v: null, ses: null, f: null, lista: false, q: '', nota: false, pant: null, hace: false }, POS = lee('narrPos', {}); let fs = +lee(c.fs[0], 0) || c.fs[1], auto = lee('narrAuto', 0) === 1;
+    const el = document.createElement('div'); el.className = 'nr';
+    el.innerHTML = ['H', 'M', 'E', 'K', 'F', 'C', 'B', 'P', 'S'].map(k => '<div class="nr' + (k === 'M' ? 'Mal' : k) + '"></div>').join(''); el.style.setProperty('--nf', fs + 'px');
+    const Z = {}; ['H', 'M', 'E', 'K', 'F', 'C', 'B', 'P', 'S'].forEach((k, i) => Z[k] = el.children[i]);
+    const pon = (z, h) => { if (z._h === h) return false; const t = z.scrollTop, x = z.scrollLeft; z._h = h; z.innerHTML = h; z.scrollTop = t; z.scrollLeft = x; return true };
+    const de = id => c.esc().find(x => x.id == id), ses = id => c.ses().find(x => x.id == id), bt = (a, t, o) => '<button type="button" data-n="' + a + '"' + (o || '') + '>' + t + '</button>';
+    const live = s => { const e = c.est() || {}; return !!(s && e.mostrando && e.escena_id == s.id) };
+    const img = (u, cl) => u ? '<img src="' + esc(u) + '" alt=""' + (cl ? ' class="' + cl + '" data-n="grande" data-u="' + esc(u) + '" title="Verla grande, solo vos"' : ' loading="lazy"') + '>' : '<span class="nrV" title="Sin foto">📷</span>';
+    const idx = s => { const B = textos(s), i = B.findIndex(b => String(b.id) === POS[s.id]); return i < 0 ? 0 : i };
+    function anota(s, b) { delete POS[s.id]; POS[s.id] = String(b.id); const K = Object.keys(POS); if (K.length > 80) delete POS[K[0]]; pone('narrPos', POS) }
+
+    // qué escena se mira: si cambia la que está en pantalla, se va a esa; si no, la que estabas mirando
+    function ubicar() {
+      const e = c.est() || {}, p = e.escena_id && de(e.escena_id); if (!c.listo()) return;
+      if (p && N.pant !== p.id) { const antes = N.pant; N.pant = p.id; const g = antes == null && !e.mostrando ? de(lee('narrDonde', 0)) : null; mirar(g || p) }
+      if (!de(N.v)) { const g = de(lee('narrDonde', 0)), A = c.ses().filter(x => x.estado !== 'arch' && x.estado !== 'jugada' && !x.banco); mirar(g || (N.ses && enOrden(c, N.ses)[0]) || A.map(x => enOrden(c, x.id)[0]).find(Boolean) || c.esc()[0] || null) }
+    }
+    function mirar(s) { N.f = null; N.nota = false; N.v = s ? s.id : null; if (s) { N.ses = s.escenario_id; pone('narrDonde', s.id) } N.sube = true }
+
+    function carta(s, b, i, cur) {
+      const ti = (b.k === 'leer' ? '📖 ' : '') + esc(b.t || '') + (b.p ? ' 🤫' : ''), oj = '<button type="button" class="ojo' + (b.v ? ' on' : '') + '" data-n="ojo" data-b="' + esc(String(b.id)) + '" title="' + (b.v ? 'Los jugadores lo ven: tocá para ocultarlo' : b.p ? 'Revelar el susurro a su jugador' : 'Tocá para que lo vean') + '">' + (b.v ? '👁 Lo ven' : '🙈 Oculto') + '</button>';
+      if (i < cur) return '<div class="nrX fue" data-n="tx" data-b="' + esc(String(b.id)) + '"><div class="h"><b>✔ ' + ti + '</b>' + oj + '</div></div>';
+      return '<div class="nrX' + (i === cur ? ' cur' : '') + '" data-n="tx" data-b="' + esc(String(b.id)) + '"><div class="h"><b>' + ti + '</b>' + oj + '</div>' + parr(b.x).map(t => '<p>' + esc(t) + '</p>').join('') + '</div>';
+    }
+    function hTextos(s) {
+      const cur = idx(s); let i = 0;
+      const h = conTx(s).map(b => b.k === 'nota' ? '<div class="nrN"><b>🔒 ' + esc(b.t && b.t !== 'DM' ? b.t : 'Nota tuya') + '</b>' + parr(b.x).map(t => '<p>' + (typeof PEDIR !== 'undefined' ? PEDIR.marcar(t) : esc(t)) + '</p>').join('') + '</div>' : carta(s, b, i++, cur)).join('');
+      const C = (s.lleva || []).map(x => ({ x, d: de(x.e) })).filter(x => x.d);
+      return (h || '<p><i>Esta escena no tiene textos.</i></p>') + (C.length ? '<h4>➡ ¿A dónde van?</h4>' + C.map(({ x, d }) => fila(d, x.t)).join('') : '');
+    }
+    function fila(x, t) {
+      const J = jugadas(ses(x.escenario_id)).has(x.id), otra = x.escenario_id != N.ses;
+      return '<div class="nrL' + (x.id == N.v ? ' cur' : '') + (live(x) ? ' live' : '') + (J ? ' jug' : '') + '"><button type="button" class="v" data-n="ver" data-id="' + x.id + '">' + img(viva(x).u) + '<span><b>' + (J ? '✔ ' : '') + esc(tit(x)) + '</b>' + (t || x.lugar || otra ? '<small>' + esc(t || (x.lugar ? '📍 ' + x.lugar : '')) + (otra ? ' (' + esc((ses(x.escenario_id) || {}).nombre || '') + ')' : '') + '</small>' : '') + '</span></button>' +
+        (live(x) ? '' : bt('mos', '📺', ' data-id="' + x.id + '" title="Mostrarla a los jugadores"')) + '</div>';
+    }
+    function hLista() {
+      const q = nrm(N.q);
+      if (!q) return enOrden(c, N.ses).map(x => fila(x)).join('') || '<p><i>Esta sesión no tiene escenas.</i></p>';
+      const A = [], B = []; for (const x of c.esc()) { if (nrm(tit(x) + ' ' + (x.lugar || '')).includes(q)) A.push([x]); else { const b = conTx(x).find(b => nrm((b.t || '') + ' ' + b.x).includes(q)); if (b) B.push([x, 'En «' + (b.t || 'un texto') + '»']) } }
+      return A.concat(B).slice(0, 30).map(z => fila(z[0], z[1])).join('') || '<p><i>No hay escenas con eso.</i></p>';
+    }
+    function pintar() {
+      ubicar(); const s = de(N.v), e = c.est() || {}, er = c.err();
+      pon(Z.M, er ? '⚠ ' + esc(er) : '');
+      if (!s) { pon(Z.H, '<b class="nrT" style="color:#ffd54a">📖 Narrar</b>' + bt('x', '✖', ' title="Cerrar"')); ['E', 'K', 'F', 'C', 'P', 'S'].forEach(k => pon(Z[k], '')); pon(Z.B, er ? '' : c.listo() ? '<p>No hay escenas. Creá la sesión en <a href="dm-escenarios.html">🎬 Escenarios</a>.</p>' : '<p><i>Cargando escenas…</i></p>'); return }
+      const L = enOrden(c, s.escenario_id), i = L.findIndex(x => x.id == s.id), lv = live(s), en = e.mostrando && !lv && de(e.escena_id), v = viva(s), F = fotos(s), z = F.find(f => f.id === N.f) || v, dis = N.hace ? ' disabled' : '';
+      pon(Z.H, bt('esc-', '◀', ' title="Mirar la escena anterior (no la muestra)"' + (i > 0 ? '' : ' disabled')) + '<button type="button" class="nrT' + (N.lista ? ' on' : '') + '" data-n="lista" aria-expanded="' + N.lista + '" title="Ver todas las escenas">' + esc(tit(s)) + ' ▾</button>' + bt('esc+', '▶', ' title="Mirar la escena siguiente (no la muestra)"' + (i < L.length - 1 ? '' : ' disabled')) + bt('min', '▁', ' title="Achicar"') + bt('x', '✖', ' title="Cerrar"'));
+      Z.E.classList.toggle('live', lv);
+      pon(Z.E, img(z.u, 'nrG') + '<div>' + (lv ? '<b>📺 La están viendo</b>' : e.escena_id == s.id ? '<b>🗺 Ven el mapa</b>' : '<b>👁 La mirás solo vos</b>') + '<small>' + (en ? 'En pantalla: <a href="#" data-n="ver" data-id="' + en.id + '">' + esc(tit(en)) + '</a>' : (i + 1) + ' de ' + L.length + (s.lugar ? ' · 📍 ' + esc(s.lugar) : '')) + '</small></div>' + bt('mas', '⋯', ' class="mas' + (el.classList.contains('mas') ? ' on' : '') + '" title="Tu nota, encuentro, botín, tiradas y contadores"') +
+        (lv ? bt('mapa', '🗺 Al mapa', dis) : (en ? bt('mapa', '🗺', dis + ' title="Al mapa: tapar la escena que están viendo"') : '') + '<button type="button" class="pri" data-n="mos" data-id="' + s.id + '"' + dis + '>📺 Mostrar</button>'));
+      const NT = notas(s); pon(Z.K, (NT.length ? bt('nota', '🔒 Mi nota', N.nota ? ' class="on"' : '') : '') + c.kit(s).map(x => bt('kit', x.t, ' data-k="' + esc(x.k) + '" title="' + esc(x.ti || '') + '"')).join(''));
+      pon(Z.F, F.length > 1 && 'fotos' in s ? '<div>' + F.map(f => '<button type="button" data-n="fot" data-f="' + esc(f.id) + '" class="f' + (f.id === v.id ? ' viva' : '') + (f.id === z.id ? ' sel' : '') + '"><img src="' + esc(f.u) + '" alt=""><small>' + esc(f.n) + '</small></button>').join('') + '</div>' + (z.id !== v.id ? '<button type="button" class="pri" data-n="fotok" data-f="' + esc(z.id) + '"' + dis + '>' + (lv ? '📺 Mostrar' : '✔ Dejar lista') + ' «' + esc(z.n) + '»</button>' : '') : '');
+      pon(Z.C, conts(s).map(k => { const E = (k.ef || []).filter(x => (x.x || '').trim()).sort((p, q) => p.en - q.en), a = E.filter(x => x.en <= k.v).pop(), q = E.find(x => x.en > k.v), b = (n, t, ti) => bt(n, t, ' data-c="' + esc(k.id) + '" title="' + ti + '"');
+        return '<div class="nrCt"><span><b>' + esc(k.n || 'Contador') + '</b> ' + k.v + ' de ' + k.mx + (a ? '<small><b>' + a.en + ':</b> ' + esc(a.x) + '</small>' : '') + (q ? '<small>Al llegar a ' + q.en + ': ' + esc(q.x) + '</small>' : '') + '</span>' + b('ct-', '−', 'Bajar') + b('ct+', '＋', 'Subir') + b('ctv', k.ver ? '👁' : '🙈', k.ver ? 'Lo ven' : 'Solo vos') + '</div>' }).join(''));
+      if (N.lista) {   // el buscador no se vuelve a dibujar mientras se escribe
+        const ord = { prep: 1, lista: 0, jugada: 3, arch: 4 };
+        if (pon(Z.B, '<div class="nrQ"><select data-n="ses" aria-label="Sesión">' + c.ses().slice().sort((a, b) => (ord[a.estado] || 0) - (ord[b.estado] || 0) || a.nombre.localeCompare(b.nombre)).map(x => '<option value="' + x.id + '"' + (x.id == N.ses ? ' selected' : '') + '>' + (x.banco ? '⚡ ' : '') + esc(x.nombre) + (x.estado === 'jugada' ? ' ✔' : x.estado === 'arch' ? ' 📦' : '') + '</option>').join('') + '</select><input data-n="q" type="search" placeholder="🔎 Buscar en todas" aria-label="Buscar escena"></div><div></div>')) Z.B.querySelector('input').value = N.q;
+        pon(Z.B.lastElementChild, hLista() + '<p><a href="dm-escenarios.html?esc=' + s.id + '" target="_blank">✏ Editar «' + esc(tit(s)) + '» en Escenarios</a></p>');
+      } else pon(Z.B, hTextos(s));
+      const n = textos(s).length, k = idx(s);
+      pon(Z.P, n ? bt('tx-', '◀', ' title="Texto anterior (←)"' + (k > 0 ? '' : ' disabled')) + bt('fs-', 'A−', ' title="Letra más chica"') + bt('fs+', 'A+', ' title="Letra más grande"') + '<span>' + (k + 1) + ' de ' + n + '</span>' + bt('auto', '👁<span class="lg"> Al avanzar</span>', (auto ? ' class="on"' : '') + ' aria-pressed="' + auto + '" title="Al pasar a un texto se revela solo, si están viendo esta escena"') + '<button type="button" class="pri" data-n="tx+" title="Seguir leyendo (→)">Seguir ▶</button>' : '');
+      const q = sigue(c, s); pon(Z.S, q ? img(viva(q.d).u) + '<div><small>Sigue' + (q.t ? ' · ' + esc(q.t) : '') + (q.n > 1 ? ' · 🔀 ' + q.n + ' caminos' : '') + '</small><b>' + esc(tit(q.d)) + '</b></div>' + bt('ver', '👁 Mirar', ' data-id="' + q.d.id + '" title="Verla solo vos"') + (live(q.d) ? '' : bt('mos', '📺 Mostrar', ' data-id="' + q.d.id + '"' + dis)) : '');
+      if (N.sube) { N.sube = false; if (!N.lista) aLaVista() } fin();
+    }
+    const conts = s => ((ses(s.escenario_id) || {}).conts || []).filter(k => k.al === 'ses' || (k.al === 'lug' ? nrm(k.l) === nrm(s.lugar) : k.e == s.id));
+    function aLaVista() { const x = Z.B.querySelector('.nrX.cur'); Z.B.scrollTop = x && idx(de(N.v)) > 0 ? x.offsetTop - 6 : 0 }
+    // ¿queda texto de este bloque más abajo? entonces «Seguir» primero baja
+    const falta = () => { const x = !N.lista && Z.B.querySelector('.nrX.cur'); return x && x.offsetHeight > Z.B.clientHeight - 12 && x.offsetTop + x.offsetHeight > Z.B.scrollTop + Z.B.clientHeight + 6 };
+    function fin() { const b = Z.P.querySelector('[data-n="tx+"]'), s = de(N.v); if (!b || !s) return; const f = falta(), u = idx(s) >= textos(s).length - 1, t = f ? 'Bajar ▼' : u ? 'Fin ✔' : 'Seguir ▶'; if (b.textContent !== t) b.textContent = t; b.disabled = !f && u }
+    const puede = b => b && !b.p && !b.v;
+    async function revelar(s, L) { if (auto && live(s)) for (const b of L.filter(puede)) await c.ojo(s.id, b.id, true) }
+    async function mover(d) {
+      const s = de(N.v); if (!s) return; if (N.lista) { N.lista = false; N.sube = true; pintar(); return }
+      if (N.nota) { N.nota = false; aLaVista(); pintar(); if (d > 0) return }
+      if (d > 0 && falta()) { Z.B.scrollTop += Z.B.clientHeight * .8; fin(); return }
+      const B = textos(s), i = idx(s), j = i + d; if (j < 0 || j >= B.length) return;
+      anota(s, B[j]); N.sube = true; pintar(); if (d > 0) await revelar(s, [B[i], B[j]]);
+    }
+    async function mostrar(id) {
+      if (N.hace) return; const s = de(id); if (!s) return; N.hace = true; pintar();
+      try { if (await c.mostrar(id) !== false) { N.pant = id; N.lista = false; if (N.v != id) mirar(s); await revelar(s, [textos(s)[idx(s)]]) } } finally { N.hace = false; pintar() }
+    }
+    function grande(u) {
+      const o = document.createElement('div'); o.id = 'nrGr'; o.innerHTML = '<img src="' + esc(u) + '" alt=""><span>👁 La ves solo vos · tocá para cerrar</span>';
+      const x = () => { o.remove(); document.removeEventListener('keydown', k, true) }, k = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); x() } };
+      ['pointerdown', 'wheel', 'dblclick'].forEach(v => o.addEventListener(v, e => e.stopPropagation())); o.onclick = x; document.addEventListener('keydown', k, true); const f = document.fullscreenElement; (f && f !== document.documentElement ? f : document.body).appendChild(o);
+    }
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-n]'); if (!b || b.disabled || e.target.closest('.pdB')) return; const a = b.dataset.n, s = de(N.v); if (b.tagName === 'A') e.preventDefault();
+      if (a === 'x') c.cerrar(); else if (a === 'min') c.achicar();
+      else if (a === 'q' || a === 'ses' || !s) return;
+      else if (a === 'esc-' || a === 'esc+') { const L = enOrden(c, s.escenario_id), d = L[L.findIndex(x => x.id == s.id) + (a === 'esc+' ? 1 : -1)]; if (d) { N.lista = false; mirar(d); pintar() } }
+      else if (a === 'lista') { N.lista = !N.lista; N.q = ''; N.ses = s.escenario_id; N.sube = true; Z.B.scrollTop = 0; pintar(); if (N.lista && c.lista) c.lista() }
+      else if (a === 'ver') { const d = de(b.dataset.id); if (d) { N.lista = false; mirar(d); pintar() } }
+      else if (a === 'mos') mostrar(+b.dataset.id);
+      else if (a === 'mapa') { if (N.hace) return; N.hace = true; pintar(); try { await c.mapa() } finally { N.hace = false; pintar() } }
+      else if (a === 'grande') grande(b.dataset.u);
+      else if (a === 'fot') { N.f = b.dataset.f; pintar() }
+      else if (a === 'fotok') { const f = b.dataset.f; N.hace = true; pintar(); try { await c.foto(s.id, f) } finally { N.hace = false; N.f = null; pintar() } }
+      else if (a === 'ojo') { const x = (s.bloques || []).find(y => String(y.id) === b.dataset.b); if (x) c.ojo(s.id, x.id, !x.v) }
+      else if (a === 'tx') { const x = textos(s).find(y => String(y.id) === b.dataset.b); if (x && !String(getSelection())) { if (idx(s) === textos(s).indexOf(x)) return; anota(s, x); N.sube = true; pintar() } }
+      else if (a === 'tx-' || a === 'tx+') mover(a === 'tx+' ? 1 : -1);
+      else if (a === 'fs-' || a === 'fs+') { fs = Math.max(13, Math.min(44, fs + (a === 'fs+' ? 2 : -2))); pone(c.fs[0], fs); el.style.setProperty('--nf', fs + 'px'); fin() }
+      else if (a === 'auto') { auto = !auto; pone('narrAuto', auto ? 1 : 0); pintar(); revelar(s, [textos(s)[idx(s)]]) }
+      else if (a === 'nota') { N.nota = !N.nota; if (N.lista) { N.lista = false; pintar() } if (N.nota) { const x = Z.B.querySelector('.nrN'); if (x) Z.B.scrollTop = x.offsetTop - 6 } else aLaVista(); pintar() }
+      else if (a === 'mas') { el.classList.toggle('mas'); pintar(); fin() }
+      else if (a === 'kit') c.hacer(b.dataset.k, s);
+      else if (a === 'ct-' || a === 'ct+') c.cont(s.id, b.dataset.c, x => { x.v = (x.v || 0) + (a === 'ct+' ? 1 : -1) });
+      else if (a === 'ctv') { const k = conts(s).find(x => x.id === b.dataset.c), v = !(k && k.ver); c.cont(s.id, b.dataset.c, x => { x.ver = v }) }
+    });
+    el.addEventListener('change', e => { if (e.target.dataset.n === 'ses') { N.ses = +e.target.value; N.q = ''; Z.B._h = ''; pintar() } });
+    el.addEventListener('input', e => { if (e.target.dataset.n === 'q') { N.q = e.target.value; pon(Z.B.lastElementChild, hLista()) } });
+    Z.B.addEventListener('scroll', fin, { passive: true });
+    function tecla(e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return false;
+      const d = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0; if (!d) return false; e.preventDefault(); mover(d); return true;
+    }
+    return { el, pintar, tecla, escena: () => de(N.v), conts: () => { const s = de(N.v); return s ? conts(s) : [] }, acomodar: () => { aLaVista(); fin() } };
+  }
+  return { crear, fotos, viva, tit, jugadas };
+})();

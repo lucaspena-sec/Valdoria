@@ -3044,6 +3044,8 @@ function libre(){if(TV)return camLibre();const r=rect(),alto=i=>{const e=$(i);re
  let x=0,w=r.width,y=t?t.getBoundingClientRect().bottom-r.top+4:0,h=r.height-(m?m.offsetHeight+6:alto('apBar')?$('apBar').offsetHeight+6:0);
  if(b&&b.offsetWidth)x=Math.max(0,b.getBoundingClientRect().right-r.left+4);
  if(r.width>600&&z&&z.offsetWidth)w=z.getBoundingClientRect().left-r.left-4;   // en el celular el ancho vale más: ahí los botones quedan encima
+ const na=vista.classList.contains('narr')&&!vista.classList.contains('nmin')?$('nrD'):null;   // el narrador: a la derecha, o la mitad de abajo en el celular
+ if(na&&na.offsetWidth){if(r.width>600)w=Math.min(w,na.getBoundingClientRect().left-r.left-6);else h=Math.min(h,na.getBoundingClientRect().top-r.top-6)}
  y=Math.min(y,r.height*.4);h=Math.max(h,y+r.height*.3);x=Math.min(x,r.width*.4);w=Math.max(w,x+r.width*.3);
  return{x,y,w:w-x,h:h-y}}
 // ENC = {k: cómo quedó la vista, f: quién la encuadró}: mientras nadie la mueva se puede volver a encuadrar sola. VTAM = tamaño del mapa en pantalla para esa vista.
@@ -4057,11 +4059,12 @@ function sumCerrar(){SUMP.clear();pintarSum()}
 $('sumSi').onclick=()=>abrirCmb(new Set(SUMP));$('sumNo').onclick=sumCerrar;
 // 🏁 terminar el combate y 🎁 repartir botín sin salir del tablero: la ventanita es de botin.js (BOTIN); acá va lo que toca el mapa y el combate
 function abrirFin(){if(modo==='dm'&&S.cmb)abrirBotin(true)}
-async function abrirBotin(fin){if(modo!=='dm'||TV)return;if(!window.BOTIN){avisoMapa('Falta botin.js: recargá la página.');return}
+async function abrirBotin(fin,esc){   // esc = {e: escena, s: sesión} si se abre desde el narrador
+ if(modo!=='dm'||TV)return;if(!window.BOTIN){avisoMapa('Falta botin.js: recargá la página.');return}
  const n=(L,t,ts)=>L.length?L.length+' '+(L.length>1?ts:t):'',ab=L=>L.filter(e=>e.st==='pend'||e.st==='res');
  const pend=[n(CSL,'conjuro','conjuros'),n(ab(ATEV),'ataque','ataques'),n(ab(TEV),'trampa','trampas'),n(ab(MEV),'agarre o empujón','agarres o empujones')].filter(Boolean);
  const m=MAPS.find(x=>x.id===MAPA);
- BOTIN.abrir({hayCmb:!!S.cmb,mapa:m?{e:m.e,s:m.s}:null,pjs:async()=>(await leerPJs())||PJS,enMapa:new Set(S.fichas.filter(f=>f.tipo==='pj'&&f.jugador).map(f=>f.jugador)),
+ BOTIN.abrir({hayCmb:!!S.cmb,mapa:esc||(m?{e:m.e,s:m.s}:null),pjs:async()=>(await leerPJs())||PJS,enMapa:new Set(S.fichas.filter(f=>f.tipo==='pj'&&f.jugador).map(f=>f.jugador)),
   comprimir,diario:finDiario,terminar:finHacer,fin:fin?{pend,muertas:S.fichas.filter(esMuerta).map(f=>f.nombre),efectos:EF.length}:null})}
 // anota en el diario de la sesión (la del mapa en pantalla; si no tiene, la de la última escena mostrada). Nunca frena nada.
 async function finDiario(k,x){try{const m=MAPS.find(z=>z.id===MAPA);let id=m&&m.s!=null?m.s:null;
@@ -4972,23 +4975,27 @@ pintarUndo();
 const SBI=[['acc','✅','Acción, adicional y reacción','Turno'],['agr','✊','Moverse y agarrar','Turno'],['mas','⋯','Esquivar, ayudar, esconderse y preparar','Turno'],['vue','🪽','Volar y altura','Turno'],
  ['reg','📏','Regla, conjuros, áreas y 📣 Lanzar','Tirar'],['dad','🎲','Mis dados','Tirar'],['fic','👤','Mi ficha','Tirar'],['ins','✦','Usar mi inspiración sagrada','Tirar'],['her','🦸','Usar mi inspiración heroica','Tirar'],
  ['vid','❤','Vida','Ficha'],['est','🩹','Estados','Ficha'],['vis','👁','Visibilidad y revelar','Ficha'],['tam','📐','Tamaño y velocidad','Ficha'],['luz','💡','Luz y altura','Ficha'],['aur','⭕','Efectos de conjuros y auras','Ficha'],['inv','👻','Criaturas invocadas','Ficha'],['fot','📷','Foto temporal y nombre','Ficha'],
- ['esc','🎬','Escenas y telón','Mesa'],['bot','🎁','Repartir botín','Mesa'],['not','📝','Notas rápidas (tecla N)','Mesa'],['pis','📨','Entregar una pista o un documento','Mesa'],['agd','🧱','Agregados','Mesa'],['his','📜','Historial','Mesa'],['pau','⏸','Pausa: que los jugadores no se muevan','Mesa'],['tel','📺','La tele: transmitir y manejarla','Mesa'],['und','↶','Deshacer','Mesa']];
+ ['esc','📖','Narrar: textos, imágenes y escenas','Mesa'],['bot','🎁','Repartir botín','Mesa'],['not','📝','Notas rápidas (tecla N)','Mesa'],['pis','📨','Entregar una pista o un documento','Mesa'],['agd','🧱','Agregados','Mesa'],['his','📜','Historial','Mesa'],['pau','⏸','Pausa: que los jugadores no se muevan','Mesa'],['tel','📺','La tele: transmitir y manejarla','Mesa'],['und','↶','Deshacer','Mesa']];
 const SBOX={fot:['selBar'],vue:['vueBox'],acc:['accBox'],agr:['cmbBar','agBox'],mas:['selBar','masBox'],agd:['agrDet'],tam:['selBar','ftamDet'],luz:['selBar','luzBox'],aur:['selBar','efxBox','auBox'],inv:['ivBox'],his:['histBox'],reg:['areaBar','efBox','dmgDet'],vid:['selBar','vidaBox'],est:['selBar','estBox','efxBox'],vis:['selBar','visBox']};
 let SBK=null,SBPH=[],SBTM=null,SBMSG='',SBMT=null;
 const esFs=()=>document.fullscreenElement===vista||vista.classList.contains('fsx');
 function sbDevolver(){SBPH.forEach(([ph,el])=>{if(ph.parentNode)ph.replaceWith(el)});SBPH=[]}
-function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}if(SBK==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar();if(SBTMP){SBTMP=false;sbVer(false,true)}}
+function sbCerrar(){if(SBK==='dad'||SBK==='fic'){if(window.MPJ)MPJ.cerrar(true)}sbDevolver();SBK=null;$('sdrw').classList.remove('ab');sbPintar();if(SBTMP){SBTMP=false;sbVer(false,true)}}
 function sbVisible(el){return !!el&&!el.hidden&&el.style.display!=='none'}
-function sbAbrir(k){if(k==='pau'){frBoton();return}if(k==='pis'){PISTAS.abrir();return}if(k==='not'){NOTAS.alternar();sbPintar();return}if(MTK)mtCerrar();if(tlAngosto()&&tlAbierto())tlCerrar();if((k==='vue'||k==='agr'||k==='luz'||k==='aur')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
+function sbAbrir(k){if(k==='pau'){frBoton();return}if(k==='pis'){PISTAS.abrir();return}if(k==='esc'){TELON.panel();return}if(k==='not'){NOTAS.alternar();sbPintar();return}if(MTK)mtCerrar();if(tlAngosto()&&tlAbierto())tlCerrar();if((k==='vue'||k==='agr'||k==='luz'||k==='aur')&&!ficha(sel)&&S.yo){const mf=S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo);if(mf){sel=mf.id;pintarFichas();pintarHl()}}if(SBK===k&&k!=='dad'&&k!=='fic'){sbCerrar();return}
  if((k==='dad'||k==='fic')&&SBK===k&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')){sbCerrar();return}
- if(SBK&&SBK!==k){const era=SBK;if((era==='dad'||era==='fic')&&(k==='dad'||k==='fic')){}else{if(window.MPJ&&(era==='dad'||era==='fic'))MPJ.cerrar(true);if(era==='esc'&&window.TELON)TELON.panelCerrar();sbDevolver()}}
+ if(SBK&&SBK!==k){const era=SBK;if((era==='dad'||era==='fic')&&(k==='dad'||k==='fic')){}else{if(window.MPJ&&(era==='dad'||era==='fic'))MPJ.cerrar(true);sbDevolver()}}
  SBK=k;const it=SBI.find(x=>x[0]===k);$('sdrwT').textContent=it[1]+' '+it[2];$('sdrw').classList.add('ab');
  const box=$('sdrwBox');
  if(k==='reg'&&!REG_ON)$('bReg').click();
  if(SBOX[k]&&!SBPH.length)SBOX[k].forEach(id=>{const el=$(id);if(!el)return;const ph=document.createComment('sb');el.replaceWith(ph);box.appendChild(el);SBPH.push([ph,el]);if(el.tagName==='DETAILS')el.open=true});
- if(k==='esc'&&window.TELON)TELON.panel($('sdrwMp'));
  if(k==='dad'||k==='fic'){if(window.MPJ)MPJ.abrir(k==='dad'?'dados':'ficha',$('sdrwMp'));else $('sdrwMp').innerHTML='<i>Falta mipj.js (recargá la página).</i>'}
  sbPintar()}
+// 📖 narrador (telon.js): los botones de la escena que son del Tablero, y el lugar que ocupa a la derecha
+function narrKit(s){const e=s.encuentro_id&&ENCT.find(x=>x.id==s.encuentro_id),L=[];
+ if(e)L.push({k:'enc',t:'⚔ Encuentro',ti:'Poner «'+e.nombre+'» en el mapa'});if(s.loot_id)L.push({k:'bot',t:'🎁 Botín',ti:'Repartir el botín de la escena'});return L}
+function narrHacer(k,s){if(k==='bot')abrirBotin(false,{e:s.id,s:s.escenario_id});else if(k==='enc')Promise.all([ENCTP,CRP]).then(()=>ponerEnc(s.encuentro_id,true))}
+function narrPanel(e){if(e==='ab'){if(tlAbierto())tlCerrar();if(innerWidth<=600&&SBK)sbCerrar()}sbPintar();if(sinTocar())ENC.f()}
 // abre la barra (si estaba cerrada) y un cuadro
 function sbMostrar(k){if($('sbar').classList.contains('pleg'))sbVer(true);if(SBK!==k)sbAbrir(k)}
 const sbClave=()=>esFs()?'valdoriaSbPleg':'valdoriaSbPlegN';
@@ -5037,7 +5044,7 @@ function sbPuede(k){const c=S.cmb,mio=!!c&&modo==='jug'&&!S.deleg&&cmbMio();
 function sbPintar(){pintarMenu();mtPintar();apPintar();const b=$('sbBtns');if(!b)return;let luz=false;
  if(!b.children.length){let g='';b.innerHTML=SBI.map(([k,i,t,gr])=>(gr!==g?'<small class="sbg" data-g="'+(g=gr)+'">'+gr+'</small>':'')+'<button type="button" data-sb="'+k+'" title="'+esc(t)+'">'+i+'</button>').join('')}
  b.querySelectorAll('[data-sb]').forEach(x=>{const k=x.dataset.sb,p=sbPuede(k);if(p.ver&&p.tu)luz=true;x.style.display=p.ver?'':'none';x.disabled=!p.ok;
-  const on=k==='reg'?REG_ON:k==='not'?!!window.NOTAS&&NOTAS.abierto():(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
+  const on=k==='reg'?REG_ON:k==='not'?!!window.NOTAS&&NOTAS.abierto():k==='esc'?!!(window.TELON&&TELON.panelAbierto&&TELON.panelAbierto()):(k==='dad'||k==='fic')?SBK===k||(SBK&&(SBK==='dad'||SBK==='fic')&&window.MPJ&&MPJ.tab()===(k==='dad'?'dados':'ficha')):SBK===k;
   x.classList.toggle('on',!!on);x.classList.toggle('tu',!!p.tu);
   if(k==='ins'){const t='✦'+(INSN>1?INSN:'');if(x.textContent!==t)x.textContent=t;x.classList.toggle('arm',INSN>0&&insArm('s'))}
   if(k==='und'){const t=undoTit();if(x.title!==t){x.title=t;x.setAttribute('aria-label',t)}}
@@ -5094,8 +5101,8 @@ function tlMudar(k){tlDevolver();const it=TLI.find(x=>x[0]===k);if(!it)return;co
 function tlAbrir(k){if(!tlEdita())return;k=k&&tlPuede(k)?k:(tlPuede(TLK)?TLK:'fic');
  if(tlAngosto()&&SBK)sbCerrar();
  TLK=k;try{localStorage.setItem('valdoriaTlTab',k)}catch(e){}
- tlMudar(k);$('tdrw').classList.add('ab');vista.classList.add('tlab');$('tdrwIn').scrollTop=0;tlPintar(true)}
-function tlCerrar(){tlDevolver();TLNOM=false;if($('tdrw'))$('tdrw').classList.remove('ab');vista.classList.remove('tlab');tlPintar(true)}
+ tlMudar(k);$('tdrw').classList.add('ab');vista.classList.add('tlab');$('tdrwIn').scrollTop=0;if(window.TELON)TELON.porTaller(true);tlPintar(true)}
+function tlCerrar(){tlDevolver();TLNOM=false;if($('tdrw'))$('tdrw').classList.remove('ab');vista.classList.remove('tlab');if(window.TELON)TELON.porTaller(false);tlPintar(true)}
 // a qué pestaña lleva cada herramienta (para el ⚙ del cartel)
 function tlTabDe(t){if(!t)return 'fic';if(t.indexOf('mu_')===0)return 'mur';if(t.indexOf('mem_')===0||t.indexOf('niebla')===0||t==='luz'||t==='oscuro')return 'luz';return 'obj'}
 // firma de lo que se guarda con el mapa (para el punto "sin guardar")
@@ -6565,7 +6572,7 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
  rtIniciar('escenario',()=>{ver(true);mapaCambio()});   // al mostrar una escena puede abrirse su mapa
  insIniciar();trIniciar();mnIniciar();atIniciar();csIniciar();caeIniciar();if(modo!=='local'&&!TV)SALVA.iniciar();
  if(!TV&&window.NOTAS){NOTAS.iniciar({pj:S.yo});document.addEventListener('keydown',e=>{if((e.key||'').toLowerCase()!=='n'||e.ctrlKey||e.metaKey||e.altKey||FIV||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||''))return;e.preventDefault();NOTAS.alternar();sbPintar()})}
- if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon});
+ if(window.TELON)TELON.iniciar({modo,tv:TV,activo:()=>!!S.activo,refrescar:()=>ver(true),mapa:mapaTelon,kit:narrKit,hacer:narrHacer,alPanel:narrPanel});
  if(window.TVR){if(TV)TVR.tele({vista:camVista,camara:()=>{CAMK='';camTV(true)},telon:on=>TELON.permitir(on),estado:()=>{const p=TVR.cam()&&document.getElementById('tvPausa'),e=window.TELON&&TELON.abierto();return p&&p.style.display!=='none'?{que:'pausa'}:e?{que:'escena',tit:TELON.titulo()}:{que:$('vista').style.display!=='none'?'mapa':'nada',cmb:!!S.cmb}}});
   else if(modo==='dm')TVR.iniciar({boton:$('tvAbrir'),vista:camVista})}if(modo==='dm'&&window.HOY){HOY.oyentes.push(()=>{ultPJ=0;cargarPJs();if(!$('cmbOv').hidden)CMBF.forEach((r,i)=>{const c=$('cf'+i);if(c&&r.k==='pj'&&!r.ya&&c.checked!==hoySi(r.f.jugador)){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}})});HOY.iniciar()}if(modo==='dm'&&!TV&&window.TINI)TINI.iniciar(()=>{ver(true);iniCargar(true)});   // 🎭 la escena del DM tapa el mapa (telon.js)
  rtIniciar('combate',()=>{ver(true);iniCargar(true)});   // cambia el turno del combate (y las casillas de acción)

@@ -326,6 +326,13 @@ body.tv #sbar,body.tv #sdrw,body.tv #sMsg{display:none!important}
  #tlChip{font-size:13px;max-width:calc(100% - 110px)}
  #vista.tlab #tlChip{max-width:calc(100% - 20px)}
  body:has(#vista.tlab)>#telPill{display:none!important}}
+/* 📖 el narrador (telon.js) ocupa la derecha del mapa; en el celular, la mitad de abajo */
+@media (min-width:601px){#vista.narr:not(.nmin) #mini{right:auto;left:8px}#vista.narr:not(.nmin).sbab #mini{left:56px}#vista.nmin #mini{bottom:58px}
+ #vista.narr:not(.nmin) #tlChip{left:56px;transform:none;max-width:max(170px,calc(100% - var(--nrw,380px) - 120px))}
+ #vista.narr:not(.nmin) #ficMenu{left:calc((100% - var(--nrw,380px)) / 2);max-width:calc(100% - var(--nrw,380px) - 116px)}
+ #vista.narr:not(.nmin)>#estado{max-width:max(160px,calc(100% - var(--nrw,380px) - 130px))}
+ #vista.narr:not(.nmin) #sMsg{left:calc((100% - var(--nrw,380px)) / 2);max-width:calc(100% - var(--nrw,380px) - 130px)}}
+@media (max-width:600px){#vista.narr:not(.nmin) #ficMenu{bottom:calc(58% + 10px);max-height:34%}#vista.nmin #ficMenu{bottom:50px}#vista.nmin>#estado{bottom:54px}#vista.narr:not(.nmin) #mini,#vista.narr:not(.nmin)>#estado{display:none}#vista.nmin #mini{bottom:56px} body:has(#vista.narr:not(.nmin)) #rtBadge{display:none!important}}
 body.tv #tdrw,body.tv #tlChip,body.tv #bTal{display:none!important}
 #tlRec{display:flex;gap:3px;align-items:center;padding:3px 6px;overflow-x:auto;scrollbar-width:thin;background:#f9f1dc;border-bottom:1px solid #e0cf9f}
 #tlRec[hidden]{display:none}
@@ -843,5 +850,5 @@ body.tv #ficMenu,body.tv #atOv,body.tv #csOv{display:none!important}
 <button id="tvFs" title="Pantalla completa" style="display:none;position:fixed;right:12px;bottom:12px;z-index:70;opacity:.6;font-size:22px">⛶</button>
 <div id="mapOv" hidden><div id="mapVBox"></div></div><div id="cmbOv" hidden><div id="cmbBox"></div></div>
 <div id="concOv" hidden></div>
-<script src="comun.js?v=36"></script><script src="ajustar.js?v=2"></script><script src="conjuros.js?v=19"></script><script src="acciones.js?v=6"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=4"></script><script src="notas.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="rasgos.js?v=5"></script><script src="mipj.js?v=21"></script><script src="tiradas.js?v=2"></script><script src="telon.js?v=14"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=172
+<script src="comun.js?v=36"></script><script src="ajustar.js?v=2"></script><script src="conjuros.js?v=19"></script><script src="acciones.js?v=6"></script><script src="dados.js?v=9"></script><script src="mesadados.js?v=2"></script><script src="chinchon.js?v=2"></script><script src="hoy.js?v=1"></script><script src="pistas.js?v=4"></script><script src="notas.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="iniciativa.js?v=1"></script><script src="muerte.js?v=1"></script><script src="guardar.js?v=1"></script><script src="rasgos.js?v=5"></script><script src="mipj.js?v=21"></script><script src="tiradas.js?v=2"></script><script src="narrar.js?v=1"></script><script src="telon.js?v=15"></script><script src="tv.js?v=3"></script><script src="botin.js?v=2"></script><script src="salvas.js?v=5"></script><script src="tablero.js?v=173
 "></script></body></html>
