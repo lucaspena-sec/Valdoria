@@ -11,7 +11,7 @@
  <small class="escayuda">Tocá la foto para ampliarla (útil con los mapas).</small>
 </div>
 </div></div>
-<style>.ctv{display:inline-block;background:#1b1610e6;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:3px 10px;margin:3px 4px 3px 0}.ctv b{color:#ffd54a}.ctv i{color:#ff8a65;font-style:normal;letter-spacing:1px}body:not(.tv) .body{padding-bottom:76px}body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:90vw;flex-direction:row!important;align-items:flex-end!important;gap:1.5vh!important}
+<style>#escenaEl.sinf>small{display:none}#escenaEl.sinf #et{text-align:center}#escenaEl.nada{background:radial-gradient(#33261a,#120d08);border:3px double #c9a227;border-radius:8px;min-height:50vh;display:flex!important;flex-direction:column;justify-content:center}#escenaEl.nada[style*="none"]{display:none!important}#escenaEl.nada #et{color:#ffd54a;font-size:32px;margin:0}body.tv #escenaEl.sinf #et{font-size:7vh;margin:2vh 0}body.tv #escenaEl.nada{border:0;min-height:100vh}body.tv #escenaEl.nada #et{font-size:10vh;width:100%}body.tv #escenaEl.sinf #eb{max-height:80vh}.ctv{display:inline-block;background:#1b1610e6;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:3px 10px;margin:3px 4px 3px 0}.ctv b{color:#ffd54a}.ctv i{color:#ff8a65;font-style:normal;letter-spacing:1px}body:not(.tv) .body{padding-bottom:76px}body.tv #dmToast{bottom:3vh!important;width:auto!important;max-width:90vw;flex-direction:row!important;align-items:flex-end!important;gap:1.5vh!important}
 .tvD{background:#14100bf2;color:#fff;border:.4vh solid #c9a227;border-radius:2vh;padding:1.2vh 2.6vh;text-align:center;display:flex;flex-direction:column;align-items:center;font:bold 2.8vh/1.2 Tahoma,Verdana,sans-serif;max-width:40vh;transition:opacity .5s}.tvD span,.tvD small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvD small{font-weight:normal;font-size:.75em;opacity:.85}.tvD b{font:bold 10vh/1.05 Georgia,serif;color:#ffd54a}.tvD em{font-style:normal}.tvD.n20{background:#3d2e05f5;border-color:#ffd54a}.tvD.n1{background:#3b0a0af5;border-color:#ff5a4a}.tvD.n1 b{color:#ff8a7a}.tvD.va{opacity:0}
 body.tv #ec{position:fixed;right:3vw;top:2vh;z-index:5;font-size:2.2vw}</style>
 <div id="zoom" onclick="zoomToggle(event)"><img id="zi" alt=""></div>
@@ -25,7 +25,9 @@ let ULT='',IMG='',VISTOS=null,VB=null;
 function pintar(d){
  if(!d.mostrando){vacio.style.display='block';escenaEl.style.display='none';IMG='';return}
  vacio.style.display='none';escenaEl.style.display='block';
- et.textContent=d.titulo||'';et.style.display=d.titulo?'block':'none';
+ // sin foto: el lugar en vez de la pantalla vacía
+ const nada=!(d.bloques||[]).length,ti=d.titulo||(d.imagen?'':d.lugar||(nada?'🎭 La escena está por empezar…':''));
+ et.textContent=ti;et.style.display=ti?'block':'none';escenaEl.classList.toggle('sinf',!d.imagen);escenaEl.classList.toggle('nada',!d.imagen&&nada);
  eb.innerHTML=(d.bloques||[]).map(b=>'<div class="escpl'+(b.s?' susurro':'')+'"><b>'+(b.s?'🤫 ':'')+esc(b.t)+(b.s?' <small>(solo para vos)</small>':'')+'</b>'+esc(b.x)+'</div>').join('');
  ec.innerHTML=(d.conts||[]).map(c=>'<span class="ctv"><b>'+esc(c.n||'Contador')+'</b> '+(+c.v||0)+' de '+(+c.mx||0)+(c.mx<=10?' <i>'+'●'.repeat(+c.v||0)+'</i>':'')+'</span>').join('');
  // un texto recién revelado se trae a la vista (en la TV nadie puede bajar la lista)
