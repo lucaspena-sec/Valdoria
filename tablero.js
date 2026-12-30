@@ -219,8 +219,8 @@ function gridTile(){const s=S.size;
  else{w=3*s;h=s*R3;for(let q=-1;q<=3;q++)for(let r=Math.floor(-1-q/2)-1;r<=Math.ceil(2-q/2)+1;r++)hexa(q,r)}
  return{w,h,d:out.join('')}}
 function gridMira(){const p=$('gridT'),g=$('gridP');if(!p||!g)return;
- const chico=S.size*V.k<6;g.setAttribute('fill',chico?'none':'url(#pGrid)');if(chico)return;
- if(GRIDR&&Math.abs(Math.log(V.k/GRIDR.k))<.08)return;
+ const chico=S.size*V.k<6;const fi=chico?'none':'url(#pGrid)';if(g.getAttribute('fill')!==fi)g.setAttribute('fill',fi);if(chico)return;
+ if(GRIDR&&Math.abs(Math.log(V.k/GRIDR.k))<(ZOOMT?.4:.08))return;
  GRIDR={k:V.k};p.setAttribute('stroke-width',(1.5/V.k).toFixed(3))}
 var GRIDRAF=0;function gridLuego(){if(GRIDRAF)return;GRIDRAF=requestAnimationFrame(()=>{GRIDRAF=0;gridMira();culMira()})}
 // mapas gigantes: paredes, agregados y la niebla del DM se dibujan solo cerca de lo que se ve (como la cuadrícula); se rehace al salir de la zona
@@ -2852,7 +2852,7 @@ $('visBox').onchange=e=>{const f=ficha(sel);if(!f)return;const t=e.target;
 $('bVisRev').onclick=()=>{const f=elegida();if(!f)return;f.vis=true;f.oc=[];f.sg=null;VISFORCE=null;pintarFichas();persistirF([f]);estado(f.nombre+' revelada a todos los jugadores.');cmbVisSync([f],true)};
 // regla de medición: se arrastra de una celda a otra y muestra celdas y pies (solo en tu pantalla)
 function dibujarRegla(){const g=$('reg');if(!g)return;
- if(!RG){g.innerHTML='';return}
+ if(!RG){if(g.firstChild)g.innerHTML='';return}
  const p0=centroCelda(RG.a0,RG.b0),p1=centroCelda(RG.a1,RG.b1),d=distancia({a:RG.a0,b:RG.b0},{a:RG.a1,b:RG.b1}),k=V.k||1;
  const t=d+' celda'+(d==1?'':'s')+' · '+fmt(d);
  g.innerHTML='<line x1="'+p0.x+'" y1="'+p0.y+'" x2="'+p1.x+'" y2="'+p1.y+'" stroke="#ffd54a" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'+
@@ -2940,8 +2940,10 @@ function syncUI(){
 let tmG;function guardarLocal(){clearTimeout(tmG);tmG=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({forma:S.forma,orient:S.orient,size:S.size,ox:S.ox,oy:S.oy,ver:S.ver,color:S.color,alpha:S.alpha,cw:S.cw,ch:S.ch,ex:S.ex,ey:S.ey,fit:S.fit,bg:S.bg,bgc:(S.bgc||[]).filter(c=>/^https?:/.test(c.u||'')),fichas:S.fichas,agr:S.agr,nb:S.nb.map(c=>({a:c.a,b:c.b,v:c.v})),mu:S.mu,som:!!S.som,luz:S.luz||'dia',vista:S.vista||null,memf:S.memf!==false,vg:!!S.vg,sop:S.sop||100,mem:S.mem!==false,mg:S.mg!==false,exl:[...MEMJ].map(k=>k.split(',').map(Number)),rev:[...MEMR].map(k=>k.split(',').map(Number))}))}catch(e){}},300)}
 const ocupado=()=>pend>0||!!tmC;
 /* ---------- historial de movimientos ---------- */
-function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
- return d.toDateString()===new Date().toDateString()?hh:d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hh}
+// los formatos se arman una sola vez: con toLocale… cada renglón del historial costaba casi 1 ms, y son más de 100 en cada movimiento
+const FHH=new Intl.DateTimeFormat('es-AR',{hour:'2-digit',minute:'2-digit'}),FHD=new Intl.DateTimeFormat('es-AR',{day:'2-digit',month:'2-digit'});
+function fechaHora(t){const d=new Date(t);if(isNaN(d))return '';const hh=FHH.format(d);
+ return d.toDateString()===new Date().toDateString()?hh:FHD.format(d)+' '+hh}
 // 🎲 las tiradas de la mesa (dados.js) se mezclan con los movimientos, por hora; casilla #histDad (localStorage valdoriaHistDad)
 let HISTDAD=true;try{HISTDAD=localStorage.getItem('valdoriaHistDad')!=='0'}catch(e){}
 const histMesa=()=>typeof DMESA!=='undefined'&&DMESA.ok===true;
@@ -2949,12 +2951,12 @@ function pintarHist(){
  const fila=h=>h.ty==='hab'?'<div class="hl">📣 <b>'+esc(h.p)+'</b> lanzó <b>'+esc(h.n)+'</b> ('+valTxt(h.c)+') <small>'+fechaHora(h.t)+'</small></div>':'<div class="hl">'+(ICO[h.ty]||'⚪')+' <b>'+esc(h.n)+'</b> ('+h.a0+','+h.b0+') → ('+h.a1+','+h.b1+') · '+h.c+' celda'+(h.c==1?'':'s')+' · '+fmt(h.c)+(h.p?' · '+esc(h.p):'')+' <small>'+fechaHora(h.t)+'</small></div>';
  const filaD=x=>'<div class="hl hd">🎲 '+DMESA.texto(x)+' <small>'+fechaHora(+x.ts)+'</small></div>';
  const md=histMesa(),D=md&&HISTDAD?(DMESA.l||[]).map(x=>({d:x,ms:+x.ts||0})):[];
- const L=HIST.map(h=>({h,ms:Date.parse(h.t)||0})).concat(D).sort((a,b)=>b.ms-a.ms),f=o=>o.d?filaD(o.d):fila(o.h);
+ const L=HIST.map(h=>({h,ms:Date.parse(h.t)||0})).concat(D).sort((a,b)=>b.ms-a.ms),R=L.map(o=>o.d?filaD(o.d):fila(o.h));
  const sinSql=modo==='dm'&&!HIST_OK?'<i>Para guardar el historial corré setup_tablero3.sql en Supabase.</i>':'';
  $('histDadL').hidden=!md;$('histDad').checked=HISTDAD;
- $('histUlt').innerHTML=sinSql+(L.length?L.slice(0,5).map(f).join(''):sinSql?'':'<i>Todavía no hubo movimientos'+(D.length||!md||!HISTDAD?'':' ni tiradas')+'.</i>');
+ $('histUlt').innerHTML=sinSql+(L.length?R.slice(0,5).join(''):sinSql?'':'<i>Todavía no hubo movimientos'+(D.length||!md||!HISTDAD?'':' ni tiradas')+'.</i>');
  {const u=$('histUlt').querySelector('.hl');$('histUlt1').textContent=u?'· '+u.textContent.slice(0,70):''}
- $('histN').textContent=L.length;$('histTodo').innerHTML=L.map(f).join('')}
+ $('histN').textContent=L.length;$('histTodo').innerHTML=R.join('')}
 $('histDad').onchange=e=>{HISTDAD=e.target.checked;try{localStorage.setItem('valdoriaHistDad',HISTDAD?'1':'0')}catch(x){}pintarHist()};
 function guardarLog(){try{localStorage.setItem(KEYLOG,JSON.stringify(HIST.slice(0,100)))}catch(e){}}
 function cargarLog(){if(!TV)cadaTanto('log',5000,bajarLog)}
@@ -3010,10 +3012,13 @@ const rect=()=>$('vista').getBoundingClientRect();
 const aMundo=(cx,cy)=>{const r=rect();return{x:(cx-r.left-V.x)/V.k,y:(cy-r.top-V.y)/V.k}};
 // la capa de la placa de video (will-change) solo mientras se mueve o se hace zoom: quieta, el navegador dibuja solo lo que se ve
 // a su tamaño real (si queda siempre, en el celular un mapa grande con fotos agota la memoria gráfica y la página se rompe)
-var MUNT=null;
+var MUNT=null,ZOOMT=null,VKA=0;   // ZOOMT = se está haciendo zoom · VKA = escala del último dibujo
 function aplicarV(){const m=$('mundo');m.style.transform='translate('+V.x+'px,'+V.y+'px) scale('+V.k+')';
+ // Haciendo zoom tampoco: la capa se queda con la escala vieja (al alejar es enorme) y agranda de a pasos, o sea que se redibujaba el mapa entero en cada paso.
+ // Por lo mismo mientras dura (ZOOMT) la cuadrícula ajusta su grosor de a saltos y queda justa al terminar: tocarla obliga a repintar todo. La capa queda solo para arrastrar.
  // en mapas gigantes NO: armar la capa de un mapa colosal tarda medio segundo cada vez (el zoom se trababa); como ahí se dibuja solo lo cercano a la pantalla, repintar es barato
- if(celdasTot()>GRANDE_N)m.classList.remove('mov');else{if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400)}if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(AREA)document.querySelectorAll('#area .asa').forEach(c=>c.setAttribute('r',13/V.k));if(MOS)mosHandle();gridLuego();if(!TV&&window.TVR)TVR.mira()}
+ if(V.k!==VKA){VKA=V.k;clearTimeout(ZOOMT);ZOOMT=setTimeout(()=>{ZOOMT=null;gridLuego()},TV?1000:180)}
+ if(ZOOMT||celdasTot()>GRANDE_N){m.classList.remove('mov');clearTimeout(MUNT)}else{if(!m.classList.contains('mov'))m.classList.add('mov');clearTimeout(MUNT);MUNT=setTimeout(()=>m.classList.remove('mov'),TV?1300:400)}if(typeof miniLuego==='function')miniLuego();dibujarRegla();if(AREA)document.querySelectorAll('#area .asa').forEach(c=>c.setAttribute('r',13/V.k));if(MOS)mosHandle();gridLuego();if(!TV&&window.TVR)TVR.mira()}
 // ---- encuadre ----
 // lugar del mapa que no tapa nada: debajo de la tira del turno, arriba de la barra del jugador y al costado de los botones
 function libre(){if(TV)return camLibre();const r=rect(),alto=i=>{const e=$(i);return e&&e.offsetHeight?e:null},t=alto('turnoT'),m=alto('mtFi'),b=$('sbar').classList.contains('pleg')?null:$('sbBtns'),z=$('zctl');
