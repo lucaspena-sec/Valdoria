@@ -54,10 +54,14 @@ function uno(n,txt,g,ex){
  // 🫸 empujar o atraer a quien falla
  let emp=null;{const h=/(?:arrastrad|atraid)[^.]{0,40}?(\d+) pies/.exec(mal),p=/empujad[^.]{0,30}?(\d+) pies/.exec(mal);if(h)emp={n:+h[1],h:true};else if(p)emp={n:+p[1]}}
  // 🌟 lo que sigue doliendo o no deja curarse
- let ef2=null;{const t2=porTurno(mal+(dos?'':'. '+res.split(/(?:fallo o )?exito ?:/)[0])),nc=NC.test(mal),du=nc?dura((mal.match(new RegExp('[^.]*'+NC.source+'[^.]*'))||[''])[0])||(er===1?{t:'fin',r:1,o:'t'}:null):null;
+ let ef2=null,len=false;{const t2=porTurno(mal+(dos?'':'. '+res.split(/(?:fallo o )?exito ?:/)[0])),nc=NC.test(mal),du=nc?dura((mal.match(new RegExp('[^.]*'+NC.source+'[^.]*'))||[''])[0])||(er===1?{t:'fin',r:1,o:'t'}:null):null;
   if(t2||nc)ef2={q:'f',v4:1,d:t2?{}:du||{},f:()=>({...(t2?{td:e&&['agarrado','apresado','envenenado'].includes(e.k)?{...t2,k:e.k}:t2}:{}),...(nc?{nc:1}:{})})}}
+ // 🐌 ralentizar y 💪 debilitar (los alientos de los dragones de cobre y de oro): velocidad a la mitad, sin reacciones, Fuerza con desventaja y menos daño
+ if(!dos){const lt=/velocidad[^.]{0,25}(?:reduc|disminu)[^.]{0,20}\bmitad/.test(mal),nr=/\bno (?:podra|puede)[^.]{0,25}\breacciones/.test(mal),un=/una accion o (?:bien )?una accion (?:bonus|adicional|extra)/.test(mal),df=/desventaja en (?:las|todas las) (?:pruebas|tiradas)[^.]{0,40}\b(?:basadas en|de) (?:la )?fuerza/.test(mal),md=/\brest(?:a|ara) (\d+d\d+) a (?:sus|las|todas sus) tiradas de dano/.exec(mal),du=dura(mal),rr=/(?:repit|repet)[a-z]* la (?:tirada|salvacion)[^.]{0,40}final de cada/.test(tod+res),uno=/(?:durante|tras|despues de) (?:1|un) minuto/.test(tod+res);
+  if((lt||nr||df||md)&&(du||rr||uno)){const f0=ef2&&ef2.f;len=!/\btir[a-z]* (?:1|un) ?d\d/.test(mal);const x=[nr?'Sin reacciones':'',un?'en su turno, acción o adicional, no las dos':'',df&&md?'también sus ataques con Fuerza van con desventaja':''].filter(Boolean).join('; ');
+   ef2={q:'f',v4:1,rp:rr,d:du&&!rr?du:{t:'fin',r:10,o:'t',mn:1},f:()=>({...(f0?f0():{}),...(lt?{vx:.5}:{}),...(df?{cm:{fue:'d'},sm:{fue:'d'}}:{}),...(md?{dd:'-'+md[1]}:{}),...(x?{x:x[0].toUpperCase()+x.slice(1)}:{})})}}}
  if(/explota (?:al|cuando) (?:morir|muere)/.test(an))nota.push('Se usa cuando muere.');
- if(o)rev.push('un dado estaba mal copiado: revisalo');if(!dS&&!e)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
+ if(o)rev.push('un dado estaba mal copiado: revisalo');if(!dS&&!e&&!len)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
  if(dS&&dS.c.some(x=>!x.t)&&!dS.c.some(x=>x.t)&&/tipo elegido/.test(mal))nota.push('El tipo de daño lo elegís vos.');
  return{n:String(n).trim(),acn:1,g,mu:/explota (?:al|cuando) (?:morir|muer)|(?:al morir|cuando muer[ea]|cuando cae a 0 pg)[^.]{0,30}(?:explota|estalla)/.test(an),mal:fl,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
   lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:sig&&se,i:sig&&si,f:sig&&sf,noi:sig,mv,ld:/enemig/.test(pre)?'e':'t',emp,ef:ef2,yo:mv||!!emp,dif:!mv&&!!ar&&/terreno dificil/.test(an+pre)||false,ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}

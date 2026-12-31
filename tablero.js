@@ -5745,6 +5745,7 @@ function atMira(f,o,w){const d=w.cerca||w.op?5:atPies(f,o),v=[],x=[],pr=precOn(f
   if(k==='derribado'||k==='inconsciente')(d<=5?v:x).push('objetivo derribado')});
  if(f.tipo==='pj'&&(ATPJ[f.jugador]||{}).gp&&agarradas(f).some(g=>g.id===o.id))v.push('lo tenés agarrado (Agarrador)');
  efMotivos(f,o,v,x);raMotivos(f,o,v,x);
+ if(w.fue)efV(f).forEach(z=>{if(z.ef.dd&&(z.ef.cm||{}).fue==='d')x.push(z.n+' (ataque con Fuerza)')});   // rayo y aliento debilitador
  return{d,av,md:v.length&&!x.length?'v':x.length&&!v.length?'d':'n',por:v.map(s=>'⬆ '+s).concat(x.map(s=>'⬇ '+s)).join(' · '),cr:d<=5&&su.some(k=>k==='paralizado'||k==='inconsciente')}}
 /* ---------- rasgos y golpes de las criaturas (acciones.js): lo que cambia su ataque y lo que dejan al pegar ---------- */
 const raD=f=>{const c=f&&(f.tipo!=='pj'||fsDe(f))&&crd(f);return c?ACCN.rasgos(c.d):{au:[]}};
