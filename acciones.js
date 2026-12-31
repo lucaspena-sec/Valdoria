@@ -149,6 +149,10 @@ function atAccion(e){const t=atOcr(aPies(String(e.t||'')).replace(/[−–]/g,'-
  if(x&&fj){x+='+'+fj[1];ps[0].d+='+'+fj[1]}   // "1 de daño perforante más 2 (1d4) de veneno"
  if(!x){const q=/(\d+)\s*(?:puntos? )?de da[ñn]o/i.exec(hit);x=q?q[1]:'';if(q){const k=tdDe(hit.slice(q.index,q.index+45).split(/[,.;]/)[0])[0];ti=k?tdN(k):''}}
  const al=/(?:alcance|reach|rango|range|distancia)\s*(?:de\s*)?:?\s*(\d+(?:\s*\/\s*\d+)?)/gi,as=[];let z;while((z=al.exec(t)))as.push(z[1]);
- const lar=as.find(s=>/\//.test(s)),cor=as.find(s=>!/\//.test(s)),dist=/a distancia|ranged/i.test(t),cc=/cuerpo a cuerpo|melee/i.test(t)||!dist,q=lar?lar.split('/').map(Number):dist&&cor?[+cor,+cor]:null;
+ let lar=as.find(s=>/\//.test(s));const cor=as.find(s=>!/\//.test(s)),dist=/a distancia|ranged/i.test(t),cc=/cuerpo a cuerpo|melee/i.test(t)||!dist;
+ // "cuerpo a cuerpo o a distancia … alcance 5 pies o 20/60 pies" (o "o 120 pies", "o alcance 20 pies/60 pies", "o 9/36" en metros sin decirlo): el segundo alcance es el de tiro. Solo se mira antes del Impacto
+ if(cc&&dist&&!lar&&cor){const cab=t.slice(0,ih?a.index+ih.index:t.length).replace(/(\d+)\s*pies\s*\/\s*(\d+)/gi,'$1/$2'),L=[...cab.matchAll(/(?:alcance|reach|rango|range|distancia|(?<!\p{L})(?:o|u|or)(?!\p{L}))\s*(?:de\s*)?:?\s*(\d+\s*\/\s*\d+|\d+(?=\s*pies))/giu)].map(m=>m[1].split('/').map(Number)),
+   b=L.find(p=>p.length>1),mx=Math.max(0,...L.filter(p=>p.length<2).map(p=>p[0]));if(b)lar=b.map(v=>b.some(z=>z%5)?Math.round(v/1.5)*5:v).join('/');else if(mx>+cor)lar=mx+'/'+mx}
+ const q=lar?lar.split('/').map(Number):dist&&cor?[+cor,+cor]:null;
  return{n:e.n||'Ataque',a:parseInt((a[1]||a[2]).replace(/\s+/g,''))||0,d:x,t:ti,...(ps.length>1?{ps:ps.slice(1)}:{}),...(va.length?{va}:{}),...(/(?:arma|ataque)s? m[aá]gic/i.test(t)?{mg:1}:{}),al:cc?{n:q&&lar?q[0]:+cor||5,l:q&&lar?q[1]:0,me:lar?(+cor||5):+cor||5}:q?{n:q[0],l:q[1],me:0}:null}}
 return{lista,golpe,rasgos,cuantos,ataque:atAccion,VAC,TIT,recTxt:e=>e.rec?e.rec<6?e.rec+'–6':'6':''}})();
