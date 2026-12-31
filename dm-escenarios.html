@@ -111,12 +111,19 @@ function juntarBq(B,L,R){const b=new Map((B||[]).map(x=>[x.id,x])),r=new Map((R|
  return out}
 function juntarEsc(B,L,R){const o={};for(const k of camposE())o[k]=k==='bloques'||k==='fotos'?juntarBq(B[k],L[k],R[k]):igual(L[k],B[k])?R[k]:L[k];return o}
 
+// xmin = marca que Postgres le cambia a la fila en cada guardado: con ella se baja entera solo la escena que cambió. Si no se puede leer, se baja todo como antes
+let VER=new Map(),XM=true;
+const verDe=r=>{const v=[r.id,r.xmin];delete r.xmin;return v};
+async function escTodas(){if(XM){const r=await sb.from('escenas').select('*,xmin').order('orden');if(!r.error)return r;if(r.error.code==='42703')XM=false}return sb.from('escenas').select('*').order('orden')}
+async function escCambios(){const ids=L=>L.map(x=>x.id).sort().join();if(!XM){const r=await escTodas();return{...r,ids:ids(r.data||[])}}
+ const l=await sb.from('escenas').select('id,xmin');if(l.error)return l;const L=l.data||[],C=L.filter(x=>BASE.has(x.id)&&VER.get(x.id)!==x.xmin).map(x=>x.id),k=ids(L);if(!C.length)return{data:[],ids:k};
+ const r=await sb.from('escenas').select('*,xmin').in('id',C);return{...r,ids:k}}
 async function cargar(){
  if(FLU)await FLU;
- const[a,b,c,lo,pr,fi,cb]=await Promise.all([sb.from('escenarios').select('*').order('nombre'),sb.from('escenas').select('*').order('orden'),sb.from('escenario_estado').select('*').eq('id',1).maybeSingle(),sb.from('loots').select('id,nombre,datos').order('nombre'),sb.from('profiles').select('id,username,nombre,is_dm,es_actual,borrado_en').order('username'),sb.from('fichas').select('user_id,hp'),sb.from('combatientes').select('jugador,tipo')]);
+ const[a,b,c,lo,pr,fi,cb]=await Promise.all([sb.from('escenarios').select('*').order('nombre'),escTodas(),sb.from('escenario_estado').select('*').eq('id',1).maybeSingle(),sb.from('loots').select('id,nombre,datos').order('nombre'),sb.from('profiles').select('id,username,nombre,is_dm,es_actual,borrado_en').order('username'),sb.from('fichas').select('user_id,hp'),sb.from('combatientes').select('jugador,tipo')]);
  if(a.error||b.error){msg.textContent=(a.error||b.error).message+' — ¿corriste setup_escenarios.sql?';return}
  ES=a.data||[];
- {const sinG=[...pend].map(id=>ALL.find(x=>x.id==id)).filter(Boolean),BV=BASE;ALL=b.data||[];BASE=new Map(ALL.map(s=>[s.id,clon(s)]));
+ {const sinG=[...pend].map(id=>ALL.find(x=>x.id==id)).filter(Boolean),BV=BASE;ALL=b.data||[];VER=new Map(ALL.map(verDe));BASE=new Map(ALL.map(s=>[s.id,clon(s)]));
   sinG.forEach(l=>{const s=ALL.find(x=>x.id==l.id),b0=BV.get(l.id);if(s&&b0)Object.assign(s,clon(juntarEsc(b0,l,s)))})}   // lo que todavía no se guardó no se pierde
  if(c.data)EST=c.data;
  if(!SES_OK){const t=await sb.from('escenarios').select('estado,fecha,notas').limit(1);let ok=!t.error;if(ok){const u=await sb.from('escenas').select('lugar').limit(1);ok=!u.error}SES_OK=ok}
@@ -151,11 +158,12 @@ async function refrescar(todo){if(!ES.length||document.hidden||RFO)return;RFO=tr
  try{const e=await sb.from('escenario_estado').select('*').eq('id',1).maybeSingle();if(e.error)return;
   if(e.data&&(e.data.escena_id!=EST.escena_id||!!e.data.mostrando!==!!EST.mostrando)){EST=e.data;ot=true;camb=true}
   if(ot||todo){
-   const sid=sel,[q,dq]=await Promise.all([sb.from('escenas').select('*').order('orden'),C_OK&&sid?sb.from('escenarios').select('id,diario'+(R_OK?',conts':'')).eq('id',sid).maybeSingle():null]);
-   if(q.error||gv!==GV||FLU)return;const R=q.data||[],forma=L=>L.map(x=>[x.id,x.escenario_id,x.orden,x.imagen,x.loot_id,x.encuentro_id].join()).sort().join('|');
-   if(forma(R)!==forma(ALL)){if(!enUso()&&NARR==null){await cargar();return}}   // escenas nuevas, borradas o movidas
-   for(const r of R){const s=ALL.find(x=>x.id==r.id),b0=BASE.get(r.id);if(!s||!b0||FLU||igual(r,b0))continue;
-    if(pend.has(r.id))continue;   // se junta al guardar
+   const sid=sel,[q,dq]=await Promise.all([escCambios(),C_OK&&sid?sb.from('escenarios').select('id,diario'+(R_OK?',conts':'')).eq('id',sid).maybeSingle():null]);
+   if(q.error||gv!==GV||FLU)return;const R=q.data||[],f1=x=>[x.id,x.escenario_id,x.orden,x.imagen,x.loot_id,x.encuentro_id].join(),otra=r=>{const s=ALL.find(x=>x.id==r.id);return !s||f1(s)!==f1(r)};
+   if(q.ids!==ALL.map(x=>x.id).sort().join()||R.some(otra)){if(!enUso()&&NARR==null){await cargar();return}}   // escenas nuevas, borradas o movidas
+   for(const r of R){const v=verDe(r),s=ALL.find(x=>x.id==r.id),b0=BASE.get(r.id);if(!s||!b0||FLU)continue;const ig=igual(r,b0);
+    if(!ig&&pend.has(r.id))continue;   // se junta al guardar
+    if(!otra(r))VER.set(...v);if(ig)continue;   // si falta moverla de lugar, se vuelve a pedir hasta que se pueda
     camposE().forEach(k=>s[k]=clon(r[k]===undefined?null:r[k]));BASE.set(r.id,clon(r));ot=true}
    if(dq&&dq.data){const E=ES.find(x=>x.id==dq.data.id);if(E&&!igual(E.diario,dq.data.diario)){E.diario=dq.data.diario||[];ot=true}if(E&&R_OK&&!CTP&&!igual(E.conts||[],dq.data.conts||[])){E.conts=dq.data.conts||[];ot=true}}}
   if(camb&&sigo&&NARR==null){DSIG=null;dirSeguir()}
