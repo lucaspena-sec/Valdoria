@@ -1489,13 +1489,13 @@ let MAPS=[],MAPA=null,MAPS_OK=false,MAPV2=false,SESS=[],ESCS=[],ESC_OPT='',MQ=''
 const MOPEN=new Set(),SESICO={prep:'✏️',lista:'✅',jugada:'🎲',arch:'📦'};
 try{MCARP=localStorage.getItem('valdoriaMapCarp')}catch(e){}
 async function cargarMapas(){if(modo!=='dm')return;
- const r=await sb.rpc('tablero_mapas_lista');
+ const r=await MINI.mapas();
  if(r.error||!r.data){MAPS_OK=false;$('mapActual').textContent='';$('mapLista').innerHTML='<small><i>Para usar mapas corré setup_tablero7.sql en Supabase.</i></small>';return}
  MAPS_OK=true;MAPV2=(r.data.v||0)>=2;MAPS=r.data.maps||[];MAPA=r.data.actual;$('mapAuto').checked=r.data.auto!==false;
  if(!SESS.length&&!ESCS.length)await cargarEscenas();
  if(MCARP==null){const m=MAPS.find(x=>x.id===MAPA);MCARP=m&&m.s!=null?String(m.s):'todas'}
  pintarMapas();
- const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini)miniSubeLuego();mapaPedido()}
+ const m=MAPS.find(x=>x.id===MAPA);if(MAPV2&&m&&!m.mini&&!m.mk)miniSubeLuego();mapaPedido()}
 // la lista trae una miniatura por mapa y pesa: con cada aviso de escena solo se vuelve a bajar si cambió el mapa en pantalla
 async function mapaCambio(){if(modo!=='dm')return;const r=await sb.from('tablero_estado').select('mapa_id').eq('id',1).maybeSingle();if(r.error||!r.data||(r.data.mapa_id??null)!==(MAPA??null))await cargarMapas()}
 // tablero.html?mapa=ID (desde el kit de la escena en Escenarios): ofrece abrir ese mapa
@@ -1523,10 +1523,10 @@ function opcSes(){const a=SESS.filter(s=>!sesRango(s)),b=SESS.filter(s=>sesRango
 const opcCarp=todas=>(todas?'<option value="todas">📂 Todas las carpetas</option>':'')+'<option value="pl">🧩 Plantillas (sin sesión)</option>'+opcSes();
 const escOptsDe=x=>MAPV2&&x.s!=null?ESCS.filter(e=>e.escenario_id===x.s).map(escOpt).join(''):ESC_OPT;
 function cartaMapa(x){
- const on=x.id===MAPA,bg=x.mini||(x.bt==='image'&&x.bu?x.bu:''),escN=x.e!=null?(ESCS.find(e=>e.id===x.e)||{}).titulo:null;
+ const on=x.id===MAPA,mm=MINI.mapaMini(x),es=!mm&&!!x.mk,bg=mm||(!es&&x.bt==='image'&&x.bu?x.bu:''),escN=x.e!=null?(ESCS.find(e=>e.id===x.e)||{}).titulo:null;
  const quien=!MAPV2?'':x.mio?(x.comp?'👥':'🔒 privado'):'🎭 '+esc(x.cn||'otro DM')+(x.comp?'':' 🔒');
  const info=[MCARP==='todas'&&MAPV2?(x.s==null?'🧩 Plantilla':esc(sesNom(x.s))):'',escN!==null&&x.e!=null?'🎬 '+esc(escN||'(escena)'):'',x.nf?x.nf+' ficha'+(x.nf>1?'s':''):'',quien,fechaHora(x.u)].filter(Boolean).join(' · ');
- let h='<div class="mcard'+(on?' on':'')+'" data-id="'+x.id+'"><div class="mth"'+(bg?' style="background-image:url(\''+esc(bg)+'\')"':'')+'>'+(bg?'':(x.bt==='video'?'🎞':'🗺'))+(on?'<span class="mon">✅ en pantalla</span>':'')+'</div>'+
+ let h='<div class="mcard'+(on?' on':'')+'" data-id="'+x.id+'"><div class="mth"'+(bg?' style="background-image:url(\''+esc(bg)+'\')"':'')+(es?MINI.mapa(x):'')+'>'+(bg?'':(x.bt==='video'?'🎞':'🗺'))+(on?'<span class="mon">✅ en pantalla</span>':'')+'</div>'+
   '<b>'+esc(x.n)+'</b><small>'+info+'</small><div class="trow">'+(on?'<button data-a="vers">🔄 Volver a cargar</button>':'<button data-a="abrir">▶ Abrir</button>')+'<button data-a="dup" title="Duplicar">📋</button></div>';
  if(MAPV2&&x.s==null&&SESS.length)h+='<label class="mlbl">➕ Usar en sesión <select data-a="usar"><option value="">(elegí)</option>'+opcSes()+'</select></label>';
  h+='<details'+(MOPEN.has(x.id)?' open':'')+'><summary>⚙ Más</summary>';

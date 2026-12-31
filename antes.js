@@ -76,7 +76,7 @@ window.ANTES = (() => {
     if (va) return; va = true; const box = document.getElementById('anIn'); if (!D) box.innerHTML = '<p><i>Revisando…</i></p>';
     try {
       const rl = await sb.rpc('mi_rol'); if (rl.error) throw rl.error; ROL = rl.data || {}; const dir = !!ROL.dirige, q = t => sb.from(t), nada = Promise.resolve({ data: null });
-      const [, , se, es, en, lo, cr, mp, ce, nc, et, tb, ini, fi] = await Promise.all([DIFI.cargar(true), HOY.cargar(), q('escenarios').select('*'), q('escenas').select('*').order('orden'), q('encuentros').select('id,datos'), q('loots').select('id'), q('criaturas').select('id'), sb.rpc('tablero_mapas_lista'),
+      const [, , se, es, en, lo, cr, mp, ce, nc, et, tb, ini, fi] = await Promise.all([DIFI.cargar(true), HOY.cargar(), q('escenarios').select('*'), q('escenas').select('*').order('orden'), q('encuentros').select('id,datos'), q('loots').select('id'), q('criaturas').select('id'), sb.rpc('tablero_mapas_lista2').then(r => r.error ? sb.rpc('tablero_mapas_lista') : r),
         q('combate_estado').select('activo,ronda').eq('id', 1).maybeSingle(), dir ? q('combatientes').select('id') : nada, q('escenario_estado').select('escena_id,mostrando').eq('id', 1).maybeSingle(), dir ? q('tablero_estado').select('mapa_id,activo').eq('id', 1).maybeSingle() : nada, sb.rpc('inicio_ver'),
         dir ? q('fichas').select('user_id,clase:datos->>clase,sub:datos->>sub,nivel:datos->>nivel,cmb:datos->cmb,prb:datos->prb,inib:datos->inib,conjuros:datos->conjuros') : nada]);
       const mal = se.error || es.error || fi.error; if (mal) throw mal;
