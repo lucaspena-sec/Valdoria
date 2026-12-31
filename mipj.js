@@ -151,7 +151,7 @@ function cartaCj(c){const ln=(t,v)=>v?'<p><b>'+t+':</b> '+e_(uni(v))+'</p>':'';
  return '<div class="mpcj"><p><i>'+(c.nv==0?'Truco':'Nivel '+c.nv)+(c.esc?' · '+e_(c.esc):'')+(c.conc?' · Concentración':'')+(c.rit?' · Ritual':'')+'</i></p>'+ln('Tiempo de lanzamiento',c.tc)+ln('Alcance',c.al)+ln('Componentes',c.cm)+ln('Duración',c.du)+
   (c.desc?'<p style="white-space:pre-wrap">'+e_(uni(c.desc))+'</p>':'')+(c.sup?'<p style="white-space:pre-wrap"><b>A niveles superiores:</b> '+e_(uni(c.sup))+'</p>':'')+'</div>'}
 function htmlDados(){const L=armas(),m=modoEf();
- let h='<div class="mdmodo">Tirar d20: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button data-a="modo" data-k="'+k+'" class="'+(m==k?'on':'')+'">'+t+'</button>').join('')+'</div>'+
+ let h='<div class="mdmodo">Tirar d20: '+[['n','Normal'],['v','Ventaja'],['d','Desventaja']].map(([k,t])=>'<button data-a="modo" data-k="'+k+'" class="'+(m==k?'on':'')+'">'+t+'</button>').join('')+suBtn()+'</div>'+
   (!M.man&&m!='n'?'<small>Elegido solo por tus estados (podés cambiarlo).</small>':'')+'<div class="mpres">'+M.res+'</div>';
  h+='<details id="mpA" class="mdet" open><summary><b>⚔ Ataques de tu equipo</b>'+(M.F&&M.F.datos&&M.F.datos.cmbEq?' <small>CA '+e_(M.F.datos.cmbEq.ca)+'</small>':'')+'</summary>';
  if(M.fs)h+='<i>🐾 Estás transformada en '+e_(M.fs.n)+': atacá con ⚔ Atacar, tocando al enemigo en el mapa.</i>';

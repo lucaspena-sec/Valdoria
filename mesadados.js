@@ -36,7 +36,7 @@ var MESAD = (function () {
   }
 
   /* ---------- dibujo ---------- */
-  const modos = () => '<div class="meR">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desventaja']].map(x => '<button type="button" data-me="md" data-v="' + x[0] + '" aria-pressed="' + (S.md === x[0]) + '"' + (S.md === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
+  const modos = () => '<div class="meR">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desventaja']].map(x => '<button type="button" data-me="md" data-v="' + x[0] + '" aria-pressed="' + (S.md === x[0]) + '"' + (S.md === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + suBtn() + '</div>';
   const nomK = k => k[0] === 'h' ? H[+k.slice(1)] : (k[0] === 's' ? 'Salv. ' : '') + C[k.slice(1)], bonK = k => +(k[0] === 'h' ? S.I.h[+k.slice(1)] : S.I[k[0]][k.slice(1)]) || 0;
   const btK = k => '<button type="button" data-me="op" data-v="' + k + '"><span>' + nomK(k) + '</span><b>' + sg(bonK(k)) + '</b></button>';
   function habil() {
