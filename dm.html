@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://ljvjkpdyczpltqnrpwam.supabase.co" crossorigin><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=53"></script><script src="comun.js?v=37"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="clases.js?v=8"></script><script src="antes.js?v=3"></script><script src="tv.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
+<!doctype html><html lang="es"><head><title>Valdoria - Panel DM</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://ljvjkpdyczpltqnrpwam.supabase.co" crossorigin><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=53"></script><script src="comun.js?v=37"></script><script src="fotos.js?v=1"></script><script src="rt.js?v=3"></script><script src="hoy.js?v=1"></script><script src="dificultad.js?v=1"></script><script src="clases.js?v=8"></script><script src="antes.js?v=3"></script><script src="tv.js?v=3"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}
 .dsec{border-top:1px dotted #9a8f6a;padding:6px 0}
 .dpjs label,.dlist button,#dRec button{display:inline-block;margin:3px 4px 3px 0}
 .dpjs label{border:2px solid var(--pc);padding:2px 8px;background:#fffdf4;white-space:nowrap;cursor:pointer}
@@ -26,6 +26,7 @@
 <div id="rsOut"></div>
 <div id="mesaBox" class="box" style="display:none"></div>
 <div id="accBox" class="box" style="display:none"></div>
+<details class="box" id="fpBox" style="display:none"><summary><b>🗜 Fotos pesadas</b> <small>(para que el mapa abra más rápido)</small></summary><div id="fpIn"><p><small>Busca fotos de criaturas y objetos subidas sin achicar. Se reemplazan por la misma foto más liviana: no cambia ninguna ficha. Las pistas, escenas y mapas no se tocan, para no perder detalle.</small></p><button onclick="fpBuscar()">🔎 Buscar fotos pesadas</button></div></details>
 <details class="box" id="fsBox" style="display:none"><summary><b>🧹 Fotos sin usar</b> <small>(liberar espacio en Supabase)</small></summary><div id="fsIn"><p><small>Busca las fotos subidas (ítems, skins y fotos temporales de combate, fondos y mosaicos del tablero, escenas) que ya no usa nada en la base: ni el catálogo, ni un inventario, ni una escena, ni un mapa guardado. Las de las últimas 24 horas no se tocan.</small></p><button onclick="fsBuscar()">🔎 Buscar fotos sin usar</button></div></details>
 <div id="noDir" class="box" style="display:none">🎬 Ahora dirige la mesa otro DM. Mientras tanto podés crear y preparar tu contenido (catálogo, criaturas, escenarios) desde los botones de arriba.</div>
 <div id="jug"><div class="box"><input id="bj" placeholder="Buscar jugador" oninput="pintar()"><button onclick="ojos(true)">Ocultar todos</button> <button onclick="ojos(false)">Mostrar todos</button></div>
@@ -365,6 +366,24 @@ async function espiaOff(){await sb.rpc('espiar_off');location.reload()}
 async function mesa(c){const{error}=await sb.rpc('mesa_fijar',{p_cuenta:c});msg.textContent=error?error.message:'';if(!error&&!ROL.dm){location.reload();return}await cargarMesa()}
 async function subdm(c,on){let tr=false;if(!on){if(!confirm('¿Quitarle el rol de sub-DM a esta cuenta?'))return;tr=confirm('¿Querés quedarte con el contenido que creó?\nAceptar = pasa a ser tuyo\nCancelar = queda a su nombre')}const{error}=await sb.rpc('dm_subdm',{p_cuenta:c,p_on:on,p_transferir:tr});msg.textContent=error?error.message:'';await cargarMesa()}
 /* 🧹 fotos sin usar (setup_limpieza.sql): el servidor dice cuáles no nombra ninguna fila; se borran con la API de Storage */
+// 🗜 fotos pesadas: las del bucket "items" que se subieron antes de que la app las achicara. Se pisan con el mismo nombre (así ninguna dirección cambia); la copia de la PC guarda la original 6 meses
+let FP=[];const FPMIN=250000;
+async function fpBuscar(){fpIn.innerHTML='<p>Buscando…</p>';let L=[],e=null;
+ for(let i=0;i<20;i++){const r=await sb.storage.from('items').list('',{limit:1000,offset:i*1000});if(r.error){e=r.error;break}L=L.concat(r.data||[]);if((r.data||[]).length<1000)break}
+ if(e){fpIn.innerHTML='<p class="err">'+esc(e.message)+'</p><button onclick="fpBuscar()">🔎 Probar de nuevo</button>';return}
+ FP=L.filter(x=>x.metadata&&x.metadata.size>=FPMIN&&!/^pista-/.test(x.name)&&/^image\/(jpe?g|png|webp)$/.test(x.metadata.mimetype||'')).map(x=>({b:'items',n:x.name,s:x.metadata.size,v:x.updated_at||'',on:true})).sort((a,b)=>b.s-a.s);fpPintar()}
+function fpPintar(){if(!FP.length){fpIn.innerHTML='<p>✨ No hay fotos pesadas. Los retratos se achican solos cuando cada jugador entra a Equipamiento.</p><button onclick="fpBuscar()">🔎 Buscar otra vez</button>';return}
+ const el=FP.filter(x=>x.on);
+ fpIn.innerHTML='<p>Hay <b>'+FP.length+'</b> ('+fsMB(FP.reduce((a,x)=>a+x.s,0))+'). Destildá las que quieras dejar como están.</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+
+  FP.map((x,i)=>'<label style="width:104px;font-size:11px;text-align:center;border:1px solid #9a8f6a;padding:3px;background:'+(x.on?'#fff3e0':'#eee')+'"><input type="checkbox" '+(x.on?'checked ':'')+'onchange="FP['+i+'].on=this.checked;fpPintar()"><br><img loading="lazy" src="'+esc(fsUrl(x))+'" style="width:96px;height:70px;object-fit:cover;display:block;margin:auto">'+Math.round(x.s/1024)+' KB</label>').join('')+
+  '</div><p><button onclick="fpAchicar()"'+(el.length?'':' disabled')+'>🗜 Achicar '+el.length+'</button> <button onclick="fpBuscar()">🔄 Buscar otra vez</button></p><p><small>Quedan de hasta 800 píxeles. La original no se puede recuperar desde la web; queda 6 meses en la copia de tu PC.</small></p>'}
+async function fpAchicar(){const el=FP.filter(x=>x.on);if(!el.length)return;if(!confirm('¿Achicar '+el.length+' foto'+(el.length==1?'':'s')+'?\n\nSe ven igual en el mapa y en las fichas, pero pesan menos.'))return;
+ let ok=0,ig=0,mal=[],a0=0,a1=0;
+ for(const x of el){fpIn.innerHTML='<p>Achicando… '+(ok+ig+mal.length+1)+' de '+el.length+'</p>';
+  try{const r=await fetch(fsUrl(x)+'?a='+encodeURIComponent(x.v||Date.now()));if(!r.ok)throw new Error('no se pudo bajar');const f=await r.blob(),p=await fotoChica(f);
+   if(!p.blob.size||p.blob.size>f.size*.8){ig++;continue}
+   const u=await sb.storage.from('items').upload(x.n,p.blob,{upsert:true,contentType:p.blob.type});if(u.error)throw u.error;ok++;a0+=f.size;a1+=p.blob.size}catch(e){mal.push(x.n+': '+(e.message||e))}}
+ await fpBuscar();fpIn.insertAdjacentHTML('afterbegin','<p class="'+(mal.length?'err':'')+'">🗜 '+ok+' achicada'+(ok==1?'':'s')+(ok?': de '+fsMB(a0)+' a '+fsMB(a1):'')+'.'+(ig?' '+ig+' ya no se podía'+(ig==1?'':'n')+' achicar más.':'')+(mal.length?'<br>⚠ '+esc(mal.join(' · ')):'')+(ok?' <small>Los demás la ven más liviana en un rato (hasta una hora).</small>':'')+'</p>')}
 let FS=[];
 const fsMB=n=>(n/1048576).toLocaleString('es-AR',{maximumFractionDigits:1})+' MB';
 const fsUrl=x=>sb.storage.from(x.b).getPublicUrl(x.n).data.publicUrl;
@@ -402,5 +421,5 @@ async function viCancelar(){const t=prompt('Se sigue jugando en esta web, con lo
  if(!p.is_dm){nvReg.style.display='none';nvResp.style.display='none';nvRest.style.display='none'}
  ANTES.iniciar();
  if(p.dirige){TVR.iniciar();HOY.oyentes.push(pintarDest);HOY.iniciar();await cargar();nvCargar();crCargar()}else{jug.style.display='none';noDir.style.display='block'}
- cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=''}})();
+ cargarMesa();if(p.is_dm){cargarAcc();avisoCopia();fsBox.style.display=fpBox.style.display=''}})();
 </script></body></html>
