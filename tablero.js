@@ -2255,7 +2255,7 @@ async function cjGastar(F,c,d){
  const v=VIDA&&VIDA.cb.find(z=>z.id===F.c.id);if(v)v.conj_usos=u;F.c.conj_usos=u;try{rtPing('combate')}catch(z){}return c.mx-n}
 // después de lanzar: gasta lo elegido y deja el resultado en la carta. Devuelve el texto
 async function cjTrasLanzar(F,e){APR='';if(CJT.op){const o=CJT.op;CJT.op=null;await opCerrar(o.id,true)}if(mtOn()&&F.pj&&(e.ac||/acci|action/i.test(e.tc||'')))accUsar(mtMio()?cjAc(e):'r');   // ✅ se tacha sola
- const c=cjCosto(F,e);let t='';CJT.dev=null;CJT.cal=null;if(c&&c.fs&&mtOn()&&mtMio())accUsar('a');   // Compañero salvaje: acción de Magia
+ nivAnota(F,e,cjNvL(F,e));const c=cjCosto(F,e);let t='';CJT.dev=null;CJT.cal=null;if(c&&c.fs&&mtOn()&&mtMio())accUsar('a');   // Compañero salvaje: acción de Magia
  if(e.acn){const cb=F.c,su=cb&&S.cmb&&S.cmb.id==cb.id,ac=e.ac;
   if(c&&!c.sin&&c.q>0){CJT.dev=c;if(await acUsos(cb,u=>{u[c.k]=(+u[c.k]||0)+1;if(e.rec&&su)u['rx|'+e.uso]=S.cmb.ronda})){t=e.rec?' 🎲 Queda sin recargar ('+ACCN.recTxt(e)+').':' 🔋 Le quedan '+(c.q-1)+'/'+c.mx+'.';CJT.cost=c.k}else CJT.dev=null}
   if(cb&&ac&&(su||ac==='r')){const x=INI.d&&INI.d.l.find(z=>z.c===cb.id);if(x&&!(x.acc||{})[ac])accMarcar(cb.id,ac)}
@@ -2454,23 +2454,24 @@ function cuCaja(F,e){const p=cuAp(e),n=cuN(F,e),T=cuObj(F,e),d=p.k==='dano',dis=
  if(d&&T.length&&fal>0)h+='<div class="csr"><small>'+(fal>1?'Faltan '+fal:'Falta 1')+': tocá en el mapa.</small><button type="button" data-cu="todos"'+dis+'>'+(fal>1?'Los '+fal+' que faltan':'El que falta')+' a '+esc(T[T.length-1].nombre)+'</button></div>';
  if(p.tot&&T.length)h+='<small>Vacío = lo que le falte para llenarse.</small>';
  if(LECTOR.lee(e).ar&&n>1&&p.k!=='ef')h+='<br><small>Tienen que estar todos a '+valTxt(LECTOR.lee(e).ar.L)+' de un mismo punto.</small>';
+ if(p.k==='disipa')h=diCaja(F,T[0],h,dis);
  if(p.q.length)h+='<br><small>'+(p.k==='saca'?'Saca uno: ':'También saca: ')+p.q.map(k=>ETK[k].ic+' '+ETK[k].n).join(', ')+'.</small>';
  return h}
 function cuTap(c,F,x){if(!x||!cuOn(F,x.e))return false;const e=x.e,p=cuAp(e);if(p.me)return false;
- const f=S.fichas.slice().reverse().find(f=>cuVe(F,e,f.id)&&huella(f).some(h=>h.a===c.a&&h.b===c.b));if(!f)return false;if(CJT.ocu)return true;
- cuPoner(F,e,f.id);return true}
-function cuNuevo(){CJT.arm=null;if(CJT.cuh){CJT.cuh=false;CJT.cal=null;CJT.res='';CJT.aq=[];CJT.cup={}}}   // después de lanzar, el toque siguiente empieza de cero
+ const f=S.fichas.slice().reverse().find(f=>cuVe(F,e,f.id)&&huella(f).some(h=>h.a===c.a&&h.b===c.b));if(!f){if(p.k!=='disipa'||CJT.ocu)return false;const w=centroCelda(c.a,c.b),g=diAreas().slice().reverse().find(g=>enEf(efGeom(g),g.L,g.W,w.x,w.y));if(!g)return false;diArea(g.id);return true}if(CJT.ocu)return true;
+ if(p.k==='disipa')CJT.diA=null;cuPoner(F,e,f.id);return true}
+function cuNuevo(){CJT.arm=null;CJT.diA=null;if(CJT.cuh){CJT.cuh=false;CJT.cal=null;CJT.res='';CJT.aq=[];CJT.cup={}}}   // después de lanzar, el toque siguiente empieza de cero
 function cuPoner(F,e,id){const p=cuAp(e),n=cuN(F,e);cuNuevo();const A=CJT.aq=cuObj(F,e).map(o=>o.id),i=A.indexOf(id);
  if(p.k!=='dano'&&i>=0)A.splice(i,1);
  else if(n===1)CJT.aq=i>=0?[]:[id];
  else if(A.length<n)A.push(id);else avisoMapa(p.k==='dano'?'Ya repartiste los '+n+': sacá uno con − para cambiarlo.':'Son hasta '+n+': sacá a alguien para cambiarlo.');
  marcarAfec();cjPintar(true);mtPintar()}
 $('cjIn').addEventListener('click',ev=>{const b=ev.target.closest('[data-cu]');if(!b||b.disabled)return;const k=b.dataset.cu,F=cjFuente(),x=cjAbierto(F),i=b.dataset.id;if(!x||CJT.ocu||!cuOn(F,x.e))return;
- if(k==='yo'){cuPoner(F,x.e,F.f.id);return}
+ if(k==='yo'){CJT.diA=null;cuPoner(F,x.e,F.f.id);return}if(k==='area'){diArea(+i);return}
  if(CJT.cuh)cuNuevo();else{CJT.arm=null;const A=CJT.aq=cuObj(F,x.e).map(o=>o.id),n=cuN(F,x.e);if(k==='menos'){const p=A.lastIndexOf(i);if(p>=0)A.splice(p,1)}else if(k==='mas'){if(A.length<n)A.push(i)}else while(A.length&&A.length<n)A.push(A[A.length-1])}
  marcarAfec();cjPintar(true);mtPintar()});
 $('cjIn').addEventListener('input',e=>{const i=e.target.dataset&&e.target.dataset.cup;if(i)CJT.cup[i]=e.target.value});
-async function cuLanzar(F,e){if(efP(e))return efLanzar(F,e);if(cuAp(e).k==='saca')return saLanzar(F,e);const p=cuAp(e),n=cuN(F,e),d=p.k==='dano';if(CJT.cuh&&!p.me){cuNuevo();marcarAfec();cjPintar(true);mtPintar()}
+async function cuLanzar(F,e){if(efP(e))return efLanzar(F,e);if(cuAp(e).k==='saca')return saLanzar(F,e);if(cuAp(e).k==='disipa')return diLanzar(F,e);const p=cuAp(e),n=cuN(F,e),d=p.k==='dano';if(CJT.cuh&&!p.me){cuNuevo();marcarAfec();cjPintar(true);mtPintar()}
  const T=cuObj(F,e),K='cu|'+e.n;
  if(!T.length){avisoMapa((d?'🎯':'💚')+' Primero tocá en el mapa a quién le lanzás «'+e.n+'».');return}
  if(d&&T.length<n){avisoMapa('🎯 Te '+(n-T.length>1?'faltan repartir '+(n-T.length):'falta repartir 1')+': tocá otra vez en el mapa.');return}
@@ -2505,6 +2506,30 @@ async function saLanzar(F,e){if(CJT.cuh){cuNuevo();marcarAfec();cjPintar(true)}c
  CJT.ocu=true;cjPintar(true);let t='';try{let r;try{r=await sb.rpc('estado_sacar',{p_fa:F.f.id,p_fo:o.id,p_k:[ti[0]],p_n:String(e.n)})}catch(z){r={error:z}}if(r.error){avisoMapa('⚠ '+(faltaFn(r.error)?'Falta correr setup_habilidades.sql.':r.error.message||r.error));return}
   t=await cjTrasLanzar(F,e);CJT.cuh=true;CJT.res+='<div>💚 '+esc(o.nombre)+' ya no está '+esc(ETK[ti[0]].n.toLowerCase())+'.</div>'}finally{CJT.ocu=false}
  csPing();ver(true);cjPintar(true);cjVerRes();mtPintar();avisoMapa('💚 '+e.n+' lanzado.'+t)}
+/* ✨ Disipar magia (setup_disipar.sql): a una ficha (CJT.aq), a una invocada o a un área (CJT.diA = su id). DIV = lo que tiene encima lo elegido, para mostrarlo antes de lanzar.
+   Qué termina, con qué nivel y las tiradas los decide el servidor (disipar); el nivel con que se lanzó cada conjuro lo anota nivAnota al lanzar */
+var DIV={};
+const diAreas=()=>EF.filter(x=>x.dur!=='seg'),diK=T=>CJT.diA?'a'+CJT.diA:T?T.id:'';
+function diArea(id){cuNuevo();CJT.aq=[];CJT.diA=id;marcarAfec();cjPintar(true);mtPintar()}
+function diVer(F,o,k){if(!k||DIV.k===k&&Date.now()-DIV.t<8000)return;const viejo=DIV.k===k?DIV.d:null;DIV={k,t:Date.now(),d:viejo};
+ sb.rpc('disipar',{p:{fa:F.f.id,ver:true,...(CJT.diA?{ef:String(CJT.diA)}:{to:o.id})}}).then(r=>{if(DIV.k!==k)return;const a=JSON.stringify(DIV.d);DIV.d=r.error?{err:faltaFn(r.error)?'Falta correr el SQL de Disipar magia.':r.error.message||String(r.error)}:r.data;if(JSON.stringify(DIV.d)!==a)cjPintar(true)},()=>{DIV={}})}
+function diCaja(F,o,h,dis){const e=(cjAbierto(F)||{}).e,A=diAreas(),g=CJT.diA&&A.find(x=>x.id===CJT.diA),nv=Math.max(3,e?cjNvL(F,e):3),k=g||o?diK(o):'';if(CJT.diA&&!g)CJT.diA=null;
+ if(g)h='<b>✨ ¿A quién?</b> <button type="button" data-cu="yo"'+dis+'>🙋 A mí</button><div class="csf"><span class="csn"><b>⭕ '+esc(g.n)+'</b> <small>de '+esc(g.por||'?')+'</small></span></div>';else h=h.replace('💚 ¿A quién?','✨ ¿A quién?');
+ if(A.length)h+='<div class="atM">'+A.map(x=>'<button type="button" data-cu="area" data-id="'+x.id+'" class="'+(g===x?'on':'')+'"'+dis+'>⭕ '+esc(x.n)+'</button>').join('')+'</div>';
+ if(!k)return h+'<small>También podés tocar un área.</small>';if(CJT.cuh)return h;diVer(F,o,k);const d=DIV.k===k?DIV.d:null;
+ return h+(!d?'<small>Mirando qué tiene…</small>':d.err?'<b class="no">⚠ '+esc(d.err)+'</b>':d.l.length?d.l.map(z=>'<div>✨ <b>'+esc(z.n)+'</b> <small>nivel '+z.nv+' · '+(z.nv<=nv?'termina solo':'tira contra '+(10+z.nv))+'</small></div>').join(''):'<b class="no">No tiene ningún conjuro para disipar.</b>')}
+async function diLanzar(F,e){if(CJT.cuh){cuNuevo();marcarAfec();cjPintar(true)}const ar=CJT.diA,o=ar?null:cuObj(F,e)[0];if(!ar&&!o){avisoMapa('✨ Primero tocá en el mapa a quién le lanzás «'+e.n+'», o elegí un área.');return}
+ const k=diK(o),K='di|'+k,nom=ar?(EF.find(x=>x.id===ar)||{}).n||'el área':o.nombre,si=!!(CJT.arm&&CJT.arm.k===K&&Date.now()-CJT.arm.t<6000);
+ if(!si){CJT.ocu=true;let v;try{v=await sb.rpc('disipar',{p:{fa:F.f.id,ver:true,...(ar?{ef:String(ar)}:{to:o.id})}})}catch(z){v={error:z}}CJT.ocu=false;   // se mira de nuevo: lo que se ve en la carta puede ser de hace un rato
+  if(!v.error&&v.data){DIV={k,t:Date.now(),d:v.data};cjPintar(true)}}
+ if(!si&&DIV.k===k&&DIV.d&&DIV.d.l&&!DIV.d.l.length){CJT.arm={k:K,t:Date.now()};avisoMapa('✨ '+nom+' no tiene conjuros para disipar. Tocá otra vez si lo querés gastar igual.');return}
+ CJT.ocu=true;CJT.arm=null;const nv=Math.max(3,cjNvL(F,e));cjPintar(true);let t='';
+ try{let r;try{r=await sb.rpc('disipar',{p:{fa:F.f.id,nv:String(nv),...(F.mod!=null?{m:String(F.mod)}:{}),...(ar?{ef:String(ar)}:{to:o.id})}})}catch(z){r={error:z}}
+  if(r.error){avisoMapa('⚠ '+(faltaFn(r.error)?'Falta correr el SQL de Disipar magia.':r.error.message||r.error));return}
+  DIV={};CJT.cuh=true;t=await cjTrasLanzar(F,e);const L=(r.data||{}).l||[];CJT.res+=L.length?L.map(z=>'<div>'+(z.ok?'✅':'❌')+' <b>'+esc(z.n)+'</b> '+(z.ok?'terminó':'sigue')+(z.g?' <small>('+z.g.v.join(' / ')+' '+cjSg(z.g.m|0)+(z.g.b?' '+esc(z.g.b):'')+' = '+z.t+' contra '+(10+z.nv)+')</small>':'')+'</div>').join(''):'<div>'+esc(nom)+' no tenía conjuros.</div>'}
+ finally{CJT.ocu=false}
+ EXK=null;EXSIG='';ESTSIG='';csPing();ver(true);efMira();if(modo==='dm')vidaCargar(true);cjPintar(true);cjVerRes();mtPintar();avisoMapa('✨ '+e.n+' lanzado.'+t)}
+function nivAnota(F,e,nv){if(e.acn||!F.f||/instant/i.test(String(e.du||'')))return;sb.rpc('conjuro_nivel',{p_fa:F.f.id,p_n:String(e.n).slice(0,60),p_nv:clamp(nv|0,0,9)}).then(()=>{},()=>{})}
 // 🩸 Toque vampírico: quien ataca recupera la mitad de lo que se descontó
 async function vampi(f,n){const m=Math.floor(n/2);if(!f||m<1||!hpDe(f))return '';while(VIDA_YA)await new Promise(z=>setTimeout(z,120));await vidaAplicar([{f,d:m}]);return ' · 🩸 '+f.nombre+' +'+m}
 // lo que falta confirmar. La primera vez sirve además para saber si está el SQL
