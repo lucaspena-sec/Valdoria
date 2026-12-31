@@ -1981,7 +1981,7 @@ function acRecHtml(){const r=acRec();return raHtml()+(r?'<div class="cmbRec">�
 var AC_YA=false,MUSIG='';
 /* 💥 explotan al morir: una criatura que quedó en 0 y tiene una acción de esas. Lo ya resuelto se anota en conj_usos como 'mu|nombre' */
 function muLista(){if(modo!=='dm'||TV||!S.cmb||!VIDA)return[];const L=[];S.fichas.forEach(f=>{if(!ivDe(f)&&(f.tipo!=='criatura'||f.cid==null))return;const c=combDe(f);if(!c||c.tipo==='pj'||c.hp>0||!(c.hp_max>0))return;
-  acDe(f).forEach(e=>{if(e.mu&&!(c.conj_usos||{})['mu|'+e.uso])L.push({f,c,e})})});return L}
+  acDe(f).forEach(e=>{if(e.mu&&!(c.conj_usos||{})['mu|'+e.uso])L.push({f,c,e})})});return L.filter(x=>!NOQ.has(x.f.id))}   // mientras se pregunta si quedó noqueada, todavía no explota
 function muMira(){if(modo!=='dm'||TV||!S.cmb)return;const F=S.fichas.filter(f=>f.tipo==='criatura'&&f.cid!=null&&esMuerta(f)&&!CJT.CR[f.cid]);
  if(F.length)atCargar(F).then(()=>{if(muLista().length)pintarCmb()});const s=muLista().map(x=>x.c.id+x.e.uso).join('|');if(s!==MUSIG){MUSIG=s;pintarCmb()}}
 const muHtml=()=>muLista().slice(0,4).map(x=>'<div class="cmbRec">💥 '+esc(x.f.nombre)+' cayó: «'+esc(x.e.n)+'» <button type="button" data-mu="si" data-f="'+esc(x.f.id)+'" data-n="'+esc(x.e.uso)+'"'+(AC_YA?' disabled':'')+'>💥 Explota</button> <button type="button" data-mu="no" data-f="'+esc(x.f.id)+'" data-n="'+esc(x.e.uso)+'"'+(AC_YA?' disabled':'')+'>Ignorar</button></div>').join('');
@@ -2304,7 +2304,7 @@ async function cqDano(){const A=CJT.at;if(!A||CJT.ocu)return;CJT.ocu=true;cjPint
 const cqRd=r=>rdDano(ficha(r.o),r.ti,r.dano,r.tir,r.cr,true);
 async function cqQuitar(i,mitad){const A=CJT.at;if(!A||CJT.ocu)return;CJT.ocu=true;cjPintar(true);
  try{for(const r of i<0?A.L:[A.L[i]]){const o=r&&ficha(r.o);if(!o||r.dano==null||r.ap||!hpDe(o))continue;const n=mitad==='e'?r.dano:mitad?Math.floor(r.dano/2):cqRd(r).n;if(!mitad)rxUsa(o,r.ti);
-  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const dv=devL(ficha(A.f),o,A.me);if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(A.f),o,{n:A.n,al:null},r)}]);const v=hpDe(o);r.ap='−'+n+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');if(A.vam)r.ap+=await vampi(ficha(A.f),n);
+  while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const dv=devL(ficha(A.f),o,A.me);if(n>0)await vidaAplicar([{f:o,d:-n,cc:A.me,g:pkG(ficha(A.f),o,{n:A.n,al:null},r)}]);const v=hpDe(o);r.ap='−'+n+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');if(A.vam)r.ap+=await vampi(ficha(A.f),n);
   if(A.ea&&ETK[A.ea]){await atEstado(o,A.ea,A.eu,ficha(A.f));r.ap+=' · '+ETK[A.ea].ic+' '+ETK[A.ea].n}if(A.tira)await znTira(A.f,o.id,A.n,A.tira);if(A.efx)await efPega(A.f,o.id,A.n,A.nv);if(dv.length)r.ap+=await devPega(ficha(A.f),o,dv)}}
  finally{CJT.ocu=false}cjPintar(true)}
 /* ---------- 🌟 efectos que duran sobre alguien (setup_efectos.sql) ----------
@@ -4089,6 +4089,7 @@ async function finDiario(k,x){try{const m=MAPS.find(z=>z.id===MAPA);let id=m&&m.
 async function finHacer(o){if(!S.cmb){estado('El combate ya había terminado.');return ''}
  await vidaCargar(true);const mu=o.muertas?S.fichas.filter(esMuerta).map(f=>f.id):[],cb=(VIDA&&VIDA.cb)||[],ronda=S.cmb.ronda,cu={};
  cb.filter(c=>c.tipo!=='pj'&&c.hp<=0).forEach(c=>{const b=baseNom(c.alias||c.nombre)||c.nombre;cu[b]=(cu[b]||0)+1});
+ const nq=cb.filter(noqEs).map(c=>c.alias||c.nombre);
  const cai=cb.filter(c=>c.tipo==='pj'&&VIDA.pj[c.jugador]&&VIDA.pj[c.jugador].hp<=0).map(c=>{const p=PJS.find(x=>x.id===c.jugador);return p?p.nombre:c.nombre});
  try{const d=await sb.from('combatientes').delete().gte('id',0);if(d.error)throw d.error;await sb.rpc('tiradas_limpiar');
   const u=await sb.from('combate_estado').update({activo:false,ronda:1,turno:null,actualizado:new Date().toISOString()}).eq('id',1);if(u.error)throw u.error;
@@ -4096,7 +4097,7 @@ async function finHacer(o){if(!S.cmb){estado('El combate ya había terminado.');
   if(o.efectos&&EF.length){EF=[];recalcEf();op(sb.rpc('tablero_efectos_limpiar'))}
   try{rtPing('combate')}catch(e){}
   const l=Object.entries(cu).map(([n,c])=>n+(c>1?' ×'+c:''));
-  finDiario('enc','Terminó el combate (ronda '+ronda+')'+(l.length?'. Cayeron: '+l.join(', '):'')+(cai.length?'. En 0 PG: '+cai.join(', '):''));
+  finDiario('enc','Terminó el combate (ronda '+ronda+')'+(l.length?'. Cayeron: '+l.join(', '):'')+(nq.length?'. Noqueados: '+nq.join(', '):'')+(cai.length?'. En 0 PG: '+cai.join(', '):''));
   avisoMapa('🏁 Combate terminado.'+(mu.length?' Se quitaron del tablero '+mu.length+' criatura'+(mu.length>1?'s muertas':' muerta')+' (↶ para deshacer).':''));ver(true);return ''}
  catch(e){return (e&&e.message)||String(e)}}
 // ⏭ pasar el turno desde el tablero (quien dirige, o el jugador en su turno) — usa pasar_turno, igual que Combate
@@ -4192,7 +4193,7 @@ const hpTxt=v=>v&&v.hp!=null?(v.hp<=0?'💀 ':'')+'❤ '+v.hp+'/'+v.max+(v.tmp?'
 // 💀 salvaciones contra muerte (muerte.js, setup_muerte_hoy.sql): renglón de quien dirige, en la tira del turno y en ❤ Vida
 function mueFilaT(f){const v=f&&f.tipo==='pj'&&window.MUERTE?hpDe(f):null;return v&&v.hp!=null&&v.hp<=0?MUERTE.fila(v.c.jugador,f.nombre,v.mu,!!v.mu&&v.mu.k===S.cmb.ronda+':'+v.c.id):''}
 document.addEventListener('valdoria-mue',e=>{if(modo!=='dm')return;const d=e.detail||{};if(d.error)avisoMapa('⚠ '+d.error);else if(d.texto)avisoMapa(d.texto);vidaCargar(true);ver(true)});
-function pintarVida(){caerMira();muMira();pintarEst();const b=$('vidaBox');if(!b||!VIDA)return;const f=ficha(sel);
+function pintarVida(){caerMira();muMira();if(NOQ.size)pintarAtOv();pintarEst();const b=$('vidaBox');if(!b||!VIDA)return;const f=ficha(sel);
  if(modo!=='dm'||TV||!f||!S.cmb){b.hidden=true;return}
  b.hidden=false;vidaCargar();
  const v=hpDe(f),sig=f.id+'|'+(v?[v.c.id,v.hp,v.max,v.tmp,legVida(v.c),mueFilaT(f)].join(','):'-')+'|'+VIDA.t;
@@ -4201,12 +4202,27 @@ function pintarVida(){caerMira();muMira();pintarEst();const b=$('vidaBox');if(!b
  $('vidaIn').innerHTML=!v?'<div class="trow" style="align-items:center"><small style="flex:1 1 160px">'+esc(f.nombre)+' no está en el combate.</small><button type="button" data-v="sumar">⚔ Sumarla al combate</button></div>':
   (x=>x?x+'<small>Recibir daño con 0 PG suma un fallo solo. Si fue un golpe crítico son dos: tocá el que falta.</small>':'')(mueFilaT(f))+legVida(v.c)+'<div class="trow"><input type="number" id="vidaN" min="1" max="999" placeholder="PG" style="width:76px;margin:0"><button type="button" data-v="dano">🗡 Daño</button><button type="button" data-v="cura">💚 Curar</button></div>'+
   '<div class="trow">'+[-1,-5,-10,5].map(n=>'<button type="button" data-q="'+n+'" style="padding:2px 12px">'+(n>0?'+':'−')+Math.abs(n)+'</button>').join('')+'</div>'+
-  (v.c.tipo==='pj'?'<small>Gasta primero los PG temporales y queda en el Registro, como en el panel DM.</small>':'<small>Al llegar a 0 aparece 💀 en el tablero. Combate se actualiza solo.</small>')}
+  (v.c.tipo==='pj'?'<small>Gasta primero los PG temporales y queda en el Registro, como en el panel DM.</small>':'<small>Al llegar a 0 aparece 💀 en el tablero. Combate se actualiza solo.</small>'+(v.hp===0&&noqVa(f)?'<div class="trow"><button type="button" data-v="noq">💤 No murió: dejarlo noqueado</button></div>':''))}
 $('vidaIn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.closest('.legc,.mueF'))return;const f=ficha(sel);if(!f)return;
  if(t.dataset.v==='sumar'){abrirCmb(new Set([f.id]));return}
+ if(t.dataset.v==='noq'){noquear(f);return}
  let n;if(t.dataset.q)n=+t.dataset.q;else{const x=parseInt($('vidaN').value);if(!(x>0)){aviso('Escribí cuántos PG.');return}n=t.dataset.v==='cura'?x:-x}
- aviso('',true);vidaAplicar([{f,d:n}]).then(()=>{const i=$('vidaN');if(i)i.value=''})});
+ aviso('',true);vidaAplicar([{f,d:n,cc:1}]).then(()=>{const i=$('vidaN');if(i)i.value=''})});
 $('vidaIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='vidaN'){e.preventDefault();const b=$('vidaIn').querySelector('[data-v="dano"]');if(b)b.click()}});
+// 💤 ¿muerto o noqueado? (regla 2024: solo un golpe cuerpo a cuerpo; queda en 1 PG e Inconsciente). Se le pregunta SOLO a quien dirige, en el cartel #atOv.
+// NOQ = fichas que acaban de caer y esperan la respuesta; sin contestar, están muertas. Quien descuenta avisa con cc en vidaAplicar. Despierta al curarse: setup_noquear.sql (marca nq del estado).
+var NOQ=new Set();
+const noqVa=f=>!!f&&f.tipo!=='pj'&&!f.id.startsWith('iv-')&&!f.id.startsWith('cj-');
+const noqMe=(f,o,w)=>!!f&&!!o&&(w&&w.al!==undefined?pkMe(f,o,w):atPies(f,o)<=5);   // un conjuro de ataque de un jugador llega sin alcance: cuenta si está al lado
+const noqEs=c=>!!c&&c.hp>0&&Array.isArray(c.estados)&&c.estados.some(e=>e&&e.k==='inconsciente'&&e.nq);
+function noqLista(){if(!S.cmb)NOQ.clear();return[...NOQ].map(ficha).filter(f=>{const v=f&&hpDe(f);if(v&&v.hp<=0)return true;return false})}
+const noqHtml=L=>L.map(f=>'<div class="trE"><div>💀 <b>'+esc(f.nombre)+'</b> llegó a 0 PG. ¿Cómo queda?</div><div class="atM"><button type="button" class="atT" data-ao="nm" data-id="'+esc(f.id)+'"'+(AT_YA?' disabled':'')+'>💀 Muerto</button><button type="button" class="atT" data-ao="nq" data-id="'+esc(f.id)+'"'+(AT_YA?' disabled':'')+'>💤 Noqueado</button></div></div>').join('');
+async function noquear(f){while(VIDA_YA)await new Promise(z=>setTimeout(z,80));VIDA_YA=true;
+ try{await vidaCargar(true);const c=combDe(f);if(!c||c.hp>0){NOQ.delete(f.id);return}
+  const r=await vdO(sb.from('combatientes').update({hp:1,estados:(Array.isArray(c.estados)?c.estados:[]).filter(e=>e&&e.k!=='inconsciente').concat({k:'inconsciente',nq:1})}).eq('id',c.id));
+  if(r.error){aviso(r.error.message);return}NOQ.delete(f.id);try{rtPing('combate');rtPing('tablero')}catch(e){}await vidaCargar(true);ESTSIG='';pintarEst();ver(true);iniCargar(true);
+  avisoMapa('💤 '+f.nombre+' queda noqueado: 1 PG e Inconsciente. Si recupera vida, se despierta.')}
+ finally{VIDA_YA=false;MUSIG='';muMira();pintarAtOv()}}
 let VIDA_YA=false;
 async function vidaAplicar(L){while(VIDA_YA)await new Promise(z=>setTimeout(z,80));VIDA_YA=true;   // si hay otro golpe aplicándose, espera: antes se perdía sin avisar
  try{await vidaCargar(true);const res=[];
@@ -4215,7 +4231,7 @@ async function vidaAplicar(L){while(VIDA_YA)await new Promise(z=>setTimeout(z,80
    if(v.c.tipo==='pj'){if(x.g&&x.d<0&&PK_OK===true){r=await vdO(sb.rpc('pj_golpe',{p:{...x.g,fo:x.f.id,n:-x.d}}));if(!r.error&&r.data&&r.data.id){avisoMapa('🛡 '+x.f.nombre+' puede reaccionar a ese golpe: si lo hace, la vida se corrige sola.');try{rtPing('golpe')}catch(e){}}}
     else r=await vdO(sb.rpc('dm_hp',{p_user:v.c.jugador,p_delta:x.d}))}
    else if(x.d<0&&famDe(x.f)===2){r=await vdO(sb.rpc('fam_golpe',{p_id:x.f.id,p_n:-x.d}));if(!r.error)v.c.hp=r.data|0}
-   else{const nh=clamp((v.c.hp|0)+x.d,0,v.c.hp_max|0);r=await vdO(sb.from('combatientes').update({hp:nh}).eq('id',v.c.id));if(!r.error)v.c.hp=nh}
+   else{const h0=v.c.hp|0,nh=clamp(h0+x.d,0,v.c.hp_max|0);r=await vdO(sb.from('combatientes').update({hp:nh}).eq('id',v.c.id));if(!r.error){v.c.hp=nh;if(x.cc&&h0>0&&nh===0&&noqVa(x.f))NOQ.add(x.f.id)}}
    if(r&&r.error){res.push(x.f.nombre+': '+r.error.message);continue}
    res.push(x.f.nombre+' '+(x.d<0?'−'+(-x.d):'+'+x.d))}
   try{rtPing('combate');if(L.some(x=>x.f.tipo==='pj'&&x.d<0))rtPing('golpe')}catch(e){}
@@ -6000,7 +6016,7 @@ async function atDano(){const A=AT,R=A&&A.res;if(!R||R.dano!=null||A.ocu)return;
  pintarMenu()}
 const atRd=(R,o)=>rdDano(o,R.ti??rdTipo(R.w),R.dano,R.tir,R.cr);
 async function atQuitar(k){const A=AT,R=A&&A.res,o=R&&ficha(R.o);if(!o||R.ap||A.ocu)return;const n=k==='h'?Math.floor(R.dano/2):k==='e'?R.dano|0:atRd(R,o).n;if(k!=='h'&&k!=='e')rxUsa(o,R.ti??rdTipo(R.w));A.ocu=true;pintarMenu();
- while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const dv=devL(ficha(A.f),o,pkMe(ficha(A.f),o,R.w));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(A.f),o,R.w,R)}]);const v=hpDe(o);R.ap=(R.dano==null?'Pegó':'−'+n)+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');
+ while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const dv=devL(ficha(A.f),o,pkMe(ficha(A.f),o,R.w));if(n>0)await vidaAplicar([{f:o,d:-n,cc:noqMe(ficha(A.f),o,R.w),g:pkG(ficha(A.f),o,R.w,R)}]);const v=hpDe(o);R.ap=(R.dano==null?'Pegó':'−'+n)+' a '+o.nombre+(v&&v.hp!=null?' ('+hpTxt(v)+')':'');
  const f=ficha(A.f),e=modo==='dm'&&A.sv!==false?acPega(f,R.w):null;if(e&&CS_OK===true&&!esMuerta(o)&&!(o.tipo!=='pj'&&v&&v.hp<=0)&&await acLanzar(f,e,{obj:[o.id]}))R.ap+=' · 🛡 salva contra «'+e.n+'»';
  if(modo==='dm')R.ap+=await vexPone(f,o,R.w.n,R.dano==null?0:n);
  if(modo==='dm'&&!esMuerta(o)){const si=A.ri;R.ap+=await riPone(f,o,R.w.n,n,si);}
@@ -6246,8 +6262,8 @@ const gzDe=e=>{const f=ficha(e.fa);return f&&f.tipo==='pj'&&(atArmas(f).find(w=>
 function parDe(e,ca){const o=ficha(e.fo),a=ficha(e.fa),d=crd(o),r=d&&d.d&&ACCN.rasgos(d.d).par,h=r&&hpDe(o),c=h&&h.c;if(!c||c.hp<=0||e.nat>=20||c.acc&&c.acc.r||ca==null||atPega(e,ca)!==true||(estF(o)||[]).some(x=>x&&(x.k==='incapacitado'||(ETINC[x.k]||[]).includes('incapacitado'))))return null;
  if(r.m){const w=a&&(atArmas(a)||[]).find(w=>w.n===e.ar),l=w&&w.al;if(!l||!(l.me>0)||atPies(a,o)>Math.max(5,l.me))return null}return{...r,c:c.id,si:atPega(e,ca+r.v)===false}}
 const parH=(e,ca,q)=>{const p=parDe(e,ca);return!p?'':p.si?'<div class="atM"><button type="button" data-ao="p"'+q+' class="atT" title="Gasta su Reacción">🛡 '+esc(p.n)+' (+'+p.v+' CA): el golpe falla</button></div>':'<div><small>🛡 '+esc(p.n)+' (+'+p.v+' CA) no le alcanza.</small></div>'};
-function pintarAtOv(){if(modo!=='dm'||TV)return;const GL=geLista(),L=S.cmb?ATEV.filter(e=>+e.id>ATMIN):[],mx=Math.max(0,...L.map(e=>+e.id));
- const VI=L.slice(-10),li=VI.filter(e=>e.d!=null&&atPega(e,evCA(e))===true&&hpDe(ficha(e.fo)||{})),h=(li.length>1?'<div class="atM"><button type="button" class="atT" data-ao="t"'+(AT_YA?' disabled':'')+'>❤ Descontar los '+li.length+' que pegaron ('+li.reduce((a,e)=>a+evRd(e).n,0)+')</button></div>':'')+VI.map(e=>{if(e.fo[0]==='@')return '<div class="trE"><div><b>'+esc(e.na||'?')+'</b> → <b>🎯 una casilla vacía</b> <small>'+esc(e.ar||'')+'</small></div><div class="atN">No había nadie: <b class="no">❌ falla</b> <small>(sacó '+e.t+(e.d!=null?', daño '+e.d:'')+')</small></div><small>El jugador solo va a leer que no le pegó.</small><div class="atM"><button type="button" class="atT" data-ao="0" data-id="'+e.id+'"'+(AT_YA?' disabled':'')+'>No le pegó</button></div></div>';
+function pintarAtOv(){if(modo!=='dm'||TV)return;const NL=noqLista(),GL=geLista(),L=S.cmb?ATEV.filter(e=>+e.id>ATMIN):[],mx=Math.max(0,...L.map(e=>+e.id));
+ const VI=L.slice(-10),li=VI.filter(e=>e.d!=null&&atPega(e,evCA(e))===true&&hpDe(ficha(e.fo)||{})),h=noqHtml(NL)+(li.length>1?'<div class="atM"><button type="button" class="atT" data-ao="t"'+(AT_YA?' disabled':'')+'>❤ Descontar los '+li.length+' que pegaron ('+li.reduce((a,e)=>a+evRd(e).n,0)+')</button></div>':'')+VI.map(e=>{if(e.fo[0]==='@')return '<div class="trE"><div><b>'+esc(e.na||'?')+'</b> → <b>🎯 una casilla vacía</b> <small>'+esc(e.ar||'')+'</small></div><div class="atN">No había nadie: <b class="no">❌ falla</b> <small>(sacó '+e.t+(e.d!=null?', daño '+e.d:'')+')</small></div><small>El jugador solo va a leer que no le pegó.</small><div class="atM"><button type="button" class="atT" data-ao="0" data-id="'+e.id+'"'+(AT_YA?' disabled':'')+'>No le pegó</button></div></div>';
   const nt=atNota(e),o=ficha(e.fo),cb=evCob(e),ca=evCA(e),p=atPega(e,ca),v=o&&hpDe(o),z=evRd(e),q=' data-id="'+e.id+'"'+(AT_YA?' disabled':'');
   return '<div class="trE"><div><b>'+esc(e.na||'?')+'</b> → <b>'+esc(o?o.nombre:e.no||'?')+'</b> <small>'+esc(e.ar||'')+(v&&v.hp!=null?' · '+hpTxt(v):'')+'</small></div>'+
    '<div class="atN">🎲 <b>'+e.t+'</b> contra CA <b>'+cobCAt(atCA(o),cb.n)+'</b> '+atVeo(e,ca)+(e.cr&&e.nat!==1?' 💥':'')+' <small>(d20: '+e.nat+')</small></div>'+(cb.n?'<div class="cobT">'+cobTxt(cb)+'</div>':'')+(e.nat===1?'':cobBtns(cb.n,'data-ao="c" data-id="'+e.id+'"',AT_YA))+parH(e,ca,q)+(e.cas?'<div><small>🎯 <b>Adivinó:</b> atacó esa casilla sin verlo.'+((v=>v&&v[1]&&v[1]!=='s')(visDe(ficha(e.fa),o))?' El otro tampoco lo ve: se anulan y podía tirar un solo dado.':'')+'</small></div>':'')+(/🎵/.test(e.nt||'')?'<div><small>🎵 Le sumó su Inspiración bárdica ('+esc((/🎵(\+\d+)/.exec(e.nt)||[])[1]||'')+').</small></div>':'')+(nt.k?'<div><small>🩹 Si pega queda '+ETK[nt.k].ic+' '+ETK[nt.k].n+(nt.eu?' hasta el '+(nt.eu==='ini'?'principio':'final')+' del próximo turno de '+esc(e.na||'?'):'')+'.</small></div>':'')+(nt.r?'<div><small class="no">'+esc(nt.r)+'</small></div>':'')+
@@ -6257,20 +6273,21 @@ function pintarAtOv(){if(modo!=='dm'||TV)return;const GL=geLista(),L=S.cmb?ATEV.
  if(mx>ATMX){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}ATMX=mx}
  if(h===ATSIG&&(!h||$('atOv')&&!$('atOv').hidden))return;ATSIG=h;
  if(!h){const o=$('atOv');if(o)o.hidden=true;return}
- const o=atOvEl();o.innerHTML='<div class="fmT"><b>'+(GL.length?L.length?'⚔ Para confirmar':'✨ Conjuros para confirmar':'⚔ Ataques de los jugadores')+'</b><button type="button" data-ao="x" title="Más tarde: vuelve con lo próximo que llegue">✖</button></div>'+h;o.hidden=false}
+ const o=atOvEl();o.innerHTML='<div class="fmT"><b>'+(NL.length?L.length||GL.length?'⚔ Para confirmar':'💀 ¿Muerto o noqueado?':GL.length?L.length?'⚔ Para confirmar':'✨ Conjuros para confirmar':'⚔ Ataques de los jugadores')+'</b><button type="button" data-ao="x" title="Más tarde: vuelve con lo próximo que llegue">✖</button></div>'+h;o.hidden=false}
 async function atOvClick(ev){const b=ev.target.closest('button[data-ao]');if(!b||AT_YA)return;let k=b.dataset.ao;
  if(k==='p'){const e=ATEV.find(x=>+x.id===+b.dataset.id),p=e&&parDe(e,evCA(e)),o=e&&ficha(e.fo);if(!p)return;AT_YA=true;pintarAtOv();let r;try{r=await sb.rpc('acc_marcar',{p_c:p.c,p_k:'r',p_on:true})}catch(x){r={error:x}}AT_YA=false;if(r.error){avisoAt(r.error.message||String(r.error));pintarAtOv();return}
   const h=hpDe(o);if(h&&h.c)h.c.acc={...(h.c.acc||{}),r:1};iniCargar(true);avisoMapa('🛡 '+o.nombre+' usó '+p.n+': el golpe falla.'+(p.x?' '+p.x:''));k='0'}
- if(k==='x'){ATMIN=Math.max(ATMIN,...ATEV.map(e=>+e.id));GEMIN=Math.max(GEMIN,...GEV.map(e=>+e.id));pintarAtOv();return}
+ if(k==='nm'||k==='nq'){const f=ficha(b.dataset.id);if(k==='nm'||!f){NOQ.delete(b.dataset.id);MUSIG='';muMira();pintarAtOv();return}AT_YA=true;pintarAtOv();try{await noquear(f)}finally{AT_YA=false;pintarAtOv()}return}
+ if(k==='x'){NOQ.clear();MUSIG='';muMira();ATMIN=Math.max(ATMIN,...ATEV.map(e=>+e.id));GEMIN=Math.max(GEMIN,...GEV.map(e=>+e.id));pintarAtOv();return}
  if(k[0]==='g'){geResolver(k,b.dataset.id);return}
  if(k==='c'){const id=+b.dataset.id,n=+b.dataset.c,a=ATCOB.get(id);ATCOB.set(id,a&&a.n===n?a:{n,q:''});pintarAtOv();return}
  const Q=k==='t'?ATEV.filter(e=>+e.id>ATMIN&&e.d!=null&&atPega(e,evCA(e))===true&&hpDe(ficha(e.fo)||{})):ATEV.filter(x=>+x.id===+b.dataset.id);if(!Q.length)return;AT_YA=true;pintarAtOv();
  if(k==='r'){try{const e=Q[0],o=ficha(e.fo),n=gzDe(e),w=atArmas(ficha(e.fa)).find(w=>w.n===e.ar)||{},r=await sb.rpc('ataque_listo',{p_ev:e.id,p_on:false});
-   if(r.error)avisoAt(r.error.message||String(r.error));else{if(r.data===true&&o&&n){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));await vidaAplicar([{f:o,d:-rdDano(o,rdTipo(w),n,null,false).n}])}ATEV=ATEV.filter(x=>+x.id!==+e.id)}}finally{AT_YA=false}
+   if(r.error)avisoAt(r.error.message||String(r.error));else{if(r.data===true&&o&&n){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));await vidaAplicar([{f:o,d:-rdDano(o,rdTipo(w),n,null,false).n,cc:noqMe(ficha(e.fa),o,w)}])}ATEV=ATEV.filter(x=>+x.id!==+e.id)}}finally{AT_YA=false}
   atPing();pintarAtOv();atEvCargar();return}
  try{for(const e of Q){const z=evRd(e),n=k==='2'?Math.floor(e.d/2):k==='3'?e.d|0:z.n,nt=atNota(e),r=await sb.rpc('ataque_listo',{p_ev:e.id,p_on:k!=='0'});if(!r.error&&(k==='1'||k==='t'))rxUsa(ficha(e.fo),e.ti);
   if(r.error){avisoAt(r.error.message||String(r.error));break}
-  else{if(r.data===true&&k!=='0'&&(n>0||z.h)){const o=ficha(e.fo);if(o){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const a0=ficha(e.fa),dv=devL(a0,o,pkMe(a0,o,(atArmas(a0)||[]).find(w=>w.n===e.ar)));if(n>0)await vidaAplicar([{f:o,d:-n,g:pkG(ficha(e.fa),o,(atArmas(ficha(e.fa))||[]).find(w=>w.n===e.ar)||{n:e.ar,al:null},{t:e.t,nat:e.nat,cr:e.cr,cob:evCob(e).n})}]);await vexPone(ficha(e.fa),o,e.ar,n);if(nt.k&&e.d!=null)await atEstado(o,nt.k,nt.eu,ficha(e.fa));if(/🩸 Recupera/.test(e.nt||''))await vampi(ficha(e.fa),n);await znTira(e.fa,e.fo,e.ar,e.nt);{const a=ficha(e.fa);if(a&&(a.tipo!=='pj'||fsDe(a))&&!esMuerta(o))await riPone(a,o,e.ar,n);await gaLanza(a,o,e.ga,e.tir)}if(/🌟 Si pega/.test(e.nt||''))await efPega(e.fa,e.fo,e.ar,+((/deja su efecto N(\d)/.exec(e.nt)||[])[1])||0);if(dv.length)await devPega(a0,o,dv)}else avisoAt('No encuentro esa ficha en este mapa: descontalo a mano.')}
+  else{if(r.data===true&&k!=='0'&&(n>0||z.h)){const o=ficha(e.fo);if(o){while(VIDA_YA)await new Promise(z=>setTimeout(z,120));const a0=ficha(e.fa),dv=devL(a0,o,pkMe(a0,o,(atArmas(a0)||[]).find(w=>w.n===e.ar)));if(n>0)await vidaAplicar([{f:o,d:-n,cc:noqMe(a0,o,(atArmas(a0)||[]).find(w=>w.n===e.ar)),g:pkG(ficha(e.fa),o,(atArmas(ficha(e.fa))||[]).find(w=>w.n===e.ar)||{n:e.ar,al:null},{t:e.t,nat:e.nat,cr:e.cr,cob:evCob(e).n})}]);await vexPone(ficha(e.fa),o,e.ar,n);if(nt.k&&e.d!=null)await atEstado(o,nt.k,nt.eu,ficha(e.fa));if(/🩸 Recupera/.test(e.nt||''))await vampi(ficha(e.fa),n);await znTira(e.fa,e.fo,e.ar,e.nt);{const a=ficha(e.fa);if(a&&(a.tipo!=='pj'||fsDe(a))&&!esMuerta(o))await riPone(a,o,e.ar,n);await gaLanza(a,o,e.ga,e.tir)}if(/🌟 Si pega/.test(e.nt||''))await efPega(e.fa,e.fo,e.ar,+((/deja su efecto N(\d)/.exec(e.nt)||[])[1])||0);if(dv.length)await devPega(a0,o,dv)}else avisoAt('No encuentro esa ficha en este mapa: descontalo a mano.')}
    ATEV=ATEV.filter(x=>+x.id!==+e.id)}}}
  finally{AT_YA=false}atPing();pintarAtOv();atEvCargar()}
 function atIniciar(){if(TV||modo==='local')return;hpbPintar();geCargar();pkIniciar();if(modo!=='dm')return;

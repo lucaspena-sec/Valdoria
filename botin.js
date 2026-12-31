@@ -66,9 +66,9 @@ var BOTIN = (function () {
     } catch (e) { G.msg = 'No se pudo cargar el botín: ' + ((e && e.message) || e) }
     G.carg = false; pintar()
   }
-  // lo que llevaban las criaturas caídas (equipo del bestiario), junto por objeto
+  // lo que llevaban las criaturas caídas o noqueadas (equipo del bestiario), junto por objeto
   async function leerMuertos(CB) {
-    const L = CB.filter(c => c.tipo === 'criatura' && c.hp <= 0 && c.criatura_id != null), ids = [...new Set(L.map(c => c.criatura_id))]; G.muertos = []; if (!ids.length) return;
+    const L = CB.filter(c => c.tipo === 'criatura' && (c.hp <= 0 || Array.isArray(c.estados) && c.estados.some(e => e && e.k === 'inconsciente' && e.nq)) && c.criatura_id != null), ids = [...new Set(L.map(c => c.criatura_id))]; G.muertos = []; if (!ids.length) return;
     const r = await sb.from('criaturas').select('id,equipo:datos->equipo').in('id', ids), M = {};
     L.forEach(c => { const x = (r.data || []).find(z => z.id == c.criatura_id);
       (Array.isArray(x && x.equipo) ? x.equipo : []).forEach(e => { if (!e || !e.n || e.pend) return; const q = cant(e.q), it = (e.iid != null && catDe(e.iid)) || G.cat.find(i => cjNorm(i.nombre) === cjNorm(e.n));
