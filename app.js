@@ -617,6 +617,12 @@ function pdPintar() {
     PDJ.box.innerHTML = '<div>' + esc(g.l || '') + '</div><div style="font-size:44px;font-weight:bold;line-height:1.1">' + r.t + '</div><small>🎲 ' + v.join(' / ') + (g.k == 'v' ? ' ⬆' : g.k == 'd' ? ' ⬇' : '') + ' ' + sg(g.m || 0) + (g.x ? ' − ' + -g.x + ' agot.' : '') + (g.b ? ' ' + esc(g.b) : '') + (n == 20 ? ' · ✨ 20 natural' : n == 1 ? ' · 💀 1 natural' : '') + '</small>' + (r.psi ? '<div><button onclick="const i=PDJ.r.ped,t=PDJ.r.t;pdOk();psiTirar(i,t)" style="font-size:14px">🔮 ¿Fallaste? Sumá tu dado psiónico</button></div>' : '') + '<div><button onclick="pdOk()">OK</button></div>';
     return;
   }
+  if (d.sw) {   // ⚡ Alerta (setup_alerta.sql): ya tiraron todos y puede cambiar su iniciativa con un compañero
+    const bo = (c, t, x) => '<button onclick="pdCambia(' + c + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:16px;padding:9px;' + (x || '') + '">' + t + '</button>';
+    PDJ.box.innerHTML = '<b style="font-size:17px">⚡ Alerta: ¿cambiás tu iniciativa?</b>' + err + '<div style="margin:6px 0">La tuya es <b>' + d.mi + '</b>. Podés cambiarla con un compañero que esté de acuerdo:</div>' +
+      (d.l || []).map(x => bo(x.c, '<b>' + esc(x.n) + '</b> · ' + x.i)).join('') + bo('null', 'Me quedo con mi ' + d.mi, 'margin-top:10px;font-size:14px');
+    return;
+  }
   PDJ.box.innerHTML = '<b style="font-size:17px">' + (d.ini ? '⚔ ¡Combate! Tirá tu iniciativa' : '🎲 El DM te pide una tirada') + '</b>' + err + '<div style="display:flex;gap:4px;margin:8px 0">' + [['n', 'Normal'], ['v', '⬆ Ventaja'], ['d', '⬇ Desv.']].map(x => '<button aria-pressed="' + (PDJ.modo == x[0]) + '" onclick="PDJ.man=true;PDJ.modo=\'' + x[0] + '\';pdPintar()" style="flex:1;padding:6px 2px;font-size:13px;' + (PDJ.modo == x[0] ? 'background:#ffe08a;font-weight:bold' : '') + '">' + x[1] + '</button>').join('') + '</div>' + suBtn() +
     (d.ops.length > 1 ? '<small>Elegí una:</small>' : '') + d.ops.map((o, i) => '<button onclick="pdTirar(' + i + ')"' + (PDJ.hace ? ' disabled' : '') + ' style="display:block;width:100%;font-size:17px;padding:10px"><b>' + esc(o.n) + '</b> ' + sg(o.b) + '</button>').join('') +
     // 🎲 el que prefiere tirar su dado en la mesa (setup_iniciativa2.sql: llega d.mano)
@@ -635,6 +641,15 @@ async function pdTirar(i, dado) {
   try { if (typeof rtPing == 'function') { rtPing('pedido'); rtPing('dados'); rtPing('combate'); if (r.data.emp !== undefined) rtPing('tablero'); } } catch (e) {}
   if (r.data.emp && typeof tuVer == 'function') setTimeout(tuVer, 900);
   clearTimeout(PDJ.tm); PDJ.tm = setTimeout(pdOk, r.data.psi ? 30000 : 12000);
+}
+async function pdCambia(c) {
+  if (PDJ.hace || !PDJ.d) return; PDJ.hace = true; PDJ.err = ''; pdPintar();
+  let r; try { r = await sb.rpc('ini_cambiar', { p_c: c }); } catch (e) { r = { error: e }; }
+  PDJ.hace = false;
+  if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
+  PDJ.d = null; PDJ.k = 'null'; pdPintar();
+  try { if (typeof rtPing == 'function') ['pedido', 'dados', 'combate', 'tablero'].forEach(x => rtPing(x)); } catch (e) {}
+  if (r.data.emp && typeof tuVer == 'function') setTimeout(tuVer, 900);
 }
 function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }
 
