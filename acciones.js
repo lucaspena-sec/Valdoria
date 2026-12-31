@@ -6,6 +6,8 @@ const sin=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 const EST=[['encantado',/hechizad|encantad|charmed/],['agarrado',/agarrad|grappled/],['apresado',/apresad|restringid|inmovilizad|restrained/],['asustado',/asustad|atemorizad|frightened/],['aturdido',/aturdid|stunned/],['cegado',/cegad|\bcagado\b|blinded/],
  ['ensordecido',/ensordecid|deafened/],['envenenado',/envenenad|poisoned/],['inconsciente',/inconsciente|unconscious/],['paralizado',/paralizad|paralyzed/],['petrificado',/petrificad|petrified/],['incapacitado',/incapacitad|incapacitated/],['derribado',/derribad|\bpronad|\bprone\b/],
  ['agotado',/\b(?:suma|gana|sufre|recibe|obtiene|gains?)[^.]{0,25}?\b(?:nivel(?:es)? de (?:cansancio|agotamiento)|exhaustion)/]];
+// 🩸 baja la vida máxima lo que dañó: {k tipo que cuenta ('' todo), cur quien pega se cura lo mismo}. Lo que va en dados cada 24 horas (Momia, Otyugh) no entra
+const mxLee=s=>{const m=/(?:(?:puntos de (?:golpe|vida)|pg|vida) maxim[oa]s?|maximos? de (?:puntos de (?:golpe|vida)|pg))[^.]{0,60}?(?:reduc|reduz|disminu|baj)[^.]{0,40}?(?:cantidad|igual)[^.]{0,30}?dano(?: (?:de )?(acido|contundente|cortante|frio|fuego|fuerza|necrotico|perforante|psiquico|radiante|relampago|trueno|veneno))?/.exec(s);return m?{k:m[1]||'',cur:/recupera[^.]{0,30}(?:esa|la) misma cantidad/.test(s)}:null};
 const FALLO=/(?:^|[\s•\-])(?:primer )?fallo ?:|on a fail|failure ?:/,CORTA=/segundo fallo ?:|second failure ?:|(?:^|[\s•])(?:fallo o )?exito ?:|success ?:/;
 // el estado que deja al fallar: el primero que nombra; derribado queda para el final porque suele venir de regalo
 function estado(t){const L=[];EST.forEach(([k,r])=>{const g=new RegExp(r.source,'g');let m;while(m=g.exec(t)){const a=t.slice(Math.max(0,m.index-40),m.index),q=t.slice(Math.max(0,t.lastIndexOf('.',m.index)+1),m.index);
@@ -61,10 +63,10 @@ function uno(n,txt,g,ex){
   if((lt||nr||df||md)&&(du||rr||uno)){const f0=ef2&&ef2.f;len=!/\btir[a-z]* (?:1|un) ?d\d/.test(mal);const x=[nr?'Sin reacciones':'',un?'en su turno, acción o adicional, no las dos':'',df&&md?'también sus ataques con Fuerza van con desventaja':''].filter(Boolean).join('; ');
    ef2={q:'f',v4:1,rp:rr,d:du&&!rr?du:{t:'fin',r:10,o:'t',mn:1},f:()=>({...(f0?f0():{}),...(lt?{vx:.5}:{}),...(df?{cm:{fue:'d'},sm:{fue:'d'}}:{}),...(md?{dd:'-'+md[1]}:{}),...(x?{x:x[0].toUpperCase()+x.slice(1)}:{})})}}}
  if(/explota (?:al|cuando) (?:morir|muere)/.test(an))nota.push('Se usa cuando muere.');
- if(o)rev.push('un dado estaba mal copiado: revisalo');if(!dS&&!e&&!len)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
+ if(o)rev.push('un dado estaba mal copiado: revisalo');const mxv=mxLee(mal);if(!dS&&!e&&!len&&!mxv)rev.push('no encontré daño ni estado: el efecto resolvelo con el texto');
  if(dS&&dS.c.some(x=>!x.t)&&!dS.c.some(x=>x.t)&&/tipo elegido/.test(mal))nota.push('El tipo de daño lo elegís vos.');
  return{n:String(n).trim(),acn:1,g,mu:/explota (?:al|cuando) (?:morir|muer)|(?:al morir|cuando muer[ea]|cuando cae a 0 pg)[^.]{0,30}(?:explota|estalla)/.test(an),mal:fl,desc:String(txt).trim(),nv:0,sc,cd:cd?clampCd(+cd[1]):12,atq,...ex,
-  lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:sig&&se,i:sig&&si,f:sig&&sf,noi:sig,mv,ld:/enemig/.test(pre)?'e':'t',emp,ef:ef2,yo:mv||!!emp,dif:!mv&&!!ar&&/terreno dificil/.test(an+pre)||false,ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}
+  lee:{ar,at:false,sc,dS,dA:null,mi,es:e?e.k:'',er,rp,e:sig&&se,i:sig&&si,f:sig&&sf,noi:sig,mv,ld:/enemig/.test(pre)?'e':'t',emp,ef:ef2,yo:mv||!!emp,mxv,dif:!mv&&!!ar&&/terreno dificil/.test(an+pre)||false,ray:null,aq:null,ot:'',ea:'',eu:'',vam:false,nota,rev,sup:'',t:'',auto:true,ap:null,seg,enem:/enemig/.test(pre)}}}
 const clampCd=n=>Math.max(1,Math.min(30,n));
 const AC={acciones:'a',adicionales:'b',reacciones:'r',legendarias:'',rasgos:''},TIT={acciones:'Acciones',adicionales:'Acciones adicionales',reacciones:'Reacciones',legendarias:'👑 Legendarias',rasgos:'Rasgos'};
 function leer(d){const L=[],ya={};
@@ -109,9 +111,9 @@ function golpe(txt){const t0=LECTOR.interno.texto(String(txt||'')).t,h=/\b(?:aci
  if(/velocidad del objetivo (?:baja|se reduce) a 0/.test(t)){R.ef.vel=-60;R.d=R.d||dura(t)}if(/criatura[^.]*(?:empezara|empieza|comienza) a arder/.test(t)){R.ef.td={d:'1d4',t:'fuego',w:'i'};R.ef.x='Arde: se apaga con una Acción o agua'}
  const p=porTurno(t);if(p){const k=(R.es.find(x=>x.k==='agarrado')||R.es.find(x=>x.k==='apresado')||R.es.find(x=>x.k==='envenenado')||{}).k;R.ef.td=k?{...p,k}:p}
  // agarrado y, "mientras dure", otro estado: se cortan juntos
- if(/maldit[oa]|maximos? (?:del objetivo )?se reduce|fuerza del objetivo se reduce/.test(t))R.nota.push('Tiene un efecto más que resolvés con el texto.');if(/uno de los siguientes efectos/.test(t))R.nota.push('Elegí uno de sus efectos con el texto.');
+ R.mx=mxLee(t);if(/maldit[oa]|fuerza del objetivo se reduce/.test(t)||!R.mx&&/maximos? (?:del objetivo )?se reduce/.test(t))R.nota.push('Tiene un efecto más que resolvés con el texto.');if(/uno de los siguientes efectos/.test(t))R.nota.push('Elegí uno de sus efectos con el texto.');
  if(!R.d&&R.ef.nc){const x=R.es.find(x=>x.d);if(x)R.d=x.d}
- if(!Object.keys(R.ef).length)R.ef=null;return R.es.length||R.emp||R.ef||R.tmp||R.vam||R.nota.length?R:null}
+ if(!Object.keys(R.ef).length)R.ef=null;return R.es.length||R.emp||R.ef||R.tmp||R.vam||R.mx||R.nota.length?R:null}
 /* rasgos que cambian una tirada o pasan solos en su turno: {man ventaja con un aliado al lado, fre contra heridos, mal maltrecho, bor lo atacan con desventaja, aut aura de autoridad, eva evasión, reg {n, g, sin}, au [{n, g, t, L, w}]} */
 const CR2=new WeakMap();
 function rasgos(d){if(!d||typeof d!=='object')return{au:[]};if(CR2.has(d))return CR2.get(d);const R={au:[]};
