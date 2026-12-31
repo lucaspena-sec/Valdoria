@@ -886,6 +886,7 @@ function pasador(f,mult,AR){const fly=enAire(f),GA=gatea(f)?5:0,MU=mult||1,T=ter
   por:(a,b,da,db)=>{if(!pasa(a,b,da,db))return '🧱 Hay una pared, una puerta cerrada o una cobertura total';
    for(const o of off){const g=GE.get((a+da+o[0])+','+(b+db+o[1]));if(g&&g.b&&!dmv)return '🚫 '+g.x.nombre+' cierra el paso'}
    const ob=objBloquea(f,{a:a+da,b:b+db});return ob?'🚫 '+nomObj(ob)+' bloquea el paso':'🚫 No hay paso'}}}
+const alcFuera=()=>{const g=$('alc');if(g&&g.firstChild)g.innerHTML=''};   // mientras camina: rehacerlo en cada paso era lo que más pesaba, y se veía saltar
 function dibujarAlcance(){const g=$('alc');if(!g)return;if(GIR){g.innerHTML=girDibujo();return}const zd=znDib();if(zd){g.innerHTML=zd;return}const f=ficha(sel);
  if(!ALC_ON||!f||AG_TOOL||REG_ON||!puedeMover(f)){g.innerHTML='';return}
  // velocidad con 🩹 estados (con setup_movimiento la calcula el servidor); lleno = lo que le queda caminando, punteado = si corre
@@ -2944,7 +2945,7 @@ function pintarFichas(){
   // foto del retrato o de la criatura (si no carga, se queda el emoji)
   if(el._img!==f.imagen){el._img=f.imagen;el.classList.remove('conimg');el.style.backgroundImage='';
    if(f.imagen){const im=new Image(),u=f.imagen;im.onload=()=>{if(el._img===u){el.style.backgroundImage="url('"+u.replace(/'/g,'%27')+"')";el.classList.add('conimg')}};im.src=u}}});
- [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia(nb);pintarMenu();if(typeof segMira==='function'){segMira();miniLuego()}}
+ [...box.children].forEach(el=>{if(!vivas.has(el.dataset.id))el.remove()});pintarPrevSel();dibujarHuellas();syncTam();if(CAMINANDO)alcFuera();else dibujarAlcance();pintarCmb();recalcArea();recalcEf();nieblaAlDia(nb);pintarMenu();if(typeof segMira==='function'){segMira();miniLuego()}}
 // si se movió un PJ que mira o una ficha con luz, se rehace la sombra al toque (sin esperar al servidor)
 let NBVK='';function nieblaAlDia(nb){if(!S.som){if(nb)dibujarNiebla();return}const k=(sombraOn()?obsVista().map(o=>o.a+','+o.b+','+o.vo+','+o.h+(o.s?'s':'')).join(';')+tvK():'')+'|'+luzSig()+'|'+S.fichas.filter(f=>f.al>0).map(f=>f.id+f.al).join();if(k!==NBVK){NBVK=k;dibujarNiebla()}}
 function syncUI(){
@@ -5374,8 +5375,8 @@ async function iniCargar(forzar){
  if(INI.ok===false||modo==='local')return;
  if(!S.cmb){if(INI.d){INI.d=null;INI.k='';pintarIni()}return}
  const k=S.cmb.ronda+'|'+S.cmb.id;if(!forzar&&k===INI.k&&Date.now()-INI.t<15000)return;
- if(INI.carg){INI.otra=true;return}
- INI.carg=true;let r;try{r=await sb.rpc('combate_orden',{p_tv:!!TV})}catch(x){r={error:x}}INI.carg=false;
+ if(INI.carg){if(forzar||k!==INI.kq)INI.otra=true;return}   // el mismo pedido ya está en camino
+ INI.carg=true;INI.kq=k;let r;try{r=await sb.rpc('combate_orden',{p_tv:!!TV})}catch(x){r={error:x}}INI.carg=false;
  if(r.error){if(faltaFn(r.error)){INI.ok=false;INI.d=null;pintarIni()}}
  else{INI.ok=true;INI.k=k;INI.t=Date.now();INI.d=r.data&&r.data.a?r.data:null;pintarIni();pintarZn();pintarIv()}
  if(INI.otra){INI.otra=false;iniCargar(true)}}
@@ -5447,7 +5448,9 @@ const miPJ=()=>S.yo?S.fichas.find(x=>x.tipo==='pj'&&x.jugador===S.yo)||null:null
 /* ---------- 🗺 minimapa y 🎯 seguir: solo cuando el mapa no entra cómodo en la pantalla (casillas de menos de 22 px al verlo entero) ---------- */
 var MINI_ON=true,SEG=false,SEGK='',MINIB={k:'',c:null},MINIRAF=0,MINIV='';
 try{MINI_ON=localStorage.getItem('valdoriaMini')!=='0'}catch(e){}
-function mapaGrande(){if(TV)return false;const r=rect();if(!r.width||!S.W||!S.H)return false;return S.size*Math.min(r.width/S.W,r.height/S.H)<22}
+// tamaño de la vista sin obligar al navegador a medir todo en cada cuadro (esto corre con cada paso, arrastre y zoom)
+var TAMV=null;if(window.ResizeObserver)new ResizeObserver(()=>{const r=rect();TAMV={width:r.width,height:r.height}}).observe(vista);
+function mapaGrande(){if(TV)return false;const r=TAMV||rect();if(!r.width||!S.W||!S.H)return false;return S.size*Math.min(r.width/S.W,r.height/S.H)<22}
 function segFicha(){if(modo==='jug')return miPJ();return S.fichas.find(esTurno)||null}   // jugador: su PJ · DM: quien tiene el turno
 function miniLuego(){if(!MINIRAF)MINIRAF=requestAnimationFrame(()=>{MINIRAF=0;miniPintar()})}
 function miniTam(){const m=window.innerWidth<=600?110:150,e=Math.max(S.W,S.H),k=m/e;return{w:Math.max(24,Math.round(S.W*k)),h:Math.max(24,Math.round(S.H*k)),k}}
@@ -5479,7 +5482,7 @@ function miniPintar(){if(!miniBtns()||!MINI_ON)return;const T=miniTam(),cv=$('mi
  S.fichas.forEach(f=>{if(modo==='jug'&&f.vis===false)return;if(fichaTapada(f))return;const p=centroFicha(f),r=Math.max(2.6*u,anchoFicha(f)/2);
   g.globalAlpha=f.vis===false?.45:1;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fillStyle=COL[f.tipo]||'#888';g.fill();
   const mio=yo&&f.jugador===yo,tu=esTurno(f);if(mio||tu){g.lineWidth=1.6*u;g.strokeStyle=tu?'#ffd54a':'#fff';g.stroke()}});
- g.globalAlpha=1;const r=rect(),mn=8*u;let x=-V.x/V.k,y=-V.y/V.k,w=r.width/V.k,h=r.height/V.k;   // la parte que se está mirando (nunca más chica que 8 px, para que se vea)
+ g.globalAlpha=1;const r=TAMV||rect(),mn=8*u;let x=-V.x/V.k,y=-V.y/V.k,w=r.width/V.k,h=r.height/V.k;   // la parte que se está mirando (nunca más chica que 8 px, para que se vea)
  if(w<mn){x-=(mn-w)/2;w=mn}if(h<mn){y-=(mn-h)/2;h=mn}g.lineWidth=1.5*u;g.strokeStyle='#ffd54a';g.strokeRect(x,y,w,h)}
 // tocar o arrastrar en el minimapa lleva la vista ahí
 function miniIr(e){const cv=$('miniC'),b=cv.getBoundingClientRect(),T=miniTam(),r=rect();
@@ -5643,7 +5646,7 @@ const atPies=(f,o)=>Math.max(mnDist(f,o)*FT,Math.abs((f.al|0)-(o.al|0)));
 var VIS=new Map(),VTA_OK=null,VISQ={},VISH=0;
 const visSg=(f,o)=>[f.a,f.b,f.al|0,f.sg,o.a,o.b,o.al|0,o.sg,JSON.stringify(estF(f)||0),JSON.stringify(estF(o)||0),MUV,AGSIG,NBSIG,luzSig()].join('|');
 function visDe(f,o){if(VTA_OK===false||modo==='local'||TV||!S.cmb||!f||!o||f===o||f.cas||o.cas)return null;const v=VIS.get(f.id+'|'+o.id),s=visSg(f,o),ok=v&&v.s===s;
- if(!ok||Date.now()-v.t>9000){(VISQ[f.id]=VISQ[f.id]||new Set()).add(o.id);if(!VISH)VISH=setTimeout(async()=>{const Q=VISQ;VISQ={};VISH=0;const c=(await Promise.all(Object.keys(Q).map(i=>visTraer(i,[...Q[i]])))).some(Boolean);if(c){pintarMenu();if(cjAbierto(cjFuente()))cjPintar(true)}},40)}
+ if((!ok||Date.now()-v.t>9000)&&!CAMINANDO){(VISQ[f.id]=VISQ[f.id]||new Set()).add(o.id);if(!VISH)VISH=setTimeout(async()=>{const Q=VISQ;VISQ={};VISH=0;const c=(await Promise.all(Object.keys(Q).map(i=>visTraer(i,[...Q[i]])))).some(Boolean);if(c){pintarMenu();if(cjAbierto(cjFuente()))cjPintar(true)}},40)}
  return ok?v.r:null}
 async function visTraer(id,os){const f=ficha(id),L=os.map(ficha).filter(Boolean).slice(0,25),sg=L.map(o=>f&&visSg(f,o));if(!f||!L.length||VTA_OK===false)return false;let r;try{r=await sb.rpc('vistas',{p_fa:id,p_fo:L.map(o=>o.id)})}catch(e){return false}
  if(r.error){if(faltaFn(r.error))VTA_OK=false;return false}VTA_OK=true;let c=false;if(VIS.size>400)VIS.clear();
@@ -6529,18 +6532,19 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
  b.nextElementSibling.remove();$('volverE').innerHTML='←<span class="lg"> Escenario</span>';$('tvAbrir').innerHTML='📺<span class="lg"> TV</span>';const th=document.createElement('div');th.id='telHost';b.after($('volverE'),$('tvAbrir'),th);
  t.querySelector('.tbu>.tbs').remove();t.appendChild(t.querySelector('.oroT'))}   // el oro aparte: si el nombre es largo se corta el nombre
 (async()=>{
+ const PV=sb.rpc(TV?'tablero_ver_tv':'tablero_ver').then(r=>r,e=>({error:e}));   // el mapa se pide ya, a la vez que quién sos: antes esperaba dos vueltas de internet
  const p=await cabecera('Tablero');if(!p)return;menuFino();if(window.MPJ)MPJ.yo=p.id;YO=p;if(typeof DMESA!=='undefined'){if(DMESA.alNuevo)DMESA.alNuevo.push(caerDeMesa);if(DMESA.oyentes)DMESA.oyentes.push(()=>pintarHist());DMESA.iniciar()}
- const r=await sb.rpc(TV?'tablero_ver_tv':'tablero_ver');
+ const r=await PV;
  if(r.error&&TV){aviso(/tablero_ver_tv|PGRST202|could not find/i.test(r.error.message||'')?'El modo TV necesita setup_tablero14.sql en Supabase.':r.error.message);return}
  if(r.error){
   if(/tablero_ver|PGRST202|could not find|does not exist/i.test(r.error.message||'')){modo='local';cargarLocal();setNb(S.nb);aviso('Modo local: para compartir el tablero con los jugadores corré setup_tablero.sql en Supabase.',true)}
   else{aviso(r.error.message);return}}
  else modo=r.data.dir&&!TV?'dm':'jug';
  document.body.classList.add('m-'+modo);$('bCR').hidden=modo!=='local';
- if(modo==='local')OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
+ if(modo==='local'||r.data&&r.data.pas!==undefined)OBJ_OK=true;else sb.from('tablero_agregados').select('bloquea').limit(1).then(x=>{OBJ_OK=!x.error},()=>{});   // ¿está corrido setup_tablero12.sql?
  if(modo==='local'||modo==='dm'){
   $('panel').style.display='block';
-  if(modo==='dm'){S=DEF();S.fichas=[];cargarPJs();sb.from('combatientes').select('conc_p').limit(1).then(x=>{CONC_OK=!x.error},()=>{CONC_OK=false});cargarCuentas();const mp=cargarMapas();CRP=crTraer().then(x=>{CRS=x.data||[];opcionesCR();pintarCrFav()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}}
+  if(modo==='dm'){S=DEF();S.fichas=[];if(r.data.zon!==undefined)CONC_OK=true;else sb.from('combatientes').select('conc_p').limit(1).then(x=>{CONC_OK=!x.error},()=>{CONC_OK=false})}}
  else{$('panel').style.display='none';if(MPED!=null||ENCPED!=null){MPED=ENCPED=null;aviso('Solo quien dirige la mesa puede abrir mapas o poner encuentros en el tablero.')}}
  if(modo==='local'){
   estado(ayuda());pintarAgr();
@@ -6549,6 +6553,7 @@ function menuFino(){const b=$('menuB'),t=b&&b.parentNode;if(TV||!t)return;   // 
   else{S.bg={tipo:'',url:''};despuesDelFondo(false)}
   aplicarHabPend();return}
  pintarHist();pintarAgr();ULT=claveEf(r.data);puOye('tab',()=>{if(!(G||ocupado()))ver()},{propia:true,max:()=>60000});puOye('tu',()=>{iniCargar(true);concCargar(true)});puSabe('tab',r.data.pl);aplicar(r.data);estado(ayuda());
+ if(modo==='dm'){cargarPJs();cargarCuentas();const mp=cargarMapas();CRP=crTraer().then(x=>{CRS=x.data||[];opcionesCR();pintarCrFav()});cargarEncT();if(ENCPED!=null)Promise.all([mp,CRP,ENCTP]).then(encPedidoT)}   // las listas de preparar van después de lo que se ve en el mapa
  if($('vista').style.display!=='none'){encuadrar();encMira();CAMK='';camTV(true)}
  if(TV){despierto();document.addEventListener('visibilitychange',despierto)}
  rtIniciar('tablero',()=>ver());

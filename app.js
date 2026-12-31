@@ -111,20 +111,21 @@ async function perfil(opc) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.href = 'index.html'; return null; }
   puArranca();   // el primer pulso sale antes que las consultas de la página: así lo que se pide después ya es más nuevo
+  const pr = sb.rpc('mi_rol').then(r => r, () => null);   // va a la vez que el personaje: esperar uno para pedir el otro era una vuelta de internet de más en cada página
   let { data, error } = await sb.from('profiles').select('*').eq('cuenta_id', session.user.id).eq('es_actual', true).is('borrado_en', null).limit(1);
   if (error) { // base de datos todavía sin setup_personajes.sql: funciona como antes
     const r = await sb.from('profiles').select('*').eq('id', session.user.id).single();
-    return await _rol(r.data);
+    return await _rol(r.data, pr);
   }
   const p = data && data[0];
   if (!p) { if (!(opc && opc.sinPJ)) location.href = 'personajes.html'; return null; }
-  return await _rol(p);
+  return await _rol(p, pr);
 }
 // Rol de la cuenta: DM principal, sub-DM, y quién dirige la mesa (si todavía no corriste setup_subdm.sql, todo sigue como antes)
-async function _rol(p) {
+async function _rol(p, pr) {
   if (!p) return p;
   let rol = null;
-  try { const r = await sb.rpc('mi_rol'); if (!r.error && r.data) rol = r.data; } catch (e) {}
+  try { const r = await (pr || sb.rpc('mi_rol')); if (r && !r.error && r.data) rol = r.data; } catch (e) {}
   if (!rol) rol = { dm: !!p.is_dm, subdm: false, master: !!p.is_dm, dirige: !!p.is_dm, director: null, director_nombre: null };
   p.master = !!rol.master; p.subdm = !!rol.subdm; p.dirige = !!rol.dirige; p.mesa = rol.director ? (rol.director_nombre || '?') : ''; p.espia = !!rol.espia; p.espiaHasta = rol.espia_hasta || null; p.pendientes = rol.pendientes || 0; p.cambiarClave = !!rol.cambiar_clave;
   if (p.cambiarClave && !/clave\.html$/.test(location.pathname)) location.href = 'clave.html';
