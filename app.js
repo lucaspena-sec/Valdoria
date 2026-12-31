@@ -467,7 +467,7 @@ async function pisVer() {
   (document.fullscreenElement || document.body).appendChild(b); carteles();
 }
 async function pisLeer(id) {
-  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=4'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
+  try { if (!window.PISTAS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'pistas.js?v=5'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); PISTAS.leer(id); }
   catch (e) { location.href = 'pistas.html?id=' + id; }
 }
 

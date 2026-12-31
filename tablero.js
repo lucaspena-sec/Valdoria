@@ -851,6 +851,16 @@ const mvDe=f=>MV_OK&&modo!=='local'?(MVI&&MVI.f===f.id?MVI:null):null;
 // "9 m", "30 pies", "40 ft", "30" -> pies. Sin unidad, los números chicos (hasta 18) se toman como metros.
 function leerVel(t){if(t==null)return null;const m=String(t).replace(',','.').match(/(\d+(?:\.\d+)?)\s*(metros?\b|mts?\b|m\b|ft\b|feet\b|foot\b|pies?\b)?/i);if(!m)return null;
  const n=parseFloat(m[1]),u=(m[2]||'').toLowerCase(),metros=u?u.charAt(0)==='m':n<=18;return clamp(Math.round(metros?n/.3:n),0,600)}
+/* 🏊 otras formas de moverse que trae el texto de la velocidad: "10 pies, nadar 40 pies, trepar 20 pies" → [{k c|n|t|e|x, i ícono, t nombre, v pies}]. Volar no va acá: tiene su botón 🪽 */
+const VMOD=[['n',/nad|nataci|swim/,'🏊','Nadar'],['t',/trep|escal|climb/,'🧗','Trepar'],['e',/excav|cavar|burrow/,'⛏','Excavar']];
+function velModos(txt){const s=String(txt==null?'':txt),L=[],M=[...s.matchAll(/\d+(?:[.,]\d+)?\s*(?:metros?\b|mts?\b|m\b|ft\b|feet\b|foot\b|pies?\b)?/gi)];let fin=0;
+ M.forEach((m,i)=>{const an=s.slice(fin,m.index).toLowerCase(),f0=m.index+m[0].length,de=s.slice(f0,M[i+1]?M[i+1].index:s.length).split(/[,;.]/)[0].toLowerCase();fin=f0;if(/vol|vuel|fly/.test(an)||/^\s*\+\s*$/.test(an))return;
+  const v=leerVel(m[0]),q=VMOD.find(z=>z[1].test(an));if(!v||L.some(x=>q&&x.k===q[0]))return;
+  if(q)L.push({k:q[0],i:q[2],t:q[3],v});else if(!i)L.push({k:'c',i:'🚶',t:'Caminar',v});
+  else{const n=de.replace(/[()]/g,' ').replace(/\bsolo\b/g,'').replace(/\s+/g,' ').trim();if(n&&L.length)L.push({k:'x',i:'🐾',t:n.charAt(0).toUpperCase()+n.slice(1,34),v})}});
+ return L}
+// con qué velocidad entra al mapa: lo que casi no camina y nada (un tiburón) entra nadando
+const velCr=txt=>{const v=leerVel(txt),n=velModos(txt).find(x=>x.k==='n');return n&&v!=null&&v<=5&&n.v>v&&!/vol|vuel|fly/i.test(txt)?n.v:v};
 const usado=f=>{if(MV_OK&&modo!=='local'){const m=mvDe(f);return m?m.g|0:0}return(S.cmb&&S.cmb.tipo==='pj'&&f.jugador&&f.jugador===S.cmb.jugador)?(MOV[f.id]||0):0};
 // lo que le queda caminando (velocidad + lo de correr − lo gastado) y si todavía puede correr (sumaría su velocidad otra vez)
 function movResto(f,V){const m=mvDe(f),x=m?m.x|0:0,r=m?m.r||'':'';return{w:Math.max(0,V+x-usado(f)),corre:!MV_OK||modo==='local'||!m?true:r.length<2,x,r}}
@@ -866,11 +876,27 @@ function terrenoMapas(q){const dif=new Set(),niv=new Map(),bl=new Set(),blH=new 
 // AR = las que arrastra (no le estorban). Quien dirige pasa por donde quiera: solo le cuesta
 // mal(a,b,na,nb) = pasos que se quieren evitar (camino automático con avisos de peligro)
 // hasta = "a,b": corta apenas sabe lo que cuesta llegar a ESA casilla (mismo costo y mismo camino, sin recorrer medio mapa)
-function alcance(f,tope,vel,mult,AR,mal,hasta){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),P=pasador(f,mult,AR);
- cost.set(f.a+','+f.b,0);B[0].push([f.a,f.b]);
+// ¿se puede estar en esa casilla? el mapa y 3 casillas alrededor. Una ficha que arranca más afuera no tiene ese límite
+function cercaMapa(f){const m=4*S.size,dentro=(a,b)=>{const c=centroCelda(a,b);return c.x>=-m&&c.x<=S.W+m&&c.y>=-m&&c.y<=S.H+m};return dentro(f.a,f.b)?dentro:()=>true}
+// ¿hay algún paso hasta esa casilla, cueste lo que cueste? (se pregunta recién cuando la búsqueda se alarga) Avanza desde las dos puntas a la vez: si una quedó encerrada se sabe enseguida (antes, tocar una habitación cerrada recorría todo y trababa la pantalla)
+function hayPaso(f,hasta,P,dirs,den){const k0=f.a+','+f.b;if(k0===hasta)return true;const c=hasta.split(',').map(Number);if(!den(c[0],c[1]))return false;
+ const A=new Set([k0]),Z=new Set([hasta]);let fa=[[f.a,f.b]],fz=[c];
+ while(fa.length&&fz.length){const ida=fa.length<=fz.length,sig=[],yo=ida?A:Z,ot=ida?Z:A;
+  for(const[a,b]of ida?fa:fz)for(const[da,db]of dirs){const na=a+da,nb=b+db,k=na+','+nb;if(yo.has(k)||!den(na,nb)||(ida?P.paso(a,b,da,db):P.paso(na,nb,-da,-db))<0)continue;if(ot.has(k))return true;yo.add(k);sig.push([na,nb])}
+  if(ida)fa=sig;else fz=sig}
+ return false}
+function alcance(f,tope,vel,mult,AR,mal,hasta){const V=vel!=null?vel:velDe(f),lim=tope!=null?tope:Math.min(600,2*V),dirs=S.forma==='hex'?DIRS_HEX:DIRS_SQ,cost=new Map(),prev=new Map(),B=Array.from({length:lim+1},()=>[]),P=pasador(f,mult,AR),den=cercaMapa(f);
+ cost.set(f.a+','+f.b,0);
+ let sirve=null;if(hasta){   // una sola casilla: va derecho hacia ella (lo gastado + lo que falta como mínimo) y descarta lo que ya no llega. Eso dice cuánto cuesta; el camino se arma después con la regla de siempre, solo con casillas que pueden ser parte (entre dos que cuestan igual tiene que salir el mismo: el derecho)
+  const h=hasta.split(',').map(Number),D={a:h[0],b:h[1]},mi=5*(mult||1),falta=(a,b)=>distancia({a,b},D)*mi;let n=0,f0=falta(f.a,f.b);if(f0>lim||!den(D.a,D.b))return{cost,V,lim,prev};B[f0].push([f.a,f.b,0]);
+  for(let c=f0;c<=lim;c++){const L=B[c];while(L.length){const[a,b,g]=L.pop(),k=a+','+b;if(cost.get(k)!==g)continue;if(k===hasta){sirve=(x,y,z)=>z+falta(x,y)<=g;break}if(++n===600&&!hayPaso(f,hasta,P,dirs,den))return{cost:new Map([[f.a+','+f.b,0]]),V,lim,prev};
+   for(const[da,db]of dirs){const na=a+da,nb=b+db;if(!den(na,nb))continue;const p=P.paso(a,b,da,db);if(p<0||mal&&mal(a,b,na,nb))continue;const kk=na+','+nb,nc=g+p,t=nc+falta(na,nb);if(t<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[t].push([na,nb,nc])}}}if(sirve)break}
+  if(!sirve){cost.delete(hasta);return{cost,V,lim,prev}}
+  cost.clear();prev.clear();B.forEach(x=>x.length=0);cost.set(f.a+','+f.b,0)}
+ B[0].push([f.a,f.b]);
  for(let c=0;c<=lim;c++){if(hasta&&cost.get(hasta)<=c)break;const L=B[c];for(let i=0;i<L.length;i++){const[a,b]=L[i],k=a+','+b;if(cost.get(k)!==c)continue;
-  for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500)continue;const kk=na+','+nb,p=P.paso(a,b,da,db);if(p<0||mal&&mal(a,b,na,nb))continue;   // un objeto que bloquea, un enemigo o una pared: no se puede pasar
-   const nc=c+p;if(nc<=lim&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
+  for(const[da,db]of dirs){const na=a+da,nb=b+db;if(Math.abs(na)>500||Math.abs(nb)>500||!den(na,nb))continue;const kk=na+','+nb,p=P.paso(a,b,da,db);if(p<0||mal&&mal(a,b,na,nb))continue;   // un objeto que bloquea, un enemigo o una pared: no se puede pasar
+   const nc=c+p;if(nc<=lim&&(!sirve||sirve(na,nb,nc))&&(!cost.has(kk)||nc<cost.get(kk))){cost.set(kk,nc);prev.set(kk,k);B[nc].push([na,nb])}}}}
  return{cost,V,lim,prev}}
 // lo que cuesta UN paso de la ficha (−1 = no se puede). Es la misma cuenta para el alcance y para el camino dibujado
 const zn5=()=>!!ZON&&+ZON.v>=5;   // setup_estados3.sql
@@ -913,8 +939,20 @@ function turnoChips(){let h='';const f=turnoF();if(!f)return '';const ch=(t,ti)=
 // 🏃 Correr (como Acción o como Acción adicional; tocar otra vez la misma lo deshace)
 function corHtml(){if(!MVI)return '';const f=ficha(MVI.f);if(!f)return '';const R=movResto(f,MVI.v|0),r=MVI.r||'',ds=CORRIENDO?' disabled':'';
  const b=(k,t)=>'<button type="button" data-cor="'+k+'"'+(r.includes(k)?' class="corOn"':'')+ds+'>'+(r.includes(k)?'↩ Deshacer '+t:t)+'</button>';
- return '<div class="corW"><div>👣 A <b>'+esc(f.nombre)+'</b> le quedan <b>'+valTxt(R.w)+'</b></div>'+(gatea(f)?'<div class="trow"><span>🛌 Se arrastra: cada casilla cuesta '+valTxt(5)+' más.</span><button type="button" data-lev="1"'+(LEV_YA||!(MVI.v|0)?' disabled':'')+'>🧍 Levantarse ('+valTxt(Math.floor((MVI.v|0)/2))+')</button></div>':'')+'<div class="trow"><b>🏃 Correr</b> '+corModoHtml(f)+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div>'+retHtml(f)+'</div>'}
+ return '<div class="corW"><div>👣 A <b>'+esc(f.nombre)+'</b> le quedan <b>'+valTxt(R.w)+'</b></div>'+velModH(f)+(gatea(f)?'<div class="trow"><span>🛌 Se arrastra: cada casilla cuesta '+valTxt(5)+' más.</span><button type="button" data-lev="1"'+(LEV_YA||!(MVI.v|0)?' disabled':'')+'>🧍 Levantarse ('+valTxt(Math.floor((MVI.v|0)/2))+')</button></div>':'')+'<div class="trow"><b>🏃 Correr</b> '+corModoHtml(f)+b('a','⚔ Como Acción')+b('b','⚡ Como Adicional')+'</div>'+retHtml(f)+'</div>'}
 
+// 🏊 nadar, trepar o excavar: cambia la velocidad con la que se mueve la ficha. Quien dirige, cualquiera; el jugador, la suya (setup_modo.sql)
+var VMO_OK=true,VMO_YA=false;
+const velTexto=f=>fsDe(f)?(fsDe(f).d||{}).vel:f.tipo==='pj'?(ATPJ[f.jugador]||{}).vel:(crd(f,true)||{d:{}}).d.vel;
+function velModH(f){if(!f||TV||znF(f)||(ajDe(f)||{}).vel!=null||modo==='jug'&&(!VMO_OK||!esMia(f))||modo==='local')return'';const L=velModos(velTexto(f));if(L.length<2||modo==='jug'&&!L.some(x=>'nte'.includes(x.k)))return'';const on=L.find(x=>x.v===velDe(f));
+ return'<div class="trow velM"><b>Se mueve:</b> '+L.filter(x=>modo!=='jug'||x.k!=='x').map(x=>'<button type="button" data-velm="'+x.k+'" data-v="'+x.v+'" data-f="'+esc(f.id)+'"'+(x===on?' class="corOn" aria-pressed="true"':'')+(VMO_YA?' disabled':'')+'>'+x.i+' '+esc(x.t)+' '+valTxt(x.v)+'</button>').join('')+'</div>'}
+async function velModPon(b){const f=ficha(b.dataset.f),v=+b.dataset.v,k=b.dataset.velm;if(!f||VMO_YA||velDe(f)===v)return;
+ if(modo==='dm'){f.vel=v;pintarSel();await op(sb.from('tablero_fichas').upsert([aFila(f)]))}
+ else{VMO_YA=true;pintarAg();let r;try{r=await sb.rpc('tablero_modo',{p_id:f.id,p_k:k})}catch(e){r={error:e}}VMO_YA=false;
+  if(r.error){if(faltaFn(r.error)){VMO_OK=false;avisoMapa('Para nadar o trepar, el DM tiene que correr setup_modo.sql.')}else avisoMapa(r.error.message||String(r.error));pintarAg();return}
+  f.vel=r.data;try{rtPing('tablero')}catch(e){}}
+ pintarHl();pintarSel();avisoMapa(b.textContent.trim()+': así se mueve ahora '+f.nombre+'.');await ver(true);pintarSel();pintarAg()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-velm]');if(b&&!b.disabled)velModPon(b)});
 // 🏃🪽 Correr (2024): suma tu Velocidad, o una velocidad especial (vuelo) si elegís esa. CORM: null = automático (volando si está en el aire)
 var CORM=null,COR2=true,LEV_YA=false;
 // 🧍 levantarse: gasta la mitad de la velocidad y saca Derribado
@@ -1442,7 +1480,7 @@ $('bVel').onclick=()=>{const f=elegida();if(!f)return;const v=prompt('Velocidad 
 $('bVelSync').onclick=async()=>{
  const[fi,cr]=await Promise.all([sb.from('fichas').select('user_id,vel:datos->>vel'),sb.from('criaturas').select('id,vel:datos->>vel')]);
  if(fi.error||cr.error){aviso((fi.error||cr.error).message);return}
- const mp={};(fi.data||[]).forEach(x=>{mp['p'+x.user_id]=leerVel(x.vel)});(cr.data||[]).forEach(x=>{mp['c'+x.id]=leerVel(x.vel)});
+ const mp={};(fi.data||[]).forEach(x=>{mp['p'+x.user_id]=leerVel(x.vel)});(cr.data||[]).forEach(x=>{mp['c'+x.id]=velCr(x.vel)});
  const cam=[];S.fichas.forEach(f=>{const v=(f.tipo==='pj'&&f.jugador)?mp['p'+f.jugador]:(f.cid?mp['c'+f.cid]:null);if(v!=null&&v!==f.vel){f.vel=v;cam.push(f)}});
  if(!cam.length){aviso('Las velocidades ya están al día (o no se pudieron leer).',true);return}
  aviso('',true);persistirF(cam);pintarHl();estado('Velocidad actualizada en '+cam.length+' ficha'+(cam.length==1?'':'s')+'.')};
@@ -1547,12 +1585,12 @@ async function mapaSalir(tit,bot){const v=await mapaVers(),n=esc(nomMapa(MAPA)),
    b('si','💾 Guardar y '+bot.toLowerCase(),'«'+n+'» queda como está ahora.')+
    (v.falta?'<small>'+VERSQL+'</small>':b('no','🚪 '+bot+' sin guardar','«'+n+'» queda como en su último guardado'+(g?' ('+fechaHora(g.f)+')':'')+'.')))+
   b('','✖ Quedarme','No cambia nada.'))}
-async function pedirAbrir(x){await cargarMapas();if(x.id===MAPA){estado('«'+x.n+'» ya está en pantalla.');return}
+async function pedirAbrir(x){await mapaCambio();if(x.id===MAPA){estado('«'+x.n+'» ya está en pantalla.');return}
  const q=await mapaSalir('Abrir el mapa «'+esc(x.n)+'»','Abrir');if(q)await abrirMapa(x.id,q==='no')}
 async function verVersiones(){
  if(!MAPS_OK){aviso('Para usar mapas corré setup_tablero7.sql en Supabase.');return}
  if(MAPA==null){avisoMapa('Este tablero todavía no está guardado como mapa: primero tocá 💾 Guardar.');return}
- await mapaQuieto();await cargarMapas();const id=MAPA,v=await mapaVers();if(v.falta||v.error){avisoMapa(v.falta?VERSQL:v.error);return}
+ await mapaQuieto();await mapaCambio();const id=MAPA,v=await mapaVers();if(v.falta||v.error){avisoMapa(v.falta?VERSQL:v.error);return}
  const n=(k,s,p)=>k?k+' '+(k>1?p:s):'',um=v.l.find(x=>x.k==='man');
  const q=await mapaCuadro('<b>🔄 Volver a cargar «'+esc(nomMapa(id))+'»</b><small>Elegí cómo querés que quede: fichas, niebla, alturas, paredes, fondo y cuadrícula. Lo que hay ahora se guarda en esta misma lista, así que podés arrepentirte.'+(S.cmb?' La vida, los estados y los turnos del combate no cambian.':'')+'</small>'+
   (v.l.length?v.l.map(x=>'<button type="button" class="mvb'+(x===um?' ult':'')+'" data-mv="'+x.id+'"><b>'+VERK[x.k]+(x===um?' (el último)':'')+'</b><small>'+fechaHora(x.f)+' · '+([n(x.nf,'ficha','fichas'),n(x.na,'agregado','agregados'),n(x.nn,'casilla de niebla','casillas de niebla'),n(x.nm,'pared','paredes')].filter(Boolean).join(', ')||'vacío')+'</small></button>').join(''):'<p>Todavía no hay guardados.</p>')+
@@ -3598,7 +3636,7 @@ function aplicar(d){
  if(pideAgr)cargarAgr();
  if(modo==='dm')pintarSom();
  if(sel&&!ficha(sel))sel=null;if(PAS_OK!==(d.pas!==undefined)){PAS_OK=d.pas!==undefined;OBJ_P=pasDef(OBJS[OBJ_I]);pintarObjOpts()}S.pas=d.pas||null;EFS_OK=d.efs!==undefined;EFE_OK=d.efe!==undefined;AUR_OK=d.aur!==undefined;AB_OK=d.aub!==undefined;FR_OK=d.fre!==undefined;S.fre=d.fre!==false;S.inc=d.inc||null;S.sil=Array.isArray(d.sil)?d.sil:[];{const ok=d.osc?JSON.stringify(d.osc):'';if(ok!==(S.oscK||'')){S.osc=d.osc||null;S.oscK=ok;VISC.k=null;LUZC.k=null}}{const p0=S.pau;S.pau=d.pau||null;if(p0&&!S.pau&&modo==="jug"&&!TV&&!primera&&S.activo&&(!S.cmb||cmbMio()))setTimeout(()=>avisoMapa(S.cmb?"▶ Listo: podés seguir con tu turno.":"▶ Listo: ya se pueden mover."),80)}OPO=d.opo||null;if(OPO)S.oport=OPO.on!==false;pintarFr();pintarOp();ZN_OK=d.zon!==undefined;ZON=d.zon||null;efMira();AUB=Array.isArray(d.aub)?d.aub:[];ALZ_OK=d.efv!==undefined;setEf((d.ef||[]).map(x=>({...x,sg:(d.efs||{})[x.id],v:(d.efv||{})[x.id]||null})));if(modo==='jug')concCargar();else concEfMira();if(ZNM&&!(ZNM.pon||(ZNM.ef?EF.some(g=>g.id===ZNM.ef):ficha(ZNM.id))))ZNM=null;pintarZn();
- if(bgCambio&&modo==='dm'&&!primera&&!pend){undoLimpiar();cargarMapas()}   // otra pantalla (o una escena) abrió otro mapa: ↶ no puede traer cosas del anterior
+ if(bgCambio&&modo==='dm'&&!primera&&!pend){undoLimpiar();mapaCambio()}   // otra pantalla (o una escena) abrió otro mapa: ↶ no puede traer cosas del anterior
  if(bgCambio)ponerBg(c.bg.tipo,c.bg.url,{save:false});
  else{if(primera){const m=$('mundo');m.style.width=S.W+'px';m.style.height=S.H+'px';encuadrar()}refrescar()}
  if(modo==='dm'){CFGB=cfgFila();CFGB.bg_tipo=c.bg.tipo||'';CFGB.bg_url=c.bg.url||''}
@@ -3797,7 +3835,7 @@ $('bCrB').onclick=()=>{const c=CRS.find(x=>String(x.id)===$('crSel').value);if(!
 // pone "cant" copias de una criatura del bestiario: en la celda c0 (o la más cercana libre) o, sin celda, en el centro de la vista
 function ponerCr(c,c0,cant){cant=clamp(cant|0||1,1,10);
  if(S.fichas.length+cant>60){aviso('Máximo 60 fichas (quedan '+Math.max(0,60-S.fichas.length)+' lugares).');return}
- const tl=tallaDe(c.tam),ocup=ocupadas(),base=c0||centroVista(),nuevas=[],v=leerVel(c.vel);let n=S.fichas.filter(f=>f.cid===c.id).length;
+ const tl=tallaDe(c.tam),ocup=ocupadas(),base=c0||centroVista(),nuevas=[],v=velCr(c.vel);let n=S.fichas.filter(f=>f.cid===c.id).length;
  for(let i=0;i<cant;i++){const p=celdaLibre(base,ocup,tl);offsets(tl,0).forEach(o=>ocup.add((p.a+o[0])+','+(p.b+o[1])));
   nuevas.push(normFicha({id:nuevoId()+i,tipo:'criatura',nombre:(c.nombre+(n?' '+(n+1):'')).slice(0,30),em:'👹',imagen:c.imagen||'',talla:tl,a:p.a,b:p.b,cid:c.id,vel:v==null?30:v}));n++}
  S.fichas.push(...nuevas);sel=nuevas[nuevas.length-1].id;aviso('',true);pintarFichas();pintarHl();persistirF(nuevas);alCmb(nuevas);crReciente(c.id);
@@ -3863,7 +3901,7 @@ async function ponerEnc(id,pedido){const e=ENCT.find(x=>x.id==id);if(!e){aviso('
  else if(pedido&&!confirm('¿Poner las criaturas de «'+e.nombre+'» en el tablero?'))return;
  const tot=L.reduce((s,c)=>s+Math.max(1,+c.cant||1),0);if(S.fichas.length+tot>60){aviso('No entran: el tablero admite 60 fichas (hay '+S.fichas.length+').');return}
  const ocul=$('encOcu').checked,ocup=ocupadas(),cen=centroVista(),cnt={},nv=[],pgE=[];let k0=0;
- L.forEach(c=>{const cr=CRS.find(x=>x.id==c.cid)||{},n=Math.max(1,+c.cant||1),key=String(c.cid),P=usar[key]||[],base=c.alias||c.nombre||cr.nombre||'Criatura',tl=tallaDe(cr.tam),vl=leerVel(cr.vel);
+ L.forEach(c=>{const cr=CRS.find(x=>x.id==c.cid)||{},n=Math.max(1,+c.cant||1),key=String(c.cid),P=usar[key]||[],base=c.alias||c.nombre||cr.nombre||'Criatura',tl=tallaDe(cr.tam),vl=velCr(cr.vel);
   for(let k=0;k<n;k++){const j=cnt[key]=(cnt[key]||0)+1,q=P[j-1],cel=libreCerca(q?{a:+q[0],b:+q[1]}:cen,ocup,tl);
    nv.push(normFicha({id:nuevoId()+'e'+(k0++),tipo:'criatura',nombre:(base+(n>1?' '+(k+1):'')).slice(0,30),em:'👹',imagen:cr.imagen||'',talla:tl,a:cel.a,b:cel.b,cid:c.cid==null?null:c.cid,
     vis:ocul?false:(q&&q.length>2?!!q[2]:true),vel:vl==null?30:vl}));if(['tirar','max'].includes(c.pg))pgE.push([nv[nv.length-1].id,c.pg])}});pgEncPon(pgE);
@@ -4946,10 +4984,12 @@ $('bUndo').onclick=deshacer;
 // la ficha elegida: barra con Renombrar y Quitar a la vista (DM y modo local)
 $('agIn').addEventListener('click',e=>{const m=e.target.closest('[data-mn]');if(m){mnPedir(m.dataset.mn,m.dataset.fo);return}
  const s=e.target.closest('[data-agsol],[data-ages]');if(!s)return;if(s.dataset.agsol!=null)agSoltar(s.dataset.agsol);else agAbrir(s.dataset.ages)});
+var VMPED=null;
 function pintarSel(){if(IVL.length)pintarIv();pintarEfx();pintarAub();pintarVue();pintarAg();const b=$('selBar');if(!b)return;const f=ficha(sel),td=$('ftamDet');
  if(!f||!undoOk()||TV){b.hidden=true;if(td)td.hidden=true;pintarVida();return}
  b.hidden=false;$('selNom').textContent=(f.em&&!f.imagen?f.em+' ':'')+f.nombre;pintarFoto(f);
- if(td){td.hidden=false;$('ftamRes').textContent='('+(TALLAS[f.talla-1]||'')+' · '+valTxt(velDe(f))+')'}
+ if(td){td.hidden=false;$('ftamRes').textContent='('+(TALLAS[f.talla-1]||'')+' · '+valTxt(velDe(f))+')';const vm=$('velMod'),h=velModH(f);if(vm&&vm._h!==h){vm._h=h;vm.innerHTML=h}
+  if(modo==='dm'&&velTexto(f)===undefined&&VMPED!==f.id){VMPED=f.id;atCargar([f]).then(()=>{if(sel===f.id){pintarSel();pintarAg()}})}}   // el texto de su velocidad se baja recién al elegirla
  pintarVida()}
 function quitarFichas(ids,msg,sinCmb){const s=new Set(ids),quit=S.fichas.filter(x=>s.has(x.id));S.fichas=S.fichas.filter(x=>!s.has(x.id));if(sel&&s.has(sel))sel=null;
  pintarFichas();pintarHl();pintarPJs();
@@ -5635,8 +5675,8 @@ function rdTipo(w,ex){if(!w.t||/\d/.test(w.t))return w.t||'';const b=w.t+(w.mg?'
 // datos para atacar: lo del PJ lo guarda la ficha (cmbEq con los bonos, critMin); las criaturas, su equipo y sus acciones con tirada de ataque
 var ATPJ={},ATEV=[],ATMIN=0,ATMX=0,ATSIG='',AT_OK=true,AT_YA=false;
 async function atCargarPJ(ids,forzar){ids=[...new Set(ids)].filter(i=>i&&(forzar||!ATPJ[i]||Date.now()-ATPJ[i].t>20000));if(!ids.length)return;
- const r=await sb.from('fichas').select('user_id,eq:datos->cmbEq,ca:datos->>ca,cm:datos->critMin,des:datos->car->>des,gp:datos->grap').in('user_id',ids);
- if(r&&!r.error)ids.forEach(i=>{const x=(r.data||[]).find(z=>z.user_id===i)||{};ATPJ[i]={t:Date.now(),eq:x.eq||null,ca:x.ca,des:+x.des||10,cm:+x.cm||20,gp:x.gp===true||x.gp==='true'}})}
+ const r=await sb.from('fichas').select('user_id,eq:datos->cmbEq,ca:datos->>ca,vel:datos->>vel,cm:datos->critMin,des:datos->car->>des,gp:datos->grap').in('user_id',ids);
+ if(r&&!r.error)ids.forEach(i=>{const x=(r.data||[]).find(z=>z.user_id===i)||{};ATPJ[i]={t:Date.now(),eq:x.eq||null,ca:x.ca,vel:x.vel||'',des:+x.des||10,cm:+x.cm||20,gp:x.gp===true||x.gp==='true'}})}
 async function atCargarCR(cids){cids=[...new Set(cids)].filter(i=>i!=null&&!CJT.CR[i]);if(!cids.length)return;
  const r=await sb.from('criaturas').select('id,tipo,datos').in('id',cids);if(r&&!r.error)cids.forEach(i=>{const c=(r.data||[]).find(x=>String(x.id)===String(i));CJT.CR[i]={t:Date.now(),tp:c&&c.tipo||'',d:c?c.datos||{}:{}}})}
 const atCargar=fs=>Promise.all([atCargarPJ(fs.filter(f=>f&&f.tipo==='pj').map(f=>f.jugador)),modo==='dm'?atCargarCR(fs.filter(f=>f&&f.cid!=null).map(f=>f.cid)):null]).catch(()=>{});
@@ -5920,6 +5960,7 @@ function atCA(f){const me=arguments[1];if(!f)return null;let v=null;if(fsDe(f))v
  const m=/\d+/.exec(String(v??''));return efCA(f,m?+m[0]:null,me)}
 // el jugador anotó en su ficha una CA más alta que la que da el equipo (p. ej. Armadura de mago): quien dirige lo ve
 const caNota=o=>{const p=o&&o.tipo==='pj'&&!fsDe(o)?ATPJ[o.jugador]:null,m=p&&/\d+/.exec(String(p.ca??'')),a=m?atCA(o):null;return m&&a!=null&&+m[0]>a?' <small>· en su ficha anotó '+m[0]+'</small>':''};
+const sinDano=w=>/^\s*[-−]?0*\s*$|^\s*[-−]\d+\s*$/.test(String(w.d||''))&&!!w.d;   // un golpe desarmado con Fuerza negativa: 0 de daño, no hay nada que tirar
 const atPega=(x,ca)=>x.nat===1||ca===Infinity?false:x.nat>=(x.cm||20)?true:ca==null?null:x.t>=ca;
 const atVeo=(x,ca)=>{const p=atPega(x,ca);return p==null?'❔ sin CA cargada':p?'<b class="ok">✅ pega</b>':'<b class="no">❌ falla</b>'};
 async function atAbrir(fid,oid,op,fam){const f=ficha(fid);if(!f||!S.cmb)return;if(GIR){GIR=null;dibujarAlcance()}
@@ -5967,7 +6008,8 @@ function atHtml(){const f=ficha(AT.f),o=ficha(AT.o),L=atLista(f);if(AT.i>=L.leng
   (dm?'<div>contra CA '+cobCAt(ca,cn)+': '+atVeo(R,cobCA(ca,cn))+'</div>':R.nat===1?'':R.pg==null?'<small>El DM decide si pega.</small>':R.pg?'<b class="ok">✅ ¡Pegaste!</b>':'<b class="no">❌ No le pegaste.</b>')+'</div>'+(R.nat===1||R.ap?'':cH);
  if(R.dano!=null)h+='<div class="atR">'+cjResH((R.cr?'Daño crítico':'Daño')+(R.w.t?' '+R.w.t:''),R.ddet,R.dano,'')+'</div>'+
    (dm?(R.ap?'<small>✔ '+esc(R.ap)+'</small>':!hpDe(o)?'<small>'+esc(o.nombre)+' no está en el combate: descontalo a mano.</small>':(z=>z.h+atSvH(f,R.w)+riH(f,o,R.w.n)+'<div class="atM"><button type="button" data-at="q" class="atT"'+(AT.ocu?' disabled':'')+'>'+rdBot(z)+'</button>'+(z.h?'<button type="button" data-at="e"'+(AT.ocu?' disabled':'')+'>Entero ('+R.dano+')</button>':'')+'<button type="button" data-at="h"'+(AT.ocu?' disabled':'')+'>½ ('+Math.floor(R.dano/2)+')</button></div>')(atRd(R,o))):R.pg==null?'<small>⏳ Falta que el DM confirme.</small>':'');
- else if(R.nat!==1&&R.w.d&&R.pg!==false)h+=furHtml2(f,o,R)+exHtml(f,o,R)+'<button type="button" data-at="d" class="atT"'+(AT.ocu?' disabled':'')+'>'+(R.cr?'💥 Tirar daño crítico':'🎲 Tirar daño')+' <small>('+esc(R.w.d+furEx(R).map(z=>' '+String(z.x).replace(/^(?=\d)/,'+')).join(''))+')</small></button>';
+ else if(sinDano(R.w)&&R.nat!==1&&R.pg!==false&&!dm)h+='<small>Este golpe no hace daño: con tu Fuerza queda en 0.</small>';
+ else if(R.nat!==1&&R.w.d&&!sinDano(R.w)&&R.pg!==false)h+=furHtml2(f,o,R)+exHtml(f,o,R)+'<button type="button" data-at="d" class="atT"'+(AT.ocu?' disabled':'')+'>'+(R.cr?'💥 Tirar daño crítico':'🎲 Tirar daño')+' <small>('+esc(R.w.d+furEx(R).map(z=>' '+String(z.x).replace(/^(?=\d)/,'+')).join(''))+')</small></button>';
  else if(R.nat!==1&&dm){const x=R.ap?'<small>✔ '+esc(R.ap)+'</small>':hpDe(o)?atSvH(f,R.w)+riH(f,o,R.w.n):'';if(x)h+='<div class="atR">'+x+(R.ap?'':'<div class="atM"><button type="button" data-at="q" class="atT"'+(AT.ocu?' disabled':'')+'>✔ Pegó: aplicar</button></div>')+'</div>'}
  if(modo==='jug'&&R.cr&&R.nat!==1&&R.pg!==false&&RASGOS.critico(f))h+='<div class="atM"><button type="button" data-at="ras" data-k="cr">🏃 Atleta: media velocidad sin que te peguen</button></div>';
  if(modo==='jug'&&R.w.ma==='cleave'&&R.nat!==1&&!R.rx&&R.pg!==false&&RASGOS.ctx.mio()&&!RASGOS.us().hen&&S.fichas.some(g=>g.id!==f.id&&g.id!==o.id&&(g.tipo==='criatura')!==(f.tipo==='criatura')&&!fichaTapada(g)&&!esMuerta(g)&&atPies(g,o)<=5&&atPies(f,g)<=Math.max(5,R.w.al.me)))h+='<div class="atM"><button type="button" data-at="ras" data-k="hen" data-w="'+esc(R.w.n)+'">🪓 Hendir: si pegaste, otro ataque a uno que esté al lado</button></div>';

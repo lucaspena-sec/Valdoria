@@ -70,7 +70,7 @@ var NARRA = (function () {
     const pon = (z, h) => { if (z._h === h) return false; const t = z.scrollTop, x = z.scrollLeft; z._h = h; z.innerHTML = h; z.scrollTop = t; z.scrollLeft = x; return true };
     const de = id => c.esc().find(x => x.id == id), ses = id => c.ses().find(x => x.id == id), bt = (a, t, o) => '<button type="button" data-n="' + a + '"' + (o || '') + '>' + t + '</button>';
     const live = s => { const e = c.est() || {}; return !!(s && e.mostrando && e.escena_id == s.id) };
-    const img = (u, cl) => u ? '<img src="' + esc(u) + '" alt=""' + (cl ? ' class="' + cl + '" data-n="grande" data-u="' + esc(u) + '" title="Verla grande, solo vos"' : ' loading="lazy"') + '>' : '<span class="nrV" title="Sin foto">📷</span>';
+    const img = (u, cl) => u ? MINI.img(u, cl ? ' class="' + cl + '" data-n="grande" data-u="' + esc(u) + '" title="Verla grande, solo vos"' : '') : '<span class="nrV" title="Sin foto">📷</span>';
     const idx = s => { const B = textos(s), i = B.findIndex(b => String(b.id) === POS[s.id]); return i < 0 ? 0 : i };
     function anota(s, b) { if (!N.ens) POS = lee('narrPos', {}); delete POS[s.id]; POS[s.id] = String(b.id); const K = Object.keys(POS); if (K.length > 80) delete POS[K[0]]; poneN('narrPos', POS); poneN('narrPosT', Date.now()) }
 

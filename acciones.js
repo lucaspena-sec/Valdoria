@@ -4,7 +4,8 @@
 const ACCN=(()=>{
 const sin=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const EST=[['encantado',/hechizad|encantad|charmed/],['agarrado',/agarrad|grappled/],['apresado',/apresad|restringid|inmovilizad|restrained/],['asustado',/asustad|atemorizad|frightened/],['aturdido',/aturdid|stunned/],['cegado',/cegad|\bcagado\b|blinded/],
- ['ensordecido',/ensordecid|deafened/],['envenenado',/envenenad|poisoned/],['inconsciente',/inconsciente|unconscious/],['paralizado',/paralizad|paralyzed/],['petrificado',/petrificad|petrified/],['incapacitado',/incapacitad|incapacitated/],['derribado',/derribad|\bpronad|\bprone\b/]];
+ ['ensordecido',/ensordecid|deafened/],['envenenado',/envenenad|poisoned/],['inconsciente',/inconsciente|unconscious/],['paralizado',/paralizad|paralyzed/],['petrificado',/petrificad|petrified/],['incapacitado',/incapacitad|incapacitated/],['derribado',/derribad|\bpronad|\bprone\b/],
+ ['agotado',/\b(?:suma|gana|sufre|recibe|obtiene|gains?)[^.]{0,25}?\b(?:nivel(?:es)? de (?:cansancio|agotamiento)|exhaustion)/]];
 const FALLO=/(?:^|[\s•\-])(?:primer )?fallo ?:|on a fail|failure ?:/,CORTA=/segundo fallo ?:|second failure ?:|(?:^|[\s•])(?:fallo o )?exito ?:|success ?:/;
 // el estado que deja al fallar: el primero que nombra; derribado queda para el final porque suele venir de regalo
 function estado(t){const L=[];EST.forEach(([k,r])=>{const g=new RegExp(r.source,'g');let m;while(m=g.exec(t)){const a=t.slice(Math.max(0,m.index-40),m.index),q=t.slice(Math.max(0,t.lastIndexOf('.',m.index)+1),m.index);
