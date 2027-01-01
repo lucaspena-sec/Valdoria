@@ -1,9 +1,10 @@
-<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://ljvjkpdyczpltqnrpwam.supabase.co" crossorigin><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=55"></script><script src="comun.js?v=37"></script><script src="fotos.js?v=1"></script><script src="parsers.js?v=12"></script><script src="conjuros.js?v=21"></script><script src="acciones.js?v=12"></script><script src="partes.js?v=5"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
+<!doctype html><html lang="es"><head><title>Valdoria - Criaturas</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://ljvjkpdyczpltqnrpwam.supabase.co" crossorigin><link rel="stylesheet" href="style.css?v=24"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12327f"><link rel="icon" type="image/png" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-180.png"><meta name="apple-mobile-web-app-title" content="Valdoria"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script><script src="app.js?v=55"></script><script src="comun.js?v=37"></script><script src="fotos.js?v=1"></script><script src="parsers.js?v=13"></script><script src="conjuros.js?v=21"></script><script src="acciones.js?v=12"></script><script src="partes.js?v=5"></script><style>/* FONDO: reemplazá none por url("fondo.jpg") */:root{--fondo:none}</style></head><body>
 <div class="win"><div id="cab"></div><div class="body">
 <h2>Criaturas</h2>
 <a href="dm.html">← Volver al panel de jugadores</a>
 <div id="msg" class="err"></div>
-<button onclick="editar(0)">+ Nueva criatura</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button> <span id="cpBox"></span>
+<button onclick="editar(0)">+ Nueva criatura</button> <button onclick="pf.style.display='block'">📋 Pegar ficha</button> <button onclick="upAbrir()" title="Busca en la biblioteca y en el catálogo lo que les faltaba a las criaturas">🔄 Actualizar conjuros y equipo</button> <span id="cpBox"></span>
+<div id="upBox" class="box" hidden></div>
 <div id="pf" class="box" style="display:none"><textarea id="pf_t" rows="8" placeholder="Pegá acá el texto completo de la ficha de la criatura (en español o inglés)"></textarea><button onclick="leerFicha()">Leer ficha</button> <button onclick="pf.style.display='none'">Cancelar</button><br><small>Después de leerla se abre el editor con los datos cargados para que los revises antes de guardar.</small></div>
 <div id="ed" class="box" style="display:none">
  <input type="hidden" id="c_id">
@@ -264,6 +265,60 @@ function ekAdd(id){const it=ECAT.find(x=>x.id==id);if(!it)return;
  pintarEQ()}
 ed.addEventListener('change',ev=>{if(!eq_lst.contains(ev.target))pintarEQ()});
 ed.addEventListener('input',ev=>{if(!eq_lst.contains(ev.target)&&!eq_pk.contains(ev.target)&&ev.target.type=='number')pintarEQ()});
+
+/* ---------- 🔄 lo que les faltaba: conjuros y equipo que ya están en la web ----------
+   Sale de las notas ("Conjuros sin cargar: …", "Equipo sin cargar: …") y, en el Bestiario, de la nota de CA y los ataques con nombre de arma.
+   Los usos de cada conjuro salen del texto de Lanzamiento de conjuros. Solo toca las que son tuyas (o compartidas, si sos el DM) */
+const UPRE=/^\s*(Conjuros|Equipo) sin cargar:\s*(.*)$/i;let UPN=0;
+// esto no se equipa: partes del cuerpo y conjuros que dan CA
+const UPNO=/^(?:pu[nñ]os?|picos?|garras?|mordiscos?|colas?|cuernos?|cornada|pezu[nñ]as?|tentaculos?|aguijon|embestida|toque|piel robliza|armadura de mago|barkskin|mage armor)$/;
+const upBib=n=>{const x=BIB.find(b=>cjNorm(b.nombre)==cjNorm(n));if(x)return x;const t=eqTok(n).join(' '),l=t?BIB.filter(b=>eqTok(b.nombre).join(' ')==t):[];return l.length==1?l[0]:null};
+function upLanz(d){const o={ab:'',esp:{},items:[]};GR.forEach(([k])=>(d[k]||[]).forEach(e=>{if(!cjLz(e.n))return;const x=leerLanzamiento(e.t);o.ab=o.ab||x.ab;Object.assign(o.esp,x.esp);o.items.push(...x.items)}));return o}
+function upCalc(c){const d=JSON.parse(JSON.stringify(c.datos||{})),r={c,d,cj:[],eq:[],ojo:[],noCj:[],noEq:[],limpia:false},LZ=upLanz(d),con=d.conjuros||[],eq=d.equipo||[];
+ const masEq=(b,o)=>{eq.push(eqDeCat(b,o));r.eq.push(b.nombre+(o.q>1?' ×'+o.q:''))};
+ const out=[];String(d.notas||'').split('\n').forEach(l=>{const m=UPRE.exec(l);if(!m){out.push(l);return}const esCj=/^c/i.test(m[1]),queda=[];
+  m[2].split(',').map(x=>x.trim().replace(/\.$/,'')).filter(Boolean).forEach(tx=>{
+   if(esCj){const b=upBib(tx);if(con.some(e=>cjNorm(e.n)==cjNorm(tx)||b&&(e.bid==b.id||cjNorm(e.n)==cjNorm(b.nombre)))){r.limpia=true;return}
+    if(!b){queda.push(tx);r.noCj.push(tx);return}
+    const nv=+(b.datos||{}).nv||0,it=LZ.items.find(y=>cjNorm(y.n)==cjNorm(tx)),o={fr:it?it.fr:nv?'d':'v'};if(!it&&nv)r.ojo.push(b.nombre);
+    if(o.fr=='e'&&!nv)o.fr='v';if(o.fr=='d')o.mx=Math.max(1,+(it||{}).mx||1);if(it&&it.ac)o.ac=it.ac;
+    con.push(cjDeBib(b,o));d.cj=d.cj||{ab:LZ.ab,cd:null,atq:null,esp:{}};if(!d.cj.ab)d.cj.ab=LZ.ab;
+    if(o.fr=='e'){d.cj.esp={...(d.cj.esp||{})};if(d.cj.esp[nv]==null)d.cj.esp[nv]=LZ.esp[nv]??1}
+    r.cj.push(b.nombre)}
+   else{const m2=/^(.+?)\s*×\s*(\d+)$/.exec(tx),n=m2?m2[1]:tx,b=eqBuscar(n);
+    if(!b){queda.push(tx);r.noEq.push(n);return}
+    if(eq.some(e=>e.iid==b.id)){r.limpia=true;return}masEq(b,{q:m2?Math.min(99,+m2[2]):1})}});
+  if(queda.length)out.push(m[1]+' sin cargar: '+queda.join(', '))});
+ if(!c.especial){const cat=e=>(e.d||{}).cat,tiene=n=>{const k=eqCan(eqTok(n)),t=eqTok(n);return eq.some(e=>{const y=eqTok(e.n);return eqCan(y)==k||t.every(w=>y.includes(w))})};
+  const pista=(n,soft)=>{if(UPNO.test(cjNorm(n)))return;const b=eqBuscar(n,soft);
+   if(!b){if(eqCan(eqTok(n))[0]=='#'&&!tiene(n))r.noEq.push(n);return}
+   if(eq.some(e=>e.iid==b.id)||tiene(n)||soft=='ca'&&eq.some(e=>cat(e)==b.categoria))return;
+   // el arma conserva el nombre del ataque: así el Tablero no la muestra dos veces
+   masEq(b,{q:1,...(soft=='arma'&&cjNorm(n)!=cjNorm(b.nombre)?{n}:{})})};
+  if(d.caNota)_eqLista(d.caNota).forEach(x=>pista(x.n,'ca'));
+  armasDe(d).forEach(n=>pista(n,'arma'))}
+ if(con.length)d.conjuros=con;if(eq.length)d.equipo=eq;if(out.join('\n')!==String(d.notas||''))d.notas=out.join('\n');
+ r.hay=!!(r.cj.length||r.eq.length||r.limpia);return r}
+const upLista=()=>CR.filter(c=>puedeEd(c)).map(upCalc).sort((a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es'));
+const upCuenta=(n,a,b)=>n+' '+(n==1?a:b);
+function upFaltan(L){const t=(k,tit)=>{const m=new Map();L.forEach(r=>new Set(r[k].map(n=>n.charAt(0).toUpperCase()+n.slice(1).toLowerCase())).forEach(n=>m.set(n,(m.get(n)||0)+1)));
+  return m.size?'<details><summary>'+tit+' ('+m.size+')</summary><small>'+[...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es')).map(([n,c])=>esc(n)+(c>1?' ('+c+')':'')).join(' · ')+'</small></details>':''};
+ const h=t('noCj','📜 Conjuros que todavía no están en la biblioteca')+t('noEq','🛡 Equipo que todavía no está en el catálogo');return h?h+'<small>Entre paréntesis, cuántas criaturas lo esperan. Cuando los cargues, volvé a tocar 🔄.</small>':''}
+async function upAbrir(){if(ed.style.display=='block'){msg.textContent='Primero guardá o cancelá la criatura que estás editando.';return}
+ const k=++UPN;msg.textContent='';upBox.hidden=false;upBox.innerHTML='Buscando…';await Promise.all([cargar(),cargarBib(),cargarCat()]);if(k!=UPN)return;
+ if(!BIB.length&&!ECAT.length){upBox.innerHTML='No pude leer la biblioteca ni el catálogo. Probá de nuevo. <button onclick="upCerrar()">Cerrar</button>';return}
+ const T=upLista(),L=T.filter(r=>r.hay);
+ upBox.innerHTML='<h4>🔄 Conjuros y equipo que les faltaban</h4>'+(L.length?'<p>'+upCuenta(L.length,'criatura tiene','criaturas tienen')+' algo para cargar:</p><p><button onclick="upHacer()">✔ Cargar lo tildado</button> <button onclick="upTodas(true)">☑ Todas</button> <button onclick="upTodas(false)">☐ Ninguna</button> <button onclick="upCerrar()">Cerrar</button></p><div id="upL" style="max-height:50vh;overflow:auto">'+
+  L.map(r=>'<label style="display:block;margin:4px 0"><input type="checkbox" style="width:auto" checked value="'+r.c.id+'"> <b>'+esc(r.c.nombre)+'</b><small>'+(r.cj.length?' · 📜 '+esc(r.cj.join(', ')):'')+(r.eq.length?' · 🛡 '+esc(r.eq.join(', ')):'')+(!r.cj.length&&!r.eq.length?' · ya lo tenía: saco el aviso de las notas':'')+(r.ojo.length?' · ⚠ 1 por día, revisá los usos: '+esc(r.ojo.join(', ')):'')+'</small></label>').join('')+'</div>':'<p>✔ No hay nada nuevo para cargar. <button onclick="upCerrar()">Cerrar</button></p>')+upFaltan(T)}
+const upTodas=v=>upL.querySelectorAll('input').forEach(i=>i.checked=v);
+const upCerrar=()=>{UPN++;upBox.hidden=true;upBox.innerHTML=''};
+async function upHacer(){if(ed.style.display=='block'){msg.textContent='Primero guardá o cancelá la criatura que estás editando.';return}
+ const ids=new Set([...upL.querySelectorAll('input:checked')].map(i=>i.value));if(!ids.size){msg.textContent='No hay ninguna tildada.';return}
+ const k=++UPN;upBox.innerHTML='Cargando…';await cargar();   // se vuelve a leer para no pisar cambios de otro DM
+ const L=upLista().filter(r=>r.hay&&ids.has(String(r.c.id)));let ok=0,cj=0,eq=0;const mal=[];
+ for(let i=0;i<L.length;i+=5){await Promise.all(L.slice(i,i+5).map(async r=>{let e='';try{const x=await sb.from('criaturas').update({datos:r.d}).eq('id',r.c.id).select('id');e=x.error?x.error.message:(x.data||[]).length?'':'sin permiso'}catch(z){e=z.message||String(z)}
+   if(e)mal.push(r.c.nombre+': '+e);else{ok++;cj+=r.cj.length;eq+=r.eq.length}}));if(k==UPN)upBox.textContent='Cargando… '+Math.min(i+5,L.length)+' de '+L.length}
+ await cargar();if(k==UPN)upBox.innerHTML='<p role="status"><b>✔ '+upCuenta(ok,'criatura actualizada','criaturas actualizadas')+'</b>: '+upCuenta(cj,'conjuro','conjuros')+' y '+upCuenta(eq,'objeto','objetos')+'. <button onclick="upCerrar()">Cerrar</button></p>'+(mal.length?'<p class="err">No se pudo con '+mal.length+': '+esc(mal.join(' · '))+'</p>':'')+upFaltan(upLista())}
 
 const revGet=id=>CR.find(x=>x.id==id),revRedraw=()=>pintar();
 async function cargar(){const{data,error}=await sb.from('criaturas').select('*');if(error){msg.textContent=error.message;return}CR=data||[];pintar()}

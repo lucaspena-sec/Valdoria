@@ -61,6 +61,9 @@ function _eqLista(t){
   x=x.replace(/^(?:con |lleva |usa )?(?:un|una|unos|unas|el|la|los|las|su|sus|a|an)\s+/i,'').replace(/^con\s+/i,'').replace(/[.*_]+$/,'').trim();
   return{n:x.charAt(0).toUpperCase()+x.slice(1),q:Math.max(1,Math.min(99,q))}}).filter(x=>x.n&&x.n.length<=80&&!/^(?:ningun[oa]?|nada|none|natural|armadura natural|natural armor|[\d\W]+)$/i.test(x.n))}
 
+// Nombres de arma que aparecen en los ataques de una criatura ("Espada corta", "Ataque con daga")
+function armasDe(d){const out=[];['acciones','adicionales','reacciones'].forEach(g=>(d[g]||[]).forEach(e=>{if(!/ataque|attack|impacto|\bhit\b|da[ñn]o|damage/i.test(e.t||''))return;
+  String(e.n||'').replace(/\([^)]*\)/g,' ').split(/\s+(?:o|u|y|or|and)\s+|\s*[\/,]\s*/i).forEach(n=>{n=n.trim().replace(/^(?:(?:doble|m[uú]ltiples?)\s+)?(?:ataques?|golpes?|tajos?|estocadas?|disparos?|cortes?|lanzar)\s+(?:(?:de|del|con|a)\s+)?(?:(?:su|la|el|una?)\s+)?/i,'').trim();if(n)out.push(n)})})); return out}
 function leerCriatura(txt){
  txt=txt.normalize('NFC').replace(/[\u00a0\u2009\u202f\u200b]/g,' ');
  const AL={fue:'FUE|STR|Fuerza|Strength',des:'DES|DEX|Destreza|Dexterity',con:'CON|Constituci[oó]n|Constitution',int:'INT|Inteligencia|Intelligence',sab:'SAB|WIS|Sabidur[ií]a|Wisdom',car:'CAR|CHA|Carisma|Charisma'};
@@ -209,8 +212,7 @@ function leerCriatura(txt){
  delete d.eqTxt;
  // pistas: la nota de CA ("cota de mallas, escudo") y las acciones con nombre de arma ("Espada larga"). Llevan soft: si no están en el catálogo se descartan sin avisar
  {const pis=[];if(d.caNota)_eqLista(d.caNota).forEach(x=>pis.push({n:x.n,q:1,pend:true,soft:'ca'}));
-  ['acciones','adicionales','reacciones'].forEach(g=>d[g].forEach(e=>{if(!/ataque|attack|impacto|\bhit\b|da[ñn]o|damage/i.test(e.t))return;
-   e.n.replace(/\([^)]*\)/g,' ').split(/\s+(?:o|u|y|or|and)\s+|\s*[\/,]\s*/i).forEach(n=>{n=n.trim().replace(/^(?:(?:doble|m[uú]ltiples?)\s+)?(?:ataques?|golpes?|tajos?|estocadas?|disparos?|cortes?|lanzar)\s+(?:(?:de|del|con|a)\s+)?(?:(?:su|la|el|una?)\s+)?/i,'').trim();if(n)pis.push({n,q:1,pend:true,soft:'arma'})})}));
+  armasDe(d).forEach(n=>pis.push({n,q:1,pend:true,soft:'arma'}));
   if(pis.length)d.equipo=(d.equipo||[]).concat(pis)}
  const rareza=nv<=2?'comun':nv<=6?'infrecuente':nv<=11?'rara':nv<=17?'epica':'legendaria';
  const falta=[];if(!d.ca)falta.push('CA');if(!d.pg)falta.push('PG');if(n<6)falta.push('características');if(d.vd==='0'&&!/\b(?:VD|CR|Desaf[ií]o|Challenge)\s*:?\s*0\b/i.test(T))falta.push('valor de desafío');if(!tipoOk)falta.push('tipo de criatura');
