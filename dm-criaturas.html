@@ -292,6 +292,8 @@ function upCalc(c){const d=JSON.parse(JSON.stringify(c.datos||{})),r={c,d,cj:[],
  if(!c.especial){const cat=e=>(e.d||{}).cat,tiene=n=>{const k=eqCan(eqTok(n)),t=eqTok(n);return eq.some(e=>{const y=eqTok(e.n);return eqCan(y)==k||t.every(w=>y.includes(w))})};
   const pista=(n,soft)=>{if(UPNO.test(cjNorm(n)))return;const b=eqBuscar(n,soft);
    if(!b){if(eqCan(eqTok(n))[0]=='#'&&!tiene(n))r.noEq.push(n);return}
+   // un objeto mágico pisa los números escritos en el ataque: solo si se llama igual
+   const bo=(b.datos||{}).bon||{};if(soft=='arma'&&(+bo.atk||+bo.dmg)&&cjNorm(n)!=cjNorm(b.nombre))return;
    if(eq.some(e=>e.iid==b.id)||tiene(n)||soft=='ca'&&eq.some(e=>cat(e)==b.categoria))return;
    // el arma conserva el nombre del ataque: así el Tablero no la muestra dos veces
    masEq(b,{q:1,...(soft=='arma'&&cjNorm(n)!=cjNorm(b.nombre)?{n}:{})})};
@@ -337,12 +339,15 @@ function pintarMan(){const v=fmn.value,L=[...new Set(CR.map(manDe).filter(Boolea
  fmn.innerHTML='<option value="">Todos los manuales</option>'+L.map(m=>'<option value="m:'+esc(m)+'">📕 '+esc(m)+'</option>').join('')+(L.length?'<option value="-">Sin manual</option>':'');
  fmn.value=v;if(fmn.selectedIndex<0)fmn.value='';fmn.hidden=!L.length;c_manL.innerHTML=L.map(m=>'<option value="'+esc(m)+'">').join('')}
 const pasaMan=c=>!fmn.value||(fmn.value==='-'?!manDe(c):'m:'+manDe(c)===fmn.value);
+// la ficha de cada una se arma recién al abrirla: con cientos de criaturas, armarlas todas trababa la página y bajaba todas las fotos
+const cuerpoCr=c=>(c.especial&&c.origen?'<small>Salió de: '+esc(c.origen)+'</small>':'')+extra(c.datos)+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
+  chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(!ES_OK?'':c.especial?(puedeEdC(c)?' <button onclick="alBes('+c.id+')">📚 Pasar al Bestiario</button>':''):' <button onclick="hacerEsp('+c.id+')">⭐ Hacer una especial</button>')+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'');
+function abreCr(e){if(!e.open||e._l)return;const c=CR.find(x=>'cr'+x.id==e.id);if(c){e._l=1;e.insertAdjacentHTML('beforeend',cuerpoCr(c))}}
 function pintar(){pintarVista();pintarMan();
  const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=cjNorm(fb.value);
  const l=CR.filter(c=>!!c.especial==VE&&pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)&&pasaMan(c)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
- lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" loading="lazy" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+(c.especial&&c.origen?'<small>Salió de: '+esc(c.origen)+'</small>':'')+extra(c.datos)+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
-  chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(!ES_OK?'':c.especial?(puedeEdC(c)?' <button onclick="alBes('+c.id+')">📚 Pasar al Bestiario</button>':''):' <button onclick="hacerEsp('+c.id+')">⭐ Hacer una especial</button>')+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||(VE&&!CR.some(c=>c.especial)?'<i>Todavía no hay especiales. Hacé una con + Nueva criatura, con ⭐ desde una del Bestiario, o en el combate con ✏ Ajustar › ⭐ Guardar como especial.</i>':'<i>No hay criaturas con esos filtros.</i>');
- ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
+ lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" ontoggle="abreCr(this)" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" loading="lazy" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary></details>').join('')||(VE&&!CR.some(c=>c.especial)?'<i>Todavía no hay especiales. Hacé una con + Nueva criatura, con ⭐ desde una del Bestiario, o en el combate con ✏ Ajustar › ⭐ Guardar como especial.</i>':'<i>No hay criaturas con esos filtros.</i>');
+ ab.forEach(k=>{const e=document.getElementById(k);if(e){e.open=true;abreCr(e)}});pintarCP()}
 function pintarHB(){c_hab.innerHTML=HAB.map(([n,a],i)=>'<div class="fila"><button onclick="hb('+i+')">'+SIM[HB[i]||0]+'</button> '+n+' <small>('+a.toUpperCase()+')</small></div>').join('')}
 const hb=i=>{HB[i]=((HB[i]||0)+1)%3;pintarHB()};
 function pintarGr(k){document.getElementById('gr_'+k).innerHTML=LST[k].map((e,i)=>'<div class="box"><input value="'+esc(e.n)+'" placeholder="Nombre" oninput="LST[\''+k+'\']['+i+'].n=this.value"><textarea rows="3" placeholder="Descripción" oninput="LST[\''+k+'\']['+i+'].t=this.value">'+esc(e.t)+'</textarea><button onclick="quitarE(\''+k+'\','+i+')">Quitar</button></div>').join('')}

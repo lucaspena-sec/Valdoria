@@ -5811,7 +5811,7 @@ function atArmas(f,raw){if(!f)return [];
  const L=crEqCalc(d).armas.map(a=>{const q=(d.equipo[a.i]||{}).d||{},pr=q.props||[],bo=q.bon||{};return{eq:!(+bo.atk||+bo.dmg),n:a.n,a:a.atk,d:a.dmg,t:a.t,al:atAlc(q.alcance,pr,q.tipoArma==='A distancia'||pr.includes('Distancia')||pr.includes('Munición'))}});
  // con el mismo nombre manda lo escrito en la ficha (trae el veneno, los dados de más…), salvo que el objeto sea mágico
  ['acciones','adicionales','reacciones','legendarias','rasgos'].forEach(k=>(d[k]||[]).forEach(e=>{if(!e||cjLz(e.n)||k==='rasgos'&&!/(?:tirada de )?ataque[^.]{0,20}(?:cuerpo a cuerpo|a distancia)[^.]{0,12}[+]\s*\d/i.test(e.t||''))return;
-  const x=atAccion(e),i=x?L.findIndex(y=>sinTil(y.n)===sinTil(x.n)):-1;if(!x)return;if(i<0)L.push(x);else if(L[i].eq&&x.d){const y=L[i].al;if(y&&y.l&&!(x.al&&x.al.l))x.al=y;L[i]=x}}));return d.aj?L.map(w=>AJU.arma(w,d.aj)):L}   // el alcance de tiro del objeto se conserva
+  const x=atAccion(e),sp=x?sinTil(String(x.n).replace(/\s*\([^)]*\)/g,'')):'',i=x?L.findIndex(y=>sinTil(y.n)===sinTil(x.n)||y.eq&&sinTil(y.n)===sp):-1;if(!x)return;if(i<0)L.push(x);else if(L[i].eq&&x.d){const y=L[i].al;if(y&&y.l&&!(x.al&&x.al.l))x.al=y;L[i]=x}}));return d.aj?L.map(w=>AJU.arma(w,d.aj)):L}   // el alcance de tiro del objeto se conserva
 const atPies=(f,o)=>Math.max(mnDist(f,o)*FT,Math.abs((f.al|0)-(o.al|0)));
 /* ---------- 👁 quién ve a quién (setup_vista.sql) ----------
    La cuenta la hace la base (ve_a): luz, paredes, niebla, estados y sentidos, también los de las criaturas. Acá queda guardada mientras nadie se mueva ni cambie de estado.
