@@ -639,7 +639,7 @@ async function pdTirar(i, dado) {
   if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
   PDJ.r = r.data; if (PDJ.r && PDJ.d) PDJ.r.ped = PDJ.d.id; PDJ.d = null; PDJ.k = 'null'; pdPintar(); try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
   try { if (typeof rtPing == 'function') { rtPing('pedido'); rtPing('dados'); rtPing('combate'); if (r.data.emp !== undefined) rtPing('tablero'); } } catch (e) {}
-  if (r.data.emp && typeof tuVer == 'function') setTimeout(tuVer, 900);
+  if (r.data.emp) pdEmpezo();
   clearTimeout(PDJ.tm); PDJ.tm = setTimeout(pdOk, r.data.psi ? 30000 : 12000);
 }
 async function pdCambia(c) {
@@ -649,8 +649,10 @@ async function pdCambia(c) {
   if (r.error) { PDJ.err = r.error.message || String(r.error); pdPintar(); setTimeout(() => { PDJ.k = ''; pdVer(); }, 1500); return; }
   PDJ.d = null; PDJ.k = 'null'; pdPintar();
   try { if (typeof rtPing == 'function') ['pedido', 'dados', 'combate', 'tablero'].forEach(x => rtPing(x)); } catch (e) {}
-  if (r.data.emp && typeof tuVer == 'function') setTimeout(tuVer, 900);
+  if (r.data.emp) pdEmpezo();
 }
+// empezó el combate con lo que hice yo: el aviso en vivo les llega a los demás, no a esta pantalla (tardaba hasta 8 segundos en enterarse)
+function pdEmpezo() { document.dispatchEvent(new Event('valdoria-turno')); if (puVivo()) puYa(); if (typeof tuVer == 'function') setTimeout(tuVer, 300); }
 function pdOk() { clearTimeout(PDJ.tm); PDJ.r = null; pdPintar(); }
 
 // ===== 🛡 Te pegaron: reaccionar a un golpe (setup_picaro.sql) =====
