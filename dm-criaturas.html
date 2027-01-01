@@ -16,6 +16,7 @@
   <label>Nota de CA<input id="c_canota" placeholder="armadura natural"></label><label>PG<input type="number" id="c_pg"></label>
   <label>Dados de golpe<input id="c_dados" placeholder="2d8 + 2"></label><label>Iniciativa (vacío = automática)<input type="number" id="c_ini"></label>
   <label>Velocidad<input id="c_vel" placeholder="40 pies, volar 60 pies"></label>
+  <label>📕 Manual (opcional)<input id="c_man" list="c_manL" maxlength="60" placeholder="De qué libro salió"><datalist id="c_manL"></datalist></label>
  </div>
  <label title="Un druida puede elegir para su Forma salvaje las bestias compartidas de su nivel. Tildalo para sacar esta"><input type="checkbox" id="c_nofs" style="width:auto"> 🐾 Si es una bestia, que los druidas no la puedan elegir</label>
  <h4>Características</h4><div class="car" id="c_car"></div>
@@ -63,7 +64,7 @@
  <h4>Foto</h4><input id="c_img" placeholder="URL de la foto (opcional)">Subir foto: <input type="file" accept="image/*" onchange="subir(this,'c_img')">
  <div id="ajBox" hidden><h4>⭐ Se suma siempre</h4><div class="fg"><label>Ataque ± (a todos)<input type="number" id="c_aja" min="-20" max="20"></label><label>Daño ± (a todos)<input type="number" id="c_ajd" min="-50" max="50"></label><label>CD ± de sus acciones<input type="number" id="c_ajcd" min="-10" max="10"></label></div><small>El Tablero y Combate lo suman a lo que está escrito en sus ataques y acciones.</small></div><br><small id="c_nac"></small><br><button onclick="guardar()">Guardar</button> <button onclick="ed.style.display='none'">Cancelar</button>
 </div>
-<div class="box"><input id="fb" placeholder="Buscar por nombre" oninput="pintar()"><select id="ftp" onchange="pintar()"></select> <select id="frz" onchange="pintar()"></select> <span id="fdmBox"></span></div>
+<div class="box"><input id="fb" placeholder="Buscar por nombre" oninput="pintar()"><select id="ftp" onchange="pintar()"></select> <select id="frz" onchange="pintar()"></select> <select id="fmn" onchange="pintar()" aria-label="Manual"></select> <span id="fdmBox"></span></div>
 <div id="vista" style="margin:6px 0"></div>
 <div id="lista"></div>
 </div></div>
@@ -275,9 +276,15 @@ const extra=d=>{const a=(d||{}).aj||{},L=[];if(a.a)L.push(sgn(a.a)+' al ataque')
 async function hacerEsp(id){const c=CR.find(x=>x.id==id),n=c&&prompt('Nombre de la especial:',c.nombre);if(!n||!n.trim())return;const r=await sb.rpc('criatura_especial',{p:{cid:id,nombre:n.trim()}});if(r.error){msg.textContent=r.error.message;return}
  await cargar();verLista(true);msg.textContent='⭐ Lista: cambiale lo que quieras y tocá Guardar.';editar(r.data)}
 async function alBes(id){if(!confirm('Pasa al Bestiario común, con las demás. ¿Seguir?'))return;const{data,error}=await sb.from('criaturas').update({especial:false}).eq('id',id).select('id');msg.textContent=error?error.message:(data||[]).length?'Ahora está en el Bestiario.':SINPERM;cargar()}
-function pintar(){pintarVista();
+// 📕 de qué libro salió (datos.manual): las opciones salen de las que hay cargadas
+const manDe=c=>String((c.datos||{}).manual||'').trim();
+function pintarMan(){const v=fmn.value,L=[...new Set(CR.map(manDe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ fmn.innerHTML='<option value="">Todos los manuales</option>'+L.map(m=>'<option value="m:'+esc(m)+'">📕 '+esc(m)+'</option>').join('')+(L.length?'<option value="-">Sin manual</option>':'');
+ fmn.value=v;if(fmn.selectedIndex<0)fmn.value='';fmn.hidden=!L.length;c_manL.innerHTML=L.map(m=>'<option value="'+esc(m)+'">').join('')}
+const pasaMan=c=>!fmn.value||(fmn.value==='-'?!manDe(c):'m:'+manDe(c)===fmn.value);
+function pintar(){pintarVista();pintarMan();
  const ab=[...document.querySelectorAll('#lista details[open]')].map(d=>d.id),b=cjNorm(fb.value);
- const l=CR.filter(c=>!!c.especial==VE&&pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
+ const l=CR.filter(c=>!!c.especial==VE&&pasaF(c)&&(!b||cjNorm(c.nombre).includes(b))&&(!ftp.value||c.tipo==ftp.value)&&(!frz.value||c.rareza==frz.value)&&pasaMan(c)).sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
  lista.innerHTML=l.map(c=>'<details id="cr'+c.id+'" class="box r-'+c.rareza+'" style="border-left:8px solid var(--rc)"><summary>'+(c.imagen?'<img class="mini" loading="lazy" src="'+esc(c.imagen)+'" alt="">':'')+'<b>'+esc(c.nombre)+'</b> · '+esc(c.tipo)+' · '+RZ[c.rareza]+' · VD '+esc((c.datos||{}).vd||'?')+'</summary>'+(c.especial&&c.origen?'<small>Salió de: '+esc(c.origen)+'</small>':'')+extra(c.datos)+bloque(c,('revelado' in c&&puedeEdC(c))?{rev:revSet(c)}:{})+
   chipDM('criaturas',c)+(puedeEdC(c)?'<button onclick="editar('+c.id+')">Editar</button> ':'')+'<button onclick="dup('+c.id+')">Duplicar</button>'+(!ES_OK?'':c.especial?(puedeEdC(c)?' <button onclick="alBes('+c.id+')">📚 Pasar al Bestiario</button>':''):' <button onclick="hacerEsp('+c.id+')">⭐ Hacer una especial</button>')+(puedeEd(c)?' <button onclick="borrar('+c.id+')">Eliminar</button>':'')+'</details>').join('')||(VE&&!CR.some(c=>c.especial)?'<i>Todavía no hay especiales. Hacé una con + Nueva criatura, con ⭐ desde una del Bestiario, o en el combate con ✏ Ajustar › ⭐ Guardar como especial.</i>':'<i>No hay criaturas con esos filtros.</i>');
  ab.forEach(k=>{const e=document.getElementById(k);if(e)e.open=true});pintarCP()}
@@ -305,7 +312,7 @@ function editar(id,pre){
  const c=pre||(id?CR.find(x=>x.id==id):{id:'',nombre:'',tipo:'Humanoide',rareza:'comun',imagen:'',datos:{}}),D=DEFC(),d={...D,...c.datos,car:{...D.car,...(c.datos||{}).car}};
  EDE=c.id?!!c.especial:VE;const aj_=d.aj||{};ajBox.hidden=!EDE&&!d.aj;c_aja.value=aj_.a||'';c_ajd.value=aj_.d||'';c_ajcd.value=aj_.cd||'';c_nac.textContent=c.id?'':EDE?'Se guarda en ⭐ Especiales, 🔒 privada (después podés compartirla con el chip).':'Las criaturas nuevas se guardan 👥 compartidas con los DM (después podés pasarlas a 🔒 privadas con el chip).';
  ed.style.display='block';c_id.value=c.id;c_nombre.value=c.nombre;c_tipo.value=c.tipo;c_rz.value=c.rareza;c_img.value=c.imagen||'';
- c_desc.value=d.desc;c_tam.value=d.tamano;c_alin.value=d.alin;c_vd.value=d.vd;c_ca.value=d.ca;c_canota.value=d.caNota;c_pg.value=d.pg;c_dados.value=d.dados;c_ini.value=d.ini??'';c_vel.value=d.vel;c_nofs.checked=!!d.nofs;
+ c_desc.value=d.desc;c_tam.value=d.tamano;c_alin.value=d.alin;c_vd.value=d.vd;c_ca.value=d.ca;c_canota.value=d.caNota;c_pg.value=d.pg;c_dados.value=d.dados;c_ini.value=d.ini??'';c_vel.value=d.vel;c_man.value=d.manual||'';c_nofs.checked=!!d.nofs;
  c_vul.value=d.vul;c_res.value=d.res;c_inmd.value=d.inmD;c_inme.value=d.inmE;c_sent.value=d.sentidos;c_idi.value=d.idiomas;NOTAOC=c.id&&!notaMia(c)&&!YO.is_dm?(d.notas||''):null;c_notas.value=NOTAOC===null?d.notas:'';c_notas.placeholder=NOTAOC===null?'':'Las notas del autor son privadas y no se tocan. Lo que escribas acá se le agrega al final.';
  AB.forEach(([k])=>{document.getElementById('cc_'+k).value=d.car[k];document.getElementById('cs_'+k).checked=!!(d.salv||{})[k]});
  HB=Array.from({length:18},(_,i)=>(d.hab||[])[i]||0);pintarHB();
@@ -335,6 +342,7 @@ async function guardar(){
  if(epend.length){if(!confirm('Estos objetos no están en el catálogo y no se pueden guardar en el equipo:\n\n'+epend.map(e=>'• '+e.n+(e.q>1?' ×'+e.q:'')).join('\n')+'\n\nSi seguís, quedan anotados en las notas del DM. ¿Guardar igual?'))return;
   d.notas+=(d.notas?'\n':'')+'Equipo sin cargar: '+epend.map(e=>e.n+(e.q>1?' ×'+e.q:'')).join(', ')}
  if(NOTAOC!==null)d.notas=NOTAOC+(NOTAOC&&d.notas.trim()?'\n':'')+d.notas.trim();
+ if(g('c_man').trim())d.manual=g('c_man').trim();
  if(c_nofs.checked)d.nofs=true;
  {const v={};[['a','c_aja',20],['d','c_ajd',50],['cd','c_ajcd',10]].forEach(([k,i,t])=>{const x=parseInt(g(i));if(x)v[k]=Math.max(-t,Math.min(t,x))});if(Object.keys(v).length)d.aj=v}
  const eqs=EQL.filter(e=>!e.pend).map(e=>{const o={...e};if(!o.k)delete o.k;o.q=Math.max(1,+o.q||1);return o});if(eqs.length)d.equipo=eqs;

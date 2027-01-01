@@ -264,7 +264,8 @@ async function restaurarCopia(inp){
  if(!hay.length){msg.className='err';msg.textContent='La copia no tiene datos para restaurar.';return}
  const fecha=o.fecha?new Date(o.fecha).toLocaleString('es-AR'):'(sin fecha)';
  if(!confirm('Copia del '+fecha+':\n\n'+hay.map(([t,n])=>'• '+n+': '+o[t].length).join('\n')+'\n\nSolo se agrega lo que FALTA: lo que ya existe no se toca. Las cuentas (usuarios y claves) tienen que existir; lo que dependa de una cuenta que no está se omite.\n\n¿Restaurar?'))return;
- msg.className='ok';const res=[];
+ msg.className='ok';const res=[];let act=null;
+ try{act=await paqueteCr(o)}catch(e){msg.className='err';msg.textContent='No se pudieron preparar las criaturas: '+(e.message||e)+'. No se restauró nada.';return}
  for(const [t,n] of hay){
   let ins=0,om=0,mot='';
   const TT=t==='tablero_mapas'?5:200;   // los mapas pesan: de a 5
@@ -273,10 +274,27 @@ async function restaurarCopia(inp){
    const{data,error}=await sb.rpc('restaurar_tabla',{p_tabla:t,p_filas:o[t].slice(i,i+TT)});
    if(error){msg.className='err';msg.textContent=n+': '+error.message+' — ¿corriste setup_restaurar.sql? Se frenó acá.';rsOut.innerHTML=resumenRS(res);return}
    ins+=data.ins;om+=data.omit;if(!mot&&data.motivo)mot=data.motivo}
-  res.push([n,ins,om,mot])}
+  if(t==='criaturas'&&act){om-=act.ok;if(act.mal.length&&!mot)mot=act.mal[0]}
+  res.push([n,ins,om,mot]);if(t==='criaturas'&&act&&act.ok)res.push(['Criaturas que ya estaban, actualizadas',act.ok,0,'',1])}
  await sb.rpc('restaurar_anotar',{p_detalle:res.map(r=>r[0]+' +'+r[1]).join(', ')});
  msg.className='ok';msg.textContent='Listo. Esto fue lo que se hizo:';rsOut.innerHTML=resumenRS(res);cargar()}
-function resumenRS(res){return '<div class="box">'+res.map(r=>'<div>'+esc(r[0])+': <b>'+r[1]+' agregadas</b>'+(r[2]?' · '+r[2]+' omitidas (ya existían o les falta algo)':'')+(r[3]?'<br><small>Primer motivo: '+esc(r[3])+'</small>':'')+'</div>').join('')+'</div>'}
+/* 📕 criaturas de un manual: el archivo trae las fotos adentro (data:) y acá se suben a "items" antes de restaurar, así la ficha guarda un enlace.
+   Si ese manual ya estaba cargado se puede actualizar lo de antes: solo las de mismo id y mismo manual, y no se toca lo revelado a los jugadores */
+async function paqueteCr(o){const L=(o.criaturas||[]).filter(c=>/^data:image\//.test(c.imagen||'')||o.manual);if(!L.length)return null;
+ const ids=L.map(c=>c.id),hay=new Map();for(let i=0;i<ids.length;i+=200){const{data,error}=await sb.from('criaturas').select('id,nombre,imagen,datos').in('id',ids.slice(i,i+200));if(error)throw error;data.forEach(c=>hay.set(+c.id,c))}
+ const mia=c=>{const x=hay.get(+c.id),d=(x&&x.datos)||{};return !!(x&&o.manual&&(d.manual===o.manual||String(d.notas||'').includes('Fuente: '+o.manual)))};
+ const viejas=L.filter(mia),cambiar=viejas.length>0&&confirm('Ya tenés '+viejas.length+' criaturas de «'+o.manual+'».\n\n¿Actualizarlas con este archivo? Cambian el nombre, la foto y los datos: si les editaste algo, se pierde. Lo que ya revelaste a los jugadores queda igual.\n\nCancelar = dejarlas como están.');
+ const sube=L.filter(c=>/^data:image\//.test(c.imagen||'')&&(!hay.has(+c.id)||(cambiar&&mia(c)))),url=new Map(),b=sb.storage.from('items');let k=0;
+ for(const c of sube){msg.textContent='Subiendo fotos… '+(++k)+' de '+sube.length;
+  if(!url.has(c.imagen)){const f=await fotoDe(c.imagen),n='cr-'+Date.now()+'-m'+c.id+'.'+f.type.slice(6).replace('jpeg','jpg'),{error}=await b.upload(n,f,{contentType:f.type});if(error)throw error;url.set(c.imagen,b.getPublicUrl(n).data.publicUrl)}
+  c.imagen=url.get(c.imagen)}
+ L.forEach(c=>{if(/^data:/.test(c.imagen||''))c.imagen=''});
+ const act={ok:0,mal:[]};if(cambiar)for(const c of viejas){msg.textContent='Actualizando criaturas… '+(act.ok+act.mal.length+1)+' de '+viejas.length;
+  const{data,error}=await sb.from('criaturas').update({nombre:c.nombre,tipo:c.tipo,rareza:c.rareza,datos:c.datos,...(c.imagen?{imagen:c.imagen}:{})}).eq('id',c.id).select('id');
+  if(error||!(data||[]).length)act.mal.push(c.nombre+': '+(error?error.message:'no se pudo actualizar'));else act.ok++}
+ return act}
+async function fotoDe(u){const m=/^data:(image\/(?:webp|png|jpeg));base64,(.+)$/.exec(u);if(!m)throw new Error('una foto del archivo no se puede leer');const s=atob(m[2]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:m[1]})}
+function resumenRS(res){return '<div class="box">'+res.map(r=>'<div>'+esc(r[0])+': <b>'+r[1]+(r[4]?'':' agregadas')+'</b>'+(r[2]?' · '+r[2]+' omitidas (ya existían o les falta algo)':'')+(r[3]?'<br><small>Primer motivo: '+esc(r[3])+'</small>':'')+'</div>').join('')+'</div>'}
 function val(id){const v=parseInt(g('m'+id));if(!(v>=0)){msg.textContent='Escribí una cantidad válida.';return null}msg.textContent='';return v}
 async function fin(error){msg.textContent=error?error.message:'';cargar()}
 async function oro(id,s){const v=val(id);if(v===null)return;const{error}=await sb.rpc('dm_oro',{p_user:id,p_delta:s*v});if(!error&&s>0)avPing();fin(error)}
