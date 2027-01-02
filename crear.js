@@ -27,7 +27,7 @@ const CREA = (() => {
   const VO = 'Con poca luz ves como si hubiera luz plena; a oscuras, como con luz tenue y en grises.';
   const LEG = ' Lanzás esos conjuros con Inteligencia, Sabiduría o Carisma (elegís). Los de nivel 3 y 5 salen gratis una vez por descanso largo, y también con tus espacios.';
   const PB = ' Tantas veces como tu competencia por descanso largo.';
-  /* especies: t tamaño · ve velocidad · vo visión en la oscuridad (pies) · r rasgos [nombre, texto] · l elección [título, [[opción, texto, {ve, vo, u}]]]
+  /* especies: m manual (sin nada = Manual del Jugador 2024) · t tamaño · ve velocidad · vo visión en la oscuridad (pies) · r rasgos [nombre, texto] · l elección [título, [[opción, texto, {ve, vo, u}]]]
      h habilidad a elegir (null = cualquiera) · u usos [nombre, 'pb' o cantidad, recarga] · pv vida extra por nivel */
   const E = [
     { n: 'Humano', i: '🧑', d: 'Versátil y con iniciativa: sirve para cualquier clase.', t: 'Mediano o Pequeño', ve: 30, h: null, r: [['Ingenioso', 'Al terminar un descanso largo ganás Inspiración heroica.'], ['Hábil', 'Sos competente en una habilidad más, la que quieras.'], ['Versátil', 'Ganás una dote de origen.']] },
@@ -46,6 +46,7 @@ const CREA = (() => {
       l: ['Legado', [['Infernal', 'Resistencia al fuego. Truco Descarga de fuego. Nivel 3: Reprensión infernal. Nivel 5: Oscuridad.' + LEG], ['Abisal', 'Resistencia al veneno. Truco Rociada venenosa. Nivel 3: Rayo de enfermedad. Nivel 5: Inmovilizar persona.' + LEG], ['Ctónico', 'Resistencia al daño necrótico. Truco Toque helado. Nivel 3: Falsa vida. Nivel 5: Rayo de debilitamiento.' + LEG]]] },
     { n: 'Aasimar', i: '😇', d: 'Lleva una chispa celestial: cura y brilla.', t: 'Mediano o Pequeño', ve: 30, vo: 60, r: [['Resistencia celestial', 'Resistencia al daño necrótico y radiante.'], ['Manos sanadoras', 'Acción: tocás a alguien y tirás tantos d4 como tu competencia; recupera ese total. Una vez por descanso largo.'], ['Portador de luz', 'Conocés el truco Luz (Carisma).'], ['Revelación celestial', 'Desde el nivel 3: acción adicional, 1 minuto. Elegís alas (volás), resplandor (luz y daño radiante alrededor) o mortaja (asustás a los que estén cerca), y una vez por turno sumás tu competencia al daño. Una vez por descanso largo.']], u: [['Manos sanadoras', 1, 'l']] }
   ];
+  E.forEach(e => { e.m = e.m || CLASES.PJ; });
   // trasfondos: c las tres características que puede subir · h dos habilidades · o herramienta · f dote de origen
   const T = [
     ['Acólito', ['int', 'sab', 'car'], [12, 14], 'Útiles de calígrafo', 'Iniciado en la magia'], ['Artesano', ['fue', 'des', 'int'], [7, 13], 'Una herramienta de artesano', 'Artesano'],
@@ -164,14 +165,16 @@ const CREA = (() => {
     const sec = (t, n) => { const x = l.filter(b => !!nvB(b) == !!n); return '<h4>' + t + '</h4>' + (x.slice(0, 80).map(fila).join('') || '<small>No hay' + (q ? ' con ese nombre' : ' en la biblioteca para tu clase') + '.</small>') + (x.length > 80 ? '<small>Hay ' + (x.length - 80) + ' más: usá el buscador.</small>' : ''); };
     return (tp.t ? sec('Trucos (' + (G.ct || []).length + ' de ' + tp.t + ')', 0) : '') + sec('Nivel 1 (' + (G.cc || []).length + ' de ' + tp.c + ')', 1);
   }
+  const enMan = n => CLASES.ENMANUAL[n] ? ' <small>(en el manual: ' + CLASES.ENMANUAL[n] + ')</small>' : '';
+  const porMan = (l, f) => CLASES.porManual(l, x => x.m).map(([m, x]) => '<h4>📕 ' + esc(m) + '</h4>' + x.map(f).join('')).join('');
   const H = {
     cj: () => { const tp = topeCj(); return '<h3>✨ Conjuros</h3><p>Elegí ' + (tp.t ? '<b>' + tp.t + ' trucos</b> (se lanzan siempre, sin gastar nada) y ' : '') + '<b>' + tp.c + ' conjuros de nivel 1</b>' + (tp.libro ? ' para tu libro. Los primeros ' + tp.p + ' que marques quedan preparados.' : '.') + '</p>' +
       '<label><input type="checkbox" data-tod="1"' + (TOD ? ' checked' : '') + '> Ver también los de otras clases</label><input data-q="1" placeholder="Buscar conjuro" value="' + esc(CQ) + '"><div id="crLis">' + lisCj() + '</div><p><small>Si no te decidís podés seguir y elegirlos después en tu ficha.</small></p>'; },
     eq: () => '<h3>🎒 ¿Con qué empezás?</h3><p><small>Te llega a la mochila, y lo que no entre al cofre. Se elige una sola vez, aunque después rehagas el personaje.</small></p>' + kits().map(x => op('eq', x.k, x.it.length ? '<b>Equipo de ' + G.clase.toLowerCase() + '</b><br>' + x.it.map(([n, q]) => '• ' + (q > 1 ? q + '× ' : '') + esc(n)).join('<br>') + '<br>• 💰 ' + x.oro + ' po' : '<b>💰 ' + x.oro + ' po</b><br><small>Comprás lo que quieras en la Tienda.</small>')).join(''),
-    clase: () => '<h3>🧙 ¿Qué clase vas a jugar?</h3><p><small>Es lo que más define tu forma de jugar.</small></p>' + CLASES.L.map(c => op('clase', c.n, '<b>' + C[c.n].i + ' ' + c.n + '</b> <small>· d' + c.d + ' de vida' + (c.tipo ? ' · ✨ conjuros' : '') + '</small><br><small>' + C[c.n].d + '</small>')).join(''),
+    clase: () => '<h3>🧙 ¿Qué clase vas a jugar?</h3><p><small>Es lo que más define tu forma de jugar.</small></p>' + porMan(CLASES.L, c => op('clase', c.n, '<b>' + C[c.n].i + ' ' + c.n + '</b> <small>· d' + c.d + ' de vida' + (c.tipo ? ' · ✨ conjuros' : '') + '</small><br><small>' + C[c.n].d + '</small>')),
     esp: () => {
       const e = esp(), l = e && e.l;
-      return '<h3>🧬 ¿De qué especie es?</h3>' + E.map(x => op('esp', x.n, '<b>' + x.i + ' ' + x.n + '</b><br><small>' + x.d + '</small>')).join('') + op('esp', '-', '<b>✏ Otra</b><br><small>Minotauro, aarakocra, troll… con los rasgos que acuerdes con el DM.</small>') + '<div id="crDet">' +
+      return '<h3>🧬 ¿De qué especie es?</h3>' + porMan(E, x => op('esp', x.n, '<b>' + x.i + ' ' + x.n + '</b>' + enMan(x.n) + '<br><small>' + x.d + '</small>')) + '<h4>✏ Fuera de los manuales</h4>' + op('esp', '-', '<b>✏ Otra</b><br><small>Minotauro, aarakocra, troll… con los rasgos que acuerdes con el DM.</small>') + '<div id="crDet">' +
         (otra() ? '<div class="nvo on"><p>Nombre de la especie:</p>' + txt('en', 'Por ejemplo: Minotauro', ' maxlength="30"') + '<p>Usar los rasgos de: ' + sel('data-s="eb"', G.eb, E.map(x => [x.n, x.n]), 'ninguna (los escribo)') + '</p>' +
           (e ? '' : '<p>Velocidad: ' + nro('ev', 30, 120, 5) + '<br>Visión en la oscuridad: ' + nro('eo', 0, 300, 10) + '</p><textarea data-t="er" rows="4" maxlength="3000" style="width:100%" placeholder="Rasgos de la especie">' + esc(G.er || '') + '</textarea>') +
           '<p>Vuelo (vacío = no vuela): ' + txt('evu', '50 pies', ' maxlength="20" style="width:110px"') + '</p></div>' : '') +
@@ -201,7 +204,7 @@ const CREA = (() => {
     },
     fin: () => {
       const N = nueva(), d = N.d, f = (a, b) => '<tr><td>' + esc(a) + '</td><td>' + esc(String(b)) + '</td></tr>';
-      return '<h3>✅ Así queda tu personaje</h3><p>Nombre:</p>' + txt('nom', 'Nombre del personaje', ' maxlength="40"') + '<table>' + f('Clase', d.clase + ' · nivel 1') + f('Especie', d.esp) + f('Trasfondo', d.tras) +
+      return '<h3>✅ Así queda tu personaje</h3><p>Nombre:</p>' + txt('nom', 'Nombre del personaje', ' maxlength="40"') + '<table>' + f('Clase', d.clase + ' · nivel 1 · 📕 ' + cl().m) + f('Especie', d.esp + (esp() && !otra() ? ' · 📕 ' + esp().m : '')) + f('Trasfondo', d.tras) +
         f('❤ Vida', N.hp + ' (' + cl().d + ' ' + sg(N.m) + ' Con' + ((esp() || {}).pv ? ' +1 enano' : '') + (N.du ? ' +2 Duro' : '') + ')') + CAR.map(k => f(CN(k), d.car[k] + ' (' + sg(modi(d.car[k])) + ')')).join('') + f('Velocidad', uni(d.vel) + (d.vuelo ? ' · vuela ' + uni(d.vuelo) : '')) + f('Salvaciones', cd().s.map(CN).join(', ')) + f('Habilidades', comp().map(i => HN(i) + (d.hab[i] == 2 ? ' ◆' : '')).join(', ')) +
         (d.conj ? f('Lanza conjuros con', CN(d.conj)) : '') + d.cmb.filter(x => N.us.includes(x.n)).map(x => f('🔋 ' + x.n, x.max)).join('') + (N.cp.length ? f('✨ Conjuros', d.conjuros.filter(c => N.cp.includes(c.id)).map(c => c.n).join(', ')) : '') + (CFG.e ? f('🎒 Equipo', 'ya lo recibiste') : kit() ? f('🎒 Equipo', kitTxt(kit())) : '') + '</table><p><b>Rasgos:</b> ' + N.fe.map(x => esc(x[1])).join(', ') + '</p>' + (N.falta.length ? '<p class="nvm">No hay filas libres en Usos y espacios para: ' + N.falta.map(esc).join(', ') + '.</p>' : '') +
         '<h4>Te va a quedar por elegir a mano</h4>' + pend() + '<p><small>' + (G.ok ? 'Se reemplaza lo que puso el creador la vez anterior; lo que agregaste aparte queda. Las características, habilidades y la vida vuelven a lo de acá.' : 'Nada cambia en tu ficha hasta que confirmes. Mientras sea nivel 1, después lo podés rehacer.') + (CFG.nv > 1 ? ' Al confirmar seguís subiendo, un nivel por vez, hasta el <b>nivel ' + CFG.nv + '</b> del grupo.' : '') + '</small></p>';

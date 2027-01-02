@@ -130,7 +130,7 @@ const NIV = (() => {
   const selCar = (n, v, vacio) => '<select data-s="' + n + '" style="width:auto"><option value="">' + vacio + '</option>' + AB.map(([k, t]) => '<option value="' + k + '"' + (v == k ? ' selected' : '') + '>' + t + ' (' + carB(k) + ')</option>').join('') + '</select>';
   const H = {
     clase: () => '<h3>🧙 ¿Cuál es tu clase?</h3><p><small>' + (S.datos.clase ? 'No reconozco «' + esc(S.datos.clase) + '».' : 'Tu ficha no tiene clase.') + ' La necesito para saber qué ganás.</small></p>' +
-      '<select data-s="clase"><option value="">— elegila —</option>' + CLASES.L.map(c => '<option' + (G.clase == c.n ? ' selected' : '') + '>' + c.n + '</option>').join('') + '<option value="-"' + (G.clase == '-' ? ' selected' : '') + '>Otra (propia de la mesa)</option></select>' +
+      '<select data-s="clase"><option value="">— elegila —</option>' + CLASES.porManual(CLASES.L, c => c.m).map(([m, l]) => '<optgroup label="' + m + '">' + l.map(c => '<option' + (G.clase == c.n ? ' selected' : '') + '>' + c.n + '</option>').join('') + '</optgroup>').join('') + '<option value="-"' + (G.clase == '-' ? ' selected' : '') + '>Otra (propia de la mesa)</option></select>' +
       (G.clase == '-' ? '<p>Dado de golpe: <select data-s="dado" style="width:auto"><option value="">—</option>' + [6, 8, 10, 12].map(x => '<option value="' + x + '"' + (dado() == x ? ' selected' : '') + '>d' + x + '</option>').join('') + '</select></p>' : ''),
     vida: () => {
       const D = dado(), V = vidaCalc(), ya = !!SUBE.t;
@@ -140,8 +140,8 @@ const NIV = (() => {
         (G.pv && V.t ? '<p><b>+' + V.t + ' de vida máxima</b><br><small>' + V.b + ' ' + sg(V.m1) + ' Con' + (V.ex ? ' +' + V.ex + ' otros' : '') + (V.re ? ' ' + sg(V.re) + ' por la Constitución de los niveles anteriores' : '') + (V.du ? ' +' + V.du + ' Duro' : '') + '</small></p>' : '');
     },
     sub: () => {
-      const c = C(), l = c ? c.subs : [], P = [...new Set(l.map(x => x[1]))], otra = G.sotra || (G.sub && !l.some(x => x[0] == G.sub));
-      return '<h3>🔰 Subclase</h3><p>Elegí tu subclase' + (c ? ' de ' + c.n : '') + ':</p>' + (l.length ? '<select data-s="subs"><option value="">— elegila —</option>' + P.map(p => '<optgroup label="' + p + '">' + l.filter(x => x[1] == p).map(x => '<option' + (!otra && G.sub == x[0] ? ' selected' : '') + '>' + x[0] + '</option>').join('') + '</optgroup>').join('') + '<option value="-"' + (otra ? ' selected' : '') + '>Otra (escribirla)</option></select>' : '') +
+      const c = C(), l = c ? c.subs : [], otra = G.sotra || (G.sub && !l.some(x => x[0] == G.sub));
+      return '<h3>🔰 Subclase</h3><p>Elegí tu subclase' + (c ? ' de ' + c.n : '') + ':</p>' + (l.length ? '<select data-s="subs"><option value="">— elegila —</option>' + CLASES.porManual(l, x => x[1]).map(([p, q]) => '<optgroup label="' + p + '">' + q.map(x => '<option value="' + x[0] + '"' + (!otra && G.sub == x[0] ? ' selected' : '') + '>' + x[0] + (CLASES.ENMANUAL[x[0]] ? ' (en el manual: ' + CLASES.ENMANUAL[x[0]] + ')' : '') + '</option>').join('') + '</optgroup>').join('') + '<option value="-"' + (otra ? ' selected' : '') + '>Otra (escribirla)</option></select>' : '') +
         (otra || !l.length ? '<input data-t="sub" maxlength="60" placeholder="Nombre de la subclase" value="' + esc(G.sub || '') + '">' : '');
     },
     mejora: () => {

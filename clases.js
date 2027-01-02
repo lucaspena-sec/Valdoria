@@ -11,6 +11,7 @@ const CLASES = (() => {
   const sub = (p, ...o) => [...p.map(n => [n, P]), ...o];
   /* re: cómo reconocerla en el campo Clase · d: dado · tipo: espacios (full, half, pact) · tr/pre: trucos y conjuros preparados
      f: rasgos por nivel · ns: niveles con rasgo de subclase · av: cosas para elegir o anotar a mano
+     m: manual de donde sale la clase (sin nada = Manual del Jugador 2024); en subs, el manual va al lado de cada nombre
      u: usos [nombre, cómo reconocer la fila, máximo(nivel, mod), recarga] · es: valores que crecen [nombre, valor(nivel)] */
   const L = [
     { n: 'Bárbaro', re: /barbar/, d: 12, ns: [3, 6, 10, 14], subs: sub(['Senda del Berserker', 'Senda del Corazón Salvaje', 'Senda del Árbol del Mundo', 'Senda del Fanático'], ['Senda de los Elementos', W], ['Senda del Guardián Espiritual', W]),
@@ -57,9 +58,14 @@ const CLASES = (() => {
     { n: 'Mago', re: /\bmag[oa]\b|wizard/, d: 6, tipo: 'full', conj: 'int', libro: true, ns: [3, 6, 10, 14], subs: sub(['Abjurador', 'Adivino', 'Evocador', 'Ilusionista'], ['Cantor de la Hoja', F], ['Conjurador', A], ['Encantador', A], ['Nigromante', A], ['Transmutador', A]),
       tr: pasos({ 1: 3, 4: 4, 10: 5 }), pre: lista([4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25]), u: [['Recuperación arcana', /recuperacion arcana|arcane recovery/, () => 1, 'l']],
       f: { 1: ['Lanzamiento de conjuros', 'Adepto en rituales', 'Recuperación arcana'], 2: ['Erudito'], 5: ['Memorizar conjuro'], 18: ['Maestría en conjuros'], 20: ['Conjuros característicos'] }, av: { 2: 'Erudito: elegí una habilidad de saber y ponela en ◆ maestría en Pruebas.' } },
-    { n: 'Artífice', re: /artific/, d: 8, tipo: 'half', conj: 'int', ns: [3, 5, 9, 15], subs: [['Alquimista', E], ['Armero', E], ['Artillero', E], ['Herrero de Batalla', E], ['Cartógrafo', E], ['Reanimador', R]],
+    { n: 'Artífice', m: E, re: /artific/, d: 8, tipo: 'half', conj: 'int', ns: [3, 5, 9, 15], subs: [['Alquimista', E], ['Armero', E], ['Artillero', E], ['Herrero de Batalla', E], ['Cartógrafo', E], ['Reanimador', R]],
       tr: pasos({ 1: 2, 10: 3, 14: 4 }), pre: PM, u: [['Destello de genialidad', /destello|flash of genius/, (n, m) => n >= 7 ? Math.max(1, m('int')) : 0, 'l']],
       f: { 1: ['Lanzamiento de conjuros', 'Magia de artesano'], 2: ['Replicar objeto mágico'], 6: ['Ajustar objetos mágicos'], 7: ['Destello de genialidad'], 10: ['Adepto de los objetos mágicos'], 11: ['Objeto almacenaconjuros'], 14: ['Artífice avanzado'], 18: ['Maestro de los objetos mágicos'], 20: ['Alma de artífice'] }, av: {} }];
+  L.forEach(c => { c.m = c.m || P; });
+  // cómo se llama en el Manual del Jugador en español lo que acá tiene otro nombre (el de acá no se cambia: está guardado en fichas y catálogo)
+  const ENMANUAL = { 'Colegio del Saber': 'Colegio del conocimiento', 'Maestro de Batalla': 'Maestro del combate', 'Cuchilla del Alma': 'Rebanaalmas', 'Patrón Archihada': 'Patrón feérico', 'Patrón Gran Antiguo': 'Patrón primigenio', 'Tiflin': 'Tiefling' };
+  // [[manual, [cosas]]]: el Manual del Jugador siempre primero
+  const porManual = (l, f) => [...new Set([P, ...l.map(f)])].map(m => [m, l.filter(x => f(x) == m)]).filter(x => x[1].length);
   const TERC = /caballero arcano|eldritch knight|embaucador arcano|arcane trickster/;   // subclases con un tercio de los espacios (lista de mago, Inteligencia)
   const de = t => { const s = nr(t), l = L.filter(c => c.re.test(s)); return l.length == 1 ? l[0] : null; };
   const lanza = (c, s) => !c ? null : c.tipo ? { tipo: c.tipo, conj: c.conj, re: c.re, tr: c.tr || (() => 0), pre: c.pre, libro: c.libro } :
@@ -92,6 +98,8 @@ const CLASES = (() => {
   };
   // ¿un rasgo del catálogo (tipo clase/subclase, cl = de quién es) le toca a un PJ con esa clase y subclase?
   const DUE = {}; L.forEach(c => { DUE[nr(c.n)] = [c, '']; c.subs.forEach(([n]) => DUE[nr(n)] = [c, n]); });
+  // de qué manual es un rasgo del catálogo según su clase o subclase ('' = propio de la mesa)
+  const manualDe = cl => { const d = DUE[nr(cl)]; return !d ? '' : d[1] ? d[0].subs.find(x => x[0] == d[1])[1] : d[0].m; };
   const toca = (cl, clase, sub) => {
     const x = nr(cl), c = de(clase), todo = nr((clase || '') + ' ' + (sub || '')); if (!x) return false;
     if (!c) return todo.includes(x);
@@ -119,5 +127,5 @@ const CLASES = (() => {
     const ok = /^(?:espacios?|slots?|spells?|ranuras?|conjuros?|hechizos?|magia|magicos?|pacto|lanzador|lanzamiento|de|del|la|el|los|para|por|mago|maga|brujo|bruja|clerigo|druida|bardo|hechicero|hechicera|paladin|explorador|artifice|nivel(?:es)?|usos?|descanso|corto|largo)$/;
     return s.split(/\s+/).filter(Boolean).every(w => ok.test(w)) ? n : null;
   }
-  return { L, nr, de, lanza, espacios, slotNv, subDe, toca, alt, limpio };
+  return { L, nr, de, lanza, espacios, slotNv, subDe, toca, alt, limpio, PJ: P, ENMANUAL, porManual, manualDe };
 })();
